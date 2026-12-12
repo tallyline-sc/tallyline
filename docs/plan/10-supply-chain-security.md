@@ -12,6 +12,10 @@ The [release checklist](../release-process.md#release-checklist) defines require
 
 Amended 2026-10-12: the measures were re-expressed for Cargo after the move from Java 27, JavaFX and Gradle to Rust and egui ([ADR-0005](../adr/0005-rust-and-egui.md), D8). Measure IDs are unchanged; a Gradle-specific measure without a Rust counterpart is marked `Withdrawn (2026-10-12)` and keeps its row. Tools and crates that this document names without a version are chosen and verified at source in M0.
 
+**Fluent language data, 2026-12-12 (S-1, S-3, S-5, S-7).** The desktop pins the Fluent runtime, syntax reader and language identifiers in the [UI manifest](../../crates/ui/Cargo.toml). The seven additional registry packages introduce no new build script or native library. The platform adapter enables the existing Windows bindings for the approved local UI language query. The [native register](09-engineering-principles.md#3b-native-code-exception-register) records its scope.
+
+@greluc authorised Unicode-DFS-2016 for the CLDR 37 plural rules in `intl_pluralrules` 7.0.2 and the CLDR 44.0.1 layout data in `unic-langid-impl` 0.9.6 only. Preserve the release-specific licence and the layout archive’s accompanying licence and notice. [NOTICE §2.21](../../NOTICE) identifies the sources, hashes and the exact upstream revisions for the missing crate licence files. Both offline catalogues carry those texts. Reassess a different dataset or version separately. The global Cargo licence policy is unchanged.
+
 ## 1. Threat model
 
 | # | Attack vector | Example |

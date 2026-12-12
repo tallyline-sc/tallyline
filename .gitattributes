@@ -50,3 +50,10 @@ supply-chain/wix/wix7-self-compiled.patch whitespace=-blank-at-eol
 crates/egui/assets/LICENSE -text
 crates/ui/examples/design_system/material-symbols/LICENSE -text
 crates/ui/examples/design_system/material-symbols/NOTICE -text
+
+supply-chain/notices/fluent-langneg/LICENSE-* -text
+supply-chain/notices/intl_pluralrules/LICENSE-* -text
+
+LICENSES/Unicode-DFS-2016.txt -text
+supply-chain/notices/cldr-layout/LICENSE -text
+supply-chain/notices/cldr-layout/NOTICE -text

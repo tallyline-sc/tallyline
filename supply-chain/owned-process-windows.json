@@ -20,6 +20,7 @@
     "Wdk_System_IO",
     "Win32",
     "Win32_Foundation",
+    "Win32_Globalization",
     "Win32_Graphics",
     "Win32_Graphics_Dwm",
     "Win32_Networking",

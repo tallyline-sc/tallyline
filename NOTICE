@@ -537,6 +537,52 @@ Source code
   Source        linked: the rust-lang/rust tag of the pinned version
 
 
+2.21 Fluent localisation
+
+  Runtime       Fluent formats the English and German message resources.
+                The crate index in section 2.16 lists the linked versions.
+                Two published crates omit both upstream licence files.
+                The files below are unmodified copies from the revisions
+                recorded in each published .cargo_vcs_info.json.
+
+  Package       fluent-langneg 0.13.1 (Apache-2.0 OR MIT)
+  Source        https://github.com/projectfluent/fluent-langneg-rs/tree/7fdc590466ea63ca2367ac10fb1b881fe561f1a8
+  Copyright     Copyright Mozilla Foundation
+  SHA-256       legal/fluent-langneg/LICENSE-APACHE
+                b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1
+                legal/fluent-langneg/LICENSE-MIT
+                016fcc02048817d628b04b140c54db290fd9d29a5e8a55b77871194e810716ac
+
+  Package       intl_pluralrules 7.0.2 (Apache-2.0 OR MIT)
+  Source        https://github.com/zbraniecki/pluralrules/tree/d0715d5b7cca72e228d6e6c4de154bd30dfdd06a/intl_pluralrules
+  Copyright     No holder stated for the Rust code. See section 9.
+  SHA-256       legal/intl_pluralrules/LICENSE-APACHE
+                62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a
+                legal/intl_pluralrules/LICENSE-MIT
+                23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3
+
+  Data          Unicode CLDR 37 plural rules in intl_pluralrules 7.0.2
+  Copyright     Copyright © 1991-2020 Unicode, Inc. All rights reserved.
+  Licence       Unicode-DFS-2016
+  Source        https://github.com/unicode-org/cldr/blob/5ab4c86252c061559213460cc007667ea164bd3a/unicode-license.txt
+  SHA-256       legal/cldr-plurals/Unicode-DFS-2016.txt
+                80b381b2f157c31e7f3222bdb932bda9fbd7b335e888beec56820fb2993363de
+
+  Data          Unicode CLDR 44.0.1 writing directions in unic-langid-impl 0.9.6
+  Copyright     Copyright © 2004-2023 Unicode, Inc. (LICENSE)
+                Copyright © 1991-2023 Unicode, Inc. (README.md)
+  Source        https://github.com/zbraniecki/unic-locale/tree/4f37b35b55ab2354319abe11db6e84fe83abe895/unic-langid-impl/data/cldr-misc-full
+  Licence       The upstream LICENSE contains Unicode-3.0. The associated
+                README.md and package.json identify Unicode-DFS-2016. The
+                original LICENSE and README.md (as NOTICE) ship together
+                with the Unicode-DFS-2016 terms identified above.
+  SHA-256       legal/cldr-layout/LICENSE
+                80bb6294022d8764adb36a9d65ebb6bd94efb1865918a71e31e6c247607d7634
+                legal/cldr-layout/NOTICE
+                3a9754c33ea24a832bf58b4fb0c2b19fb18cda7a3159fa2107960224a7b0e335
+                legal/cldr-layout/Unicode-DFS-2016.txt
+                80b381b2f157c31e7f3222bdb932bda9fbd7b335e888beec56820fb2993363de
+
 3. Content in this repository that is not under the project licence
 -------------------------------------------------------------------
 

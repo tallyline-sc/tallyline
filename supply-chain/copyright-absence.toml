@@ -171,3 +171,21 @@ crate = "winnow"
 version = "1.0.4"
 source = "https://crates.io/crates/winnow/1.0.4"
 reason = "Reviewed complete published MIT grant, Apache text where supplied and all package copyright/Unicode/SPDX markers on 2026-11-02. Only standard licence grant/obligation or unfilled template prose is supplied; no named copyright holder is stated. Cargo authors and token/code examples are not invented as attribution. Published VCS revision 7539ec0fc27144bfdcf9a68b0dbbec48bd0d5bae. This is attribution review, not a security audit. The existing locked identity is newly included in the Linux normal graph by the credential dependency foundation; original legal texts remain bundled."
+
+[[absence]]
+crate = "intl_pluralrules"
+version = "7.0.2"
+source = "https://github.com/zbraniecki/pluralrules/tree/d0715d5b7cca72e228d6e6c4de154bd30dfdd06a/intl_pluralrules"
+reason = "The published Rust sources and the Apache and MIT texts in the exact upstream crate directory name no holder for the Rust code. The underlying CLDR data have their own notice."
+
+[[absence]]
+crate = "unic-langid"
+version = "0.9.6"
+source = "https://github.com/zbraniecki/unic-locale/tree/4f37b35b55ab2354319abe11db6e84fe83abe895/unic-langid"
+reason = "The published Rust sources and both licence texts name no holder. The package authors are not an ownership statement."
+
+[[absence]]
+crate = "unic-langid-impl"
+version = "0.9.6"
+source = "https://github.com/zbraniecki/unic-locale/tree/4f37b35b55ab2354319abe11db6e84fe83abe895/unic-langid-impl"
+reason = "The published Rust sources and both licence texts name no holder for the Rust code. The copyright in data/cldr-misc-full/README.md concerns the CLDR data, which have their own notice."

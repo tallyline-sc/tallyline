@@ -161,7 +161,7 @@ fn parse_component(number: usize, entry: &toml::Value) -> Result<Component, Stri
     if directory == CRATES_DIRECTORY
         || !directory
             .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '-' | '_'))
     {
         return Err(fail(&format!(
             "the directory must be one lower-case segment other than `{CRATES_DIRECTORY}`"
@@ -742,6 +742,19 @@ files = [{ repository = "supply-chain/notices/onnxruntime/ThirdPartyNotices.txt"
                 .any(|component| component.directory == "rust-std"
                     && component.shipped == Shipped::Always)
         );
+    }
+
+    #[test]
+    fn r_doc_3__crate_notice_directories_preserve_underscores() {
+        let text = r#"
+[[component]]
+directory = "intl_pluralrules"
+name = "Plural rules"
+shipped = { with-crate = "intl_pluralrules" }
+files = [{ repository = "supply-chain/notices/intl_pluralrules/LICENSE-MIT" }]
+"#;
+        let components = parse_reviewed_list(text).unwrap();
+        assert_eq!(components[0].directory, "intl_pluralrules");
     }
 
     #[test]

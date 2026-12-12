@@ -233,3 +233,47 @@ version = "3.57.0"
 licence = "MIT"
 source = "https://registry.npmjs.org/@tabler/icons/-/icons-3.57.0.tgz"
 copyright = ["Copyright (c) 2020-2026 Paweł Kuna"]
+
+[[component]]
+directory = "fluent-langneg"
+name = "The fluent-langneg crate"
+shipped = { with-crate = "fluent-langneg" }
+files = [
+    { repository = "supply-chain/notices/fluent-langneg/LICENSE-APACHE" },
+    { repository = "supply-chain/notices/fluent-langneg/LICENSE-MIT" },
+]
+
+[[component]]
+directory = "intl_pluralrules"
+name = "The intl_pluralrules crate"
+shipped = { with-crate = "intl_pluralrules" }
+files = [
+    { repository = "supply-chain/notices/intl_pluralrules/LICENSE-APACHE" },
+    { repository = "supply-chain/notices/intl_pluralrules/LICENSE-MIT" },
+]
+
+[[component]]
+directory = "cldr-plurals"
+name = "Unicode CLDR plural rules in intl_pluralrules"
+shipped = { with-crate = "intl_pluralrules" }
+files = [{ repository = "LICENSES/Unicode-DFS-2016.txt" }]
+[component.catalogue]
+version = "37"
+licence = "Unicode-DFS-2016"
+source = "https://github.com/unicode-org/cldr/tree/5ab4c86252c061559213460cc007667ea164bd3a"
+copyright = ["Copyright © 1991-2020 Unicode, Inc. All rights reserved."]
+
+[[component]]
+directory = "cldr-layout"
+name = "Unicode CLDR writing directions in unic-langid-impl"
+shipped = { with-crate = "unic-langid-impl" }
+files = [
+    { repository = "supply-chain/notices/cldr-layout/LICENSE" },
+    { repository = "supply-chain/notices/cldr-layout/NOTICE" },
+    { repository = "LICENSES/Unicode-DFS-2016.txt" },
+]
+[component.catalogue]
+version = "44.0.1"
+licence = "Unicode-3.0 (LICENSE) and Unicode-DFS-2016 (data metadata)"
+source = "https://github.com/zbraniecki/unic-locale/tree/4f37b35b55ab2354319abe11db6e84fe83abe895/unic-langid-impl/data/cldr-misc-full"
+copyright = ["Copyright © 2004-2023 Unicode, Inc.", "Copyright © 1991-2023 Unicode, Inc."]

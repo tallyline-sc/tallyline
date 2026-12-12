@@ -130,4 +130,4 @@ The executable embeds 197 Tabler outline icons and one original Tallyline drawin
 
 The Material Symbols font, Apache licence and modification notice belong only to the source example. Keep them out of the desktop assets and the shipped catalogue. This supersedes the 2026-11-03 Material Symbols payload requirement.
 
-The regenerated catalogues contain 219 Windows and 260 Linux components. The checks cover source bindings, both legal profiles and Debian copyright generation. Installer builds and native acceptance require separate evidence.
+The catalogues with Tabler and the Fluent runtime contain 228 Windows and 269 Linux components. [NOTICE §2.21](../NOTICE) identifies the two CLDR datasets, their original notices and the supplementary crate licence files. The checks cover source bindings, both legal profiles and Debian copyright generation. Installer builds and native acceptance require separate evidence.

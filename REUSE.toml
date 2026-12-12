@@ -202,3 +202,9 @@ path = ["crates/adapter-storage/tests/fixtures/schema-twelve.json", "crates/adap
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Lucas Greuloch"
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = "supply-chain/notices/cldr-layout/NOTICE"
+precedence = "override"
+SPDX-FileCopyrightText = "1991-2023 Unicode, Inc."
+SPDX-License-Identifier = "Unicode-DFS-2016"

@@ -134,6 +134,28 @@
         "project/crates/egui/assets/tabler.svg",
         "project/crates/egui/assets/LICENSE"
       ]
+    },
+    {
+      "name": "Unicode CLDR plural rules in intl_pluralrules",
+      "version": "37",
+      "licence": "Unicode-DFS-2016",
+      "source": "https://github.com/unicode-org/cldr/tree/5ab4c86252c061559213460cc007667ea164bd3a",
+      "patterns": [
+        "vendor/intl_pluralrules-7.0.2/src/rules.rs",
+        "project/LICENSES/Unicode-DFS-2016.txt"
+      ]
+    },
+    {
+      "name": "Unicode CLDR writing directions in unic-langid-impl",
+      "version": "44.0.1",
+      "licence": "Unicode-3.0 (LICENSE) and Unicode-DFS-2016 (data metadata)",
+      "source": "https://github.com/zbraniecki/unic-locale/tree/4f37b35b55ab2354319abe11db6e84fe83abe895/unic-langid-impl/data/cldr-misc-full",
+      "patterns": [
+        "vendor/unic-langid-impl-0.9.6/src/layout_table.rs",
+        "vendor/unic-langid-impl-0.9.6/data/cldr-misc-full/*",
+        "project/supply-chain/notices/cldr-layout/*",
+        "project/LICENSES/Unicode-DFS-2016.txt"
+      ]
     }
   ]
 }
