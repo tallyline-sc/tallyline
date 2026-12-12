@@ -20,6 +20,8 @@ Tallyline is a Windows and Linux desktop client for reviewing Star Citizen commo
 
 > **Development status:** the M1 desktop foundation and manual reporting are being implemented. Reviewed manual Reports use a durable serial submission queue. Desktop capture/OCR integration, local AI selection and supported-system acceptance remain in progress. This repository does not yet provide a finished release.
 
+The desktop currently uses an English catalogue. [Languages and accessibility](docs/user/languages-and-accessibility.md) describes the planned German and British English packs, keyboard operation and screen-reader testing. The [accessibility report](docs/design-system/accessibility-report.md) distinguishes verified results from open checks.
+
 ## Capture, review and report
 
 | Step | What Tallyline provides |

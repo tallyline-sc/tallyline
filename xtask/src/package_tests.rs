@@ -463,7 +463,7 @@ fn r_doc_3__native_source_scopes_require_the_exact_reviewed_identity() {
         "Synthetic native notice\n",
     );
     directory.write(
-        "source/vendor/libsqlite3-sys-0.39.1/sqlite3/sqlite3.c",
+        "source/vendor/libsqlite3-sys-0.40.0/sqlite3/sqlite3.c",
         "abc",
     );
     let archive = directory.path().join("source.tar.gz");
@@ -481,7 +481,7 @@ fn r_doc_3__native_source_scopes_require_the_exact_reviewed_identity() {
     let value: serde_json::Value = serde_json::from_slice(&std::fs::read(map).unwrap()).unwrap();
     assert_eq!(
         value["components"][0]["patterns"][0],
-        "vendor/libsqlite3-sys-0.39.1/sqlite3/*"
+        "vendor/libsqlite3-sys-0.40.0/sqlite3/*"
     );
     directory.write(
         "payload/legal/catalogue.json",
@@ -663,7 +663,7 @@ fn r_doc_3__debian_copyright_preserves_terms_and_reviewed_source_scopes() {
         .find(|row| {
             row["Files"]
                 .as_str()
-                .is_some_and(|paths| paths.contains("vendor/libsqlite3-sys-0.39.1/sqlite3/*"))
+                .is_some_and(|paths| paths.contains("vendor/libsqlite3-sys-0.40.0/sqlite3/*"))
         })
         .unwrap();
     assert!(

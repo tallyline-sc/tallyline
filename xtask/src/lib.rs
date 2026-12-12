@@ -37,7 +37,6 @@ pub mod tags;
 pub mod target_graph;
 pub mod tracked;
 pub mod vendor;
-pub mod vet;
 pub mod work_paths;
 
 #[cfg(test)]

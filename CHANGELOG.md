@@ -4,6 +4,10 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Update the Linux Secret Service client and exclude its background runtime from credential logging. Keep uncertain writes visible for review (R-NF-4).
+- Require British English and German language packs, keyboard alternatives and screen-reader checks in the desktop plan. The language switcher and native reader checks remain outstanding (R-L10N-1, R-UI-17, R-UI-17a).
+- Update the bundled IBM Plex Sans fonts, TLS libraries and SQLite bindings. Retain the bundled SQLite engine and the existing per-client certificate policy (R-API-3, R-UI-7).
+
 - Keep ambiguous production duplicates in row review and prevent automatic duplicate retries across unresolved attempts. Stop retry timers at the attempt limit, on cancellation and on return to Draft. Treat inconsistent success responses, unrecognised server errors and non-HTML 404 failures as uncertain (R-SUB-2, R-SUB-9, R-SUB-11).
 - Record the Windows and Linux native targets, clipboard screening before storage and explicit TLS configuration per client. Extend secret scanning to every push and remove the expired OSV exceptions.
 

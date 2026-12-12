@@ -43,7 +43,7 @@ workspace = true
 workspace = true
 
 [dependencies.log]
-version = "=0.4.34"
+version = "=0.4.35"
 default-features = false
 
 [dev-dependencies.png]

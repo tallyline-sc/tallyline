@@ -45,15 +45,15 @@ const ASSETS: [(&str, &str); 15] = [
     ),
     (
         "assets/fonts/ibm-plex/IBMPlexSans-Regular.ttf",
-        "975dcda37d80f038dcd143c22e33ca2d97a0cc5a929aace1c749153b0fe1afa5",
+        "b47ebd72b5ce53b60f909033ff84d6fc12358cc147e2981f8c321ad3f36246b6",
     ),
     (
         "assets/fonts/ibm-plex/IBMPlexSans-SemiBold.ttf",
-        "a20caf8286023a6a7a85e40b1d2a4ae9fc3e3b1f9eda8f4c542dd4986af67bb1",
+        "c51119b25f4a296da2b66edf3201b9aa1735091ed7efc1fca0313346f3851a4d",
     ),
     (
         "assets/fonts/ibm-plex/IBMPlexSans-Bold.ttf",
-        "9e6c74a889a700d707613d24548fe4ffa6bc59559a0689d2cf9e133bdcdafb2f",
+        "22f59d358e8b9b9fb38ac6ee26a7ea7263ffa1c89a9056c101acff5add91f5d6",
     ),
     (
         "assets/fonts/ibm-plex/OFL.txt",

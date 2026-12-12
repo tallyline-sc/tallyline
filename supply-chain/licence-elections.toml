@@ -72,26 +72,26 @@ reason = "The documented native review elects the MIT option. Exact source ident
 
 [[election]]
 crate = "sha2"
-version = "0.11.1"
+version = "0.11.3"
 declared = "MIT OR Apache-2.0"
 elected = "MIT"
-source = "NOTICE section 11; docs/plan/09-engineering-principles.md section 3b; owner approval 2026-11-01"
-reason = "The documented native review elects the MIT option. Exact source identity and native activation limits remain separately enforced; every original text is preserved."
+source = "NOTICE section 11 and docs/plan/09-engineering-principles.md section 3b. Owner approval on 2026-12-12."
+reason = "Retain the MIT election and both original licence texts for the approved x86_64 scope."
 
 [[election]]
 crate = "zeroize"
-version = "1.9.1"
+version = "1.9.2"
 declared = "Apache-2.0 OR MIT"
 elected = "MIT"
-source = "NOTICE section 11; docs/plan/09-engineering-principles.md section 3b; owner approval 2026-11-01"
-reason = "The documented native review elects the MIT option. Exact source identity and native activation limits remain separately enforced; every original text is preserved."
+source = "NOTICE section 11 and docs/plan/09-engineering-principles.md section 3b. Owner approval on 2026-12-12."
+reason = "Retain the MIT election and both original licence texts for the approved x86_64 scope."
 
 [[election]]
 crate = "windows-registry"
 version = "0.6.1"
 declared = "MIT OR Apache-2.0"
 elected = "MIT"
-source = "supply-chain/audits.toml exact AI source review; supply-chain/README.md Decimal and system-proxy selection 2026-11-01"
+source = "https://crates.io/crates/windows-registry/0.6.1"
 reason = "The reviewed package permits MIT; its complete original MIT text and all other original legal material remain included. No new native activation or human audit is claimed."
 
 [[election]]
@@ -111,9 +111,9 @@ source = "NOTICE section15; docs/plan/09-engineering-principles.md section3b; ex
 reason = "The exact reviewed credential source permits MIT; every original legal text and notice remains preserved. Source, feature and target limits are independently enforced."
 
 [[election]]
-crate = "event-listener"
-version = "5.4.2"
-declared = "Apache-2.0 OR MIT"
+crate = "zruntime"
+version = "0.2.4"
+declared = "MIT"
 elected = "MIT"
 source = "NOTICE section15; docs/plan/09-engineering-principles.md section3b; exact bounded credential native owner approval"
 reason = "The exact reviewed credential source permits MIT; every original legal text and notice remains preserved. Source, feature and target limits are independently enforced."
@@ -128,16 +128,8 @@ reason = "The exact reviewed credential source permits MIT; every original legal
 
 [[election]]
 crate = "zbus"
-version = "5.19.0"
+version = "6.6.0"
 declared = "MIT"
-elected = "MIT"
-source = "NOTICE section15; docs/plan/09-engineering-principles.md section3b; exact bounded credential native owner approval"
-reason = "The exact reviewed credential source permits MIT; every original legal text and notice remains preserved. Source, feature and target limits are independently enforced."
-
-[[election]]
-crate = "signal-hook-registry"
-version = "1.4.8"
-declared = "MIT OR Apache-2.0"
 elected = "MIT"
 source = "NOTICE section15; docs/plan/09-engineering-principles.md section3b; exact bounded credential native owner approval"
 reason = "The exact reviewed credential source permits MIT; every original legal text and notice remains preserved. Source, feature and target limits are independently enforced."

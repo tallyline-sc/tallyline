@@ -67,11 +67,15 @@ fn check(metadata: &str, resolved: bool) -> Result<Vec<String>, String> {
                 | "system-configuration-sys"
                 | "memoffset"
                 | "uds_windows"
-        ) {
+                | "event-listener"
+        ) || (resolved && name == "signal-hook-registry")
+        {
             findings.push(format!("{name} {version} must be absent from the supported target graph; new owner approval is required"));
         }
         if name == "rust_decimal" && !features.is_empty() {
-            findings.push(format!("{name} {version} must keep all default and optional features disabled; source/purity review is required"));
+            findings.push(format!(
+                "{name} {version} must keep all default and optional features disabled"
+            ));
         }
         if name == "send_wrapper" {
             findings.push(format!("{name} {version} must be absent from the supported target graph; its unresolved Pin/drop contract requires a new source review and owner approval"));
@@ -84,7 +88,9 @@ fn check(metadata: &str, resolved: bool) -> Result<Vec<String>, String> {
                 || features.iter().copied().collect::<BTreeSet<_>>()
                     != reviewed_features.iter().copied().collect())
         {
-            findings.push(format!("{name} {version}: credential source version/features differ from the exact reviewed scope; fresh source/graph review is required before adoption"));
+            findings.push(format!(
+                "{name} {version}: credential version or features differ from the registered scope"
+            ));
         }
         if resolved
             && name == "windows-sys"
@@ -118,16 +124,25 @@ fn check(metadata: &str, resolved: bool) -> Result<Vec<String>, String> {
 
 fn credential_scope(name: &str) -> Option<(&'static str, &'static [&'static str])> {
     Some(match name {
-        "keyring-core" => ("1.0.1", &[]),
+        "keyring-core" => ("1.1.0", &[]),
         "windows-native-keyring-store" => ("1.1.0", &[]),
-        "secret-service" => (
-            "5.2.0",
-            &["crypto-rust", "rt-tokio", "rt-tokio-crypto-rust"],
+        "secret-service" => ("6.0.0", &["crypto-rust", "rt-tokio"]),
+        "zbus" => ("6.6.0", &["comms", "core", "proxy", "tokio"]),
+        "zruntime" => (
+            "0.2.4",
+            &[
+                "broadcast",
+                "default",
+                "event",
+                "helper",
+                "lock",
+                "runtime",
+                "tracing",
+                "unblock",
+            ],
         ),
-        "zbus" => ("5.19.0", &["blocking-api", "tokio"]),
         "signal-hook-registry" => ("1.4.8", &[]),
         "cmov" => ("0.5.4", &[]),
-        "event-listener" => ("5.4.2", &["default", "parking", "std"]),
         "num-bigint" => ("0.4.8", &["std"]),
         _ => return None,
     })

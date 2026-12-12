@@ -10,10 +10,19 @@ The design system and product share the name **Tallyline** (D1, O-8). The tradem
 |---|---|
 | [`tokens.md`](tokens.md) | DTCG sources, validation, sizing and rendered checks |
 | [`states.md`](states.md) | Stable state identities, user actions, privacy boundaries and historical mapping |
-| [`accessibility-report.md`](accessibility-report.md) | Contrast results on the token values; later the colour-vision, rendered-sheet and manual checks |
+| [`accessibility-report.md`](accessibility-report.md) | Historical measurements, current acceptance protocol and release statement template |
 | [`components.md`](components.md) | Hash-bound supplied references, accepted overrides, component inventory and partial adoption status |
 
 The Claude Design artifacts (system and screens canvas) are private references; the repository keeps no copy of them. A local export may sit in the gitignored `design-previews/`.
+
+## Language and accessibility
+
+[ADR-0016](../adr/0016-language-and-accessibility.md) makes R-UI-17 and R-UI-17a mandatory. Apply them together with R-L10N-1 to every view, including setup, errors, dialogs, offline help and the gallery. The current [catalogue](../../crates/ui/src/catalogue.rs) loads bundled [English JSON](../../crates/ui/messages/en.json). Runtime Fluent packs, full platform accessibility and release conformance remain to be demonstrated.
+
+- Define the [component contract](components.md#component-contract) before implementing a new control. Use one set of production widgets for the app, gallery and test fixtures.
+- Write complete Fluent messages for `en-GB` and `de-DE` together. Use [the same words and state changes](states.md#language-and-announcements) on screen and through assistive technology. Keep the game language independent of the UI.
+- Check every state against the [display matrix](tokens.md#rendered-checks) and [acceptance protocol](accessibility-report.md#acceptance-protocol). Keep Dark, Light and High contrast, both densities and the stricter Tallyline thresholds.
+- Record toolkit limitations with the affected versions, observable impact, accessible alternative, outstanding issue and retest condition. An upstream result cannot establish behaviour in Tallyline. Keep open requirements visible in the [release statement](accessibility-report.md#release-statement-template).
 
 ## egui rendition (ADR-0005)
 

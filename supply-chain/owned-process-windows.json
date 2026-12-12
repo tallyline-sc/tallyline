@@ -48,7 +48,7 @@
   "permitted_declarations": [
     {
       "owner": "mio",
-      "owner_version": "1.2.4",
+      "owner_version": "1.2.6",
       "owner_source": "registry+https://github.com/rust-lang/crates.io-index",
       "workspace_member": false,
       "dependency": {
@@ -127,7 +127,7 @@
     },
     {
       "owner": "socket2",
-      "owner_version": "0.6.5",
+      "owner_version": "0.6.7",
       "owner_source": "registry+https://github.com/rust-lang/crates.io-index",
       "workspace_member": false,
       "dependency": {
@@ -241,7 +241,7 @@
     },
     {
       "owner": "zbus",
-      "owner_version": "5.19.0",
+      "owner_version": "6.6.0",
       "owner_source": "registry+https://github.com/rust-lang/crates.io-index",
       "workspace_member": false,
       "dependency": {
@@ -250,7 +250,7 @@
         "req": "^0.61",
         "kind": null,
         "rename": null,
-        "optional": false,
+        "optional": true,
         "uses_default_features": true,
         "features": [
           "Win32_Foundation",

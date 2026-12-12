@@ -45,10 +45,10 @@ pub(super) fn reject_changed_evidence(
 }
 
 pub(super) fn reject_missing_evidence(fixture: &Fixture, artifacts: &Path, path: &Path) {
-    let retained = path.with_extension("retained");
-    fs::rename(path, &retained).unwrap();
+    let original = fs::read(path).unwrap();
+    fs::remove_file(path).unwrap();
     let output = aggregate_command(fixture, artifacts).output();
-    fs::rename(retained, path).unwrap();
+    fs::write(path, original).unwrap();
     assert_rejected(&output.unwrap(), path.to_str().unwrap());
 }
 
@@ -124,9 +124,14 @@ fn write_constructed_evidence(fixture: &Fixture, artifacts: &Path) {
     let all: serde_json::Value = (0..33)
         .map(|index| serde_json::json!({"name":format!("fixture-mutant-{index}"),"file":"core/src/lib.rs"}))
         .collect();
-    for index in 0..32 {
+    for index in 0..31 {
         write_partition_fixture(artifacts, &campaign, &all, &report, index);
     }
+    assert_rejected(
+        &aggregate_command(fixture, artifacts).output().unwrap(),
+        "missing final shard",
+    );
+    write_partition_fixture(artifacts, &campaign, &all, &report, 31);
     assert_eq!(
         json_file(&artifacts.join("core-mutation-42-1-shard-0-of-32/selected-mutants.json")),
         serde_json::json!([{"name":"fixture-mutant-0","file":"core/src/lib.rs"},{"name":"fixture-mutant-32","file":"core/src/lib.rs"}])
@@ -158,7 +163,6 @@ fn write_constructed_evidence(fixture: &Fixture, artifacts: &Path) {
 
 fn reject_invalid_partition_evidence(fixture: &Fixture, artifacts: &Path) {
     let last = artifacts.join("core-mutation-42-1-shard-31-of-32");
-    reject_missing_evidence(fixture, artifacts, &last);
     for path in [
         "identity.txt",
         "all-selected-mutants.json",

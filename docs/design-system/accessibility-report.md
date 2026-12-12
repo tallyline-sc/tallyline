@@ -1,18 +1,18 @@
 # Accessibility report
 
-> **Doc type:** Living reference — draft (JavaFX handoff stage 2; contrast and icon feature width so far). Last reviewed: 2026-11-03.
+> **Doc type:** Living reference — acceptance protocol and partial historical evidence. Last reviewed: 2026-12-12.
 
-> **Note 2026-10-12:** [ADR-0005](../adr/0005-rust-and-egui.md) replaces JavaFX with egui. The contrast results below are computed on the token values and stand unchanged; the egui rendition replaces the mechanism the "rendered JavaFX sheets" row and the JavaFX rendering of icon strokes refer to (Modena, mechanism A, `SVGPath`), so those checks are re-aimed at the egui rendition once open point O-112 adopts it. The crate's own `tests/contrast.rs` checks text, focus ring and control borders against the same floors. The screen-reader part of the manual protocol is now `R-UI-17a`, a Could without a gate, spike or milestone (ADR-0005 D5, O-111); contrast, keyboard operation, text size and "colour is never the only signal" remain binding (R-UI-17). The generator named below (`Contrast.java`) is replaced by an `xtask` task once O-112 is settled; until then it stays the way to regenerate the generated section.
+**Status on 2026-12-12.** Both R-UI-17 and R-UI-17a are mandatory under [ADR-0016](../adr/0016-language-and-accessibility.md). No Windows or Linux release result or manual tester availability is recorded here. [ADR-0005](../adr/0005-rust-and-egui.md) replaced JavaFX with egui. Keep historical token calculations and headless checks separate from installed application and screen-reader evidence.
 
-This report records the authoritative accessibility checks of the design system on the repository's token values, replacing the indicative figures Claude Design computed in its web previews. It covers the floors of R-UI-17: text at least 4.5:1 (7:1 in high contrast), state indicators, focus rings and other marks at least 3:1, in every theme.
+The Tallyline floors are 4.5:1 for text, 7:1 for High contrast text and 3:1 for state indicators, focus rings and other meaningful non-text marks. Preserve higher declared ratios wherever they apply.
 
 | Check | Status |
 |---|---|
 | Contrast of every declared pairing and the derived checks of the JavaFX handoff §7 | run 2026-10-09: no failure (results below) |
 | Icon feature width at 16 px (SP-5) | run 2026-10-09: below the brief's 1.5 px for most glyphs; replaced by a rendering check in the manual protocol (results below, O-107) |
-| Colour-vision deficiency (Machado 2009 with a Brettel/Viénot/Mollon cross-check, CIEDE2000) | not run – stage 4 of the JavaFX handoff |
-| Contrast on the rendered JavaFX sheets | not run – superseded 2026-10-12: there are no JavaFX sheets under ADR-0005; the check is re-aimed at the rendered egui rendition (O-112) |
-| Manual protocol (keyboard, focus, 200 % text, scales, reduced motion, high contrast, screen reader, glyphs, greyscale) | not run – stage 4; the screen-reader step is `R-UI-17a` (Could) since 2026-10-12 |
+| Colour-vision deficiency simulation and independent cross-check | No result recorded for the current egui rendition |
+| Rendered contrast | Native egui pixel measurements outstanding on Windows and Linux |
+| Manual keyboard, scaling, motion, contrast, glyph and screen-reader protocol | No completed platform matrix recorded |
 
 **Scope of the contrast run.** Every pairing the system declares (575), plus derived checks:
 - the focus ring on every surface, deviation background, selection tint and hover tint;
@@ -22,7 +22,43 @@ This report records the authoritative accessibility checks of the design system 
 - the three text colours on every surface and state ground;
 - the dark theme's luminance band.
 
-The script that wrote the section below (`Contrast.java`) was removed on 2026-10-12 (ADR-0005 D12); its replacement is an `xtask` task, and the Tallyline egui crate carries its own contrast tests (`tests/contrast.rs`, passed on 2026-10-12 in a build outside the repository). The section below is the last generated result and stays valid for the token values it names.
+The historical Java generator was removed in October 2026. Preserve the generated results for their named input values. The [egui checkpoint](#drawn-egui-foundation-checkpoint-2026-11-03) describes the narrower evidence available in the repository.
+
+## Acceptance protocol
+
+Apply [ADR-0016](../adr/0016-language-and-accessibility.md) to R-UI-17, R-UI-17a and R-L10N-1. Assess WCAG 2.2 level AA using WCAG2ICT for software. Map each applicable EN 301 549 V4.1.1 provision to evidence, including clauses 5 and 11 for the app, 12 for documentation and support, 10 for documents and 9 for web content. Record the reason when a precondition does not apply. This is the project target. The measurements below establish no release conformance.
+
+### Evidence for each candidate
+
+1. **Identify the build.** Record the release, commit, artefact digest, format, architecture, OS and desktop versions, display backend, theme, density, UI language, game language, font and scale settings. Use synthetic Reports, isolated fixtures and dummy credentials. Keep screenshots, logs and transcripts free of personal data.
+2. **Check the catalogues.** Verify that every typed message ID exists, is used and has a translator comment in `en-GB`. Parse both complete bundled packs and compare variables, plural behaviour and protected notices. Exercise regional fallback, partial overrides, long translations, invalid files, missing fonts, reload and removal while editing. Verify keyboard focus and the exact unsaved value survive. Check the visible label, accessible name, errors and announcements after switching. Reject a raw ID or a change to stored values, approval, game anchors or outbound payload.
+3. **Inspect the accessibility tree.** For every gallery state and workflow, check the actual name, role, language, value, units, state, actions, relations and reading order. Test keyboard and assistive actions, focus after reflow, dialog containment and return, disabled controls and live updates. Compare state before and after each command. A tree snapshot alone cannot establish what a reader announces.
+4. **Inspect the rendered app.** Use the [display matrix](tokens.md#rendered-checks) in both languages and densities across Dark, Light and High contrast. Measure composited text and indicators, target geometry, clipping, greyscale legibility and the O-107 thin glyphs at 100, 125 and 150%. Verify the 80–200% UI scale, text and display scale independently and together. Switch contrast and reduced motion while busy.
+5. **Operate the installed app.** Complete each applicable workflow below with the keyboard alone. For every release record tester availability by platform and reader. When testers are available, repeat with Narrator and NVDA through Windows UI Automation and with Orca through AT-SPI on Linux, separately on X11 and native Wayland. Record reader and bridge versions, expected and observed speech, missing actions and recovery. Record unavailable combinations as untested with a reason. Keep the screen-reader requirement open for those combinations.
+6. **Check help and support.** Verify heading order, meaningful links, image alternatives and instructions that work without colour. Test context help with the app, HTML as web content and any PDF as a document. Verify the [Accessibility](../user/languages-and-accessibility.md#accessibility) and [Adding a language](../user/languages-and-accessibility.md#adding-a-language) chapters, support route and offline availability. Before 1.0, record usability sessions covering critical workflows with users, including assistive technology users. Track findings as issues and record retests.
+
+### Critical workflows
+
+| Task | Observable outcome |
+|---|---|
+| Start, onboarding and settings | Reach the Fan Kit unit, change language and display preferences, enter masked test credentials and recover from a refused save. Labels, units, errors and focus stay associated. |
+| Find reference data and create a manual Report | Search repeated names, distinguish the environment and stale data, enter an exact price and correct a validation error. Read back the unchanged value and unit in each locale. |
+| Import and review, when shipped | Import without dragging. Navigate a long table with F8 and Shift+F8. Locate the field, source, confidence and deviation through the structured alternative. Inspect the redacted preview, decline or confirm explicitly and return to the same decision. |
+| Release and follow a queue | Use local fixtures only. Distinguish release from sending. Hear offline, blocked, partial, unknown and final outcomes once without losing the edit. Recover without duplicate sends and exercise withdrawal when shipped. |
+| Help, errors and recovery | Find support, notices and accessible instructions offline. Check pack validation and safe fallback, dismiss a dialog, and resume the original task. |
+
+### Release statement template
+
+Publish a completed statement with each release. Repeat the evidence row for every relevant combination, including workflows unavailable for manual reader testing. Use **passed**, **failed**, **untested** or **inapplicable** and explain gaps. Unavailable testers do not establish a pass. A missing feature in a release has different scope from a shipped feature that was never tested.
+
+- **Release and scope** — version, date, tag, build and artefact identifiers, included workflows, languages, formats and supported platforms.
+- **Assessment** — standards, applicable clauses and criteria, methods, dates and links to automated, visual, keyboard and user evidence. Limit any conformance claim to verified scope.
+- **Manual coverage** — available testers by reader and platform, completed workflows and every untested reader, platform and workflow with its reason.
+- **Known barriers and support** — user impact, accessible alternatives, open issues, retest plans and an accessible feedback or assistance route. Exclude tester identities and private data.
+
+| Platform, architecture and session | Language and display settings | Reader and version or keyboard only | Workflow and criterion | Result and reason | Evidence, barrier and follow-up |
+|---|---|---|---|---|---|
+| _Host and build_ | _Pack, theme, scale_ | _Method_ | _Task and step_ | _Outcome_ | _Link or action_ |
 
 ## Results
 

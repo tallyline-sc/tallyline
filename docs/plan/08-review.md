@@ -471,7 +471,7 @@ Reading guide for the findings above:
 
 - Findings about the domain, the UEX API, recognition, validation, the submission lifecycle and the corpus are unaffected.
 - Findings about the Java toolchain, packaging and licence duties (JDK 27 versus 25, the jlink image and the ONNX Runtime merge, JavaFX natives, WiX through jpackage, OpenJDK and OpenJFX source archives, the Licensee gate, Gradle dependency verification) are overtaken. The matching open points are marked moot or amended in the [register](../adr/0000-open-points.md) (O-9, O-11, O-12, O-14 to O-16, O-25, O-35, O-66, O-67), and O-108 to O-124 record the new decisions.
-- The accessibility question O-73 is narrowed: R-UI-17 no longer contains the screen-reader requirement, which became R-UI-17a (Could).
+- The accessibility question O-73 is narrowed: R-UI-17 no longer contains the screen-reader requirement, which became R-UI-17a (Could). [ADR-0016](../adr/0016-language-and-accessibility.md) supersedes this historical priority.
 - Section K question 20 (JDK security-release rhythm) and question 21 (WiX) are moot; the Rust toolchain rhythm is O-119 and the installer decision is O-116.
 
 ## R. UEX answers and owner decisions (2026-10-26)

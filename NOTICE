@@ -37,7 +37,7 @@ against upstream repositories, because the two can differ.
 
 Not shipped, and therefore not listed: the build, test and CI tools (Cargo,
 the Rust toolchain, cargo-packager 0.11.8, the WiX tools of 3.11.2 except the
-parts that the MSI embeds, section 2.11, cargo-deny, cargo-vet, xtask and its
+parts that the MSI embeds, section 2.11, cargo-deny, xtask and its
 dependencies), which are run but never conveyed; Ollama and the model weights
 it downloads, which the user installs; UEX data, which the app fetches at run
 time.
@@ -259,17 +259,17 @@ Source code
   history of this file.
 
 2.7 SQLite (rusqlite with bundled SQLite)
-  Crates        rusqlite 0.41.1 and libsqlite3-sys 0.39.1, both MIT;
+  Crates        rusqlite 0.43.0 and libsqlite3-sys 0.40.0, both MIT;
                 bundled SQLite 3.54.1, registered native exception O-109
   Licence       SQLite: public-domain dedication (SPDX blessing);
                 exact crate MIT texts and sqlite.org dedication read
   Attribution   Copyright (c) 2014 The rusqlite developers (both crates).
                 SQLite's authors disclaim copyright; see its blessing.
-  Text          legal/crates/rusqlite-0.41.1/LICENSE,
-                legal/crates/libsqlite3-sys-0.39.1/LICENSE and
+  Text          legal/crates/rusqlite-0.43.0/LICENSE,
+                legal/crates/libsqlite3-sys-0.40.0/LICENSE and
                 legal/sqlite/blessing.txt
-  Source        https://crates.io/crates/rusqlite/0.41.1
-                https://crates.io/crates/libsqlite3-sys/0.39.1
+  Source        https://crates.io/crates/rusqlite/0.43.0
+                https://crates.io/crates/libsqlite3-sys/0.40.0
                 https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip
   Integrity     sqlite3.c SHA-256
                 0c657666d819f261cc4007526ad57e1669de9949df7a8ea847aa284a2bf0ee52
@@ -339,9 +339,9 @@ Source code
   are build tools and are not shipped.
 
 2.12 Fonts
-  Families      IBM Plex Sans (Regular, SemiBold, Bold) 3.005 and JetBrains
+  Families      IBM Plex Sans (Regular, SemiBold, Bold) 3.006 and JetBrains
                 Mono NL (Regular, Bold) 2.304, approved by ADR-0004/O-83 D4
-  Source        IBM/plex commit 71f558992315a12ca1f06a2215d57962a1992162,
+  Source        IBM/plex commit 2e90fe366fdc27c12682db13e5aa20ded3d90908,
                 packages/plex-sans/fonts/complete/ttf/ and its
                 packages/plex-sans/LICENSE.txt
                 JetBrains/JetBrainsMono v2.304, commit
@@ -357,11 +357,11 @@ Source code
                 crates/ui/assets/fonts/ in the source tree
   SHA-256
     IBMPlexSans-Regular.ttf
-      975dcda37d80f038dcd143c22e33ca2d97a0cc5a929aace1c749153b0fe1afa5
+      b47ebd72b5ce53b60f909033ff84d6fc12358cc147e2981f8c321ad3f36246b6
     IBMPlexSans-SemiBold.ttf
-      a20caf8286023a6a7a85e40b1d2a4ae9fc3e3b1f9eda8f4c542dd4986af67bb1
+      c51119b25f4a296da2b66edf3201b9aa1735091ed7efc1fca0313346f3851a4d
     IBMPlexSans-Bold.ttf
-      9e6c74a889a700d707613d24548fe4ffa6bc59559a0689d2cf9e133bdcdafb2f
+      22f59d358e8b9b9fb38ac6ee26a7ea7263ffa1c89a9056c101acff5add91f5d6
     ibm-plex/OFL.txt
       7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da
     JetBrainsMonoNL-Regular.ttf
@@ -482,15 +482,15 @@ Source code
   Text          legal/crates/, with the other crates
 
 2.19 TLS provider of rustls
-  Crates        aws-lc-rs 1.19.0 with aws-lc-sys 0.47.0 (AWS-LC, C, C++ and
+  Crates        aws-lc-rs 1.20.0 with aws-lc-sys 0.48.0 (AWS-LC, C, C++ and
                 assembler, compiled by the build script of aws-lc-sys); a
                 registered exception to the pure-Rust rule (09 section 3b,
-                ADR-0006, O-110). Pulled in by rustls 0.23.46 with its
+                ADR-0006, O-110). Pulled in by rustls 0.23.48 with its
                 aws-lc-rs feature, through the crate tallyline-adapter-uex
   Licence       aws-lc-rs: ISC AND (Apache-2.0 OR ISC); aws-lc-sys: ISC,
                 Apache-2.0, MIT, BSD-3-Clause and MIT-0 as an alternative of a
-                dual licence, per-file as read in the published 0.47.0 on
-                2026-11-01 (ADR-0006). The jitterentropy library is offered
+                dual licence. The 0.48.0 archive retains the licence texts
+                checked for 0.47.0 (ADR-0006). The jitterentropy library is offered
                 under a BSD-style licence or GPL-2.0; the BSD-3-Clause option
                 is the one elected. The Keccak and AES reference code is
                 CC0-1.0.
@@ -498,14 +498,14 @@ Source code
                 BSD-3-Clause and MIT-0 texts, and the notices of
                 jitterentropy, s2n-bignum, mlkem-native, mldsa-native, fiat
                 and the CC0 reference code, copied unmodified from the
-                vendored aws-lc-sys 0.47.0 into
-                legal/crates/aws-lc-sys-0.47.0/ (LICENSE, aws-lc/LICENSE,
+                vendored aws-lc-sys 0.48.0 into
+                legal/crates/aws-lc-sys-0.48.0/ (LICENSE, aws-lc/LICENSE,
                 aws-lc/third_party/fiat/LICENSE)
-  Upstream      aws/aws-lc at tag v5.12.0, commit
-                cd481c207e38f06aeb5766f4a1cdfce10a4c0af8: the aws-lc
+  Upstream      aws/aws-lc at tag v5.16.0, commit
+                aadfbaa4c5d9ca44715cba9848157354c56c21bb: the aws-lc
                 submodule of aws/aws-lc-rs at commit
-                5d496f88b40f327e28315deecc1a5a1fd1e81e95, which the published
-                aws-lc-sys 0.47.0 names in its .cargo_vcs_info.json
+                e322e42f8a70793b80699be5cfba8addb5ab66f1, which the published
+                aws-lc-sys 0.48.0 names in its .cargo_vcs_info.json
   Added texts   aws-lc/LICENSE refers to two LICENSE files that the published
                 crate does not contain. They are taken unmodified from the
                 upstream commit above, committed under supply-chain/notices/
@@ -517,9 +517,8 @@ Source code
     legal/s2n-bignum/LICENSE
       third_party/s2n-bignum/s2n-bignum-imported/LICENSE, SHA-256
       41c6380384dc6065456d01405ef0b43e5fe39ba1bccc4ec67801cc66142728e5
-  Corrected 2026-11-01: the approved native update retains the same
-  licence options. Both separately supplied native licence texts above
-  were retrieved at the new exact AWS-LC commit and are byte-identical.
+  The 5.16.0 snapshot retains the same licence options. Both additional
+  licence texts above match the upstream commit byte for byte.
   BSD-3-Clause remains the jitterentropy election, and s2n-bignum retains
   Apache-2.0; complete original texts and alternatives are preserved.
   Corrected 2026-10-15: the published aws-lc-sys 0.46.0 carries the notices
@@ -772,18 +771,18 @@ Apache grant/template prose is not treated as a copyright-holder statement.
 11. Scoped Rust inline assembly
 ------------------------------
 
-Owner-approved 2026-11-01, reviewed again by 2027-04-13 or before any
-version/source/feature/target/backend change: the exact 19 package versions
-and 98 Rust indicator files in supply-chain/native-assembly.json are the
-bounded assembly inventory for x86_64 Windows MSVC and Linux GNU. The native
+The owner approved these sha2 and zeroize versions on 12 December 2026.
+Review by 2027-04-13 or before changing any version, source, feature, target
+or backend. The register in supply-chain/native-assembly.json covers only
+x86_64 Windows MSVC and Linux GNU for these packages. The native
 parts, reasons, elected licences, alternatives and activation limits are in
 docs/plan/09-engineering-principles.md section 3b. This does not approve any
 additional target, optional native activation or custom selector override.
 
 Active literal assembly is limited to libm 0.2.16 x86 maths, Linux raw syscall
 and vDSO paths in rustix 0.38.44/1.1.6, and instruction-free compiler/register
-barriers in zeroize 1.9.1 and zmij 1.0.23. cpufeatures 0.3.1, getrandom
-0.3.4/0.4.3, half 2.7.1, parking_lot 0.12.5, sha2 0.11.1 and zlib-rs 0.6.8
+barriers in zeroize 1.9.2 and zmij 1.0.23. cpufeatures 0.3.1, getrandom
+0.3.4/0.4.3, half 2.7.1, parking_lot 0.12.5, sha2 0.11.3 and zlib-rs 0.6.8
 retain their recorded inactive architecture/feature/backend assembly branches.
 concurrent-queue 2.5.0, objc2 0.5.3/0.6.5, portable-atomic 1.15.0 and
 redox_syscall 0.4.1/0.5.18/0.9.5 are absent from both supported graphs;
@@ -796,8 +795,7 @@ at https://raw.githubusercontent.com/madsmtm/objc2/5237cbf081d04ef75a1f6a207b401
 and 0.6.5 at https://raw.githubusercontent.com/madsmtm/objc2/d7d2fa23ceaa5e6096c923b081040e5d81b3b9df/LICENSE.md
 (the latter also records Apple SDK-derived licensing implications). No Apple
 build/distribution is approved. The archive/source hashes bind the inspected
-material; this native-effects review is separate from cargo-vet source audits
-and does not claim a complete unsafe-code or third-party-source audit.
+material. The comparison covers native effects only.
 
 
 12. Documented licence elections in the offline catalogue
@@ -889,27 +887,20 @@ Licence-header SHA-256: 3540f4621f2ea804dbc271ee623b324fde7fcb79eb2edff14c15a8c8
 15. Credential dependency foundation
 ----------------------------------
 
-The credential dependency foundation selects keyring-core1.0.1 and
-windows-native-keyring-store1.1.0 for Windows, and secret-service5.2.0 with
-zbus5.19.0 and the Rust DH/HKDF/AES path for Linux. The exact dependency,
-archive, publisher and licence evidence is supply-chain/credential-adoption.json.
-Complete original licence/notice files from every shipped crate are retained
-in the generated offline legal catalogue. This foundation does not yet provide
-a working OS-store adapter or onboarding flow.
+Windows uses keyring-core 1.1.0 and windows-native-keyring-store 1.1.0
+with local persistence. Linux uses secret-service 6.0.0, zbus 6.6.0 and
+zruntime 0.2.4 over a validated local Unix socket with Rust DH/HKDF/AES.
+The offline legal catalogue includes the original licences and notices
+of every shipped crate.
 
-The six bounded owner-approved native surfaces elect MIT: Windows Credential
-Manager FFI in windows-native-keyring-store1.1.0; Linux x86_64 cmov0.5.4,
-event-listener5.4.2 and num-bigint0.4.8 assembly; Linux zbus5.19.0 local Unix
-client/ancillary descriptor code; and signal-hook-registry1.4.8 compiled only
-through mandatory upstream Tokio features. Original MIT/Apache alternatives
-and copyright notices remain verbatim in the offline catalogue.
+Tallyline elects MIT for windows-native-keyring-store, cmov, num-bigint,
+zbus and zruntime. The supported AMD64 builds exclude signal-hook-registry
+from their resolved credential paths. The lockfile also covers other
+targets. Neither memoffset nor uds_windows may enter a supported graph.
 
-The machine registry pins exact archive/source hashes, full metadata features
-and supported-target selectors. Independent resolved-target evidence keeps
-cmov absent on Windows. TCP, unixexec, bus autolaunch, NSS helper calls,
-application process launching, signal registration and server/p2p operation
-remain outside the credential scope. memoffset0.9.1 and uds_windows1.2.1 are
-locked only for other targets and prohibited from both supported graphs.
+Credential access excludes TCP, unixexec, bus autolaunch, NSS helpers,
+launching application processes, registering signals and server or
+peer-to-peer operation.
 
 PP-OCRv6 Tiny/Medium research catalogue and Tiny dictionary
   File          crates/adapter-ocr/assets/research/ppocrv6_tiny_dict.txt;

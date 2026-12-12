@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "status": "approved",
-  "reviewed_on": "2026-11-01",
+  "reviewed_on": "2026-12-12",
   "revisit_by": "2027-04-13",
   "targets": [
     "x86_64-pc-windows-msvc",
@@ -421,8 +421,8 @@
     },
     {
       "name": "sha2",
-      "version": "0.11.1",
-      "archive_sha256": "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19",
+      "version": "0.11.3",
+      "archive_sha256": "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c",
       "full_features": [
         "alloc",
         "default",
@@ -441,13 +441,13 @@
         ]
       },
       "files": {
-        "src/sha256/loongarch64_asm.rs": "eda57073e3dbcadca88e908dd261a2782b2bb89c06f1b97468a6ffd1cad407ff",
-        "src/sha256/riscv_zknh/unroll.rs": "089ce9eef00052b04d922927bf1ce4e8f79eeb8793c6c106a6a3567404fa5de3",
-        "src/sha512/loongarch64_asm.rs": "e66005dc654c69248834e05377eb3580d6a689960edcbd276ca08af7d3721354",
-        "src/sha512/riscv_zknh/unroll.rs": "5d265d187e9be2dee3860a8565ea9dc95f8ce205d38061d54c1ff824d423eb8a"
+        "src/sha256/loongarch64_asm.rs": "5ce9743553e0988d6e850e563c917ec2e9fd782aea259165c876ed249f14179d",
+        "src/sha256/riscv_zknh/unroll.rs": "9b24af55118b095305827a361c9333f4c4667ca6bb1f874203b101243dd36165",
+        "src/sha512/loongarch64_asm.rs": "aa7a7cc90271edece947dd6212192b8f2bcd6513e5204c073fcff9d92e2c7ebe",
+        "src/sha512/riscv_zknh/unroll.rs": "bfe01820594e584ebad75d6bd1365f73fcd47d2782f51dfb7f6382dd0248c080"
       },
       "licence": "MIT OR Apache-2.0",
-      "scope": "RISC-V Zknh and LoongArch hash instruction modules; excluded on both x86_64 targets. x86 SHA/AVX2 implementation uses Rust intrinsics.",
+      "scope": "Both x86_64 targets exclude LoongArch and RISC-V literal assembly. CPU dispatch uses Rust intrinsics for SHA with SSE4.1 and for AVX2 with BMI1 and BMI2. Portable Rust remains available.",
       "resolved_targets": {
         "x86_64-unknown-linux-gnu": [
           "alloc",
@@ -459,8 +459,8 @@
     },
     {
       "name": "zeroize",
-      "version": "1.9.1",
-      "archive_sha256": "e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879",
+      "version": "1.9.2",
+      "archive_sha256": "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa",
       "full_features": [
         "alloc",
         "default"
@@ -476,10 +476,10 @@
         ]
       },
       "files": {
-        "src/barrier.rs": "99d5495396318717a050570dc6e6cfbdba77f218689c9fac513e1060499453be"
+        "src/barrier.rs": "311713fb39ef9765344aceb7aff3524756d1b390fe2648c0234ede3bb75bbd78"
       },
       "licence": "Apache-2.0 OR MIT",
-      "scope": "optimization_barrier uses a comment-only asm template with register input and readonly/preserves_flags/nostack on both x86_64 targets. It emits no machine instruction but is literally assembler under ADR-0005 D1."
+      "scope": "On x86_64 erasure via zeroize_bytes and eligible slices uses an ordinary bulk write followed by a comment-only asm barrier with a register input and readonly, preserves_flags and nostack. Scalar volatile writes remain."
     },
     {
       "name": "zlib-rs",
@@ -568,38 +568,6 @@
       "approval": "Exact bounded owner native approval; source/hash reconciliation 2026-11-02; not a human source audit; revisit 2027-04-13"
     },
     {
-      "name": "event-listener",
-      "version": "5.4.2",
-      "archive_sha256": "5a23add41df1562121a9393cb065eab5146a1242410f23a644851e90cfd669d2",
-      "full_features": [
-        "default",
-        "parking",
-        "std"
-      ],
-      "targets": {
-        "x86_64-pc-windows-msvc": null,
-        "x86_64-unknown-linux-gnu": [
-          "default",
-          "parking",
-          "std"
-        ]
-      },
-      "resolved_targets": {
-        "x86_64-pc-windows-msvc": null,
-        "x86_64-unknown-linux-gnu": [
-          "default",
-          "parking",
-          "std"
-        ]
-      },
-      "files": {
-        "src/notify.rs": "bb5b9d495941f5513621df5f4d0264e838d0d5e97f75398d9aaabb31a946c43b"
-      },
-      "licence": "Apache-2.0 OR MIT",
-      "scope": "x86_64 !miri !loom notification fence: lock not qword ptr local UnsafeCell in src/notify.rs; no software selector feature.",
-      "approval": "Exact bounded owner native approval; source/hash reconciliation 2026-11-02; not a human source audit; revisit 2027-04-13"
-    },
-    {
       "name": "num-bigint",
       "version": "0.4.8",
       "archive_sha256": "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367",
@@ -627,37 +595,105 @@
     },
     {
       "name": "zbus",
-      "version": "5.19.0",
-      "archive_sha256": "5db4be7c075cb421e4b7ee645541604239bd243ba7c357511f4ff3a74b555907",
+      "version": "6.6.0",
+      "archive_sha256": "1e0ea2f1a9da0558d47969ca08a4bb5397aa0a2d1e700e599c72f2064b2c0abe",
       "full_features": [
-        "blocking-api",
+        "comms",
+        "core",
+        "proxy",
         "tokio"
       ],
       "targets": {
         "x86_64-pc-windows-msvc": null,
         "x86_64-unknown-linux-gnu": [
-          "blocking-api",
+          "comms",
+          "core",
+          "proxy",
           "tokio"
         ]
       },
       "resolved_targets": {
         "x86_64-pc-windows-msvc": null,
         "x86_64-unknown-linux-gnu": [
-          "blocking-api",
+          "comms",
+          "core",
+          "proxy",
           "tokio"
         ]
       },
       "files": {
-        "src/win32.rs": "554951caeaf3b9463f6c47e59f06cc2e07b964791a028e49686f187e5b984ca6",
-        "src/address/mod.rs": "14bfbfa71f7b17f7340d891ced5f4535bd2ef01b156f296df1da1f751b69536d",
-        "src/connection/builder.rs": "60c04930d8e581f349951ad95322f21ac9bc9cbdddb2fe9cfee3d02ac1999fdb",
-        "src/connection/handshake/client.rs": "5af34ba455924f1775bd70591a514af3baf2aa93c466b471d17248759547e586",
-        "src/connection/socket/unix.rs": "eea690019fb8b735bfdb05e8914276fd81414d7ca6cb79a088d47fdb1c75732b",
-        "src/fdo/peer.rs": "ef20cbbc68ba97d8e616947e5bb1dc44964134d9aa35eaf7d45a7ecfcf771e92"
+        "src/address/mod.rs": "b89c07646552095eb013accd50fc45b22b7ea83a0958f95e62d0dd472f746c0e",
+        "src/connection/builder.rs": "a1099f7ef0bca9fcbd6101e4c5d27af34a0fd03477973f646062feb579682d9e",
+        "src/connection/handshake/client.rs": "078e41eb9d942b5e778e43ed7f192699451938fcd37e1e2390912709035bdc00",
+        "src/connection/handshake/mod.rs": "3fde18acb8a55d396b1ff9caba41e55082d7d8ad6b495ed4eecd121f28ad67ea",
+        "src/fdo/credentials.rs": "989a54df31e3e5fedfff190d088face70314f925b9cab2cd3014cc7600045197",
+        "src/fdo/peer.rs": "e3f73a62b0533490f71ca20a77232aa9c9f695ceeb3db6c6d9f49cca175d2e8c",
+        "src/runtime/io/mod.rs": "60381275ade49e1910b2153c5a7dd9384fb5cbd4ee06082ed2421d178a99da91",
+        "src/runtime/io/reader.rs": "950eaeca017a32d3f2dc789a1bda5083ff118729c0c64e8c4f7e3a42f48216b0",
+        "src/runtime/io/unix.rs": "b2b52f54f6d499944774d4411b29ff39667a0c6028f9702323e0bc979dd89913",
+        "src/runtime/mod.rs": "9ba4411270039c07d97f98ec9db9afa3bb07f2276826d68438d2a7d7fd14bca1",
+        "src/runtime/tokio_rt.rs": "2fa701fb928152f6fdcf14f7e12ce9ecc86d28e937f6154b62e0f4aca3502b6c",
+        "src/win32.rs": "b64928efbcb37c7532f6edbaaec1d49861c2cf1e34cc0df09bd9e4cb4d435b6f"
       },
       "licence": "MIT",
-      "scope": "Linux Tokio local UDS async client only; rustix ancillary descriptor sendmsg/recvmsg compiled; direct libc/NSS/SO_PEERPIDFD peer helpers must remain uncalled. Never zbus peer_creds/peer_credentials, blocking API, TCP, unixexec, server or p2p. Mandatory compiled blocking-api feature from secret-service is not runtime permission.",
-      "approval": "Exact bounded owner native approval; source/hash reconciliation 2026-11-02; not a human source audit; revisit 2027-04-13"
+      "scope": "Linux AMD64 Tokio client on the prevalidated same-user local Unix stream with EXTERNAL and the checked GUID. Allow rustix ancillary sendmsg and recvmsg on this boundary only. No peer credential helpers, NSS, blocking API, discovery, TCP, unixexec, ibus, handover, peer-to-peer or server use. Windows helpers stay excluded.",
+      "approval": "Exact owner approval on 2026-12-12 for the Linux credential scope. Revisit by 2027-04-13 or before changing any source, version, feature, target, backend or call boundary."
+    },
+    {
+      "name": "zruntime",
+      "version": "0.2.4",
+      "archive_sha256": "ac67096b97c00742108c4674db6bb6178adb78c4b66a506b0e4a7a9593aa5d9e",
+      "full_features": [
+        "broadcast",
+        "default",
+        "event",
+        "helper",
+        "lock",
+        "runtime",
+        "tracing",
+        "unblock"
+      ],
+      "targets": {
+        "x86_64-pc-windows-msvc": null,
+        "x86_64-unknown-linux-gnu": [
+          "broadcast",
+          "default",
+          "event",
+          "helper",
+          "lock",
+          "runtime",
+          "tracing",
+          "unblock"
+        ]
+      },
+      "resolved_targets": {
+        "x86_64-pc-windows-msvc": null,
+        "x86_64-unknown-linux-gnu": [
+          "broadcast",
+          "default",
+          "event",
+          "helper",
+          "lock",
+          "runtime",
+          "tracing",
+          "unblock"
+        ]
+      },
+      "files": {
+        "src/async_io.rs": "72e271ab92cad688aab5f72d5131b1cd7f7080314fe96b232aefba7f43ed581b",
+        "src/broadcast.rs": "c0d04452c490b32e2d0447169daa67e674e09263777af843b1d4d474d5df3751",
+        "src/driver.rs": "2a55e494b2aee2e93a5b62eebac73d0027aa498a0b922aa4f584b3068721ad41",
+        "src/event.rs": "832ea7d0cf918a03eb5b68e93f16f0404735d3de27cb01dc248c35503ff07a2b",
+        "src/lib.rs": "fb7600fd5c29cc8442e6ae7cf104b3d8616e3f0b131e46d90130dc79af4ad4b4",
+        "src/log.rs": "c668a34f03c0daf02b3221e83a4871171629b7f9cdb41e4b8ade9b25987e6c0c",
+        "src/poll/epoll.rs": "fd5eded0b22bd2f8488e14fc84b483a17b913eae1e6f73f218de18cb2ef7e09a",
+        "src/poll/pipe.rs": "0e4ae217451a19e6250a52f41b579ea734b942c82289ef59a75fc247dfe800ce",
+        "src/runtime.rs": "61048cbe6799db2583ac27df0b6fdd3f07658e559894be05944491662d3fe056",
+        "src/unblock/pool.rs": "b48af051ab918833fa0292e612756606cf01fa5b192ccc969af778238b8fefdb"
+      },
+      "licence": "MIT",
+      "scope": "Linux AMD64 event and broadcast primitives in the existing Tokio client. The selected features include the alternate runtime, epoll, pipes, timerfd and helper code. No application activation of that runtime, blocking pool or helper thread. No new native or raw syscall authority.",
+      "approval": "Exact owner approval on 2026-12-12 for the Linux credential scope. Revisit by 2027-04-13 or before changing any source, version, feature, target, backend or call boundary."
     },
     {
       "name": "signal-hook-registry",
@@ -670,7 +706,7 @@
       },
       "resolved_targets": {
         "x86_64-pc-windows-msvc": null,
-        "x86_64-unknown-linux-gnu": []
+        "x86_64-unknown-linux-gnu": null
       },
       "files": {
         "src/half_lock.rs": "b73a0c35a86ce08f583c241b6fab5ad5b5e2cfef93491af12c5f24251ad76e91",
@@ -678,8 +714,8 @@
         "tests/unregister_signal.rs": "5baeebbde2bd7e63ae9a1f1e476d33f0bfd368c1edcdab3677de6a62b04f5118"
       },
       "licence": "MIT OR Apache-2.0",
-      "scope": "Linux libc signal/sigaction/raise surfaces compiled via upstream zbus -> Tokio process feature; no application process launch or signal registration is authorised by this proposal.",
-      "approval": "Exact bounded owner native approval; source/hash reconciliation 2026-11-02; not a human source audit; revisit 2027-04-13"
+      "scope": "Keep the archived signal and libc surfaces under source review. Conservative Linux metadata includes the package. Require absence from both resolved Cargo trees. No application process launching or signal registration.",
+      "approval": "Exact owner approval on 2026-12-12 for the Linux credential scope. Revisit by 2027-04-13 or before changing any source, version, feature, target, backend or call boundary."
     }
   ]
 }

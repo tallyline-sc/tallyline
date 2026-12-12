@@ -118,12 +118,31 @@ fn credential_source(name: &str, path: &str) -> bool {
         ),
         "zbus" => matches!(
             path,
-            "src/connection/socket/unix.rs"
-                | "src/fdo/peer.rs"
-                | "src/win32.rs"
+            "src/address/mod.rs"
                 | "src/connection/builder.rs"
                 | "src/connection/handshake/client.rs"
-                | "src/address/mod.rs"
+                | "src/connection/handshake/mod.rs"
+                | "src/fdo/credentials.rs"
+                | "src/fdo/peer.rs"
+                | "src/runtime/io/mod.rs"
+                | "src/runtime/io/reader.rs"
+                | "src/runtime/io/unix.rs"
+                | "src/runtime/mod.rs"
+                | "src/runtime/tokio_rt.rs"
+                | "src/win32.rs"
+        ),
+        "zruntime" => matches!(
+            path,
+            "src/async_io.rs"
+                | "src/broadcast.rs"
+                | "src/driver.rs"
+                | "src/event.rs"
+                | "src/lib.rs"
+                | "src/log.rs"
+                | "src/poll/epoll.rs"
+                | "src/poll/pipe.rs"
+                | "src/runtime.rs"
+                | "src/unblock/pool.rs"
         ),
         "signal-hook-registry" => matches!(
             path,

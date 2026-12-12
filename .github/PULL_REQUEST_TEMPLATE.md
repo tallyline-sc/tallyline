@@ -40,7 +40,7 @@ A change that contradicts a requirement or an accepted ADR needs @greluc's appro
 - [ ] `ui`
 - [ ] `app` or packaging
 - [ ] `tools/ocr-eval`
-- [ ] `xtask`, Cargo files (`Cargo.toml`, `Cargo.lock`, vendor directory, `deny.toml`, `rust-toolchain.toml`), `.github/`
+- [ ] `xtask`, Cargo files (`Cargo.toml`, `Cargo.lock`, vendor hashes, `deny.toml`, `rust-toolchain.toml`), `.github/`
 - [ ] Governance and licensing files (`LICENSE`, `LICENSES/`, `NOTICE`, `REUSE.toml`, `CLA.md`, `CONTRIBUTING.md`, `CLAUDE.md`)
 
 ## How was this tested?
@@ -64,7 +64,7 @@ If something could not be tested, say so explicitly. "Tests pass" is not a descr
 - [ ] No requirement, assumption, open point or other ID is reused or renumbered; a dropped requirement is marked `Withdrawn`.
 - [ ] Unverified statements are marked as assumptions; versions, API fields and licences name their source.
 - [ ] No secrets (UEX secret key, app token), personal data, private or unredacted screenshots, or large binary files in the diff.
-- [ ] Everything is written in English with British spelling; verbatim third-party text is unchanged.
+- [ ] Repository prose uses British English. Translations follow their locale. Verbatim third-party text is unchanged.
 
 ### Code (if affected)
 
@@ -93,7 +93,8 @@ If something could not be tested, say so explicitly. "Tests pass" is not a descr
 
 ### UI (if affected)
 
-- [ ] All texts come from the message catalogue; colours only from the theme tokens, never as literals in view code.
+- [ ] Updated typed Fluent messages, translator comments and both bundled locales together. Checked fallback and long strings. Colours come from theme tokens.
+- [ ] Verified keyboard paths, visible focus, AccessKit semantics, contrast and scaling. Recorded native reader results or untested combinations under [ADR-0016](../docs/adr/0016-language-and-accessibility.md).
 - [ ] Deviations from the UEX value are shown with colour, icon and text (R-UI-10 to R-UI-12).
 - [ ] I launched the app and saw the change working.
 - [ ] The upload screenshot still never contains the balance (test).
@@ -105,10 +106,10 @@ If something could not be tested, say so explicitly. "Tests pass" is not a descr
 
 ### Dependencies (if affected)
 
-- [ ] Every new dependency is justified under "Dependencies and keys": purpose, SPDX licence ID and its source, maintenance status (S-29), native code or build script.
-- [ ] Changelog of the update read; new transitive crates checked in the `Cargo.lock` and vendor diff, including their `build.rs`, procedural macros and native parts (S-9).
-- [ ] `Cargo.lock`, the vendor directory and the `cargo-vet` records are updated in this pull request, the lockfile and vendor update as a separate commit (S-3, S-5); `cargo-deny` and `cargo-audit` pass without a new exception, or the exception has its justification and expiry date.
-- [ ] Source (crates.io only, no git dependencies), versions and licences follow the "Stack rules" and supply-chain rules in `CLAUDE.md` (S-1, S-2); any exception is recorded in 10 and named below.
+- [ ] New dependencies have a stated purpose, SPDX licence, maintenance status (S-29) and any native or build-time implications.
+- [ ] The lockfile and vendor hashes are updated together in a separate commit (S-3, S-5). The automated checks cover the resolved graph, build scripts, procedural macros and native restrictions.
+- [ ] `cargo-deny`, `cargo-audit` and the OSV vulnerability gate pass. Any permitted exception has a justification and an expiry date.
+- [ ] Sources, versions and licences follow the stack and supply-chain rules in `CLAUDE.md` (S-1, S-2). Dependencies come from crates.io. Record any permitted exception in plan 10 and name it below.
 
 ### Build and CI (if affected)
 
@@ -119,7 +120,7 @@ If something could not be tested, say so explicitly. "Tests pass" is not a descr
 
 ## Dependencies and keys (if affected)
 
-<!-- Per new or updated dependency: name, version, purpose, SPDX licence ID and where you read it, maintenance status, and whether it brings native code, a build script or `unsafe`. Per new `cargo-vet` audit or import: who audited and where it is recorded. Otherwise "None". -->
+<!-- Explain new dependencies and changes to keys, licences, build-time capabilities or native boundaries. Link the relevant automated checks or describe any exceptions. Otherwise write "None". -->
 
 ## Upgrade notes (if affected)
 

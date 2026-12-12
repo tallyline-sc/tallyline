@@ -77,14 +77,14 @@ jobs:
           persist-credentials: false
 
       - name: Initialise CodeQL
-        uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934
         with:
           languages: actions
           build-mode: none
           tools: linked
 
       - name: Analyse
-        uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
         with:
           category: /language:actions
 
@@ -100,7 +100,7 @@ jobs:
           persist-credentials: false
 
       - name: Review the dependency changes
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
         with:
           fail-on-severity: high
           license-check: false
@@ -111,7 +111,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      REUSE_VERSION: 6.2.0
+      REUSE_VERSION: 6.3.0
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -123,8 +123,6 @@ jobs:
           python3 --version | grep --quiet '^Python 3\.12\.'
           python3 -m venv "$RUNNER_TEMP/reuse-venv"
           "$RUNNER_TEMP/reuse-venv/bin/pip" install --disable-pip-version-check --require-hashes --only-binary :all: \
-            --requirement .github/requirements/reuse-build.txt
-          "$RUNNER_TEMP/reuse-venv/bin/pip" install --disable-pip-version-check --require-hashes --no-build-isolation \
             --requirement .github/requirements/reuse.txt
           echo "$RUNNER_TEMP/reuse-venv/bin" >> "$GITHUB_PATH"
 

@@ -288,17 +288,26 @@ fn send_wrapper_activation_is_rejected_for_every_version_and_workspace_root() {
 #[test]
 fn credential_dependencies_reject_unreviewed_versions_and_optional_features() {
     for (name, version, features) in [
-        ("keyring-core", "1.0.1", vec![]),
+        ("keyring-core", "1.1.0", vec![]),
         ("windows-native-keyring-store", "1.1.0", vec![]),
+        ("secret-service", "6.0.0", vec!["crypto-rust", "rt-tokio"]),
+        ("zbus", "6.6.0", vec!["comms", "core", "proxy", "tokio"]),
         (
-            "secret-service",
-            "5.2.0",
-            vec!["crypto-rust", "rt-tokio", "rt-tokio-crypto-rust"],
+            "zruntime",
+            "0.2.4",
+            vec![
+                "broadcast",
+                "default",
+                "event",
+                "helper",
+                "lock",
+                "runtime",
+                "tracing",
+                "unblock",
+            ],
         ),
-        ("zbus", "5.19.0", vec!["blocking-api", "tokio"]),
         ("signal-hook-registry", "1.4.8", vec![]),
         ("cmov", "0.5.4", vec![]),
-        ("event-listener", "5.4.2", vec!["default", "parking", "std"]),
         ("num-bigint", "0.4.8", vec!["std"]),
     ] {
         assert!(
@@ -316,6 +325,31 @@ fn credential_dependencies_reject_unreviewed_versions_and_optional_features() {
                 "{name} {version}"
             );
         }
+    }
+}
+
+#[test]
+fn credential_runtime_excludes_event_listener_and_resolved_signal_hooks() {
+    let events = metadata(
+        "event-listener",
+        "5.4.2",
+        &["default", "parking", "std"],
+        true,
+    );
+    let signals = metadata("signal-hook-registry", "1.4.8", &[], true);
+    assert!(!violations(&events.to_string()).unwrap().is_empty());
+    assert!(violations(&signals.to_string()).unwrap().is_empty());
+    for (name, input) in [
+        ("event-listener", events),
+        ("signal-hook-registry", signals),
+    ] {
+        assert!(
+            crate::native::resolved_credential_violations(&input.to_string())
+                .unwrap()
+                .iter()
+                .any(|finding| finding.contains(name)),
+            "{name}"
+        );
     }
 }
 
