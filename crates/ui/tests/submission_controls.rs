@@ -15,7 +15,8 @@ use tallyline_ui::api::model::{
 use tallyline_ui::api::{Catalogue, ShellState, show_submission_controls};
 use tallyline_workflows::api::model::{AppSettings, Theme};
 
-mod submission_support;
+#[path = "resources/fonts.rs"]
+mod fonts;
 
 fn account(name: &str) -> BackgroundEvent {
     BackgroundEvent::CredentialsUpdated {
@@ -60,7 +61,7 @@ fn r_sub_8_r_sub_9_r_ui_16__drawn_test_binds_displayed_account_and_passive_snaps
     });
     assert_eq!(shell.submission_mode(), SubmissionMode::Production);
     let catalogue = Catalogue::english().unwrap();
-    let mut fonts = Some(submission_support::font_files().unwrap());
+    let mut fonts = Some(fonts::font_files().unwrap());
     let mut harness = Harness::builder()
         .with_size(egui::vec2(900.0, 1000.0))
         .build_ui_state(
@@ -174,7 +175,7 @@ fn r_val_8_r_sub_8_r_ui_16__older_row_choice_shows_exact_values_and_keeps_the_fa
         selected: Some(report.id()),
     });
     let catalogue = Catalogue::english().unwrap();
-    let mut fonts = Some(submission_support::font_files().unwrap());
+    let mut fonts = Some(fonts::font_files().unwrap());
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1000.0, 1200.0))
         .build_ui_state(
@@ -275,7 +276,7 @@ fn r_sub_4_r_ui_16__committed_split_shows_two_released_reports_without_opening_a
         },
     )));
     let catalogue = Catalogue::english().unwrap();
-    let mut fonts = Some(submission_support::font_files().unwrap());
+    let mut fonts = Some(fonts::font_files().unwrap());
     let mut harness = Harness::builder().build_ui_state(
         move |ui, shell: &mut ShellState| {
             if let Some(fonts) = fonts.take() {

@@ -4,6 +4,7 @@
 //! Explicit permanent-refusal copying beside immutable rejection history.
 
 use crate::api::Catalogue;
+use crate::catalogue::Message;
 use crate::resolution_queue_action::ResolutionQueueAction;
 use egui::{Button, Ui};
 use tallyline_submission::api::model::{JobPhase, SubmissionJob, SubmissionResolutionAction};
@@ -21,7 +22,7 @@ pub(crate) fn show(
         if let SubmissionResolutionAction::Duplicated { report, .. } = action {
             ui.label(format!(
                 "{} {}",
-                catalogue.text("queue.unknown_new_draft"),
+                catalogue.label(Message::QueueUnknownNewDraft),
                 report.0
             ));
         }
@@ -33,7 +34,7 @@ pub(crate) fn show(
                 enabled,
                 Button::new(tallyline_egui::button_text(format!(
                     "{} {}",
-                    catalogue.text("queue.duplicate_unknown"),
+                    catalogue.label(Message::QueueDuplicateUnknown),
                     job.id().0
                 ))),
             )

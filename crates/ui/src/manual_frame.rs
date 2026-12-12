@@ -3,6 +3,7 @@
 
 //! Atomic admission of typed field commits and explicit manual actions.
 
+use crate::catalogue::Message;
 use crate::manual_editor::ManualEditor;
 use tallyline_reference_data::api::model::ReferenceSnapshot;
 use tallyline_reporting::api::ManualEdit;
@@ -27,12 +28,11 @@ impl ManualFrame {
         editor: &mut ManualEditor,
         report: &Report,
         snapshot: &ReferenceSnapshot,
-        invalid_text: &str,
     ) {
         if !self.actions.is_empty() {
             self.edits.clear();
             if !self.actions.iter().any(|action| matches!(action, ManualEdit::ChangeKey(key) if key.terminal() != report.key().terminal())) {
-                collect(&editor.faction_affinity, report.faction_affinity(), ManualEdit::FactionAffinity, &mut self.edits, &mut self.invalid);
+                collect(optional(&editor.faction_affinity), report.faction_affinity(), ManualEdit::FactionAffinity, &mut self.edits, &mut self.invalid);
             }
             for row in &editor.rows {
                 if self
@@ -44,21 +44,21 @@ impl ManualFrame {
                 }
                 if let Some(stored) = report.rows().iter().find(|stored| stored.id() == row.id) {
                     collect(
-                        &row.price,
+                        row.price.parsed(),
                         stored.price(),
                         |value| ManualEdit::Price(row.id, value),
                         &mut self.edits,
                         &mut self.invalid,
                     );
                     collect(
-                        &row.stock,
+                        row.stock.parsed(),
                         stored.stock(),
                         |value| ManualEdit::Stock(row.id, value),
                         &mut self.edits,
                         &mut self.invalid,
                     );
                     collect(
-                        &row.status,
+                        optional(&row.status),
                         stored.status(),
                         |value| ManualEdit::Status(row.id, value),
                         &mut self.edits,
@@ -98,7 +98,7 @@ impl ManualFrame {
             editor.queue_edits(context, snapshot.clone());
         }
         if self.invalid {
-            editor.notice = Some(invalid_text.to_owned());
+            editor.notice = Some(Message::ManualInvalid);
         }
     }
 }
@@ -111,14 +111,14 @@ pub(crate) fn optional<T: std::str::FromStr>(text: &str) -> Result<Option<T>, ()
     }
 }
 
-fn collect<T: std::str::FromStr + PartialEq>(
-    input: &str,
+fn collect<T: PartialEq>(
+    input: Result<Option<T>, ()>,
     stored: Option<T>,
     edit: impl FnOnce(Option<T>) -> ManualEdit,
     edits: &mut Vec<ManualEdit>,
     invalid: &mut bool,
 ) {
-    match optional(input) {
+    match input {
         Ok(value) => {
             if value != stored {
                 edits.push(edit(value));

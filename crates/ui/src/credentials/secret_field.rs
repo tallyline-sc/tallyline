@@ -3,6 +3,7 @@
 
 //! Accessible secret input with transient explicit visibility.
 
+use crate::catalogue::Message;
 #[derive(Default, PartialEq, Eq)]
 pub(super) enum Visibility {
     #[default]
@@ -24,19 +25,19 @@ pub(super) fn show(
 ) {
     let (label_key, show_key, hide_key, salt) = match kind {
         SecretKind::Token => (
-            "credentials.token",
-            "credentials.show_token",
-            "credentials.hide_token",
+            Message::CredentialsToken,
+            Message::CredentialsShowToken,
+            Message::CredentialsHideToken,
             "credential-token",
         ),
         SecretKind::Key => (
-            "credentials.key",
-            "credentials.show_key",
-            "credentials.hide_key",
+            Message::CredentialsKey,
+            Message::CredentialsShowKey,
+            Message::CredentialsHideKey,
             "credential-key",
         ),
     };
-    let label = ui.label(catalogue.text(label_key));
+    let label = ui.label(catalogue.label(label_key));
     let response = ui
         .add(
             egui::TextEdit::singleline(value)
@@ -51,9 +52,11 @@ pub(super) fn show(
         *visibility = Visibility::Masked;
     }
     if matches!(kind, SecretKind::Key) {
-        ui.label(tallyline_egui::TypeStyle::BODY.text(catalogue.text("credentials.key_hint")));
+        ui.label(
+            tallyline_egui::TypeStyle::BODY.text(catalogue.label(Message::CredentialsKeyHint)),
+        );
     }
-    let response = ui.button(tallyline_egui::button_text(catalogue.text(
+    let response = ui.button(tallyline_egui::button_text(catalogue.label(
         if *visibility == Visibility::Revealed {
             hide_key
         } else {

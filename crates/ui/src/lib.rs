@@ -5,13 +5,13 @@
 
 #![forbid(unsafe_code)]
 
+mod background_failure;
 mod dialog_presenter;
 mod state;
 
 mod catalogue;
 mod fan_kit;
 mod fonts;
-mod material_symbols_font;
 
 mod control_focus;
 mod shell;
@@ -34,6 +34,7 @@ mod updates;
 
 mod reference_browser;
 
+mod manual_age;
 mod manual_editor;
 mod manual_frame;
 mod manual_rows;

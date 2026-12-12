@@ -79,6 +79,22 @@ impl ReferenceDataCache for Cache {
 pub(super) fn harness(
     order: &[u32],
 ) -> Result<Harness<'static, ShellState>, Box<dyn std::error::Error>> {
+    let mut harness = without_references(order)?;
+    let reference = ReferenceApplication::load(Cache("100"), Fixed)?;
+    harness
+        .state_mut()
+        .receive(BackgroundEvent::ReferenceUpdated {
+            live: reference.snapshot(UexEnvironment::Live),
+            ptu: reference.snapshot(UexEnvironment::Ptu),
+            observed_at: Timestamp::from_seconds(120),
+        });
+    harness.run();
+    Ok(harness)
+}
+
+pub(super) fn without_references(
+    order: &[u32],
+) -> Result<Harness<'static, ShellState>, Box<dyn std::error::Error>> {
     let key = ReportKey::new(TerminalId(11), TradeSide::Buy, GameEnvironment::Live)?;
     let mut report = Report::manual(ReportId(1), key, Timestamp::from_seconds(100), None)?;
     for commodity in order {
@@ -90,12 +106,6 @@ pub(super) fn harness(
     state.receive(BackgroundEvent::ReportsLoaded {
         reports: vec![report, other],
         selected: Some(ReportId(1)),
-    });
-    let reference = ReferenceApplication::load(Cache("100"), Fixed)?;
-    state.receive(BackgroundEvent::ReferenceUpdated {
-        live: reference.snapshot(UexEnvironment::Live),
-        ptu: reference.snapshot(UexEnvironment::Ptu),
-        observed_at: Timestamp::from_seconds(120),
     });
     let catalogue = Catalogue::english()?;
     let mut fonts = Some(crate::font_files()?);

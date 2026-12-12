@@ -26,7 +26,10 @@ impl Widget for DeltaBadge<'_> {
                 palette.color("deviation-major-badge-fg"),
             )
         } else {
-            (None, palette.color("deviation-minor-fg"))
+            (
+                palette.color("deviation-minor-bg"),
+                palette.color("deviation-minor-fg"),
+            )
         };
         let foreground = foreground.unwrap_or(Color32::WHITE);
         let mut frame = egui::Frame::new()
@@ -45,7 +48,7 @@ impl Widget for DeltaBadge<'_> {
         }
         frame
             .show(ui, |ui| {
-                ui.label(TypeStyle::CHIP.text(self.text).color(foreground))
+                ui.add(egui::Label::new(TypeStyle::CHIP.text(self.text).color(foreground)).wrap())
             })
             .response
     }

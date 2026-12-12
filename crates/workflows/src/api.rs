@@ -11,7 +11,7 @@ pub use crate::diagnostics::{
     DiagnosticPrivacy, DiagnosticSection,
 };
 
-use model::{AppSettings, Theme};
+use model::{AppSettings, Theme, UiLanguage, UiScale};
 
 /// Persists application preferences as one atomic update.
 pub trait AppSettingsStore {
@@ -49,7 +49,26 @@ impl<S: AppSettingsStore> SettingsApplication<S> {
     /// # Errors
     /// Returns a storage error and keeps the active preferences unchanged.
     pub fn change_theme(&mut self, theme: Theme) -> Result<(), S::Error> {
-        let next = self.settings.clone().with_theme(theme);
+        self.save(self.settings.clone().with_theme(theme))
+    }
+
+    /// Persists the desktop language choice before applying it.
+    ///
+    /// # Errors
+    /// Returns a storage error and leaves the active preferences unchanged.
+    pub fn change_ui_language(&mut self, language: UiLanguage) -> Result<(), S::Error> {
+        self.save(self.settings.clone().with_ui_language(language))
+    }
+
+    /// Persists and applies the selected application zoom.
+    ///
+    /// # Errors
+    /// Returns a storage error and keeps the active preferences unchanged.
+    pub fn change_ui_scale(&mut self, scale: UiScale) -> Result<(), S::Error> {
+        self.save(self.settings.clone().with_ui_scale(scale))
+    }
+
+    fn save(&mut self, next: AppSettings) -> Result<(), S::Error> {
         self.store.save(&next)?;
         self.settings = next;
         Ok(())
@@ -60,10 +79,7 @@ impl<S: AppSettingsStore> SettingsApplication<S> {
     /// # Errors
     /// Returns a storage error and keeps onboarding incomplete.
     pub fn complete_onboarding(&mut self) -> Result<(), S::Error> {
-        let next = self.settings.clone().with_completed_onboarding();
-        self.store.save(&next)?;
-        self.settings = next;
-        Ok(())
+        self.save(self.settings.clone().with_completed_onboarding())
     }
 
     /// Returns the owned settings store.
@@ -83,9 +99,7 @@ impl<S: AppSettingsStore> SettingsApplication<S> {
             .settings
             .clone()
             .with_update_state(checks, self.settings.last_update_attempt());
-        self.store.save(&next)?;
-        self.settings = next;
-        Ok(())
+        self.save(next)
     }
 
     /// Reserves one request durably when enabled and a full day has elapsed.
@@ -113,8 +127,7 @@ impl<S: AppSettingsStore> SettingsApplication<S> {
             .settings
             .clone()
             .with_update_state(model::UpdateChecks::Enabled, Some(now));
-        self.store.save(&next)?;
-        self.settings = next;
+        self.save(next)?;
         Ok(true)
     }
 }
@@ -164,8 +177,7 @@ impl<S: AppSettingsStore> SettingsApplication<S> {
             .settings
             .clone()
             .with_release_notice(available, self.settings.dismissed_release());
-        self.store.save(&next)?;
-        self.settings = next;
+        self.save(next)?;
         Ok(self.settings.resolve_update(installed, status))
     }
 
@@ -178,9 +190,7 @@ impl<S: AppSettingsStore> SettingsApplication<S> {
             self.settings.available_release(),
             self.settings.available_release(),
         );
-        self.store.save(&next)?;
-        self.settings = next;
-        Ok(())
+        self.save(next)
     }
 }
 
@@ -203,10 +213,7 @@ impl<S: AppSettingsStore> SettingsApplication<S> {
         &mut self,
         settings: tallyline_reporting::api::model::StockSettings,
     ) -> Result<(), S::Error> {
-        let next = self.settings.clone().with_stock_settings(settings);
-        self.store.save(&next)?;
-        self.settings = next;
-        Ok(())
+        self.save(self.settings.clone().with_stock_settings(settings))
     }
 }
 
@@ -239,10 +246,7 @@ impl<S: AppSettingsStore> SettingsApplication<S> {
         &mut self,
         mode: Option<tallyline_shared_kernel::api::model::SubmissionMode>,
     ) -> Result<(), S::Error> {
-        let next = self.settings.clone().with_submission_mode(mode);
-        self.store.save(&next)?;
-        self.settings = next;
-        Ok(())
+        self.save(self.settings.clone().with_submission_mode(mode))
     }
     /// Saves the tighten-only observation-age policy before applying it.
     ///
@@ -252,10 +256,7 @@ impl<S: AppSettingsStore> SettingsApplication<S> {
         &mut self,
         age: tallyline_shared_kernel::api::model::ObservationAgeSettings,
     ) -> Result<(), S::Error> {
-        let next = self.settings.clone().with_observation_age(age);
-        self.store.save(&next)?;
-        self.settings = next;
-        Ok(())
+        self.save(self.settings.clone().with_observation_age(age))
     }
 }
 

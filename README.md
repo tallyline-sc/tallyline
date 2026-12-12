@@ -20,7 +20,7 @@ Tallyline is a Windows and Linux desktop client for reviewing Star Citizen commo
 
 > **Development status:** the M1 desktop foundation and manual reporting are being implemented. Reviewed manual Reports use a durable serial submission queue. Desktop capture/OCR integration, local AI selection and supported-system acceptance remain in progress. This repository does not yet provide a finished release.
 
-The desktop currently uses an English catalogue. [Languages and accessibility](docs/user/languages-and-accessibility.md) describes the planned German and British English packs, keyboard operation and screen-reader testing. The [accessibility report](docs/design-system/accessibility-report.md) distinguishes verified results from open checks.
+Choose **Follow system**, **English (UK)** or **Deutsch** in **Settings → Language**. Both bundled languages work offline, independently of the game language. [Languages and accessibility](docs/user/languages-and-accessibility.md) explains number entry, display settings and current limits. The [accessibility report](docs/design-system/accessibility-report.md) distinguishes verified results from open checks.
 
 ## Capture, review and report
 
@@ -63,9 +63,13 @@ The [desktop guide](docs/user/desktop.md) covers settings, storage, portable mod
 
 ## Design and branding
 
+[Explore the design system](docs/design-system/README.md) with the offline preview. Run `cargo run --locked -p tallyline-ui --example design_system` from the workspace and open `design-previews/index.html`. The example uses the desktop palette, type styles and local fonts. To compare the adopted outlines with the earlier Material Symbols, open `design-previews/tabler/index.html` after the same command. No server or UEX account is needed.
+
+Choose **Continue** to work locally or expand account setup or test submission on the welcome screen. **Home** suggests a next step. **Settings → Text and controls** remembers one of six sizes from 80% to 200% (default 100%). Manual entry keeps environment, side and terminal visible before release. **Queue and history** distinguishes actions from automatic waits. See the [desktop guide](docs/user/desktop.md).
+
 The **Line** mark, slate-blue surfaces, sky accent, IBM Plex Sans and JetBrains Mono NL follow the owner-selected Tallyline design system. Dark, light and high-contrast themes share the same state language.
 
-State indicators use the approved Material Symbols Rounded glyphs alongside their existing text. The separate icon font is hash-checked on startup; its Apache licence and modification notice appear in the offline licence catalogue. Magnified icon and native acceptance remain open.
+Navigation and state indicators use [Tabler outline icons](docs/design-system/tokens.md#interface-icons) with a Tallyline symbol for a closed game. Text and numeric values stay in IBM Plex Sans and JetBrains Mono NL. The offline preview shares the icon set with the desktop.
 
 The [branding folder](branding/README.md) contains ready-to-use GitHub avatars, social previews, outlined SVG wordmarks and app icons. Use the avatar for the organisation and the 1280 × 640 social preview for repository sharing. Logo colours are fixed within each exported variant.
 
@@ -143,7 +147,7 @@ Distribution source checks also bind every workspace manifest, so feature-only c
 
 The packaging helper now includes fixed native backend adapters and independently inspected Debian archive/CRT prerequisite contracts. Actual final protected distributions and clean-OS/native acceptance remain pending; the Windows Visual C++ runtime prerequisite remains unchanged.
 
-The shared onboarding/Settings UEX form includes always-visible key guidance, explicit **Show key / Hide key** and **Show token / Hide token** controls for user-entered values, and typed account feedback with distinct glyphs and theme tones. Values start masked; validation, replacement and clearing reset visibility. Token, connection and secure-store errors keep their own actionable wording. Keyboard focus reveals clipped credential controls at the minimum surface and double zoom; native accessibility/scale acceptance remains pending.
+The shared onboarding/Settings UEX form includes always-visible key guidance, explicit **Show key / Hide key** and **Show token / Hide token** controls for user-entered values, and typed account feedback with distinct icons and theme tones. Values start masked; validation, replacement and clearing reset visibility. Token, connection and secure-store errors keep their own actionable wording. Keyboard focus reveals clipped credential controls at the minimum surface and double zoom; native accessibility/scale acceptance remains pending.
 
 Corrected 2026-11-03: remembered validated accounts can release reviewed Reports to the durable queue offline; dispatch waits for successful validation in the current session. Replacement credentials close both release and sending until validated (R-API-7, R-SUB-2). Native/provider and approved real-service acceptance remain open.
 
@@ -208,7 +212,7 @@ Report vulnerabilities privately using the process in [.github/SECURITY.md](.git
 
 Tallyline is free software under **GPL-3.0-or-later**, without warranty; see [LICENSE](LICENSE). The licence covers project code and documentation. Screenshots and Fan Kit artwork retain their own licences, and the Code of Conduct uses CC-BY-SA-4.0. [REUSE.toml](REUSE.toml), [LICENSES/](LICENSES/) and [NOTICE](NOTICE) record those boundaries. Every release ships the required legal texts/notices and source archives for bundled copyleft components.
 
-The repository is [tallyline-sc/tallyline](https://github.com/tallyline-sc/tallyline). Corrected 2026-11-04: current persistence is SQLite schema 10 and settings schema 6, with coordinated backups before migration. The [open-points register](docs/adr/0000-open-points.md) tracks trademark, Fan Kit/screenshot permissions, icon review, runtime prerequisites and installer acceptance. Source and package foundations do not establish a completed release.
+The repository is [tallyline-sc/tallyline](https://github.com/tallyline-sc/tallyline). Corrected 2026-12-12. Current persistence uses SQLite schema 17 and settings schema 7, with coordinated backups before migration. The [open-points register](docs/adr/0000-open-points.md) tracks trademark, Fan Kit/screenshot permissions, icon review, runtime prerequisites and installer acceptance. Source and package foundations do not establish a completed release.
 
 ## Star Citizen fan content
 
@@ -231,7 +235,7 @@ Independent community project, not made or endorsed by UEX Corp and not affiliat
 
 ### Unknown submission resolution
 
-The manual queue can inspect an unknown attempt, record an explicit received or not-received decision and request a bounded read-only UEX evidence check. Not received retains the original unknown history; **Duplicate as new Draft** creates one separate unreviewed Report with the original observation time, game version and entered values. All release and send checks still apply. Database schema 13 requires the coordinated backup before migration; settings remain schema 6. See [the queue record](docs/submission-queue.md) for safeguards and open acceptance gates.
+The manual queue can inspect an unknown attempt, record an explicit received or not-received decision and request a bounded read-only UEX evidence check. Not received retains the original unknown history; **Duplicate as new Draft** creates one separate unreviewed Report with the original observation time, game version and entered values. All release and send checks still apply. The schema 13 upgrade used settings schema 6. See the [current settings upgrade](docs/user/desktop.md#settings-upgrade). See [the queue record](docs/submission-queue.md) for safeguards and open acceptance gates.
 
 ### Partial row resolution checkpoint — 2026-11-04
 
@@ -252,4 +256,4 @@ Corrected 2026-11-07: a permanent client-review refusal now offers **Duplicate a
 
 ### Verified lifecycle read checkpoint
 
-Verified production rows now show their saved UEX status, editability and check time, with automatic checks and account-throttled **Refresh lifecycle**. A positive decline or expiry revokes only its matching accepted local prior; original delivery and history remain retained. Database schema17/configuration6 requires the coordinated backup. See [the user guide](docs/user/desktop.md#check-a-submitted-rows-lifecycle) and [implementation/evidence limits](docs/submission-queue.md#verified-lifecycle-read-checkpoint--2026-11-07). Withdrawal, general Submitted copying and full M1/native/real-service acceptance remain open.
+Verified production rows now show their saved UEX status, editability and check time, with automatic checks and account-throttled **Refresh lifecycle**. A positive decline or expiry revokes only its matching accepted local prior; original delivery and history remain retained. Database schema 17 and configuration 7 require the coordinated backup. See [the user guide](docs/user/desktop.md#check-a-submitted-rows-lifecycle) and [implementation/evidence limits](docs/submission-queue.md#verified-lifecycle-read-checkpoint--2026-11-07). Withdrawal, general Submitted copying and full M1/native/real-service acceptance remain open.

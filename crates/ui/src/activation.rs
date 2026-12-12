@@ -3,6 +3,8 @@
 
 //! Window effects requested by an explicit second launch.
 
+use crate::catalogue::Message;
+
 /// A direct user action delivered independently of background worker results.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WindowCommand {
@@ -40,10 +42,10 @@ impl AlreadyRunningNotice {
 impl eframe::App for AlreadyRunningNotice {
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
         egui::CentralPanel::default().show(ui, |ui| {
-            ui.label(self.catalogue.text("instance.already_running"));
+            ui.label(self.catalogue.label(Message::InstanceAlreadyRunning));
             if ui
                 .button(tallyline_egui::button_text(
-                    self.catalogue.text("action.close"),
+                    self.catalogue.label(Message::ActionClose),
                 ))
                 .clicked()
             {

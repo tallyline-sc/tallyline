@@ -3,7 +3,7 @@
 
 //! Native frame rendering and bounded UI message delivery.
 
-use crate::api::model::{BackgroundEvent, SettingsCommand};
+use crate::api::model::{BackgroundEvent, BackgroundFailure, SettingsCommand};
 use crate::api::{Catalogue, FanKitUnit, ShellState, show_shell};
 use std::sync::mpsc::{Receiver, SyncSender};
 use tallyline_egui::{Density, Motion, Theme as UiTheme, apply_theme};
@@ -117,11 +117,7 @@ impl eframe::App for DesktopShell {
                 .as_ref()
                 .is_some_and(|sender| sender.try_send(command).is_ok());
             if !sent {
-                self.state.reference_command_failed(
-                    self.catalogue
-                        .text("reference.worker_unavailable")
-                        .to_owned(),
-                );
+                self.state.reference_command_failed();
             }
         }
         if let Some(command) = self.state.manual_mut().take_command() {
@@ -162,9 +158,7 @@ impl eframe::App for DesktopShell {
                 && sender.try_send(command).is_err()
             {
                 self.state.receive(BackgroundEvent::Failure(
-                    self.catalogue
-                        .text("settings.worker_unavailable")
-                        .to_owned(),
+                    BackgroundFailure::SettingsUnavailable,
                 ));
             }
         }

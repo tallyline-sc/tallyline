@@ -121,7 +121,8 @@ fn run(
         },
         Box::new(move |creation| {
             configure_fonts(&creation.egui_ctx, files);
-            let catalogue = Catalogue::english()?;
+            let catalogue =
+                Catalogue::for_system(tallyline_adapter_platform::api::preferred_ui_language())?;
 
             let (activation_commands, activation_events) = std::sync::mpsc::sync_channel(1);
             let activation_worker =
@@ -185,9 +186,6 @@ fn font_files() -> std::io::Result<tallyline_ui::api::model::FontFiles> {
     };
     let read = |name: &str| std::fs::read(root.join(name));
     Ok(tallyline_ui::api::model::FontFiles {
-        material_symbols: read("material-symbols/MaterialSymbolsRounded-Tallyline.ttf")?
-            .try_into()
-            .map_err(std::io::Error::other)?,
         plex_regular: read("ibm-plex/IBMPlexSans-Regular.ttf")?,
         plex_semibold: read("ibm-plex/IBMPlexSans-SemiBold.ttf")?,
         plex_bold: read("ibm-plex/IBMPlexSans-Bold.ttf")?,
@@ -210,7 +208,8 @@ fn already_running() -> Result<(), Box<dyn std::error::Error>> {
     let icon = executor::spawn("tallyline-icon", tallyline_app::api::native_window_icon)?
         .join()
         .map_err(|_| std::io::Error::other("icon worker terminated unexpectedly"))??;
-    let catalogue = Catalogue::english()?;
+    let catalogue =
+        Catalogue::for_system(tallyline_adapter_platform::api::preferred_ui_language())?;
     eframe::run_native(
         "Tallyline",
         eframe::NativeOptions {

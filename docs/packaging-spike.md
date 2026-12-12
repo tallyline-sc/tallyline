@@ -1,6 +1,6 @@
 # Offline prebuilt packaging spike
 
-> **Doc type:** Living reference — in progress. Last reviewed: 2026-11-04.
+> **Doc type:** Living reference — in progress. Last reviewed: 2026-12-12.
 
 Issue #97 covers R-NF-2:installers, R-DOC-3, R-DOC-4, R-SEC-8 and R-NF-4. This new branch starts from the public M1–M5 integration, preserves Rust 1.99.0 and imports no held toolchain/dependency/native records. The owner-selected MSI direction is [ADR-0011](adr/0011-source-compiled-wix-packaging.md). Earlier Rust 1.99.1 packaging experiments are historical research; their outputs are not current package evidence.
 
@@ -124,4 +124,10 @@ Corrected 2026-11-03: the fixed asset allowlist additionally pins `assets/brandi
 
 The offline catalogue gains exactly one project-owned artwork record, with its actual GPL licence and source scope; all existing third-party components remain. Regenerated strict profiles contain 218 Windows and 272 Linux components. These counts and metadata contracts are source-only evidence: no WiX build, protected fixture, installer launch or installed desktop-icon acceptance is implied by this change. Prior package seals and acceptance evidence do not describe this new payload.
 
-Corrected 2026-11-03: the payload additionally requires the exact historically approved assets/fonts/material-symbols/MaterialSymbolsRounded-Tallyline.ttf plus its upstream LICENSE and modification NOTICE. The font hash is fixed at 40c8c3a472c6978cedd5028194fa174b2c63edae4165f7686d88fbf174602234; both adjacent legal files must also equal the copies in legal/material-symbols/. Complete About catalogues include this component. No font rebuild or new upstream version is implied; O-107 magnified review and fresh native/package acceptance remain open.
+## Embedded UI icons — 2026-12-12
+
+The executable embeds 197 Tabler outline icons and one original Tallyline drawing. Both legal profiles bind the [reviewed source assets](dependency-pins.md#embedded-icon-artwork--2026-12-12) and the original MIT licence. Each image must contain the exact upstream `legal/tabler/LICENSE`. The offline About catalogue and Debian copyright record identify Tabler Icons 3.57.0 under MIT and the Tallyline drawing under GPL-3.0-or-later.
+
+The Material Symbols font, Apache licence and modification notice belong only to the source example. Keep them out of the desktop assets and the shipped catalogue. This supersedes the 2026-11-03 Material Symbols payload requirement.
+
+The catalogues with Tabler and the Fluent runtime contain 229 Windows and 269 Linux components. [NOTICE §2.21](../NOTICE) identifies the two CLDR datasets, their original notices and the supplementary crate licence files. The checks cover source bindings, both legal profiles and Debian copyright generation. Installer builds and native acceptance require separate evidence.

@@ -1,23 +1,26 @@
 {
   "schema_version": 1,
   "source_inputs": {
-    "Cargo.lock": "362f0d3706c55a8e0bf29daec276b2b40a380598502a39fc94078ba125483826",
-    "NOTICE": "ed35a8f5444df53bff15866cdb990abbbf6a0b663fd79dfd38b91a0f63872059",
-    "supply-chain/notices.toml": "bf77d1a8e57b3c536a22585da66471a942d8386dd4ce0a377740d05a99deeafd",
+    "Cargo.lock": "f524db0a14d8abdcfa64fbb1a222b69d203db056359030af9fcf271baec9d018",
+    "NOTICE": "64b79e220bf0777fbcdd9d3a9b8512bf0edffdb5942c00a69209cb19794a81e0",
+    "supply-chain/notices.toml": "d57f4f9d5c6a9d36ee24419b23932c6e09eba2be80ddcfeca1475c8ba48b2800",
     "Cargo.toml": "f68caf2888ef05141c5b79431f1d70505b3cadd5ba173bfb9cc3c3a3904632f1",
     "crates/adapter-files/Cargo.toml": "a1b47d81c64d797149d68d9b9a6f8fc359144cc317fbdc435d0c32e0071a4aa8",
     "crates/adapter-ocr/Cargo.toml": "be7c86c279822954cf8b6610d79bc631d1e7bbb57702f2178e8ee0384ee6b435",
-    "crates/adapter-platform/Cargo.toml": "2e89bbe3782d268e78b48b77f23afa6bb6873b311cdd389c7a1f114371fdd04d",
+    "crates/adapter-platform/Cargo.toml": "5b23a2548c97d5eeeda2c7be77040c1c02abbd5dcab1a29f5522e94bb3e7a0b1",
     "crates/adapter-storage/Cargo.toml": "7d9955872d65e94cd9d2fc3780e0244f630309591cab747e4fac33630442c5de",
     "crates/adapter-uex/Cargo.toml": "cb0c60e031d9fe851ad219c7ab599bb07c30007b311d305f99eb895ab8374420",
     "crates/app/Cargo.toml": "9acd48f443df3bf034ac36fdd40bb442f0ad853b2f3c3a3a7dd30ba527f50ca6",
-    "crates/egui/Cargo.toml": "2ed8a975e4da9aa268dc021cea896f3316e2605d0f545aad0ba8d23375221a9b",
+    "crates/egui/Cargo.toml": "f5cfb73594ef406d5736716b72b64ab6f87533403286dba0b1112d6342bd4547",
+    "crates/egui/assets/gamepad-off.svg": "8e35f73570c428058ec2a174feeddaa51ea62ffca8639c852003b56e67c69fb0",
+    "crates/egui/assets/LICENSE": "b740a1d46122672da62833e97f7e7c8a13fa85cbc7445b584b297cc00dde93db",
+    "crates/egui/assets/tabler.svg": "a27383199a6877fba6d6a80ba0028f185f76a525acf8a89c94550599699b069d",
     "crates/game/Cargo.toml": "13c7f3f89c6f97b7acb978f1e60fedbee078aa6965f35469ee19dc9f4deb9d64",
     "crates/reference-data/Cargo.toml": "5637afce81ff3272b6d91fbed5a5ae582556558945400008ed9959baf2b30fd3",
     "crates/reporting/Cargo.toml": "24b7c64490023815d8f1c83d56e586e352390f8b8658395fab2a32b01f5bee13",
     "crates/shared-kernel/Cargo.toml": "191aed52719cb99e10366c9f8a497be0b56c6aeec823b01cf09ef5e38ce6596d",
     "crates/submission/Cargo.toml": "8a04bf0e4db0354f3707ac97be94c1f21f9deec6ad507c0ec1a3d6e6831905e0",
-    "crates/ui/Cargo.toml": "fdd23150f0b79df09b111a2bd973e62092aaf177ad6bb2da48dbaa94a4d6c4d6",
+    "crates/ui/Cargo.toml": "3cda8056a5a9df182efe6518a3c818824a9a50244f127d67768f917bb18a69e1",
     "crates/workflows/Cargo.toml": "7d0455b2fab63605b68a3c70320ccb62c96fecd3b97ad7e6c8abc94bc755c9b0",
     "tools/ocr-eval/Cargo.toml": "f150e29f8c12c6c31c262253095cca031a2f84fa9aac7d775ee311b53128b2ca",
     "xtask/Cargo.toml": "897bdf75a3ce0302be974425fb808084b88784326592eb38cf7c1e4d107ead97",
@@ -27,13 +30,13 @@
   "targets": {
     "windows": {
       "target": "x86_64-pc-windows-msvc",
-      "catalogue_sha256": "6436ef8880cf8498a9167ac23086ca456d7e04173272ce0d5b5cff7f7ae4b0f8",
-      "components": 220
+      "catalogue_sha256": "9cb8a595c8c52319a9664429459a73f298dba35434ba230b4376c2235facd27e",
+      "components": 229
     },
     "linux": {
       "target": "x86_64-unknown-linux-gnu",
-      "catalogue_sha256": "8f0b0a8cd282144fa98a412ccf3b5cdc8270fc92c6af3ab375e3ff31c9ffeb62",
-      "components": 260
+      "catalogue_sha256": "090237b85d796f1c75a64b81e3e85bdae9f1aed0ed6a11625914593a0bc6cd48",
+      "components": 269
     }
   }
 }

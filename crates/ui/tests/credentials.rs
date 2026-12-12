@@ -12,6 +12,7 @@ use tallyline_ui::api::{Catalogue, ShellState, show_shell};
 mod control_paint;
 mod input_frame_paint;
 mod resources;
+mod symbol_paint;
 
 #[test]
 #[expect(

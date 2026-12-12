@@ -3,7 +3,8 @@
 
 //! Typed account and operational credential feedback.
 
-use tallyline_egui::symbols;
+use crate::catalogue::Message;
+use tallyline_egui::symbols::{self, Symbol};
 use tallyline_submission::api::model::{AccountState, CredentialFailure, Persistence};
 
 const ICON_SIZE: f32 = 20.0;
@@ -18,7 +19,7 @@ pub(super) fn show(
     match account {
         AccountState::Unconfigured => self::line(
             ui,
-            catalogue.text("credentials.unconfigured"),
+            catalogue.label(Message::CredentialsUnconfigured),
             symbols::KEY_OFF,
             "critical-fg",
             theme,
@@ -31,14 +32,17 @@ pub(super) fn show(
         } => {
             self::line(
                 ui,
-                &format!("{}: {username}", catalogue.text("credentials.validated")),
-                symbols::CHECK_CIRCLE,
+                &format!(
+                    "{}: {username}",
+                    catalogue.label(Message::CredentialsValidated)
+                ),
+                symbols::LOCK_CHECK,
                 "success-fg",
                 theme,
             );
-            ui.label(catalogue.text(match persistence {
-                Persistence::Durable => "credentials.durable",
-                Persistence::Session => "credentials.session",
+            ui.label(catalogue.label(match persistence {
+                Persistence::Durable => Message::CredentialsDurable,
+                Persistence::Session => Message::CredentialsSession,
             }));
         }
     }
@@ -53,31 +57,31 @@ fn failure(
     catalogue: &crate::api::Catalogue,
     theme: tallyline_egui::Theme,
 ) {
-    let (glyph, tone) = match failure {
-        CredentialFailure::InvalidKey => (symbols::VPN_KEY_OFF, "critical-fg"),
-        CredentialFailure::NotAllowed => (symbols::BLOCK, "critical-fg"),
-        CredentialFailure::InvalidInput => (symbols::EDIT_SQUARE, "critical-fg"),
+    let (symbol, tone) = match failure {
+        CredentialFailure::InvalidKey => (symbols::LOCK_X, "critical-fg"),
+        CredentialFailure::NotAllowed => (symbols::BAN, "critical-fg"),
+        CredentialFailure::InvalidInput => (symbols::EDIT, "critical-fg"),
         CredentialFailure::InvalidToken | CredentialFailure::MissingToken => {
-            (symbols::VPN_KEY_ALERT, "critical-fg")
+            (symbols::LOCK_OFF, "critical-fg")
         }
         CredentialFailure::UpdateRequired | CredentialFailure::ClientVersionMissing => {
-            (symbols::UPDATE, "caution-fg")
+            (symbols::CIRCLE_ARROW_UP, "caution-fg")
         }
         CredentialFailure::Unavailable | CredentialFailure::Superseded => {
             (symbols::CLOUD_OFF, "caution-fg")
         }
-        CredentialFailure::Storage(_) => (symbols::LOCK_RESET, "caution-fg"),
+        CredentialFailure::Storage(_) => (symbols::LOCK_COG, "caution-fg"),
     };
     self::line(
         ui,
-        catalogue.text(self::failure_key(failure)),
-        glyph,
+        catalogue.label(self::failure_key(failure)),
+        symbol,
         tone,
         theme,
     );
 }
 
-fn line(ui: &mut egui::Ui, text: &str, glyph: &str, tone: &str, theme: tallyline_egui::Theme) {
+fn line(ui: &mut egui::Ui, text: &str, symbol: Symbol, tone: &str, theme: tallyline_egui::Theme) {
     let colour = theme
         .palette()
         .color(tone)
@@ -85,34 +89,30 @@ fn line(ui: &mut egui::Ui, text: &str, glyph: &str, tone: &str, theme: tallyline
     ui.horizontal_top(|ui| {
         let (rect, _) =
             ui.allocate_exact_size(egui::vec2(ICON_SIZE, ICON_SIZE), egui::Sense::hover());
-        ui.painter().text(
-            rect.center(),
-            egui::Align2::CENTER_CENTER,
-            glyph,
-            egui::FontId::new(ICON_SIZE, egui::FontFamily::Name(symbols::FAMILY.into())),
-            colour,
-        );
+        symbol.paint(ui.painter(), rect, colour);
         ui.add(egui::Label::new(tallyline_egui::TypeStyle::BODY.text(text).color(colour)).wrap());
     });
 }
-fn failure_key(failure: CredentialFailure) -> &'static str {
+fn failure_key(failure: CredentialFailure) -> Message {
     use tallyline_submission::api::model::StorageFailure;
     match failure {
-        CredentialFailure::InvalidInput => "credentials.invalid_input",
-        CredentialFailure::InvalidKey => "credentials.invalid_key",
-        CredentialFailure::NotAllowed => "credentials.not_allowed",
-        CredentialFailure::InvalidToken => "credentials.invalid_token",
-        CredentialFailure::MissingToken => "credentials.token_missing",
+        CredentialFailure::InvalidInput => Message::CredentialsInvalidInput,
+        CredentialFailure::InvalidKey => Message::CredentialsInvalidKey,
+        CredentialFailure::NotAllowed => Message::CredentialsNotAllowed,
+        CredentialFailure::InvalidToken => Message::CredentialsInvalidToken,
+        CredentialFailure::MissingToken => Message::CredentialsTokenMissing,
         CredentialFailure::UpdateRequired | CredentialFailure::ClientVersionMissing => {
-            "credentials.update"
+            Message::CredentialsUpdate
         }
-        CredentialFailure::Unavailable | CredentialFailure::Superseded => "credentials.unavailable",
+        CredentialFailure::Unavailable | CredentialFailure::Superseded => {
+            Message::CredentialsUnavailable
+        }
         CredentialFailure::Storage(StorageFailure::Unavailable) => {
-            "credentials.storage_unavailable"
+            Message::CredentialsStorageUnavailable
         }
-        CredentialFailure::Storage(StorageFailure::Locked) => "credentials.locked",
-        CredentialFailure::Storage(StorageFailure::Corrupt) => "credentials.corrupt",
-        CredentialFailure::Storage(StorageFailure::OutcomeUnknown) => "credentials.uncertain",
-        CredentialFailure::Storage(StorageFailure::WriteFailed) => "credentials.save_failed",
+        CredentialFailure::Storage(StorageFailure::Locked) => Message::CredentialsLocked,
+        CredentialFailure::Storage(StorageFailure::Corrupt) => Message::CredentialsCorrupt,
+        CredentialFailure::Storage(StorageFailure::OutcomeUnknown) => Message::CredentialsUncertain,
+        CredentialFailure::Storage(StorageFailure::WriteFailed) => Message::CredentialsSaveFailed,
     }
 }

@@ -10,7 +10,15 @@ use egui_kittest::{Harness, Node};
 /// Returns the effective clip and complete layout bounds of painted text.
 pub fn text_bounds<State>(harness: &Harness<'_, State>, label: &str) -> Option<(Rect, Rect)> {
     let viewport = harness.ctx.input(|input| input.content_rect());
-    let status = harness.get_by_label("Saved submissions: 0").rect();
+    let status = harness
+        .query_by_label("Saved submissions: 0")
+        .map(|node| node.rect())
+        .or_else(|| {
+            let german = tallyline_ui::api::Catalogue::german().ok()?;
+            harness
+                .query_by_label(&format!("{} 0", german.text("queue.count")))
+                .map(|node| node.rect())
+        })?;
     let page = Rect::from_min_max(viewport.min, egui::pos2(viewport.right(), status.top()));
     harness.output().shapes.iter().find_map(|shape| {
         if let Shape::Text(text) = &shape.shape {

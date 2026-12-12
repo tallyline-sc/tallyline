@@ -19,7 +19,9 @@ use tallyline_reference_data::api::{
 };
 use tallyline_shared_kernel::api::Clock;
 use tallyline_shared_kernel::api::model::{TerminalId, Timestamp};
-use tallyline_ui::api::model::{BackgroundEvent, ReferenceCommand, ReferenceDiagnostic};
+use tallyline_ui::api::model::{
+    BackgroundEvent, BackgroundFailure, ReferenceCommand, ReferenceDiagnostic,
+};
 
 type HistoryReader = Box<
     dyn FnMut() -> io::Result<tallyline_reference_data::api::model::AcceptedPriorHistory> + Send,
@@ -155,9 +157,11 @@ impl ReferenceWorker {
                     &mut release,
                 )
             });
-            if let Err(error) = &result {
+            if result.is_err() {
                 if outgoing
-                    .try_send(BackgroundEvent::Failure(error.to_string()))
+                    .try_send(BackgroundEvent::Failure(
+                        BackgroundFailure::ReferenceUnavailable,
+                    ))
                     .is_ok()
                 {
                     wake();

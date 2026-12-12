@@ -5,6 +5,7 @@
 
 use super::{JobId, QueueCommand, SubmissionJob, SubmissionQueue, SubmissionResult};
 use crate::api::Catalogue;
+use crate::catalogue::Message;
 use tallyline_submission::api::model::{
     RowEditability, SubmissionLifecycle, SubmissionLifecycleSettings, UexReportStatus,
 };
@@ -129,15 +130,15 @@ fn preserves_evidence(previous: &SubmissionLifecycle, current: &SubmissionLifecy
             .iter()
             .all(|receipt| current.receipts().contains(receipt))
 }
-fn status_key(status: UexReportStatus) -> &'static str {
+fn status_key(status: UexReportStatus) -> Message {
     match status {
-        UexReportStatus::Pending => "queue.lifecycle.pending",
-        UexReportStatus::UnderReview => "queue.lifecycle.under_review",
-        UexReportStatus::Queued => "queue.lifecycle.queued",
-        UexReportStatus::Approved => "queue.lifecycle.approved",
-        UexReportStatus::Consolidated => "queue.lifecycle.consolidated",
-        UexReportStatus::Declined => "queue.lifecycle.declined",
-        UexReportStatus::Expired => "queue.lifecycle.expired",
+        UexReportStatus::Pending => Message::QueueLifecyclePending,
+        UexReportStatus::UnderReview => Message::QueueLifecycleUnderReview,
+        UexReportStatus::Queued => Message::QueueLifecycleQueued,
+        UexReportStatus::Approved => Message::QueueLifecycleApproved,
+        UexReportStatus::Consolidated => Message::QueueLifecycleConsolidated,
+        UexReportStatus::Declined => Message::QueueLifecycleDeclined,
+        UexReportStatus::Expired => Message::QueueLifecycleExpired,
     }
 }
 pub(super) fn show(
@@ -151,18 +152,18 @@ pub(super) fn show(
         for observation in ledger.observations() {
             ui.label(format!(
                 "{} {}",
-                catalogue.text("queue.lifecycle.row"),
+                catalogue.label(Message::QueueLifecycleRow),
                 observation.receipt().row().0
             ));
-            ui.label(catalogue.text(status_key(observation.status())));
-            ui.label(catalogue.text(match observation.editability() {
-                RowEditability::Editable => "queue.lifecycle.editable",
-                RowEditability::NotEditable => "queue.lifecycle.not_editable",
+            ui.label(catalogue.label(status_key(observation.status())));
+            ui.label(catalogue.label(match observation.editability() {
+                RowEditability::Editable => Message::QueueLifecycleEditable,
+                RowEditability::NotEditable => Message::QueueLifecycleNotEditable,
             }));
             ui.label(format!(
                 "{} {}",
-                catalogue.text("queue.lifecycle.checked"),
-                crate::attachment_views::format_time(observation.checked_at())
+                catalogue.label(Message::QueueLifecycleChecked),
+                crate::attachment_views::format_time(observation.checked_at(), catalogue)
             ));
         }
     }
@@ -175,7 +176,7 @@ pub(super) fn show(
         ready,
         egui::Button::new(tallyline_egui::button_text(format!(
             "{} {}",
-            catalogue.text("queue.lifecycle.refresh"),
+            catalogue.label(Message::QueueLifecycleRefresh),
             job.id().0
         ))),
     )

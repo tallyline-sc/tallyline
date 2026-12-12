@@ -21,6 +21,7 @@ mod releases;
 
 mod ocr_native;
 
+mod ui_language;
 #[cfg(windows)]
 mod windows_ocr;
 mod worker_priority;

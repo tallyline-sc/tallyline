@@ -3,6 +3,7 @@
 
 //! Local witness preferences and privacy-safe presentation state.
 
+use crate::catalogue::Message;
 use tallyline_game::api::model::{GameSettings, WitnessSnapshot};
 
 /// An owned witness result and local channel preference for the settings view.
@@ -41,9 +42,9 @@ pub(crate) fn show(
     use crate::state::UserAction;
     use tallyline_game::api::model::{WitnessMode, WitnessUnavailable};
     let mut commands = Vec::new();
-    ui.heading(tallyline_egui::TypeStyle::HEADING_2.text(catalogue.text("witness.title")));
-    ui.label(catalogue.text("witness.explanation"));
-    let channel_label = ui.label(catalogue.text("witness.channel"));
+    ui.heading(tallyline_egui::TypeStyle::HEADING_2.text(catalogue.label(Message::WitnessTitle)));
+    ui.label(catalogue.label(Message::WitnessExplanation));
+    let channel_label = ui.label(catalogue.label(Message::WitnessChannel));
     let enabled = state.ready() && !state.busy();
     let directory = ui
         .add_enabled(
@@ -57,7 +58,7 @@ pub(crate) fn show(
     let action = ui.add_enabled(
         enabled,
         egui::Button::new(tallyline_egui::button_text(
-            catalogue.text("witness.select_channel"),
+            catalogue.label(Message::WitnessSelectChannel),
         )),
     );
     crate::control_focus::reveal(ui, &action);
@@ -68,7 +69,7 @@ pub(crate) fn show(
     let mut selected = state.game_witness().settings.witness == WitnessMode::On;
     let action = ui.add_enabled(
         enabled,
-        egui::Checkbox::new(&mut selected, catalogue.text("witness.enable")),
+        egui::Checkbox::new(&mut selected, catalogue.label(Message::WitnessEnable)),
     );
     crate::control_focus::reveal(ui, &action);
     if action.changed() {
@@ -81,7 +82,7 @@ pub(crate) fn show(
     let action = ui.add_enabled(
         enabled,
         egui::Button::new(tallyline_egui::button_text(
-            catalogue.text("witness.refresh"),
+            catalogue.label(Message::WitnessRefresh),
         )),
     );
     crate::control_focus::reveal(ui, &action);
@@ -89,43 +90,56 @@ pub(crate) fn show(
         commands.extend(state.act(UserAction::RefreshWitness));
     }
     let key = match &state.game_witness().snapshot {
-        WitnessSnapshot::Off => "witness.off",
-        WitnessSnapshot::Available(_) => "witness.on",
+        WitnessSnapshot::Off => Message::WitnessOff,
+        WitnessSnapshot::Available(_) => Message::WitnessOn,
         WitnessSnapshot::Unavailable(reason) => match reason {
-            WitnessUnavailable::UnvalidatedBuild => "witness.unvalidated_build",
-            WitnessUnavailable::ReadFailure => "witness.read_failure",
-            WitnessUnavailable::UnvalidatedFormat => "witness.unvalidated_format",
-            WitnessUnavailable::NotConfigured => "witness.not_configured",
-            WitnessUnavailable::InputLimit => "witness.input_limit",
+            WitnessUnavailable::UnvalidatedBuild => Message::WitnessUnvalidatedBuild,
+            WitnessUnavailable::ReadFailure => Message::WitnessReadFailure,
+            WitnessUnavailable::UnvalidatedFormat => Message::WitnessUnvalidatedFormat,
+            WitnessUnavailable::NotConfigured => Message::WitnessNotConfigured,
+            WitnessUnavailable::InputLimit => Message::WitnessInputLimit,
         },
     };
-    ui.label(catalogue.text(key));
+    ui.label(catalogue.label(key));
     if let WitnessSnapshot::Available(facts) = &state.game_witness().snapshot {
         let (major, minor) = facts.major_minor();
         ui.label(format!(
             "{} {major}.{minor}",
-            catalogue.text("witness.major_minor")
+            catalogue.label(Message::WitnessMajorMinor)
         ));
         ui.label(format!(
             "{} {}",
-            catalogue.text("witness.row_count"),
+            catalogue.label(Message::WitnessRowCount),
             facts.rows().len()
         ));
-        ui.collapsing(catalogue.text("witness.facts"), |ui| {
-            for row in facts.rows().iter().rev().take(50) {
-                ui.label(format!(
-                    "{} {} · {} {:?} · {} {:?} · {} {:?}",
-                    catalogue.text("witness.time"),
-                    row.logged_at().millis(),
-                    catalogue.text("witness.terminal"),
-                    row.terminal().map(|id| id.0),
-                    catalogue.text("witness.commodity"),
-                    row.commodity().map(|id| id.0),
-                    catalogue.text("witness.sizes"),
-                    row.container_sizes()
-                ));
-            }
-        });
+        egui::CollapsingHeader::new(catalogue.label(Message::WitnessFacts))
+            .id_salt(Message::WitnessFacts)
+            .show(ui, |ui| {
+                let missing = catalogue.label(Message::ReviewUnavailable);
+                for row in facts.rows().iter().rev().take(50) {
+                    ui.label(format!(
+                        "{} {} · {} {} · {} {} · {} {}",
+                        catalogue.label(Message::WitnessTime),
+                        row.logged_at().millis(),
+                        catalogue.label(Message::WitnessTerminal),
+                        row.terminal()
+                            .map_or_else(|| missing.to_owned(), |id| id.0.to_string()),
+                        catalogue.label(Message::WitnessCommodity),
+                        row.commodity()
+                            .map_or_else(|| missing.to_owned(), |id| id.0.to_string()),
+                        catalogue.label(Message::WitnessSizes),
+                        if row.container_sizes().is_empty() {
+                            missing.to_owned()
+                        } else {
+                            row.container_sizes()
+                                .iter()
+                                .map(u8::to_string)
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        }
+                    ));
+                }
+            });
     }
     commands
 }

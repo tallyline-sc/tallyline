@@ -19,6 +19,10 @@ fn minimum_viewport_reveals_complete_focused_credential_controls_at_double_zoom(
                 if onboarding {
                     harness.state_mut().leave_settings();
                     harness.run();
+                    assert!(harness.query_by_label("UEX secret key").is_none());
+                    assert!(harness.query_by_label("Prepare a test Report").is_none());
+                    super::visibility::activate_visible(&mut harness, "Set up a UEX account")
+                        .unwrap();
                 }
                 let viewport = egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
@@ -62,6 +66,18 @@ fn minimum_viewport_reveals_complete_focused_credential_controls_at_double_zoom(
                 harness.key_press(egui::Key::Space);
                 harness.run();
                 harness.get_by_label("Hide key");
+                if onboarding {
+                    super::visibility::activate_visible(&mut harness, "Set up a UEX account")
+                        .unwrap();
+                    super::visibility::activate_visible(&mut harness, "Set up a UEX account")
+                        .unwrap();
+                    harness.get_by_label("Show key");
+                    assert!(!support::exposed(&harness, "dummy-key-mask-probe"));
+                    super::visibility::activate_visible(&mut harness, "Try a test submission")
+                        .unwrap();
+                    harness.get_by_label("Prepare a test Report");
+                    assert!(harness.state_mut().take_submission_command().is_none());
+                }
             }
         }
     }

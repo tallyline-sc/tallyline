@@ -84,7 +84,9 @@ fn r_sub_4_r_ui_16__committed_lifecycle_is_drawn_and_manual_refresh_binds_both_v
             (state, Vec::new()),
         );
     harness.run();
-    harness.get_by_label("Pending");
+    harness.get_by_label("UEX: pending");
+    harness.get_by_label("Observed: 1970-01-01 00:01:40 UTC · 1 row · 1 attempt");
+    assert!(harness.query_by_label("Cancel submission 1").is_none());
     harness.get_by_label("Editable at UEX");
     harness.get_by_label("Refresh lifecycle 1").click();
     harness.run();

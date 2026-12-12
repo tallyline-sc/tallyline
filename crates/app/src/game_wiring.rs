@@ -8,9 +8,9 @@ use std::path::PathBuf;
 use tallyline_adapter_files::api::{ConfigFile, GameLogFiles};
 use tallyline_game::api::GameSettingsApplication;
 use tallyline_game::api::model::WitnessMode;
-use tallyline_ui::api::model::GameWitnessView;
+use tallyline_ui::api::model::{GameWitnessView, InvalidSetting};
 
-pub(crate) fn view(store: &ConfigFile) -> io::Result<(GameWitnessView, Vec<String>)> {
+pub(crate) fn view(store: &ConfigFile) -> io::Result<(GameWitnessView, Vec<InvalidSetting>)> {
     let loaded = store.load_game_preferences()?;
     let source = GameLogFiles::new(
         loaded
@@ -22,7 +22,7 @@ pub(crate) fn view(store: &ConfigFile) -> io::Result<(GameWitnessView, Vec<Strin
     let issues = loaded
         .errors
         .into_iter()
-        .map(|issue| format!("{}: {} → {}", issue.key, issue.rejected, issue.default))
+        .map(|issue| InvalidSetting::new(issue.key, None))
         .collect();
     Ok((
         GameWitnessView {

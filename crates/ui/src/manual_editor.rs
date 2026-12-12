@@ -3,6 +3,8 @@
 
 //! User-owned manual editor state and bounded persistence commands.
 
+use crate::catalogue::Message;
+use crate::number_text::DecimalInput;
 use tallyline_game::api::model::GameEnvironment;
 use tallyline_reference_data::api::model::ReferenceSnapshot;
 use tallyline_reporting::api::model::{Report, ReportId, ReportKey, RowId};
@@ -10,6 +12,15 @@ use tallyline_reporting::api::{ManualEdit, RepositoryError};
 use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, TradeSide};
 
 pub use edits::ManualEditRequestId;
+
+fn repository_message(error: RepositoryError) -> Message {
+    match error {
+        RepositoryError::Conflict => Message::FeedbackDraftChanged,
+        RepositoryError::Invalid => Message::FeedbackDraftInvalid,
+        RepositoryError::AssessmentUnavailable => Message::FeedbackComparisonUnavailable,
+        RepositoryError::Unavailable => Message::FeedbackDraftUnavailable,
+    }
+}
 
 /// A manual Report operation handled by the app-owned storage worker.
 #[derive(Clone, Debug)]
@@ -43,8 +54,8 @@ pub enum ManualCommand {
 pub(crate) struct RowInput {
     pub(crate) id: RowId,
     pub(crate) commodity: CommodityId,
-    pub(crate) price: String,
-    pub(crate) stock: String,
+    pub(crate) price: DecimalInput,
+    pub(crate) stock: DecimalInput,
     pub(crate) status: String,
 }
 
@@ -63,7 +74,7 @@ pub struct ManualEditor {
     pub(crate) faction_affinity: String,
     pub(crate) ready: bool,
     pub(crate) busy: bool,
-    pub(crate) notice: Option<String>,
+    pub(crate) notice: Option<Message>,
     command: Option<ManualCommand>,
     pending_edit: Option<edits::PendingEdit>,
     next_edit_request: u64,
@@ -107,7 +118,7 @@ impl ManualEditor {
             .retain(|(id, _)| Some(*id) != self.selected);
         self.pending_reviews
             .retain(|(id, _)| Some(*id) != self.selected);
-        self.notice = Some(error.to_string());
+        self.notice = Some(repository_message(error));
     }
     fn refresh_busy(&mut self) {
         self.busy = self.pending_edit.is_some()
@@ -268,8 +279,8 @@ impl ManualEditor {
                 .map(|row| RowInput {
                     id: row.id(),
                     commodity: row.commodity(),
-                    price: row.price().map(|v| v.to_string()).unwrap_or_default(),
-                    stock: row.stock().map(|v| v.to_string()).unwrap_or_default(),
+                    price: DecimalInput::new(row.price()),
+                    stock: DecimalInput::new(row.stock()),
                     status: row.status().map(|v| v.to_string()).unwrap_or_default(),
                 })
                 .collect();

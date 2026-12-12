@@ -4,19 +4,20 @@
 //! Honest token-quota reset checks without promised dispatch times.
 
 use crate::api::Catalogue;
+use crate::catalogue::Message;
 use tallyline_shared_kernel::api::model::Timestamp;
 pub(crate) fn show(ui: &mut egui::Ui, reset: Option<Timestamp>, catalogue: &Catalogue) {
     match reset {
         Some(reset) => {
             ui.label(format!(
                 "{} {}",
-                catalogue.text("queue.quota_reset_check"),
-                crate::attachment_views::format_time(reset)
+                catalogue.label(Message::QueueQuotaResetCheck),
+                crate::attachment_views::format_time(reset, catalogue)
             ));
         }
         None => {
-            ui.label(catalogue.text("queue.quota_reset_unavailable"));
+            ui.label(catalogue.label(Message::QueueQuotaResetUnavailable));
         }
     }
-    ui.label(catalogue.text("queue.quota_full_gate"));
+    ui.label(catalogue.label(Message::QueueQuotaFullGate));
 }

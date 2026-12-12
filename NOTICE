@@ -374,37 +374,24 @@ Source code
   immutable upstream sources and every TTF matches its previously recorded
   hash. The earlier adoption and source-comparison placeholders are closed.
 2.13 Icons
-  Set           Material Symbols Rounded, owner-delivered modified subset;
-                156 glyphs, FILL 1, wght 400, GRAD 0, opsz 48
-  Copyright     Copyright 2026 Google LLC.  All Rights Reserved.
-  Licence       Apache-2.0; exact upstream LICENSE ships beside the font.
-  Location      assets/fonts/material-symbols/ in the app image;
-                crates/ui/assets/fonts/material-symbols/ in the source tree
-  SHA-256       MaterialSymbolsRounded-Tallyline.ttf (30,960 bytes)
-                40c8c3a472c6978cedd5028194fa174b2c63edae4165f7686d88fbf174602234
-                LICENSE
-                58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
-  Modification  The static subset maps codepoints to filled glyphs and removes
-                GSUB, as described by the supplied unexecuted generator.
-                The full modification notice and 156-name list ship in the
-                adjacent NOTICE. Generator/tool versions and reproducible
-                derivation remain unproved; this restoration changes no font
-                bytes and makes no glyph-geometry equivalence claim.
-  Source        Owner-delivered tallyline-egui.zip, SHA-256
-                787c87a0ac63b0a7a393a8fa8aadcc499026c778de3a2e0d1cef99ca6b66b90f;
-                exact font hash recorded in NOTICE of commit
-                7304ffeb0a949d7238fd5f469489a088e26e0d25 on 2026-10-12 and
-                approved by O-112. Upstream comparison and licence source:
-                google/material-design-icons commit
-                49d4db35df873165d6bd6ba09b063c7dafbac2f4 (version 2.975).
-  Corrected 2026-11-03: the original approved subset is available and its
-  historical hash matches. Its dedicated family replaces the recreated
-  primitive state drawings. The magnified egui icon review remains open.
-  Version 2.975 is not described as latest; the exact historical artefact is
-  restored under the existing O-112 approval.
-  Amended 2026-10-12 (ADR-0005): replaces the line-icon set (Lucide under
-  ISC, plus MIT for the icons derived from Feather) and the path-data
-  extraction of the earlier plan.
+  Set           Tabler Icons 3.57.0, 197 outline icons
+  Copyright     Copyright (c) 2020-2026 Paweł Kuna
+  Licence       MIT. The complete upstream licence ships in legal/tabler/LICENSE.
+  Source        https://registry.npmjs.org/@tabler/icons/-/icons-3.57.0.tgz
+  SHA-256       Upstream archive (1,401,046 bytes)
+                2f8ece2bc721a92e5211f614dd1f14aed18e54627a0f285efc98ed2971b23d0f
+                crates/egui/assets/LICENSE
+                b740a1d46122672da62833e97f7e7c8a13fa85cbc7445b584b297cc00dde93db
+                crates/egui/assets/tabler.svg
+                a27383199a6877fba6d6a80ba0028f185f76a525acf8a89c94550599699b069d
+  Modification  The selected outline paths share a single SVG sprite
+                embedded in the application.
+
+  Drawing       Game closed (gamepad-off), original Tallyline artwork
+  Copyright     Copyright 2026 Lucas Greuloch
+  Licence       GPL-3.0-or-later, as in section 2.15.
+  SHA-256       crates/egui/assets/gamepad-off.svg
+                8e35f73570c428058ec2a174feeddaa51ea62ffca8639c852003b56e67c69fb0
 
 2.14 Star Citizen Fan Kit logo
   See section 4.
@@ -545,6 +532,52 @@ Source code
                 into the Windows and Linux binaries (O-134)
   Source        linked: the rust-lang/rust tag of the pinned version
 
+
+2.21 Fluent localisation
+
+  Runtime       Fluent formats the English and German message resources.
+                The crate index in section 2.16 lists the linked versions.
+                Two published crates omit both upstream licence files.
+                The files below are unmodified copies from the revisions
+                recorded in each published .cargo_vcs_info.json.
+
+  Package       fluent-langneg 0.13.1 (Apache-2.0 OR MIT)
+  Source        https://github.com/projectfluent/fluent-langneg-rs/tree/7fdc590466ea63ca2367ac10fb1b881fe561f1a8
+  Copyright     Copyright Mozilla Foundation
+  SHA-256       legal/fluent-langneg/LICENSE-APACHE
+                b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1
+                legal/fluent-langneg/LICENSE-MIT
+                016fcc02048817d628b04b140c54db290fd9d29a5e8a55b77871194e810716ac
+
+  Package       intl_pluralrules 7.0.2 (Apache-2.0 OR MIT)
+  Source        https://github.com/zbraniecki/pluralrules/tree/d0715d5b7cca72e228d6e6c4de154bd30dfdd06a/intl_pluralrules
+  Copyright     No holder stated for the Rust code. See section 9.
+  SHA-256       legal/intl_pluralrules/LICENSE-APACHE
+                62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a
+                legal/intl_pluralrules/LICENSE-MIT
+                23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3
+
+  Data          Unicode CLDR 37 plural rules in intl_pluralrules 7.0.2
+  Copyright     Copyright © 1991-2020 Unicode, Inc. All rights reserved.
+  Licence       Unicode-DFS-2016
+  Source        https://github.com/unicode-org/cldr/blob/5ab4c86252c061559213460cc007667ea164bd3a/unicode-license.txt
+  SHA-256       legal/cldr-plurals/Unicode-DFS-2016.txt
+                80b381b2f157c31e7f3222bdb932bda9fbd7b335e888beec56820fb2993363de
+
+  Data          Unicode CLDR 44.0.1 writing directions in unic-langid-impl 0.9.6
+  Copyright     Copyright © 2004-2023 Unicode, Inc. (LICENSE)
+                Copyright © 1991-2023 Unicode, Inc. (README.md)
+  Source        https://github.com/zbraniecki/unic-locale/tree/4f37b35b55ab2354319abe11db6e84fe83abe895/unic-langid-impl/data/cldr-misc-full
+  Licence       The upstream LICENSE contains Unicode-3.0. The associated
+                README.md and package.json identify Unicode-DFS-2016. The
+                original LICENSE and README.md (as NOTICE) ship together
+                with the Unicode-DFS-2016 terms identified above.
+  SHA-256       legal/cldr-layout/LICENSE
+                80bb6294022d8764adb36a9d65ebb6bd94efb1865918a71e31e6c247607d7634
+                legal/cldr-layout/NOTICE
+                3a9754c33ea24a832bf58b4fb0c2b19fb18cda7a3159fa2107960224a7b0e335
+                legal/cldr-layout/Unicode-DFS-2016.txt
+                80b381b2f157c31e7f3222bdb932bda9fbd7b335e888beec56820fb2993363de
 
 3. Content in this repository that is not under the project licence
 -------------------------------------------------------------------

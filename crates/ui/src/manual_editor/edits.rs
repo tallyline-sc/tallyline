@@ -4,6 +4,7 @@
 //! Request-bound manual edit admission and input reconciliation.
 
 use super::{ManualCommand, ManualEditor, RowInput};
+use crate::number_text::DecimalInput;
 use tallyline_reference_data::api::model::ReferenceSnapshot;
 use tallyline_reporting::api::model::{Report, ReportId, RowId};
 use tallyline_reporting::api::{ManualEdit, RepositoryError};
@@ -49,7 +50,7 @@ impl ManualEditor {
         };
         let (id, expected) = (report.id(), self.input_version.unwrap_or(report.version()));
         let Some(next) = self.next_edit_request.checked_add(1) else {
-            self.notice = Some(RepositoryError::Unavailable.to_string());
+            self.notice = Some(super::repository_message(RepositoryError::Unavailable));
             return;
         };
         let request = ManualEditRequestId(next);
@@ -145,13 +146,13 @@ impl ManualEditor {
                 self.terminal = Some(key.terminal());
                 self.side = Some(key.side());
             }
-            self.notice = Some(error.to_string());
+            self.notice = Some(super::repository_message(error));
         }
     }
 }
 
 fn reconcile(inputs: &mut Vec<RowInput>, before: &Report, after: &Report, takeovers: &[RowId]) {
-    let previous = std::mem::take(inputs);
+    let mut previous = std::mem::take(inputs);
     *inputs = after
         .rows()
         .iter()
@@ -159,16 +160,16 @@ fn reconcile(inputs: &mut Vec<RowInput>, before: &Report, after: &Report, takeov
             let mut input = RowInput {
                 id: row.id(),
                 commodity: row.commodity(),
-                price: text(row.price()),
-                stock: text(row.stock()),
+                price: DecimalInput::new(row.price()),
+                stock: DecimalInput::new(row.stock()),
                 status: text(row.status()),
             };
             if !takeovers.contains(&row.id())
-                && let Some(old) = previous.iter().find(|old| old.id == row.id())
+                && let Some(old) = previous.iter_mut().find(|old| old.id == row.id())
                 && let Some(stored) = before.rows().iter().find(|stored| stored.id() == row.id())
             {
-                retain(&mut input.price, &old.price, stored.price());
-                retain(&mut input.stock, &old.stock, stored.stock());
+                input.price.retain_pending(&mut old.price, row.price());
+                input.stock.retain_pending(&mut old.stock, row.stock());
                 retain(&mut input.status, &old.status, stored.status());
             }
             input

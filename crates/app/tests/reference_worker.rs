@@ -17,7 +17,7 @@ use tallyline_reference_data::api::model::{
 use tallyline_reference_data::api::{ReferenceDataCache, ReferenceDataFetcher};
 use tallyline_shared_kernel::api::Clock;
 use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp};
-use tallyline_ui::api::model::{BackgroundEvent, ReferenceCommand};
+use tallyline_ui::api::model::{BackgroundEvent, BackgroundFailure, ReferenceCommand};
 
 struct MemoryCache {
     entries: Arc<Mutex<Vec<CachedReference>>>,
@@ -193,7 +193,6 @@ fn next_snapshot(
             | BackgroundEvent::Failure(_)
             | BackgroundEvent::SettingsLoaded(_)
             | BackgroundEvent::LicencesLoaded(_)
-            | BackgroundEvent::StorageWarning(_)
             | BackgroundEvent::CredentialsUpdated { .. }
             | BackgroundEvent::SubmissionUpdated(_)
             | BackgroundEvent::LicencesUnavailable) => {
@@ -592,7 +591,6 @@ fn r_api_3__non_json_metadata_uses_the_injected_observation_time_without_replaci
             | BackgroundEvent::Failure(_)
             | BackgroundEvent::SettingsLoaded(_)
             | BackgroundEvent::LicencesLoaded(_)
-            | BackgroundEvent::StorageWarning(_)
             | BackgroundEvent::CredentialsUpdated { .. }
             | BackgroundEvent::SubmissionUpdated(_)
             | BackgroundEvent::LicencesUnavailable) => panic!("unexpected event: {other:?}"),
@@ -727,7 +725,7 @@ fn r_val_7_r_api_6_r_nf_3__cached_publication_reads_actual_accepted_history_on_c
     commands.send(ReferenceCommand::PublishCached).unwrap();
     assert!(matches!(
         events.recv_timeout(Duration::from_secs(5)).unwrap(),
-        BackgroundEvent::Failure(_)
+        BackgroundEvent::Failure(BackgroundFailure::ReferenceUnavailable)
     ));
     assert!(finish(worker).is_err());
     assert!(events.try_recv().is_err());

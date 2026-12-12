@@ -7,7 +7,22 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::PathBuf;
 use tallyline_workflows::api::AppSettingsStore;
-use tallyline_workflows::api::model::{AppSettings, Theme};
+use tallyline_workflows::api::model::{AppSettings, Theme, UpdateChecks};
+
+const CURRENT_SCHEMA: u64 = crate::ui_config::INTRODUCED_IN;
+
+fn schema_version(document: &serde_json::Value) -> io::Result<u64> {
+    document
+        .get("schema_version")
+        .and_then(serde_json::Value::as_u64)
+        .filter(|version| (1..=CURRENT_SCHEMA).contains(version))
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "unsupported settings schema version",
+            )
+        })
+}
 
 /// Loaded preferences and visible validation failures.
 #[derive(Debug)]
@@ -59,18 +74,7 @@ impl ConfigFile {
         };
         let document: serde_json::Value = serde_json::from_slice(&bytes)
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid settings JSON"))?;
-        let schema = match document
-            .get("schema_version")
-            .and_then(serde_json::Value::as_u64)
-        {
-            Some(schema @ 1..=6) => u32::try_from(schema).map_err(io::Error::other)?,
-            _ => {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "unsupported settings schema version",
-                ));
-            }
-        };
+        let schema = u32::try_from(schema_version(&document)?).map_err(io::Error::other)?;
         Ok(Some(crate::api::model::ConfigBackupSource {
             schema,
             bytes,
@@ -98,11 +102,7 @@ impl ConfigFile {
             Ok(_) => (),
         }
         let document = self.read_document()?;
-        if document
-            .get("schema_version")
-            .and_then(serde_json::Value::as_u64)
-            != Some(6)
-        {
+        if schema_version(&document)? < CURRENT_SCHEMA {
             self.write_document(document)?;
         }
         Ok(())
@@ -136,17 +136,7 @@ impl ConfigFile {
                 });
             }
         };
-        if !matches!(
-            document
-                .get("schema_version")
-                .and_then(serde_json::Value::as_u64),
-            Some(1..=6)
-        ) {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "unsupported settings schema version",
-            ));
-        }
+        let version = schema_version(&document)?;
         let mut errors = Vec::new();
         let theme = match document
             .get("app")
@@ -187,14 +177,17 @@ impl ConfigFile {
                 false
             }
         };
-        let (checks, attempt) = crate::update_config::load(&document, &mut errors);
-        let (available, dismissed) = crate::update_config::notice(&document, &mut errors);
-        let (mode, age) = crate::submission_config::load(&document, &mut errors);
+        let (checks, attempt) = crate::update_config::load(&document, version, &mut errors);
+        let (available, dismissed) = crate::update_config::notice(&document, version, &mut errors);
+        let (mode, age) = crate::submission_config::load(&document, version, &mut errors);
+        let (language, scale) = crate::ui_config::load(&document, version, &mut errors);
         Ok(LoadedSettings {
             settings: AppSettings::from_persisted(theme, onboarding)
+                .with_ui_language(language)
+                .with_ui_scale(scale)
                 .with_update_state(checks, attempt)
                 .with_release_notice(available, dismissed)
-                .with_stock_settings(crate::stock_config::load(&document, &mut errors)?)
+                .with_stock_settings(crate::stock_config::load(&document, version, &mut errors)?)
                 .with_submission_mode(mode)
                 .with_observation_age(age),
             errors,
@@ -227,30 +220,21 @@ impl ConfigFile {
             Ok(content) => serde_json::from_slice(&content)
                 .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid settings JSON"))?,
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                serde_json::json!({"schema_version":6,"app":app_document(&AppSettings::default())?})
+                serde_json::json!({
+                    "schema_version": CURRENT_SCHEMA,
+                    "app": app_document(&AppSettings::default())?
+                })
             }
             Err(error) => return Err(error),
         };
-        if !matches!(
-            document
-                .get("schema_version")
-                .and_then(serde_json::Value::as_u64),
-            Some(1..=6)
-        ) {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "unsupported settings schema version",
-            ));
-        }
-        migrate_application(&mut document);
+        let version = schema_version(&document)?;
+        migrate_application(&mut document, version);
         Ok(document)
     }
 
     pub(crate) fn write_document(&mut self, mut document: serde_json::Value) -> io::Result<()> {
-        if let Some(previous @ 1..=5) = document
-            .get("schema_version")
-            .and_then(serde_json::Value::as_u64)
-        {
+        let previous = schema_version(&document)?;
+        if previous < CURRENT_SCHEMA {
             let backup = self.migration_backup.as_mut().ok_or_else(|| {
                 io::Error::other("configuration migration requires a coordinated backup")
             })?;
@@ -259,7 +243,10 @@ impl ConfigFile {
                 &fs::read(&self.path)?,
             )?;
         }
-        Self::object(&mut document)?.insert("schema_version".to_owned(), serde_json::json!(6));
+        Self::object(&mut document)?.insert(
+            "schema_version".to_owned(),
+            serde_json::json!(CURRENT_SCHEMA),
+        );
         let content = serde_json::to_vec_pretty(&document)?;
         let temporary = self.path.with_extension("json.pending");
         let mut file = OpenOptions::new()
@@ -296,19 +283,28 @@ fn app_document(settings: &AppSettings) -> io::Result<serde_json::Value> {
         Theme::Light => "light",
         Theme::HighContrast => "high_contrast",
     };
-    Ok(
-        serde_json::json!({"submission_mode":settings.submission_mode_override().map(|mode|match mode{tallyline_shared_kernel::api::model::SubmissionMode::DryRun=>"dry_run",tallyline_shared_kernel::api::model::SubmissionMode::Production=>"production"}),"observation_age_ms":settings.observation_age().maximum().as_millis(),"stock_percent":settings.stock_settings().tolerance().percent().get(),"stock_minimum":settings.stock_settings().tolerance().minimum().to_string(),"theme":theme,"onboarding_complete":settings.onboarding_complete(), "update_checks": settings.update_checks() == tallyline_workflows::api::model::UpdateChecks::Enabled, "last_update_attempt_ms": attempt, "available_release": settings.available_release().map(|version| version.to_string()), "dismissed_release": settings.dismissed_release().map(|version| version.to_string())}),
-    )
+    let mode = settings.submission_mode_override().map(|mode| match mode {
+        tallyline_shared_kernel::api::model::SubmissionMode::DryRun => "dry_run",
+        tallyline_shared_kernel::api::model::SubmissionMode::Production => "production",
+    });
+    Ok(serde_json::json!({
+        "submission_mode": mode,
+        "observation_age_ms": settings.observation_age().maximum().as_millis(),
+        "stock_percent": settings.stock_settings().tolerance().percent().get(),
+        "stock_minimum": settings.stock_settings().tolerance().minimum().to_string(),
+        "theme": theme,
+        "ui_language": crate::ui_config::language_key(settings.ui_language()),
+        "ui_scale_percent": settings.ui_scale().percent(),
+        "onboarding_complete": settings.onboarding_complete(),
+        "update_checks": settings.update_checks() == UpdateChecks::Enabled,
+        "last_update_attempt_ms": attempt,
+        "available_release": settings.available_release().map(|version| version.to_string()),
+        "dismissed_release": settings.dismissed_release().map(|version| version.to_string()),
+    }))
 }
 
-fn migrate_application(document: &mut serde_json::Value) {
-    let Some(version @ 1..=5) = document
-        .get("schema_version")
-        .and_then(serde_json::Value::as_u64)
-    else {
-        return;
-    };
-    if version < 3
+fn migrate_application(document: &mut serde_json::Value, version: u64) {
+    if version < crate::update_config::INTRODUCED_IN
         && let Some(app) = document
             .get_mut("app")
             .and_then(serde_json::Value::as_object_mut)
@@ -322,8 +318,13 @@ fn migrate_application(document: &mut serde_json::Value) {
             app.insert(key.to_owned(), serde_json::Value::Null);
         }
     }
-    if version < 5 {
+    if version < crate::stock_config::INTRODUCED_IN {
         crate::stock_config::migrate(document);
     }
-    crate::submission_config::migrate(document);
+    if version < crate::submission_config::INTRODUCED_IN {
+        crate::submission_config::migrate(document);
+    }
+    if version < crate::ui_config::INTRODUCED_IN {
+        crate::ui_config::migrate(document);
+    }
 }

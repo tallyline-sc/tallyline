@@ -2,13 +2,27 @@
 
 > **Doc type:** User guide — current limits and planned workflows. Last reviewed: 2026-12-12.
 
-**Available today.** Tallyline uses an English JSON catalogue. The [desktop shell](desktop.md) offers Dark, Light, High contrast and Follow OS. You can select High contrast manually. Follow OS currently responds to light and dark theme changes.
+## Choose the interface language
 
-**In development.** Runtime language packs and the translation tools below are planned. Screen-reader operation and complete keyboard and scaling coverage have yet to be verified on Windows and Linux. Check the accessibility statement for your release before relying on a particular workflow.
+Open **Settings → Language**. In German, use **Einstellungen → Sprache**. The language options are at the top of Settings.
+
+- **Follow system** (default) selects the first supported language in your system preferences at startup. If none matches, Tallyline uses British English.
+- **English (UK)** selects British English.
+- **Deutsch** selects German.
+
+Tallyline remembers the choice after saving. To return to English, select **English (UK)** even when the menus are in German. Choosing a language leaves the game language and UEX destination unchanged.
+
+### Reading and entering values
+
+The same price appears as `1,234.56` in English and `1.234,56` in German. In a price or SCU field, leave out thousands separators. Enter `1234.56` in English or `1234,56` in German. If you switch languages during an edit, finish it with the decimal separator you started with.
+
+A queue timestamp such as `2026-12-12 14:30:00 UTC` appears as `12.12.2026 14:30:00 UTC` in German. The time stays in UTC. The Star Citizen Fan Kit notices stay in English.
+
+**Current limits.** Both languages are bundled and work offline. Installing, editing and reloading additional packs in the app are planned. Complete keyboard, scaling and screen-reader checks on Windows and Linux remain open.
 
 ## Adding a language
 
-The planned workflow works offline with a text editor. It needs no compiler, translation service or account. A language pack changes the interface. It cannot change the game language, OCR anchors, UEX destinations or permission to send a Report.
+The following workflow is planned. It will work offline with a text editor, without a compiler, translation service or account. A language pack changes the interface. It cannot change the game language, OCR anchors, UEX destinations or permission to send a Report.
 
 1. **Start from the template.** Export the British English (`en-GB`) source, translator comments, manifest template and `GPL-3.0-or-later` licence text to a new folder. Use a BCP 47 language tag for its name. For example, a regional `de-AT` pack can inherit `de-DE` and supply just the terms that differ.
 2. **Describe your pack.** In `language.toml`, keep the template’s schema version, match the folder tag and give the language’s native and English names, pack version, fallback languages, number, date and time conventions, and optional licence information and credits. Avoid circular fallbacks. If a script needs another font, name a local system font or choose a supported font file for the pack.
@@ -20,7 +34,9 @@ The planned workflow works offline with a text editor. It needs no compiler, tra
 
 ## Accessibility
 
-To improve contrast now, choose High contrast in the theme settings. An explicit theme stays selected when the operating system changes appearance. For the planned controls, start with the operating system’s text and motion preferences, then adjust the app scale (80–200%), text size (up to 200%) or shortcuts as needed.
+Open **Settings → Text and controls** to choose 80%, 100% (default), 125%, 150%, 175% or 200%. This resizes the whole interface. To increase contrast, choose **High contrast** under **Theme**. An explicit theme stays selected when the operating system changes appearance. **Follow OS** responds to light and dark theme changes.
+
+Independent text scaling, full support for system text and motion preferences and configurable shortcuts remain open. See the [desktop guide](desktop.md) for temporary zoom and saved preferences.
 
 The intended keyboard workflow uses Tab and Shift+Tab to move between controls and arrows within a group. Escape cancels the innermost edit or dialog. In review, F8 and Shift+F8 move between required decisions. Moving focus never confirms a reading or releases a Report. The planned structured alternative to images exposes the source, value and warning, with controls for inspecting or rejecting a reading without dragging.
 

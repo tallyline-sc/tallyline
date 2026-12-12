@@ -1,32 +1,57 @@
 # Accessibility report
 
-> **Doc type:** Living reference — acceptance protocol and partial historical evidence. Last reviewed: 2026-12-12.
+> **Doc type:** Living reference — acceptance protocol, current checks and historical measurements. Last reviewed: 2026-12-12.
 
 **Status on 2026-12-12.** Both R-UI-17 and R-UI-17a are mandatory under [ADR-0016](../adr/0016-language-and-accessibility.md). No Windows or Linux release result or manual tester availability is recorded here. [ADR-0005](../adr/0005-rust-and-egui.md) replaced JavaFX with egui. Keep historical token calculations and headless checks separate from installed application and screen-reader evidence.
 
-The Tallyline floors are 4.5:1 for text, 7:1 for High contrast text and 3:1 for state indicators, focus rings and other meaningful non-text marks. Preserve higher declared ratios wherever they apply.
+## Current desktop checks
+
+Corrected 2026-12-12. The Tallyline floors are 4.5:1 for text, 7:1 for High contrast text and 3:1 for state indicators, focus rings and other meaningful non-text marks. Preserve higher declared ratios wherever they apply. Thresholds use the full ratio before rounding. See the [interaction review](review.md) for the application of these criteria to desktop software.
+
+Run `cargo test --locked -p tallyline-ui --test design_system`. The [Rust checks](../../crates/ui/tests/design_system.rs) use [resolved egui colours](../../crates/egui/src/tokens.rs) and the [declared matrix](../../ui/design-tokens/pairings.json). They compare the DTCG source against 99 colours in each theme and evaluate sRGB relative luminance, with the specified backdrop for translucent scrims.
+
+| Declared pairings | Dark | Light | High contrast | Total |
+|---|---:|---:|---:|---:|
+| Tested | 196 | 196 | 201 | 593 |
+| Below floor | 0 | 0 | 0 | 0 |
+
+The 18 additional pairs cover the hover mark on the hovered row, minor, major and missing-reference outlines on their fills, selected text and focus on a pressed accent. [Derived checks](../../crates/ui/tests/design_system/contrast.rs) also exercise intersecting states, focus, semantic tones, body text and links. These overlap the declared matrix and are counted separately.
+
+| Mark against its background | Theme | Before | Current | Action |
+|---|---|---:|---:|---|
+| Hover bar on hovered row | Dark | 2.54 | 3.94 | Use `border-strong` |
+| Hover bar on hovered row | Light | 2.31 | 3.83 | Use `border-strong` |
+| Minor deviation outline on its fill | Light | 2.95 | 5.79 | Use `deviation-minor-fg` |
+| Same outline on selection | Light | 2.73 | 5.35 | Retain the outline while selected |
+| Same outline on hover | Light | 2.93 | 5.74 | Retain the outline while hovering |
+
+Ratios in this table are rounded to the nearest hundredth. High contrast retains its existing hover bar at 10.78:1. No colours are sampled from a screenshot in these calculations.
+
+### Outline icon checks
+
+Corrected 2026-12-12. [ADR-0017](../adr/0017-tabler-outline-icons.md) changes the desktop to 197 Tabler outlines and Tallyline’s `gamepad-off`. The earlier Material Symbols atlas checks and geometric measurements below remain historical. They provide no pass result for the new renderer.
+
+The [catalogue checks](../../crates/egui/tests/symbols.rs) exercise every mark at 16, 20 and 24 logical px in all three themes at 80, 100, 125, 150, 175 and 200%. They check vector positions, foreground, line width and dot radii. The 2026-12-12 Windows headless egui/WGPU inspection rendered the reference-data view and sheets of all 198 symbols at 100% in Light, 125% in Dark and 150% in High contrast. The small link modifiers and HDR letters benefit from their visible labels. These sheets do not cover every background or a physical monitor.
+
+Compare 16, 20 and 24 logical px at the same 1.5 logical px stroke. Check that the question marks in `eye-question` and `database-question` retain their dots, the warning in `alert-octagon` remains distinct and the diagonal in `gamepad-off` survives scaling. Compare all three themes on plain, hovered, selected and marked backgrounds. Verify 3:1 for meaningful marks, 24 × 24 minimum targets, a visible focus ring and a label that conveys the task without the symbol. Record the native display scale separately from the app setting. See the [rendered checks](tokens.md#rendered-checks).
+
+### Evidence boundary
+
+- **Language checkpoint, 2026-12-12.** The [two bundled Fluent packs](../../crates/ui/languages/) each have a manifest and 21 area files. Both sets of 479 message IDs match the [typed catalogue](../../crates/ui/src/catalogue/message.rs). The [catalogue tests](../../crates/ui/src/catalogue/tests.rs) cover source comments, protected labels, missing messages and plural forms. Check [editable decimals](../../crates/ui/src/number_text.rs), [UTC dates](../../crates/ui/src/attachment_views.rs), [background notices](../../crates/ui/src/background_failure.rs) and the queue’s independent row and attempt plurals in both languages during native acceptance.
+- **Size checkpoint, 2026-12-12.** The [configuration tests](../../crates/adapter-files/tests/config/ui_scale.rs) cover saving and reading all six sizes. The [Settings tests](../../crates/ui/tests/shell_layout/settings.rs) check for every label and exercise a change to 200%, a failed save, a reload and keyboard return to 100%. The [storage test](../../crates/app/tests/storage_bootstrap.rs) checks that the choice survives reopening with the coordinated backup. At 800 × 640 the 2× zoom tests exercise a 400 × 320 logical layout. Independent text resizing and physical hit areas still need native checks.
+- The 2026-12-12 Windows spot check used the English interface and exposed a clipped queue label. The corrected label has headless sidebar and rail checks. Repeat the walkthrough in both languages at each size, including 80%.
+- [Manual acceptance](review.md#acceptance-walkthrough) still includes OS high contrast, 200% text, mixed displays, Linux, reduced motion, rendered pixels and greyscale. Colour-vision simulation and a magnified check of thin features (O-107) are outstanding. ADR-0016 supersedes O-111. Screen-reader verification is mandatory under R-UI-17a. No complete conformance claim follows from these checks.
 
 | Check | Status |
 |---|---|
-| Contrast of every declared pairing and the derived checks of the JavaFX handoff §7 | run 2026-10-09: no failure (results below) |
-| Icon feature width at 16 px (SP-5) | run 2026-10-09: below the brief's 1.5 px for most glyphs; replaced by a rendering check in the manual protocol (results below, O-107) |
 | Colour-vision deficiency simulation and independent cross-check | No result recorded for the current egui rendition |
 | Rendered contrast | Native egui pixel measurements outstanding on Windows and Linux |
 | Manual keyboard, scaling, motion, contrast, glyph and screen-reader protocol | No completed platform matrix recorded |
-
-**Scope of the contrast run.** Every pairing the system declares (575), plus derived checks:
-- the focus ring on every surface, deviation background, selection tint and hover tint;
-- every confidence border on every deviation background, the selection tint and the hover tint;
-- the major-deviation Δ badge;
-- the focus ring on the primary and the danger fill;
-- the three text colours on every surface and state ground;
-- the dark theme's luminance band.
-
-The historical Java generator was removed in October 2026. Preserve the generated results for their named input values. The [egui checkpoint](#drawn-egui-foundation-checkpoint-2026-11-03) describes the narrower evidence available in the repository.
+| Language and accessibility | The two bundled languages and six combined sizes are available. User pack tools, live reload, independent text scaling, full AccessKit coverage and native workflow checks remain open. |
 
 ## Acceptance protocol
 
-Apply [ADR-0016](../adr/0016-language-and-accessibility.md) to R-UI-17, R-UI-17a and R-L10N-1. Assess WCAG 2.2 level AA using WCAG2ICT for software. Map each applicable EN 301 549 V4.1.1 provision to evidence, including clauses 5 and 11 for the app, 12 for documentation and support, 10 for documents and 9 for web content. Record the reason when a precondition does not apply. This is the project target. The measurements below establish no release conformance.
+Apply [ADR-0016](../adr/0016-language-and-accessibility.md) to R-UI-17, R-UI-17a and R-L10N-1. Assess WCAG 2.2 level AA using WCAG2ICT for software. Map each applicable EN 301 549 V4.1.1 provision to evidence, including clauses 5 and 11 for the app, 12 for documentation and support, 10 for documents and 9 for web content. Record the reason when a precondition does not apply. This is the project target. Neither the automated checks above nor the historical measurements below establish release conformance.
 
 ### Known gap in the secondary window
 
@@ -37,9 +62,9 @@ Two Windows UI Automation observations exposed only window chrome. Neither conta
 ### Evidence for each candidate
 
 1. **Identify the build.** Record the release, commit, artefact digest, format, architecture, OS and desktop versions, display backend, theme, density, UI language, game language, font and scale settings. Use synthetic Reports, isolated fixtures and dummy credentials. Keep screenshots, logs and transcripts free of personal data.
-2. **Check the catalogues.** Verify that every typed message ID exists, is used and has a translator comment in `en-GB`. Parse both complete bundled packs and compare variables, plural behaviour and protected notices. Exercise regional fallback, partial overrides, long translations, invalid files, missing fonts, reload and removal while editing. Verify keyboard focus and the exact unsaved value survive. Check the visible label, accessible name, errors and announcements after switching. Reject a raw ID or a change to stored values, approval, game anchors or outbound payload.
+2. **Check the catalogues.** Verify that every typed message ID exists, is used and has a translator comment in `en-GB`. Parse both complete bundled packs and compare variables, plural behaviour and protected notices. Check **Follow system**, both explicit choices and English fallback. Record the separate user pack cases as open until available. These include regional overrides, long translations, invalid files, missing fonts, reload and removal while editing. Verify keyboard focus and the exact unsaved value survive. Check the visible label, accessible name, errors and announcements after switching. Reject a raw ID or a change to stored values, approval, game anchors or outbound payload.
 3. **Inspect the accessibility tree.** For every gallery state and workflow, check the actual name, role, language, value, units, state, actions, relations and reading order. Test keyboard and assistive actions, focus after reflow, dialog containment and return, disabled controls and live updates. Compare state before and after each command. A tree snapshot alone cannot establish what a reader announces.
-4. **Inspect the rendered app.** Use the [display matrix](tokens.md#rendered-checks) in both languages and densities across Dark, Light and High contrast. Measure composited text and indicators, target geometry, clipping, greyscale legibility and the O-107 thin glyphs at 100, 125 and 150%. Verify the 80–200% UI scale, text and display scale independently and together. Measure the final hit areas after app scaling, including at 80%. Adjacent targets must remain separate and each must span at least 24 × 24 logical pixels. Switch contrast and reduced motion while busy.
+4. **Inspect the rendered app.** Use the [display matrix](tokens.md#rendered-checks) in both languages and densities across Dark, Light and High contrast. Measure composited text and indicators, target geometry, clipping, greyscale legibility and the O-107 thin features in the current outlines at 100, 125 and 150%. Verify the 80–200% UI scale, text and display scale independently and together. Measure the final hit areas after app scaling, including at 80%. Adjacent targets must remain separate and each must span at least 24 × 24 logical pixels. Switch contrast and reduced motion while busy.
 5. **Operate the installed app.** Complete each applicable workflow below with the keyboard alone. For every release record tester availability by platform and reader. When testers are available, repeat with Narrator and NVDA through Windows UI Automation and with Orca through AT-SPI on Linux, separately on X11 and native Wayland. Record reader and bridge versions, expected and observed speech, missing actions and recovery. Record unavailable combinations as untested with a reason. Keep the screen-reader requirement open for those combinations.
 6. **Check help and support.** Verify heading order, meaningful links, image alternatives and instructions that work without colour. Test context help with the app, HTML as web content and any PDF as a document. Verify the [Accessibility](../user/languages-and-accessibility.md#accessibility) and [Adding a language](../user/languages-and-accessibility.md#adding-a-language) chapters, support route and offline availability. Before 1.0, record usability sessions covering critical workflows with users, including assistive technology users. Track findings as issues and record retests.
 
@@ -66,7 +91,17 @@ Publish a completed statement with each release. Repeat the evidence row for eve
 |---|---|---|---|---|---|
 | _Host and build_ | _Pack, theme, scale_ | _Method_ | _Task and step_ | _Outcome_ | _Link or action_ |
 
-## Results
+## Historical measurements from 2026-10-09
+
+The 794 results below describe the earlier export and its 575 declared pairs. Keep them for comparison only. The Java tools were removed under ADR-0005. The recreated crate has no standalone `tests/contrast.rs`. Use the Rust tests above for current values. The [egui checkpoint](#drawn-egui-foundation-checkpoint-2026-11-03) records the scope of the earlier headless tests.
+
+**Scope of the contrast run.** Every pairing the system declares (575), plus derived checks:
+- the focus ring on every surface, deviation background, selection tint and hover tint;
+- every confidence border on every deviation background, the selection tint and the hover tint;
+- the major-deviation Δ badge;
+- the focus ring on the primary and the danger fill;
+- the three text colours on every surface and state ground;
+- the dark theme's luminance band.
 
 ### Contrast (generated)
 

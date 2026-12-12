@@ -5,6 +5,7 @@
 
 use crate::api::model::{ManualAttachmentAction, ManualAttachmentCommand, ManualCommand};
 use crate::api::{Catalogue, ShellState};
+use crate::catalogue::Message;
 use tallyline_reporting::api::model::{AttachmentRegion, AttachmentTime};
 use tallyline_reporting::api::{AttachmentEdit, RepositoryError};
 use tallyline_shared_kernel::api::model::Timestamp;
@@ -26,8 +27,8 @@ pub fn show_manual_attachment_editor(
         return;
     };
     ui.separator();
-    ui.heading(catalogue.text("attachment.title"));
-    ui.label(catalogue.text("attachment.instructions"));
+    ui.heading(catalogue.label(Message::AttachmentTitle));
+    ui.label(catalogue.label(Message::AttachmentInstructions));
     let stale = state
         .manual()
         .attachment
@@ -53,17 +54,17 @@ pub fn show_manual_attachment_editor(
     }
     policy(ui, state, catalogue, account);
     if let Some(failure) = state.manual().attachment.failure {
-        ui.label(catalogue.text(failure_key(failure)));
+        ui.label(catalogue.label(failure_key(failure)));
     }
     if let Some(readiness) = state.manual().attachment.readiness {
-        ui.label(catalogue.text(match readiness {
-            Ok(()) => "attachment.ready",
-            Err(ManualAttachmentBlock::PolicyUnavailable) => "attachment.policy_unavailable",
-            Err(ManualAttachmentBlock::ImageRequired) => "attachment.required_missing",
-            Err(ManualAttachmentBlock::PreviewUnconfirmed) => "attachment.preview_unconfirmed",
-            Err(ManualAttachmentBlock::TimeUncertain) => "attachment.time_uncertain",
+        ui.label(catalogue.label(match readiness {
+            Ok(()) => Message::AttachmentReady,
+            Err(ManualAttachmentBlock::PolicyUnavailable) => Message::AttachmentPolicyUnavailable,
+            Err(ManualAttachmentBlock::ImageRequired) => Message::AttachmentRequiredMissing,
+            Err(ManualAttachmentBlock::PreviewUnconfirmed) => Message::AttachmentPreviewUnconfirmed,
+            Err(ManualAttachmentBlock::TimeUncertain) => Message::AttachmentTimeUncertain,
             Err(ManualAttachmentBlock::WorkingCopyMissingOrChanged) => {
-                "attachment.missing_or_changed"
+                Message::AttachmentMissingOrChanged
             }
         }));
     }
@@ -72,18 +73,18 @@ pub fn show_manual_attachment_editor(
         if let Some(attachment) = report.attachment() {
             ui.label(format!(
                 "{} {}",
-                catalogue.text("attachment.observed"),
-                format_time(report.observed_at())
+                catalogue.label(Message::AttachmentObserved),
+                format_time(report.observed_at(), catalogue)
             ));
-            ui.label(catalogue.text(match attachment.time() {
-                AttachmentTime::ImportedFile(_) => "attachment.time_uncertain",
-                AttachmentTime::User(_) => "attachment.time_user",
+            ui.label(catalogue.label(match attachment.time() {
+                AttachmentTime::ImportedFile(_) => Message::AttachmentTimeUncertain,
+                AttachmentTime::User(_) => Message::AttachmentTimeUser,
             }));
             let mut edit = None;
             ui.horizontal_wrapped(|ui| {
                 if ui
                     .button(tallyline_egui::button_text(
-                        catalogue.text("attachment.view"),
+                        catalogue.label(Message::AttachmentView),
                     ))
                     .clicked()
                 {
@@ -91,7 +92,7 @@ pub fn show_manual_attachment_editor(
                 }
                 if ui
                     .button(tallyline_egui::button_text(
-                        catalogue.text("attachment.remove"),
+                        catalogue.label(Message::AttachmentRemove),
                     ))
                     .clicked()
                 {
@@ -101,8 +102,8 @@ pub fn show_manual_attachment_editor(
             if let Some(edit) = edit {
                 queue(state, edit);
             }
-            ui.label(catalogue.text("attachment.time_input"));
-            let label = catalogue.text("attachment.time_input");
+            ui.label(catalogue.label(Message::AttachmentTimeInput));
+            let label = catalogue.label(Message::AttachmentTimeInput);
             ui.add(
                 egui::TextEdit::singleline(&mut state.manual_mut().attachment.time)
                     .id_salt("attachment-time"),
@@ -110,7 +111,7 @@ pub fn show_manual_attachment_editor(
             .widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, label));
             if ui
                 .button(tallyline_egui::button_text(
-                    catalogue.text("attachment.confirm_time"),
+                    catalogue.label(Message::AttachmentConfirmTime),
                 ))
                 .clicked()
             {
@@ -124,8 +125,7 @@ pub fn show_manual_attachment_editor(
                         )
                     }
                     Ok(_) | Err(_) => {
-                        state.manual_mut().notice =
-                            Some(catalogue.text("attachment.invalid_time").to_owned())
+                        state.manual_mut().notice = Some(Message::AttachmentInvalidTime)
                     }
                 }
             }
@@ -150,14 +150,14 @@ fn policy(
         Some(Ok(ScreenshotPolicy::Required { observed_at })) => {
             ui.label(format!(
                 "{} {}",
-                catalogue.text("attachment.required_since"),
-                format_time(observed_at)
+                catalogue.label(Message::AttachmentRequiredSince),
+                format_time(observed_at, catalogue)
             ));
             if ui
                 .add_enabled(
                     !state.manual().busy,
                     egui::Button::new(tallyline_egui::button_text(
-                        catalogue.text("attachment.try_without"),
+                        catalogue.label(Message::AttachmentTryWithout),
                     )),
                 )
                 .clicked()
@@ -169,17 +169,17 @@ fn policy(
             }
         }
         Some(Err(_)) => {
-            ui.label(catalogue.text("attachment.policy_unavailable"));
+            ui.label(catalogue.label(Message::AttachmentPolicyUnavailable));
         }
         Some(Ok(ScreenshotPolicy::Unknown)) | None => {
-            ui.label(catalogue.text("attachment.policy_unknown"));
+            ui.label(catalogue.label(Message::AttachmentPolicyUnknown));
         }
     }
     if ui
         .add_enabled(
             !state.manual().busy,
             egui::Button::new(tallyline_egui::button_text(
-                catalogue.text("attachment.check"),
+                catalogue.label(Message::AttachmentCheck),
             )),
         )
         .clicked()
@@ -201,7 +201,7 @@ fn select(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
     for dropped in ui.input(|input| input.raw.dropped_files.clone()) {
         state.manual_mut().attachment.source = dropped.path().to_string_lossy().into_owned();
     }
-    let label = catalogue.text("attachment.source");
+    let label = catalogue.label(Message::AttachmentSource);
     ui.label(label);
     ui.add(
         egui::TextEdit::singleline(&mut state.manual_mut().attachment.source)
@@ -210,18 +210,18 @@ fn select(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
     .widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, label));
     ui.horizontal_wrapped(|ui| {
         for (index, key) in [
-            "attachment.x",
-            "attachment.y",
-            "attachment.width",
-            "attachment.height",
+            Message::AttachmentX,
+            Message::AttachmentY,
+            Message::AttachmentWidth,
+            Message::AttachmentHeight,
         ]
         .into_iter()
         .enumerate()
         {
-            ui.label(catalogue.text(key));
+            ui.label(catalogue.label(key));
             if let Some(value) = state.manual_mut().attachment.rectangle.get_mut(index) {
                 ui.add(egui::DragValue::new(value)).widget_info(|| {
-                    egui::WidgetInfo::labeled(egui::Role::SpinButton, true, catalogue.text(key))
+                    egui::WidgetInfo::labeled(egui::Role::SpinButton, true, catalogue.label(key))
                 });
             }
         }
@@ -232,7 +232,7 @@ fn select(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
         .add_enabled(
             region.is_some() && !state.manual().attachment.source.trim().is_empty(),
             egui::Button::new(tallyline_egui::button_text(
-                catalogue.text("attachment.prepare"),
+                catalogue.label(Message::AttachmentPrepare),
             )),
         )
         .clicked()
@@ -269,7 +269,7 @@ fn preview(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
             egui::TextureOptions::NEAREST,
         ));
     }
-    ui.label(catalogue.text("attachment.full_size"));
+    ui.label(catalogue.label(Message::AttachmentFullSize));
     if let Some(texture) = &state.manual().attachment.texture {
         egui::ScrollArea::both()
             .id_salt("private-preview-scroll")
@@ -277,13 +277,13 @@ fn preview(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
             .show(ui, |ui| {
                 ui.add(
                     egui::Image::new((texture.id(), texture.resolution_vec2()))
-                        .alt_text(catalogue.text("attachment.preview_alt")),
+                        .alt_text(catalogue.label(Message::AttachmentPreviewAlt)),
                 );
             });
     }
     if ui
         .button(tallyline_egui::button_text(
-            catalogue.text("attachment.confirm_preview"),
+            catalogue.label(Message::AttachmentConfirmPreview),
         ))
         .clicked()
         && let Some(preview) = state.manual().attachment.preview.clone()
@@ -301,45 +301,47 @@ fn queue(state: &mut ShellState, action: ManualAttachmentAction) {
         state.manual_mut().queue(ManualCommand::Attachment(command));
     }
 }
-fn failure_key(failure: ManualAttachmentFailure) -> &'static str {
+fn failure_key(failure: ManualAttachmentFailure) -> Message {
     match failure {
-        ManualAttachmentFailure::Report(RepositoryError::Conflict) => "attachment.conflict",
-        ManualAttachmentFailure::Report(RepositoryError::Invalid) => "attachment.invalid_region",
+        ManualAttachmentFailure::Report(RepositoryError::Conflict) => Message::AttachmentConflict,
+        ManualAttachmentFailure::Report(RepositoryError::Invalid) => {
+            Message::AttachmentInvalidRegion
+        }
         ManualAttachmentFailure::Report(RepositoryError::AssessmentUnavailable) => {
-            "review.precision_unavailable"
+            Message::ReviewPrecisionUnavailable
         }
         ManualAttachmentFailure::Report(RepositoryError::Unavailable)
         | ManualAttachmentFailure::WorkingCopy(WorkingCopyFailure::Unavailable) => {
-            "attachment.storage_unavailable"
+            Message::AttachmentStorageUnavailable
         }
         ManualAttachmentFailure::WorkingCopy(WorkingCopyFailure::MissingOrChanged) => {
-            "attachment.missing_or_changed"
+            Message::AttachmentMissingOrChanged
         }
         ManualAttachmentFailure::WorkingCopy(WorkingCopyFailure::Unconfirmed) => {
-            "attachment.preview_unconfirmed"
+            Message::AttachmentPreviewUnconfirmed
         }
-        ManualAttachmentFailure::Input(ManualAttachmentInputFailure::Hdr) => "attachment.hdr",
+        ManualAttachmentFailure::Input(ManualAttachmentInputFailure::Hdr) => Message::AttachmentHdr,
         ManualAttachmentFailure::Input(ManualAttachmentInputFailure::Unsupported) => {
-            "attachment.unsupported"
+            Message::AttachmentUnsupported
         }
         ManualAttachmentFailure::Input(ManualAttachmentInputFailure::InputLimit) => {
-            "attachment.input_limit"
+            Message::AttachmentInputLimit
         }
         ManualAttachmentFailure::Input(ManualAttachmentInputFailure::SourceReduced) => {
-            "attachment.reduced"
+            Message::AttachmentReduced
         }
         ManualAttachmentFailure::Input(ManualAttachmentInputFailure::InvalidRegion) => {
-            "attachment.invalid_region"
+            Message::AttachmentInvalidRegion
         }
         ManualAttachmentFailure::Input(ManualAttachmentInputFailure::Unavailable) => {
-            "attachment.source_unavailable"
+            Message::AttachmentSourceUnavailable
         }
         ManualAttachmentFailure::Input(ManualAttachmentInputFailure::EncodingLimit) => {
-            "attachment.encoding_limit"
+            Message::AttachmentEncodingLimit
         }
     }
 }
-pub(crate) fn format_time(at: Timestamp) -> String {
+pub(crate) fn format_time(at: Timestamp, catalogue: &Catalogue) -> String {
     let seconds = u128::from(at.seconds());
     let days = seconds / 86_400 + 135_140;
     let mut year = 1600 + days / 146_097 * 400;
@@ -373,14 +375,44 @@ pub(crate) fn format_time(at: Timestamp) -> String {
         day -= length;
         month += 1;
     }
-    format!(
-        "{year:04}-{month:02}-{:02} {:02}:{:02}:{:02} UTC",
-        day + 1,
-        seconds % 86_400 / 3600,
-        seconds % 3600 / 60,
-        seconds % 60
-    )
+    let day = day + 1;
+    let hour = seconds % 86_400 / 3600;
+    let minute = seconds % 3600 / 60;
+    let second = seconds % 60;
+    if catalogue.is_german() {
+        format!("{day:02}.{month:02}.{year:04} {hour:02}:{minute:02}:{second:02} UTC")
+    } else {
+        format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02} UTC")
+    }
 }
 fn leap(year: u128) -> bool {
     year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Catalogue, Timestamp};
+
+    #[test]
+    fn language_changes_the_calendar_order_and_preserves_utc_across_leap_day() {
+        let english = Catalogue::english().expect("English messages");
+        let german = Catalogue::german().expect("German messages");
+        for (seconds, iso, localised) in [
+            (0, "1970-01-01 00:00:00 UTC", "01.01.1970 00:00:00 UTC"),
+            (
+                1_709_251_198,
+                "2024-02-29 23:59:58 UTC",
+                "29.02.2024 23:59:58 UTC",
+            ),
+            (
+                1_709_251_200,
+                "2024-03-01 00:00:00 UTC",
+                "01.03.2024 00:00:00 UTC",
+            ),
+        ] {
+            let instant = Timestamp::from_seconds(seconds);
+            assert_eq!(super::format_time(instant, &english), iso);
+            assert_eq!(super::format_time(instant, &german), localised);
+        }
+    }
 }

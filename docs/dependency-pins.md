@@ -145,9 +145,23 @@ Corrected 2026-11-02: the IBM Plex source-specific OFL file had been normalised 
 Verified 2026-11-02 for corresponding-source duties: ONNX Runtime 1.31.0 commit 402979ac1bef89dcd55add41eaa7277c407599eb retains Eigen revision 1d8b82b0740839c0de7f1242a3585e3390ff5f33. The exact ORT-pinned source ZIP matches legacy SHA-1 05b19b49e6fbb91246be711d801160528c135e34; its newly computed SHA-256 is 6a60d76351f97132669daeeb721d6bf14b008101883ad2d687a3201c5c461eb0. All 1891 archive files match primary Git tree 3de9ea2629ae2b4833ef3fb3844cd7a2e32f7020, including the original COPYING files; no symlinks, missing or changed blobs. The source-duty record is supply-chain/source-archives.json. This is not a publisher SHA-256 signature or a new native version/activation.
 
 
-## Material Symbols historical artefact restoration — 2026-11-03
+## Embedded icon artwork — 2026-12-12
 
-The owner-delivered 30,960-byte MaterialSymbolsRounded-Tallyline.ttf matches the exact approved SHA-256 already recorded on 2026-10-12: 40c8c3a472c6978cedd5028194fa174b2c63edae4165f7686d88fbf174602234. O-112 and S-7 preserve that existing approval; no replacement font version is selected. Its standalone Apache licence is fetched from immutable google/material-design-icons commit 49d4db35df873165d6bd6ba09b063c7dafbac2f4, SHA-256 58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd. The adjacent modification notice and NOTICE §2.13 record the archive identity, 156 names, version-2.975 metadata comparison and explicit reproducibility/geometry limits. Version 2.975 is not the latest eligible upstream version. The font is separately shipped and hash-checked before registration, without fallback to a text family.
+The owner selected [Tabler Icons 3.57.0](https://github.com/tabler/tabler-icons/releases/tag/v3.57.0) for static artwork. The 10 December release was under seven days old at selection. Approval covers these drawings only. No npm package is installed, no upstream script runs and the S-7 rules for dependencies and tools stay in force.
+
+The [source archive](https://registry.npmjs.org/@tabler/icons/-/icons-3.57.0.tgz) contains 1,401,046 bytes with SHA-256 `2f8ece2bc721a92e5211f614dd1f14aed18e54627a0f285efc98ed2971b23d0f`. The extracted `package/tabler-nodes-outline.json` has SHA-256 `c1e0195f3b1fde4d0bea9bbbfb53a4c6442fd963de4c5fc7247bbf9d46f0514b`. The sprite groups the 197 selected outline icons by upstream name. All 752 path elements match the source in order and attributes within each icon. The complete upstream MIT licence is copied verbatim from `package/LICENSE`.
+
+[`NOTICE` §2.13](../NOTICE) records the hashes of the sprite, the MIT licence and Tallyline's separate GPL-3.0-or-later `gamepad-off.svg` drawing. The legal profiles bind all three source files. Both SVGs are compiled into the application.
+
+## Material Symbols comparison fixture — 2026-12-12
+
+The [source-only example](../crates/ui/examples/design_system/material-symbols/) retains the 156-icon Material Symbols Rounded subset restored on 2026-11-03 under O-112. It is excluded from the desktop application and its legal catalogue. The owner-supplied archive, historical approval, version 2.975 comparison and limits on reproducing the subset are documented in the adjacent [modification notice](../crates/ui/examples/design_system/material-symbols/NOTICE).
+
+| File | SHA-256 |
+| --- | --- |
+| `MaterialSymbolsRounded-Tallyline.ttf` (30,960 bytes) | `40c8c3a472c6978cedd5028194fa174b2c63edae4165f7686d88fbf174602234` |
+| [Upstream Apache-2.0 licence](https://github.com/google/material-design-icons/blob/49d4db35df873165d6bd6ba09b063c7dafbac2f4/LICENSE) | `58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd` |
+| `NOTICE` | `b8f97f88268442a9c60afa6f8defbdd6b7ab568707621f4fb9264d887ea5ccc6` |
 
 ## Bounded CI download recovery — 2026-11-05
 

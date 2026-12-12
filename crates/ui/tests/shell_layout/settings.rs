@@ -10,6 +10,179 @@ use super::Fixture;
 use tallyline_workflows::api::model::Theme;
 
 #[test]
+fn language_and_scale_targets_remain_separate_at_minimum_zoom() -> Result<(), String> {
+    use tallyline_workflows::api::model::UiScale;
+
+    let zoom = f32::from(UiScale::Percent80.percent()) / 100.0;
+    let mut harness = super::configured_shell(egui::vec2(800.0, 640.0), Theme::Light, zoom)?;
+    harness.state_mut().shell.show_settings();
+    harness.run();
+    assert_eq!(harness.ctx.zoom_factor(), zoom);
+    let mut previous = Vec::new();
+    let scales = UiScale::ALL.map(|scale| format!("{}%", scale.percent()));
+    for label in ["Follow system", "English (UK)", "Deutsch"]
+        .into_iter()
+        .chain(scales.iter().map(String::as_str))
+    {
+        let target = harness.get_by_label(label).rect();
+        let size = target.size() * zoom;
+        assert!(size.x >= 24.0 && size.y >= 24.0, "{label}: {size:?}");
+        for other in &previous {
+            assert!(
+                !target.intersect(*other).is_positive(),
+                "{label}: {target:?} overlaps {other:?}"
+            );
+        }
+        previous.push(target);
+    }
+    Ok(())
+}
+
+#[test]
+fn keyboard_size_choice_applies_only_after_saving_and_survives_reload() -> Result<(), String> {
+    use tallyline_ui::api::model::{BackgroundEvent, BackgroundFailure, SettingsCommand};
+    use tallyline_workflows::api::model::{AppSettings, UiScale};
+
+    let size = egui::vec2(800.0, 640.0);
+    let mut harness = super::shell(size)?;
+    harness.state_mut().shell.show_settings();
+    harness.run();
+    for scale in UiScale::ALL {
+        harness.get_by_label(&format!("{}%", scale.percent()));
+    }
+    let saved = AppSettings::default().with_ui_scale(UiScale::Percent200);
+    for result in [
+        BackgroundEvent::Failure(BackgroundFailure::SettingsSave),
+        BackgroundEvent::SettingsLoaded(saved.clone()),
+    ] {
+        harness.get_by_label("200%").focus();
+        harness.run();
+        crate::control_paint::assert_focused_visible(
+            &harness,
+            &harness.get_by_label("200%"),
+            "200%",
+        )?;
+        harness.key_press(egui::Key::Space);
+        harness.run();
+        assert_eq!(
+            harness.state_mut().commands.pop(),
+            Some(SettingsCommand::ChangeUiScale(UiScale::Percent200))
+        );
+        assert_eq!(harness.ctx.zoom_factor(), 1.0);
+        harness.state_mut().shell.receive(result);
+        harness.run();
+    }
+    assert_eq!(harness.ctx.zoom_factor(), 2.0);
+    harness.ctx.set_zoom_factor(1.5);
+    harness.run();
+    harness
+        .state_mut()
+        .shell
+        .receive(BackgroundEvent::SettingsLoaded(saved.clone()));
+    harness.run();
+    assert_eq!(harness.ctx.zoom_factor(), 1.5);
+    harness.get_by_label("200%").focus();
+    harness.run();
+    harness.key_press(egui::Key::Space);
+    harness.run();
+    assert_eq!(harness.ctx.zoom_factor(), 2.0);
+    assert!(harness.state().commands.is_empty());
+    let mut restarted = super::shell(size)?;
+    restarted
+        .state_mut()
+        .shell
+        .receive(BackgroundEvent::SettingsLoaded(saved));
+    restarted.state_mut().shell.show_settings();
+    restarted.run();
+    assert_eq!(restarted.ctx.zoom_factor(), 2.0);
+    restarted.get_by_label("100%").focus();
+    restarted.run();
+    crate::control_paint::assert_focused_visible(
+        &restarted,
+        &restarted.get_by_label("100%"),
+        "100%",
+    )?;
+    restarted.key_press(egui::Key::Space);
+    restarted.run();
+    assert_eq!(
+        restarted.state_mut().commands.pop(),
+        Some(SettingsCommand::ChangeUiScale(UiScale::Percent100))
+    );
+    restarted
+        .state_mut()
+        .shell
+        .receive(BackgroundEvent::SettingsLoaded(AppSettings::default()));
+    restarted.run();
+    assert_eq!(restarted.ctx.zoom_factor(), 1.0);
+    Ok(())
+}
+
+#[test]
+fn language_switch_retains_the_current_view_focus_and_pending_decimal() -> Result<(), String> {
+    use tallyline_ui::api::Catalogue;
+    use tallyline_ui::api::model::{BackgroundEvent, SettingsCommand, View};
+    use tallyline_workflows::api::model::{AppSettings, UiLanguage};
+    let de = Catalogue::german().map_err(|error| error.to_string())?;
+    for zoom in [1.0, 2.0] {
+        let mut harness = super::configured_shell(egui::vec2(800.0, 640.0), Theme::Dark, zoom)?;
+        harness.state_mut().shell.show_settings();
+        harness.run();
+        let editor = "Absolute SCU minimum (0 to 16) (SCU)";
+        harness
+            .get_by_role_and_label(egui::Role::TextInput, editor)
+            .focus();
+        harness.run();
+        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+        harness.run();
+        harness
+            .get_by_role_and_label(egui::Role::TextInput, editor)
+            .type_text("12.34");
+        harness.run();
+        let german = de.text("settings.language_german");
+        harness.get_by_label(german).focus();
+        harness.run();
+        crate::control_paint::assert_focused_visible(
+            &harness,
+            &harness.get_by_label(german),
+            german,
+        )?;
+        harness.key_press(egui::Key::Space);
+        harness.run();
+        assert_eq!(
+            harness.state_mut().commands.pop(),
+            Some(SettingsCommand::ChangeUiLanguage(UiLanguage::German))
+        );
+        harness.run();
+        harness.get_by_role_and_label(egui::Role::Group, "Language");
+        let settings =
+            AppSettings::from_persisted(Theme::Dark, false).with_ui_language(UiLanguage::German);
+        harness
+            .state_mut()
+            .shell
+            .receive(BackgroundEvent::SettingsLoaded(settings));
+        harness.run();
+        assert_eq!(harness.state().shell.view(), View::Settings);
+        harness.get_by_role_and_label(egui::Role::Group, de.text("settings.language"));
+        crate::control_paint::assert_focused_visible(
+            &harness,
+            &harness.get_by_label(german),
+            german,
+        )?;
+        let field = format!("{} (SCU)", de.text("settings.stock_minimum"));
+        assert_eq!(
+            harness
+                .get_by_role_and_label(egui::Role::TextInput, &field)
+                .accesskit_node()
+                .value()
+                .as_deref(),
+            Some("12.34")
+        );
+        assert!(harness.state_mut().commands.is_empty());
+    }
+    Ok(())
+}
+
+#[test]
 fn settings_exposes_one_named_region_per_topic_without_collapsed_safety_controls()
 -> Result<(), String> {
     for theme in [Theme::Dark, Theme::Light, Theme::HighContrast] {
@@ -18,7 +191,9 @@ fn settings_exposes_one_named_region_per_topic_without_collapsed_safety_controls
             harness.state_mut().shell.show_settings();
             harness.run();
             for label in [
+                "Language",
                 "Theme",
+                "Text and controls",
                 "SCU review tolerance",
                 "Submission mode and observation age",
                 "Release updates",
@@ -95,6 +270,8 @@ fn settings_fields_and_actions_paint_completely_when_focused_in_each_theme_and_s
             harness.run();
             assert_eq!(harness.ctx.pixels_per_point(), zoom);
             for (role, label, painted_text) in [
+                (egui::Role::RadioButton, "100%", "100%"),
+                (egui::Role::RadioButton, "200%", "200%"),
                 (
                     egui::Role::TextInput,
                     "Absolute SCU minimum (0 to 16) (SCU)",

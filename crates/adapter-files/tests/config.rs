@@ -9,6 +9,11 @@ use tallyline_adapter_files::api::ConfigFile;
 use tallyline_workflows::api::AppSettingsStore;
 use tallyline_workflows::api::model::{AppSettings, Theme};
 
+#[path = "config/ui_language.rs"]
+mod ui_language;
+#[path = "config/ui_scale.rs"]
+mod ui_scale;
+
 struct TestDirectory(PathBuf);
 
 impl TestDirectory {
@@ -265,7 +270,7 @@ fn r_ocr_20_r_nf_5__version_one_preferences_migrate_with_explicit_opt_in_and_pre
     );
     let document: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    assert_eq!(document.get("schema_version"), Some(&serde_json::json!(6)));
+    assert_eq!(document.get("schema_version"), Some(&serde_json::json!(7)));
     store.change_game_channel("another-channel").unwrap();
     assert_eq!(
         store.load_game_preferences().unwrap().settings.witness,
@@ -361,7 +366,7 @@ fn r_nf_11_r_nf_7__migration_requires_backup_and_preserves_exact_old_bytes_on_fa
     assert_eq!(std::fs::read(backup).unwrap(), old);
     let current: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    assert_eq!(current.get("schema_version"), Some(&serde_json::json!(6)));
+    assert_eq!(current.get("schema_version"), Some(&serde_json::json!(7)));
     assert_eq!(current.get("other"), Some(&serde_json::json!({"value":42})));
 }
 
@@ -708,7 +713,7 @@ fn r_cap_3a__schema_four_game_mapping_persists_independently_of_witness_preferen
     assert_eq!(reopened.load_game_preferences().unwrap().settings, changed);
     let document: serde_json::Value =
         serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
-    assert_eq!(document["schema_version"], 6);
+    assert_eq!(document["schema_version"], 7);
     store.change_game_channel("another-channel").unwrap();
     let loaded = store.load_game_preferences().unwrap();
     assert_eq!(loaded.settings.witness, WitnessMode::Off);
@@ -808,7 +813,7 @@ fn r_nf_11__backup_source_preserves_exact_known_bytes_and_refuses_unknown_schema
     let source = store.backup_source().unwrap().unwrap();
     assert_eq!(source.schema, 3);
     assert_eq!(source.bytes, previous);
-    for invalid in [br#"{"schema_version":7}"#.as_slice(), br#"not JSON"#] {
+    for invalid in [br#"{"schema_version":8}"#.as_slice(), br#"not JSON"#] {
         std::fs::write(&path, invalid).unwrap();
         assert!(store.backup_source().is_err());
         assert_eq!(std::fs::read(&path).unwrap(), invalid);
@@ -940,7 +945,7 @@ fn r_nf_11_r_nf_5__schema_four_stock_defaults_follow_exact_config_backup() {
     );
     let document: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    assert_eq!(document["schema_version"], 6);
+    assert_eq!(document["schema_version"], 7);
     assert_eq!(document["game"]["environment_mapping"]["hotfix"], "ptu");
 }
 
@@ -1046,7 +1051,7 @@ fn r_nf_11_r_nf_5_r_sub_8__schema_five_submission_defaults_require_exact_backup_
     );
     let document: serde_json::Value =
         serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
-    assert_eq!(document["schema_version"], 6);
+    assert_eq!(document["schema_version"], 7);
     assert_eq!(document["game"]["environment_mapping"]["hotfix"], "ptu");
 }
 

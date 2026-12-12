@@ -100,26 +100,9 @@ pub fn review_prices(
     ))
 }
 
-pub fn fonts() -> Result<tallyline_ui::api::model::FontFiles, &'static str> {
-    Ok(tallyline_ui::api::model::FontFiles {
-        material_symbols: include_bytes!(
-            "../../assets/fonts/material-symbols/MaterialSymbolsRounded-Tallyline.ttf"
-        )
-        .to_vec()
-        .try_into()?,
-        plex_regular: include_bytes!("../../assets/fonts/ibm-plex/IBMPlexSans-Regular.ttf")
-            .to_vec(),
-        plex_semibold: include_bytes!("../../assets/fonts/ibm-plex/IBMPlexSans-SemiBold.ttf")
-            .to_vec(),
-        plex_bold: include_bytes!("../../assets/fonts/ibm-plex/IBMPlexSans-Bold.ttf").to_vec(),
-        mono_regular: include_bytes!(
-            "../../assets/fonts/jetbrains-mono/JetBrainsMonoNL-Regular.ttf"
-        )
-        .to_vec(),
-        mono_bold: include_bytes!("../../assets/fonts/jetbrains-mono/JetBrainsMonoNL-Bold.ttf")
-            .to_vec(),
-    })
-}
+#[path = "../resources/fonts.rs"]
+mod font_fixture;
+pub use font_fixture::font_files as fonts;
 
 pub fn without_prior() -> Result<(ManualReview, ReferenceSnapshot), Box<dyn std::error::Error>> {
     let (review, _) = review()?;
@@ -128,6 +111,55 @@ pub fn without_prior() -> Result<(ManualReview, ReferenceSnapshot), Box<dyn std:
     let snapshot =
         ReferenceApplication::load(Cache(Vec::new()), Fixed)?.snapshot(UexEnvironment::Live);
     let mut app = ReportingApplication::new(Repository(report), Fixed);
+    Ok((
+        app.review_manual(ReportId(1), version, &snapshot)?,
+        snapshot,
+    ))
+}
+
+pub fn average(
+    value: &str,
+) -> Result<(ManualReview, ReferenceSnapshot), Box<dyn std::error::Error>> {
+    use tallyline_reference_data::api::model::{Commodity, CommodityAverages};
+
+    let (review, _) = review_prices(value, "100")?;
+    let mut report = review.report().clone();
+    let row = report.rows().first().ok_or("missing price")?.id();
+    report.set_status(row, None)?;
+    let commodity = Commodity::new(
+        CommodityId(42),
+        "Gold",
+        "GOLD",
+        true,
+        CommodityAverages::new(Some("100".parse()?), None),
+    );
+    let snapshot = ReferenceApplication::load(
+        Cache(vec![CachedReference::new(
+            Timestamp::from_seconds(950),
+            EndpointData::Commodities(vec![commodity]),
+        )]),
+        Fixed,
+    )?
+    .snapshot(UexEnvironment::Live);
+    Ok((review_report(report, &snapshot)?, snapshot))
+}
+
+pub fn outdated(
+    value: &str,
+) -> Result<(ManualReview, ReferenceSnapshot), Box<dyn std::error::Error>> {
+    struct Later;
+    impl Clock for Later {
+        fn now(&self) -> Timestamp {
+            Timestamp::from_seconds(900 + 16 * 86_400)
+        }
+    }
+
+    let (review, snapshot) = review_prices(value, "100")?;
+    let mut report = review.report().clone();
+    let row = report.rows().first().ok_or("missing price")?.id();
+    report.set_status(row, None)?;
+    let version = report.version();
+    let mut app = ReportingApplication::new(Repository(report), Later);
     Ok((
         app.review_manual(ReportId(1), version, &snapshot)?,
         snapshot,

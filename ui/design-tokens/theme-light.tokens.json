@@ -389,12 +389,7 @@
       "$description": "Tint of the row under the pointer on cells without a deviation background."
     },
     "row-hover-mark": {
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [0.541176, 0.627451, 0.713725],
-        "alpha": 1,
-        "hex": "#8aa0b6"
-      },
+      "$value": "{color.border-strong}",
       "$description": "Optional 2 px hover bar in the leading slot when the row is not selected."
     },
     "neutral-fg": {
@@ -629,12 +624,7 @@
       "$description": "Icon and outlined Δ badge of a minor deviation (\"please cross-check\"), on deviation-minor-bg and on surface-sunken."
     },
     "deviation-minor-border": {
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [0.627451, 0.541176, 0],
-        "alpha": 1,
-        "hex": "#a08a00"
-      },
+      "$value": "{color.deviation-minor-fg}",
       "$description": "Badge and cell border of a minor deviation (\"please cross-check\")."
     },
     "deviation-major-bg": {
@@ -648,7 +638,7 @@
     },
     "deviation-major-fg": {
       "$value": "{color.orange-700}",
-      "$description": "Icon and outlined Δ badge of a major deviation (confirmation required), on deviation-major-bg and on surface-sunken."
+      "$description": "Major deviation icon. Use the filled badge with its own foreground and background."
     },
     "deviation-major-border": {
       "$value": {
@@ -666,7 +656,7 @@
         "alpha": 1,
         "hex": "#e3e9ef"
       },
-      "$description": "Cell background of a no reference (new at this terminal); its border is dashed. Text on it: text-primary, text-secondary."
+      "$description": "Cell background without a terminal reference. Pair with text-primary or text-secondary."
     },
     "no-reference-fg": {
       "$value": {
@@ -675,7 +665,7 @@
         "alpha": 1,
         "hex": "#3d4f62"
       },
-      "$description": "Icon and outlined Δ badge of a no reference (new at this terminal); its border is dashed, on no-reference-bg and on surface-sunken."
+      "$description": "No reference icon and label. Use a dashed border and omit the delta."
     },
     "no-reference-border": {
       "$value": {
@@ -684,7 +674,7 @@
         "alpha": 1,
         "hex": "#66798d"
       },
-      "$description": "Badge and cell border of a no reference (new at this terminal); its border is dashed."
+      "$description": "Dashed border for a field without a reference at this terminal."
     },
     "deviation-major-badge-bg": {
       "$value": {

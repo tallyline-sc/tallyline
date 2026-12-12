@@ -3,6 +3,8 @@
 
 //! Dialog state changed only by direct user actions.
 
+use crate::catalogue::Message;
+
 /// The single owner of user-requested dialogs.
 #[derive(Default)]
 pub struct DialogPresenter {
@@ -43,7 +45,7 @@ impl DialogPresenter {
         unit: &crate::api::FanKitUnit,
         theme: tallyline_egui::Theme,
     ) {
-        egui::Window::new(catalogue.text("about.title"))
+        egui::Window::new(catalogue.label(Message::AboutTitle))
             .open(&mut self.about)
             .resizable(true)
             .vscroll(true)
@@ -58,7 +60,7 @@ impl DialogPresenter {
                     }
                 }
             });
-        egui::Window::new(catalogue.text("about.gpl"))
+        egui::Window::new(catalogue.label(Message::AboutGpl))
             .open(&mut self.gpl)
             .default_size([720.0, 500.0])
             .show(context, |ui| {
@@ -69,7 +71,7 @@ impl DialogPresenter {
                             .show(ui, catalogue, include_str!("../../../LICENSE"));
                     });
             });
-        egui::Window::new(catalogue.text("about.licences"))
+        egui::Window::new(catalogue.label(Message::AboutLicences))
             .open(&mut self.licences)
             .default_size([720.0, 520.0])
             .show(context, |ui| {
@@ -77,7 +79,7 @@ impl DialogPresenter {
                     self.licence_browser
                         .show(ui, catalogue, licences, theme.palette());
                 } else {
-                    ui.label(catalogue.text("about.missing_licences"));
+                    ui.label(catalogue.label(Message::AboutMissingLicences));
                 }
             });
     }

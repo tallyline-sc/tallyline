@@ -1382,7 +1382,7 @@ fn r_sub_2_r_sub_9_r_ui_16__backpressure_retains_the_explicit_action_result_when
         let (outgoing, events) = std::sync::mpsc::sync_channel(1);
         outgoing
             .send(BackgroundEvent::Failure(
-                "recorded full view channel".to_owned(),
+                tallyline_ui::api::model::BackgroundFailure::SettingsSave,
             ))
             .unwrap();
         let mut bridge = SubmissionQueueBridge::new(controller, incoming, outgoing, || {})
@@ -2068,7 +2068,7 @@ fn r_sub_2_r_sub_9_r_nf_11__startup_notifications_wait_for_both_projection_chann
         use tallyline_app::api::{CredentialQueue, SubmissionQueueBridge};
         use tallyline_shared_kernel::api::model::{SubmissionMode, Timestamp};
         use tallyline_submission::api::model::JobPhase;
-        use tallyline_ui::api::model::BackgroundEvent;
+        use tallyline_ui::api::model::{BackgroundEvent, BackgroundFailure};
         use tallyline_workflows::api::EventOutbox;
         let posts = Arc::new(AtomicUsize::new(0));
         let recorded = Arc::clone(&posts);
@@ -2093,7 +2093,7 @@ fn r_sub_2_r_sub_9_r_nf_11__startup_notifications_wait_for_both_projection_chann
         let published = Arc::clone(&publications);
         let (_commands, incoming) = std::sync::mpsc::sync_channel(1);
         let (outgoing, events) = std::sync::mpsc::sync_channel(1);
-        outgoing.send(BackgroundEvent::StorageWarning("recorded occupied channel".to_owned())).unwrap();
+        outgoing.send(BackgroundEvent::Failure(BackgroundFailure::StoragePermissions)).unwrap();
         let mut bridge = SubmissionQueueBridge::new(controller, incoming, outgoing, || {})
             .with_reference_publication(move || {
                 if !allowed.load(Ordering::SeqCst) { return false; }

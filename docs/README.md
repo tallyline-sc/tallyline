@@ -12,7 +12,7 @@
 | [`adr/`](adr/) | `0000-open-points.md`, the single register of open owner decisions and open verifications, and the decision records `NNNN-kebab-title.md` (ADR-0001 lives in `plan/03-language-decision.md`; ADR-0005 `0005-rust-and-egui.md` is the current implementation-language, toolkit, supply-chain and packaging decision; ADR-0006 `0006-tls-provider-aws-lc-rs.md` chooses the `rustls` crypto provider; ADR-0007 `0007-ort-rc14-and-onnx-runtime-link-mode.md` fixes the `ort` version and how the ONNX Runtime library is shipped and loaded; ADR-0008 `0008-onnx-runtime-telemetry.md` records how ONNX Runtime's telemetry is switched off and what is accepted; ADR-0009 `0009-visual-cpp-runtime-as-prerequisite.md` makes the Visual C++ runtime of ONNX Runtime a prerequisite instead of shipping it; ADR-0010 `0010-release-token-delivery.md` records release token delivery and replacement) |
 | [`agents/`](agents/) | Per-repository configuration for the engineering agent skills: where issues are tracked (GitHub, writes need approval), the triage label vocabulary and how the domain documents are read |
 | [`prompts/`](prompts/) | Prompts for AI tools, each with its run status |
-| [`design-system/`](design-system/) | The design system Tallyline as the repository holds it: token documentation, states, accessibility report; the tokens themselves are in `ui/design-tokens/`; the JavaFX parts are historical since ADR-0005, and the recreated egui crate lives in `crates/egui/` (O-112) |
+| [Design system](design-system/README.md) | Offline preview, [interaction review](design-system/review.md), component guidance, state language, tokens and accessibility evidence for the egui desktop |
 | [`images/fankit/`](images/fankit/) | The Star Citizen Fan Kit logo files only; they are not under the project licence (`NOTICE` §4, `REUSE.toml`) |
 | [`user/`](user/) | The user guide (R-DOC-1) and contributor corpus capture protocol; its images are redacted screenshots only |
 | [`release-process.md`](release-process.md) | Versioning, release checklist, upgrade and downgrade, Star Citizen patch-day and UEX API-change procedures |
@@ -38,6 +38,9 @@
 | [`adr/0012-strictly-local-recognition-delivery.md`](adr/0012-strictly-local-recognition-delivery.md) | Owner-required local-only inference and recognition evaluation; its complete-initial-profile delivery promise is qualified by ADR-0013; engine choice and the separate Windows OCR prerequisite remain open |
 | [`adr/0013-conditional-ollama-delivery.md`](adr/0013-conditional-ollama-delivery.md) | Conditional local Ollama and explicitly requested first/additional model downloads if custom integration becomes excessive; user installation only if bundled delivery cannot be implemented acceptably; no engine or payload selected |
 | [ADR-0014](adr/0014-explicit-tls-provider.md) | Explicit TLS provider and platform verifier for each application client, with common acceptance checks. |
+| [ADR-0015](adr/0015-dependency-updates.md) | Dependency updates, lockfile controls and native scope. |
+| [ADR-0016](adr/0016-language-and-accessibility.md) | Language packs and accessible desktop workflows. |
+| [ADR-0017](adr/0017-tabler-outline-icons.md) | Shared Tabler outlines, the Tallyline gamepad symbol and the boundary between the desktop and offline comparison. |
 | [Plan review](plan-reference-review.md) | Source comparison with p4kx and Spurwerk, decisions and limits of the evidence. |
 | [Issue alignment](plan-issue-alignment.md) | Differences between open tracker acceptance criteria, revised requirements and implementation evidence. |
 | [`cla-signatures.md`](cla-signatures.md) | The public roster of CLA signatures |

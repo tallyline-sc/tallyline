@@ -1,0 +1,17 @@
+about-title = Über Tallyline
+about-copyright = Copyright (C) 2026 Lucas Greuloch
+about-warranty = This program comes with no warranty. You may redistribute and modify it under the GNU General Public License, version 3 or (at your option) any later version.
+about-unofficial = An unofficial community project, not affiliated with UEX Corp.
+about-licences = Open-Source-Lizenzen
+about-components = Mitgelieferte Komponenten
+about-licence_file = Lizenz- oder Hinweisdatei
+about-licence_text = Lizenztext
+about-declared_licence = SPDX-Ausdruck des Anbieters
+about-gpl = GNU General Public License
+about-source = Quellcode
+about-release = Version und Quellcodearchive
+about-missing_licences = Die Liste der Open-Source-Lizenzen ist nicht verfügbar. Sieh im Ordner „legal“ dieser Version nach.
+about-development = Entwicklungsversion
+about-no_copyright_stated = In der geprüften Originallizenz und den zugehörigen Quellen ist kein Rechteinhaber genannt.
+about-build_version = Version
+about-build_unavailable = Keine Versionsinformationen verfügbar

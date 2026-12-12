@@ -4,7 +4,7 @@
 //! Keyboard navigation and passive shell publications.
 
 use egui_kittest::kittest::Queryable;
-use tallyline_ui::api::model::{BackgroundEvent, View};
+use tallyline_ui::api::model::{BackgroundEvent, BackgroundFailure, View};
 
 #[test]
 fn navigation_and_help_work_from_the_keyboard_without_stealing_content_focus() {
@@ -14,7 +14,7 @@ fn navigation_and_help_work_from_the_keyboard_without_stealing_content_focus() {
     harness.run();
     assert!(harness.get_by_label("Search terminals").is_focused());
     harness.state_mut().shell.receive(BackgroundEvent::Failure(
-        "Storage self-test failed".to_owned(),
+        BackgroundFailure::StorageUnavailable,
     ));
     harness.run();
     assert!(harness.get_by_label("Search terminals").is_focused());

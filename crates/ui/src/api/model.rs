@@ -3,6 +3,8 @@
 
 //! Commands and results exchanged with the desktop shell.
 
+pub use crate::background_failure::BackgroundFailure;
+pub use crate::catalogue::InvalidSetting;
 pub use crate::fan_kit::{FAN_KIT_LOGO_ALT_TEXT, FAN_KIT_LOGO_TEXTURE_NAME, LegalPlacement};
 pub use crate::state::{BackgroundEvent, SettingsCommand, UserAction, View};
 
@@ -14,7 +16,6 @@ pub use crate::licences::CopyrightInformation;
 pub use crate::licences::{
     LicenceCatalogue, LicenceCatalogueError, LicenceComponent, LicenceNotice,
 };
-pub use crate::material_symbols_font::MaterialSymbolsFont;
 
 pub use crate::manual_editor::{ManualCommand, ManualEditRequestId, ManualEditor};
 pub use crate::reference_browser::{ReferenceBrowser, ReferenceCommand, ReferenceDiagnostic};

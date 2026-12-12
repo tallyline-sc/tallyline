@@ -8,6 +8,7 @@ use super::{
     FixedClock, GameEnvironment, MemoryCache, ReferenceApplication, ShellState, Timestamp,
     UexEnvironment, View,
 };
+use tallyline_ui::api::model::BackgroundFailure;
 
 #[test]
 #[expect(
@@ -87,7 +88,7 @@ fn r_cap_3a_r_nf_5__mapping_changes_wait_for_durable_confirmation_without_enabli
             .environment(GameEnvironment::Live),
         UexEnvironment::Live
     );
-    shell.receive(BackgroundEvent::Failure("Save failed".to_owned()));
+    shell.receive(BackgroundEvent::Failure(BackgroundFailure::SettingsSave));
     assert_eq!(
         shell
             .game_witness()
@@ -138,14 +139,17 @@ fn r_ui_8_r_ui_16__reference_delivery_recovery_preserves_unrelated_action_notice
         observed_at: Timestamp::from_seconds(120),
     };
     let mut shell = ShellState::default();
-    shell.reference_command_failed("Reference data refresh unavailable".to_owned());
-    assert_eq!(shell.notice(), Some("Reference data refresh unavailable"));
+    shell.reference_command_failed();
+    assert_eq!(
+        shell.notice(),
+        Some(&BackgroundFailure::ReferenceUnavailable)
+    );
     shell.receive(publish());
     assert_eq!(shell.notice(), None);
-    shell.reference_command_failed("Reference data refresh unavailable".to_owned());
     shell.receive(BackgroundEvent::Failure(
-        "Settings could not be saved".to_owned(),
+        BackgroundFailure::ReferenceUnavailable,
     ));
+    shell.receive(BackgroundEvent::Failure(BackgroundFailure::SettingsSave));
     shell.receive(publish());
-    assert_eq!(shell.notice(), Some("Settings could not be saved"));
+    assert_eq!(shell.notice(), Some(&BackgroundFailure::SettingsSave));
 }

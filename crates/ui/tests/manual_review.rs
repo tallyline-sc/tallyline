@@ -21,6 +21,7 @@ fn r_ui_12_q_manual__empty_review_never_selects_or_confirms_a_field() {
 
 #[path = "manual_review/support.rs"]
 mod support;
+mod symbol_paint;
 
 #[test]
 #[expect(
@@ -123,21 +124,7 @@ fn r_ui_11_q_manual_r_ui_12_q_manual__drawn_review_shows_exact_reference_deltas_
     let mut state = ManualReviewState::default();
     state.received(review, snapshot);
     let catalogue = Catalogue::english().unwrap();
-    let mut fonts = Some(tallyline_ui::api::model::FontFiles {
-        material_symbols: include_bytes!(
-            "../assets/fonts/material-symbols/MaterialSymbolsRounded-Tallyline.ttf"
-        )
-        .to_vec()
-        .try_into()
-        .unwrap(),
-        plex_regular: include_bytes!("../assets/fonts/ibm-plex/IBMPlexSans-Regular.ttf").to_vec(),
-        plex_semibold: include_bytes!("../assets/fonts/ibm-plex/IBMPlexSans-SemiBold.ttf").to_vec(),
-        plex_bold: include_bytes!("../assets/fonts/ibm-plex/IBMPlexSans-Bold.ttf").to_vec(),
-        mono_regular: include_bytes!("../assets/fonts/jetbrains-mono/JetBrainsMonoNL-Regular.ttf")
-            .to_vec(),
-        mono_bold: include_bytes!("../assets/fonts/jetbrains-mono/JetBrainsMonoNL-Bold.ttf")
-            .to_vec(),
-    });
+    let mut fonts = Some(support::fonts().expect("bundled fonts"));
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1000.0, 850.0))
         .build_ui_state(
@@ -568,3 +555,6 @@ mod paint_text;
 
 #[path = "manual_review/typography.rs"]
 mod typography;
+
+#[path = "manual_review/presentation.rs"]
+mod presentation;

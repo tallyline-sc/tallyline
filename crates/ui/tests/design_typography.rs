@@ -5,6 +5,7 @@
 
 #[path = "resources/common.rs"]
 mod resources;
+mod symbol_paint;
 
 use egui::{FontFamily, RawInput};
 use tallyline_egui::{Density, Motion, Theme};
@@ -42,6 +43,7 @@ fn drawn_heading_and_button_use_the_approved_weighted_faces() {
     );
     context.fonts(|fonts| {
         let definitions = fonts.definitions();
+        assert_eq!(definitions.font_data.len(), 5);
         for (family, bytes) in [
             ("IBM Plex Sans Bold", &bold),
             ("IBM Plex Sans SemiBold", &semibold),

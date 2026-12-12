@@ -4,7 +4,7 @@
 //! Activation reaches the native host's hidden-window callback without a paint pass.
 
 use std::sync::mpsc::{SyncSender, sync_channel};
-use tallyline_ui::api::model::{BackgroundEvent, WindowCommand};
+use tallyline_ui::api::model::{BackgroundEvent, BackgroundFailure, WindowCommand};
 use tallyline_ui::api::{Catalogue, DesktopShell};
 
 struct Fixture {
@@ -93,7 +93,7 @@ fn r_ui_16__a_background_failure_never_restores_the_hidden_window()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut fixture = fixture()?;
     fixture.background.send(BackgroundEvent::Failure(
-        "background fixture failure".to_owned(),
+        BackgroundFailure::StorageUnavailable,
     ))?;
     let mut input = egui::RawInput::default();
     input

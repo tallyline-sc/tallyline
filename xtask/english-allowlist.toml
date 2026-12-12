@@ -14,3 +14,7 @@ reason = "The byte-exact Apache-2.0 upstream Tiny OCR alphabet contains multilin
 path = "supply-chain/property-testing.json"
 line = "    \"statement\": \"Ja, genau \u0064iese Feature-Erweiterung \u0075nd \u0064ieses Testprofil freigeben\","
 reason = "Exact verbatim owner approval in chat; only this quotation is exempt, and all profile prose remains English."
+
+[[exception]]
+path = "crates/ui/languages/de-DE/"
+reason = "Bundled German Fluent translations and locale metadata under ADR-0016."

@@ -7,19 +7,15 @@ use egui::ColorImage;
 use std::io::Cursor;
 use tallyline_ui::api::model::FontFiles;
 
+#[path = "fonts.rs"]
+mod fonts;
+
+/// Loads the text faces for the headless shell.
+///
+/// # Errors
+/// Returns the file-system error message when a face cannot be read.
 pub fn font_files() -> Result<FontFiles, String> {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/fonts");
-    let read = |name: &str| std::fs::read(root.join(name)).map_err(|error| error.to_string());
-    Ok(FontFiles {
-        material_symbols: read("material-symbols/MaterialSymbolsRounded-Tallyline.ttf")?
-            .try_into()
-            .map_err(|error: &str| error.to_owned())?,
-        plex_regular: read("ibm-plex/IBMPlexSans-Regular.ttf")?,
-        plex_semibold: read("ibm-plex/IBMPlexSans-SemiBold.ttf")?,
-        plex_bold: read("ibm-plex/IBMPlexSans-Bold.ttf")?,
-        mono_regular: read("jetbrains-mono/JetBrainsMonoNL-Regular.ttf")?,
-        mono_bold: read("jetbrains-mono/JetBrainsMonoNL-Bold.ttf")?,
-    })
+    fonts::font_files().map_err(|error| error.to_string())
 }
 
 /// Decodes an unchanged bundled logo into RGBA pixels.

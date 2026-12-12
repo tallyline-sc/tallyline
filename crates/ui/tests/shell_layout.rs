@@ -6,6 +6,7 @@
 mod control_paint;
 mod input_frame_paint;
 mod resources;
+mod symbol_paint;
 
 use egui_kittest::{Harness, kittest::Queryable};
 use tallyline_ui::api::model::BackgroundEvent;
@@ -122,6 +123,9 @@ fn narrow_shell_retains_a_content_pane_and_every_navigation_action() {
 
 #[path = "shell_layout/age.rs"]
 mod age;
+
+#[path = "shell_layout/home.rs"]
+mod home;
 
 #[path = "shell_layout/keyboard.rs"]
 mod keyboard;

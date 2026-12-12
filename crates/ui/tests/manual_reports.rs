@@ -3,10 +3,14 @@
 
 //! Keyboard-driven manual Report entry contracts.
 
+#[path = "resources/fonts.rs"]
+mod fonts;
+
 use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
 };
+use fonts::font_files;
 use tallyline_game::api::model::GameEnvironment;
 use tallyline_reporting::api::model::{Report, ReportId, ReportKey};
 use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp, TradeSide};
@@ -126,11 +130,11 @@ fn r_man_3_r_ui_2__resumed_draft_keeps_empty_inputs_until_keyboard_entry_and_que
         );
     harness.run();
     harness
-        .get_by_label("Add commodity from vocabulary")
+        .get_by_role_and_label(egui::Role::TextInput, "Add commodity from vocabulary")
         .focus();
     harness.run();
     harness
-        .get_by_label("Add commodity from vocabulary")
+        .get_by_role_and_label(egui::Role::TextInput, "Add commodity from vocabulary")
         .type_text("Gold");
     harness.run();
     assert!(
@@ -224,23 +228,6 @@ fn r_man_3_r_ui_2__resumed_draft_keeps_empty_inputs_until_keyboard_entry_and_que
     ));
 }
 
-fn font_files() -> Result<tallyline_ui::api::model::FontFiles, &'static str> {
-    Ok(tallyline_ui::api::model::FontFiles {
-        material_symbols: include_bytes!(
-            "../assets/fonts/material-symbols/MaterialSymbolsRounded-Tallyline.ttf"
-        )
-        .to_vec()
-        .try_into()?,
-        plex_regular: include_bytes!("../assets/fonts/ibm-plex/IBMPlexSans-Regular.ttf").to_vec(),
-        plex_semibold: include_bytes!("../assets/fonts/ibm-plex/IBMPlexSans-SemiBold.ttf").to_vec(),
-        plex_bold: include_bytes!("../assets/fonts/ibm-plex/IBMPlexSans-Bold.ttf").to_vec(),
-        mono_regular: include_bytes!("../assets/fonts/jetbrains-mono/JetBrainsMonoNL-Regular.ttf")
-            .to_vec(),
-        mono_bold: include_bytes!("../assets/fonts/jetbrains-mono/JetBrainsMonoNL-Bold.ttf")
-            .to_vec(),
-    })
-}
-
 #[test]
 #[expect(
     non_snake_case,
@@ -249,6 +236,7 @@ fn font_files() -> Result<tallyline_ui::api::model::FontFiles, &'static str> {
 fn r_man_2_r_ui_16__repository_failures_render_actionable_passive_notices_without_losing_the_draft()
 {
     use tallyline_reporting::api::RepositoryError;
+    use tallyline_workflows::api::model::{AppSettings, UiLanguage};
     let mut report = Report::manual(
         ReportId(1),
         ReportKey::new(TerminalId(11), TradeSide::Buy, GameEnvironment::Live).unwrap(),
@@ -270,30 +258,52 @@ fn r_man_2_r_ui_16__repository_failures_render_actionable_passive_notices_withou
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1200.0, 900.0))
         .build_ui_state(
-            move |ui, state| {
+            move |ui, state: &mut ShellState| {
                 if let Some(fonts) = fonts.take() {
                     tallyline_ui::api::configure_fonts(ui.ctx(), fonts);
                 }
+                let catalogue = catalogue.for_language(state.settings().ui_language());
                 show_manual_editor(ui, state, &catalogue);
             },
             shell,
         );
-    for (error, notice) in [
+    let german = Catalogue::german().unwrap();
+    for (error, notice, key) in [
         (
             RepositoryError::Conflict,
             "Draft changed; reopen it before editing",
+            "feedback-draft_changed",
         ),
         (
             RepositoryError::Invalid,
             "Draft value, context or stored state is invalid",
+            "feedback-draft_invalid",
         ),
-        (RepositoryError::Unavailable, "Draft storage is unavailable"),
+        (
+            RepositoryError::AssessmentUnavailable,
+            "Exact price comparison unavailable; cross-check the entered value and reference",
+            "feedback-comparison_unavailable",
+        ),
+        (
+            RepositoryError::Unavailable,
+            "Draft storage is unavailable",
+            "feedback-draft_unavailable",
+        ),
     ] {
+        harness.state_mut().receive(BackgroundEvent::SettingsLoaded(
+            AppSettings::default().with_ui_language(UiLanguage::English),
+        ));
         harness
             .state_mut()
             .receive(BackgroundEvent::ReportFailed(error));
         harness.run();
         assert!(harness.query_by_label(notice).is_some());
+        harness.state_mut().receive(BackgroundEvent::SettingsLoaded(
+            AppSettings::default().with_ui_language(UiLanguage::German),
+        ));
+        harness.run();
+        assert!(harness.query_by_label(notice).is_none());
+        assert!(harness.query_by_label(german.text(key)).is_some());
         assert_eq!(harness.state().manual().selected(), Some(&report));
         assert!(harness.state_mut().manual_mut().take_command().is_none());
     }
@@ -368,6 +378,13 @@ fn r_man_1__all_ambiguous_terminal_results_remain_selectable_beyond_twelve_match
             shell,
         );
     harness.run();
+    assert!(harness.query_by_label("No reference data yet").is_none());
+    assert!(harness.query_by_label("Release Report").is_none());
+    assert!(
+        harness
+            .query_by_label("Choose a game environment to see its terminals.")
+            .is_some()
+    );
     harness.get_by_label("LIVE").click();
     harness.run();
     assert!(harness.query_by_label("Search terminals").is_some());
@@ -377,6 +394,18 @@ fn r_man_1__all_ambiguous_terminal_results_remain_selectable_beyond_twelve_match
             .query_by_label("Depot 13 · System 13 · UEX ID 13")
             .is_some()
     );
+    harness.get_by_label("Filter by system or location").focus();
+    harness.run();
+    harness
+        .get_by_label("Filter by system or location")
+        .type_text("Atlantis");
+    harness.run();
+    assert!(
+        harness
+            .query_by_label("No matches. Change the terminal name or location.")
+            .is_some()
+    );
+    assert!(harness.state_mut().manual_mut().take_command().is_none());
 }
 
 #[path = "manual_reports/numeric_fields.rs"]

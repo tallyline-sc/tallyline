@@ -9,6 +9,7 @@ pub use crate::instance::{
 
 pub use crate::release_token::ReleaseTokenFile;
 pub use crate::releases::ReleaseClient;
+pub use crate::ui_language::preferred_ui_language;
 
 /// Platform startup outcomes.
 pub mod model;

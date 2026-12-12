@@ -6,6 +6,7 @@
 use crate::api::model::QueueCommand;
 use crate::api::model::{SubmissionControl, SubmissionIntent};
 use crate::api::{Catalogue, ShellState};
+use crate::catalogue::Message;
 use tallyline_shared_kernel::api::model::SubmissionMode;
 use tallyline_submission::api::model::AccountState;
 
@@ -169,28 +170,35 @@ impl ShellState {
 }
 /// Draws fixed-source release and test actions without claiming numerical or historical readiness.
 pub fn show_submission_controls(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
+    if state.manual().selected().is_none() && state.submission.feedback.is_none() {
+        return;
+    }
     ui.separator();
-    ui.heading(catalogue.text("release.title"));
+    ui.heading(catalogue.label(Message::ReleaseTitle));
     let theme = crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
     crate::api::show_submission_mode(ui, state.submission_mode(), catalogue, theme);
-    ui.label(catalogue.text("release.full_gate"));
+    ui.label(catalogue.label(Message::ReleaseFullGate));
     if let Some(feedback) = &state.submission.feedback {
         crate::submission_feedback::show(ui, feedback, catalogue);
     }
     let Some(report) = state.manual().selected().cloned() else {
         return;
     };
+    ui.label(
+        tallyline_egui::TypeStyle::BODY_STRONG
+            .text(crate::manual_views::context_label(report.key(), catalogue)),
+    );
     ui.label(format!(
         "{} {}",
-        catalogue.text("manual.observed"),
-        crate::attachment_views::format_time(report.observed_at())
+        catalogue.label(Message::ManualObserved),
+        crate::attachment_views::format_time(report.observed_at(), catalogue)
     ));
     ui.horizontal_wrapped(|ui| {
         if ui
             .add_enabled(
                 state.can_release(),
                 egui::Button::new(tallyline_egui::button_text(
-                    catalogue.text("release.manual"),
+                    catalogue.label(Message::ReleaseManual),
                 )),
             )
             .clicked()
@@ -200,7 +208,9 @@ pub fn show_submission_controls(ui: &mut egui::Ui, state: &mut ShellState, catal
         if ui
             .add_enabled(
                 state.can_release(),
-                egui::Button::new(tallyline_egui::button_text(catalogue.text("release.test"))),
+                egui::Button::new(tallyline_egui::button_text(
+                    catalogue.label(Message::ReleaseTest),
+                )),
             )
             .clicked()
         {
@@ -214,7 +224,7 @@ pub fn show_submission_controls(ui: &mut egui::Ui, state: &mut ShellState, catal
             .add_enabled(
                 !state.submission.busy && !state.manual().busy && !state.manual().inputs_pending(),
                 egui::Button::new(tallyline_egui::button_text(
-                    catalogue.text("release.confirm_age"),
+                    catalogue.label(Message::ReleaseConfirmAge),
                 )),
             )
             .clicked()
@@ -265,25 +275,25 @@ fn show_newer_choices(
         };
         ui.label(format!(
             "{} {} \u{b7} {} {} \u{b7} {} {} \u{b7} {} {} \u{b7} {} {}",
-            catalogue.text("queue.row"),
+            catalogue.label(Message::QueueRow),
             id.0,
-            catalogue.text("release.commodity"),
+            catalogue.label(Message::ReleaseCommodity),
             row.commodity().0,
-            catalogue.text("release.price"),
-            price,
-            catalogue.text("release.stock_value"),
-            stock,
-            catalogue.text("release.status"),
+            catalogue.label(Message::ReleasePrice),
+            crate::number_text::price(price, catalogue),
+            catalogue.label(Message::ReleaseStockValue),
+            crate::number_text::quantity(stock, catalogue),
+            catalogue.label(Message::ReleaseStatus),
             status
         ));
         ui.label(format!(
             "{} {}",
-            catalogue.text("release.newest_observation"),
-            crate::attachment_views::format_time(observed_at)
+            catalogue.label(Message::ReleaseNewestObservation),
+            crate::attachment_views::format_time(observed_at, catalogue)
         ));
         ui.label(format!(
             "{} {}",
-            catalogue.text("release.account_value"),
+            catalogue.label(Message::ReleaseAccountValue),
             account
         ));
         let theme = crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
@@ -294,9 +304,9 @@ fn show_newer_choices(
                 state.can_release() && same_account,
                 egui::Button::new(tallyline_egui::button_text(format!(
                     "{} {} {}",
-                    catalogue.text("release.older_prefix"),
+                    catalogue.label(Message::ReleaseOlderPrefix),
                     id.0,
-                    catalogue.text("release.older_suffix")
+                    catalogue.label(Message::ReleaseOlderSuffix)
                 ))),
             )
             .clicked()

@@ -4,16 +4,21 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Choose from six sizes for text and controls, from 80% to 200% with 100% as the default. Settings schema 7 saves the size and language across restarts and uses the coordinated pre-upgrade backup. Explore the updated design system in the offline preview (R-UI-7, R-UI-17, R-NF-5, R-NF-11).
+
+- Start locally with optional account and test setup, follow the suggested Home action and see which submissions need attention. Queue navigation fits the sidebar and UEX row statuses have an explicit prefix (R-UI-1, R-UI-8, R-API-4, R-SUB-8).
+- Check the trade side and channel before release, distinguish large changes from missing references and read confirmation details at double zoom. Search results explain empty matches and the icon and label share a single action (R-MAN-1, R-MAN-6, R-UI-2, R-UI-10…12, R-UI-17).
+
 - Update the desktop to egui 0.38 and wgpu 30.0.2. Preserve preview dimensions, text alternatives and the pixel checks for Fan Kit artwork (R-UI-7, R-UI-17a, R-UI-19).
 
 - Update the Linux Secret Service client and exclude its background runtime from credential logging. Keep uncertain writes visible for review (R-NF-4).
-- Require British English and German language packs, keyboard alternatives and screen-reader checks in the desktop plan. The language switcher and native reader checks remain outstanding (R-L10N-1, R-UI-17, R-UI-17a).
+- Switch between British English and German or follow the system language, independently of the game. Both bundled Fluent catalogues include plural forms. German uses decimal commas and day-first dates. User-installed packs, live reload and native screen-reader acceptance remain open (R-L10N-1, R-UI-17, R-UI-17a).
 - Update the bundled IBM Plex Sans fonts, TLS libraries and SQLite bindings. Retain the bundled SQLite engine and the existing per-client certificate policy (R-API-3, R-UI-7).
 
 - Keep ambiguous production duplicates in row review and prevent automatic duplicate retries across unresolved attempts. Stop retry timers at the attempt limit, on cancellation and on return to Draft. Treat inconsistent success responses, unrecognised server errors and non-HTML 404 failures as uncertain (R-SUB-2, R-SUB-9, R-SUB-11).
 - Record the Windows and Linux native targets, clipboard screening before storage and explicit TLS configuration per client. Extend secret scanning to every push and remove the expired OSV exceptions.
 
-- Show saved lifecycle status, editability and check time for verified production rows, with automatic checks and account-throttled manual refresh. Positive decline or expiry atomically revokes only the matching accepted local prior; failed local saves retry without another HTTP read. Database schema17 requires a coordinated backup; settings remain schema6. Withdrawal and full native/real-service acceptance remain open (R-SUB-4, R-VAL-7).
+- Show saved lifecycle status, editability and check time for verified production rows, with automatic checks and account-throttled manual refresh. Positive decline or expiry atomically revokes only the matching accepted local prior; failed local saves retry without another HTTP read. Database schema 17 and settings schema 7 require a coordinated backup. Withdrawal and full native/real-service acceptance remain open (R-SUB-4, R-VAL-7).
 
 - Explicitly send the ready rows of a mixed-cooldown Report as a separate released Report while preserving confirmations, observation time, screenshot evidence and optional affinity. Both replacements repeat normal send checks; original history remains intact (R-SUB-4). Database schema 15 requires a coordinated backup.
 
@@ -34,13 +39,13 @@ All notable changes are recorded here.
 - Record the 2026-11-04 owner verification of all seven existing public corpus transcriptions. Values, clipped-card boundaries and images are unchanged; historical experiments retain their original verification state and hashes, and recognition accuracy remains unmeasured (R-QA-1, R-QA-3).
 
 - Save manual field commits together with explicit takeover, Add commodity and context changes so one interaction cannot lose another row's input. Preserve unrelated invalid text and bind save results to their exact request across Draft selection and retries; a refused batch saves nothing (R-MAN-2, R-MAN-3, R-UI-16).
-- Add explicit keyboard-accessible reveal/hide controls and persistent credential-confusion guidance to the shared UEX setup form. Show typed account feedback with distinct glyphs and semantic theme colours while preserving token, storage and connection error actions, masked defaults and session/fallback choices. Explicit focus reveals the Settings account header, while passive feedback preserves keyboard focus and page position (R-API-4, R-NF-4, R-UI-17).
+- Add explicit keyboard-accessible reveal/hide controls and persistent credential-confusion guidance to the shared UEX setup form. Show typed account feedback with distinct icons and semantic theme colours while preserving token, storage and connection error actions, masked defaults and session/fallback choices. Explicit focus reveals the Settings account header, while passive feedback preserves keyboard focus and page position (R-API-4, R-NF-4, R-UI-17).
 - Group existing Settings preferences into named single-column topic panels with one heading each and inline feedback. Invalid SCU saves reveal their explanation; saved values, tighten-only validation, explicit actions and busy guards are preserved (R-UI-7, R-UI-17, R-NF-5).
 
 - Present offline open-source licences in a bounded, keyboard-selectable component browser with exact upstream SPDX declarations, attribution and all bundled licence/notice files. Share a wrapped, selectable, read-only text viewer with the full GPL dialog, including keyboard scrolling and copying at 200% scale (R-UI-17, R-UI-18).
 - Style existing manual price/SCU and stock-tolerance inputs with exact-string right-aligned Mono numerals, muted aUEC/SCU, SCU and % unit suffixes and unit-bearing accessible names. Preserve explicit reference takeover, field-leaving commits and saved tolerance validation; wrap whole numeric input groups in narrow views (R-MAN-2, R-UI-7, R-UI-17).
 
-- Restore the approved Material Symbols Rounded state icons and separately shipped, hash-checked subset, with complete Apache licence and modification notices (R-UI-4, R-UI-17, R-UI-18).
+- Recognise navigation and review states by their outline icons and labels. The desktop and offline preview use Tabler Icons 3.57.0 and a Tallyline gamepad-off symbol. IBM Plex Sans and JetBrains Mono NL remain the text faces (O-151, R-UI-4, R-UI-17, R-UI-18).
 - Compose every existing page within a persistent top bar, responsive sidebar or rail, scrollable content and bottom status. Preserve setup guards, account choices, reference warnings and update actions across views, with expandable endpoint details (R-UI-7, R-UI-8, R-UI-16, R-UI-17).
 
 - Use the approved fixed-colour Line mark for native window identity and packaged desktop icons. Provide durable project-logo, avatar and social-preview exports for manual GitHub upload (R-UI-9, R-DOC-1).

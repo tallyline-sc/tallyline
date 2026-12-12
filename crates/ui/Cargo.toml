@@ -9,15 +9,18 @@ publish.workspace = true
 [dependencies]
 eframe.workspace = true
 egui.workspace = true
-sha2.workspace = true
 serde_json.workspace = true
 serde.workspace = true
 tallyline-workflows = { path = "../workflows" }
 tallyline-egui = { path = "../egui" }
 tallyline-reference-data = { path = "../reference-data" }
 tallyline-shared-kernel = { path = "../shared-kernel" }
+fluent-bundle = "=0.16.0"
+fluent-syntax = "=0.12.0"
+unic-langid = "=0.9.6"
 
 [dev-dependencies]
+sha2.workspace = true
 egui-wgpu.workspace = true
 png.workspace = true
 image.workspace = true

@@ -20,8 +20,9 @@ use tallyline_submission::api::model::{
 };
 use tallyline_ui::api::model::{QueueCommand, SubmissionQueue};
 use tallyline_ui::api::{Catalogue, show_submission_queue};
-mod submission_support;
-use submission_support::font_files;
+#[path = "resources/fonts.rs"]
+mod fonts;
+use fonts::font_files;
 fn queued(id: u64, mode: SubmissionMode) -> Option<SubmissionJob> {
     SubmissionJob::queued(
         JobId(id),

@@ -379,12 +379,7 @@
       "$description": "Tint of the row under the pointer on cells without a deviation background."
     },
     "row-hover-mark": {
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [0.309804, 0.415686, 0.521569],
-        "alpha": 1,
-        "hex": "#4f6a85"
-      },
+      "$value": "{color.border-strong}",
       "$description": "Optional 2 px hover bar in the leading slot when the row is not selected."
     },
     "neutral-fg": {
@@ -623,7 +618,7 @@
     },
     "deviation-major-fg": {
       "$value": "{color.orange-300}",
-      "$description": "Icon and outlined Δ badge of a major deviation (confirmation required), on deviation-major-bg and on surface-sunken."
+      "$description": "Major deviation icon. Use the filled badge with its own foreground and background."
     },
     "deviation-major-border": {
       "$value": "{color.orange-300}",
@@ -636,7 +631,7 @@
         "alpha": 1,
         "hex": "#262d37"
       },
-      "$description": "Cell background of a no reference (new at this terminal); its border is dashed. Text on it: text-primary, text-secondary."
+      "$description": "Cell background without a terminal reference. Pair with text-primary or text-secondary."
     },
     "no-reference-fg": {
       "$value": {
@@ -645,7 +640,7 @@
         "alpha": 1,
         "hex": "#c2ccd8"
       },
-      "$description": "Icon and outlined Δ badge of a no reference (new at this terminal); its border is dashed, on no-reference-bg and on surface-sunken."
+      "$description": "No reference icon and label. Use a dashed border and omit the delta."
     },
     "no-reference-border": {
       "$value": {
@@ -654,7 +649,7 @@
         "alpha": 1,
         "hex": "#7189a2"
       },
-      "$description": "Badge and cell border of a no reference (new at this terminal); its border is dashed."
+      "$description": "Dashed border for a field without a reference at this terminal."
     },
     "deviation-major-badge-bg": {
       "$value": "{color.deviation-major-fg}",

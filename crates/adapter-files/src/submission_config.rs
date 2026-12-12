@@ -6,6 +6,8 @@
 use crate::api::model::SettingsIssue;
 use tallyline_shared_kernel::api::model::{ObservationAgeSettings, SubmissionMode};
 
+pub(crate) const INTRODUCED_IN: u64 = 6;
+
 pub(crate) fn migrate(document: &mut serde_json::Value) {
     if let Some(app) = document
         .get_mut("app")
@@ -20,13 +22,10 @@ pub(crate) fn migrate(document: &mut serde_json::Value) {
 }
 pub(crate) fn load(
     document: &serde_json::Value,
+    version: u64,
     errors: &mut Vec<SettingsIssue>,
 ) -> (Option<SubmissionMode>, ObservationAgeSettings) {
-    let current = document
-        .get("schema_version")
-        .and_then(serde_json::Value::as_u64)
-        == Some(6);
-    if !current {
+    if version < INTRODUCED_IN {
         return (None, ObservationAgeSettings::default());
     }
     let mode = document

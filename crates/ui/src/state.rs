@@ -4,9 +4,10 @@
 //! Owned shell state and worker result handling.
 
 use crate::api::DialogPresenter;
+use crate::background_failure::BackgroundFailure;
 use crate::game_witness::GameWitnessView;
 use tallyline_game::api::model::WitnessMode;
-use tallyline_workflows::api::model::{AppSettings, Theme};
+use tallyline_workflows::api::model::{AppSettings, Theme, UiLanguage, UiScale};
 
 /// A primary shell view.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -66,8 +67,6 @@ pub enum BackgroundEvent {
         failure: tallyline_workflows::api::ManualAttachmentFailure,
     },
 
-    /// A persistent directory-access warning after successful read/write probing.
-    StorageWarning(String),
     /// A passive credential result with no secret values.
     CredentialsUpdated {
         /// The last accepted account.
@@ -138,7 +137,7 @@ pub enum BackgroundEvent {
     /// Local witness settings and sanitised facts from the file worker.
     GameWitnessLoaded(GameWitnessView),
     /// An actionable failure that stays visible across view changes.
-    Failure(String),
+    Failure(BackgroundFailure),
     /// Preferences loaded or successfully committed by the file worker.
     SettingsLoaded(AppSettings),
     /// The validated offline catalogue, without requesting a dialog.
@@ -156,11 +155,13 @@ pub struct ShellState {
     view: View,
     manual: crate::manual_editor::ManualEditor,
     references: crate::reference_browser::ReferenceBrowser,
-    notice: Option<String>,
-    storage_warning: Option<String>,
-    reference_notice: Option<String>,
+    notice: Option<BackgroundFailure>,
+    storage_warning: Option<BackgroundFailure>,
+    reference_notice: Option<BackgroundFailure>,
     dialogs: DialogPresenter,
     settings: AppSettings,
+    pub(crate) language_focus: Option<UiLanguage>,
+    pub(crate) pending_scale: Option<UiScale>,
     busy: bool,
     ready: bool,
     game_witness: GameWitnessView,
@@ -229,6 +230,8 @@ impl ShellState {
             UserAction::ChangeStockSettings(settings) => {
                 SettingsCommand::ChangeStockSettings(settings)
             }
+            UserAction::ChooseLanguage(language) => SettingsCommand::ChangeUiLanguage(language),
+            UserAction::ChooseUiScale(scale) => SettingsCommand::ChangeUiScale(scale),
             UserAction::ChooseTheme(theme) => SettingsCommand::ChangeTheme(theme),
             UserAction::ChooseGameChannel(channel) => SettingsCommand::ChangeGameChannel(channel),
             UserAction::RefreshWitness => SettingsCommand::RefreshWitness,
@@ -314,7 +317,12 @@ impl ShellState {
                 failure,
             } => self.manual.attachment_failed(id, expected, failure),
 
-            BackgroundEvent::StorageWarning(warning) => self.storage_warning = Some(warning),
+            BackgroundEvent::Failure(BackgroundFailure::StoragePermissions) => {
+                self.storage_warning = Some(BackgroundFailure::StoragePermissions);
+            }
+            BackgroundEvent::Failure(BackgroundFailure::ReferenceUnavailable) => {
+                self.reference_command_failed();
+            }
             BackgroundEvent::CredentialsUpdated {
                 account,
                 failure,
@@ -406,8 +414,15 @@ impl ShellState {
                 {
                     self.update_status = tallyline_workflows::api::model::UpdateStatus::NotChecked;
                 }
-                self.stock_settings_editor = settings.stock_settings().into();
+                if self.settings == settings
+                    || self.settings.stock_settings() != settings.stock_settings()
+                {
+                    self.stock_settings_editor = settings.stock_settings().into();
+                }
                 self.manual.set_stock_settings(settings.stock_settings());
+                if self.settings.ui_scale() != settings.ui_scale() {
+                    self.pending_scale = Some(settings.ui_scale());
+                }
                 self.settings = settings;
                 self.ready = true;
                 self.notice = None;
@@ -418,11 +433,11 @@ impl ShellState {
 
     /// Returns the persistent action notice.
     #[must_use]
-    pub fn notice(&self) -> Option<&str> {
+    pub fn notice(&self) -> Option<&BackgroundFailure> {
         self.notice
-            .as_deref()
-            .or(self.storage_warning.as_deref())
-            .or(self.reference_notice.as_deref())
+            .as_ref()
+            .or(self.storage_warning.as_ref())
+            .or(self.reference_notice.as_ref())
     }
 
     /// Returns the active primary view.
@@ -478,6 +493,10 @@ pub enum UserAction {
     ChangeWitnessMode(WitnessMode),
     /// Select a colour theme.
     ChooseTheme(Theme),
+    /// Choose the language of the interface.
+    ChooseLanguage(UiLanguage),
+    /// Choose a size for text and controls.
+    ChooseUiScale(UiScale),
     /// Acknowledge the first-launch screen.
     ContinueOnboarding,
 }
@@ -509,6 +528,10 @@ pub enum SettingsCommand {
     ChangeWitnessMode(WitnessMode),
     /// Save and apply a colour theme.
     ChangeTheme(Theme),
+    /// Persist the interface language independently of the game.
+    ChangeUiLanguage(UiLanguage),
+    /// Save a size for text and controls.
+    ChangeUiScale(UiScale),
     /// Save acknowledgement of the onboarding screen.
     CompleteOnboarding,
 }
@@ -546,6 +569,13 @@ impl std::fmt::Debug for SettingsCommand {
                 .debug_tuple("ChangeWitnessMode")
                 .field(mode)
                 .finish(),
+            Self::ChangeUiLanguage(language) => formatter
+                .debug_tuple("ChangeUiLanguage")
+                .field(language)
+                .finish(),
+            Self::ChangeUiScale(scale) => {
+                formatter.debug_tuple("ChangeUiScale").field(scale).finish()
+            }
             Self::ChangeTheme(theme) => formatter.debug_tuple("ChangeTheme").field(theme).finish(),
             Self::CompleteOnboarding => formatter.write_str("CompleteOnboarding"),
         }
