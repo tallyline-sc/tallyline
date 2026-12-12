@@ -225,7 +225,7 @@ fn reject_new_attempt(scenario: &mut Scenario, first: JobId) -> TestResult {
     assert_eq!(scenario.posts.load(Ordering::SeqCst), 1);
     Ok(())
 }
-fn unrelated_draft(path: &std::path::Path) -> TestResult<Report> {
+pub(super) fn unrelated_draft(path: &std::path::Path) -> TestResult<Report> {
     let (mut store, gate) = support::stored_gate(path).map_err(error)?;
     let mut terminals = support::records()
         .map_err(error)?

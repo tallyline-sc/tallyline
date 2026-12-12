@@ -2209,6 +2209,9 @@ mod permanent_refusal;
 #[path = "submission_controller/unknown_resolution.rs"]
 mod unknown_resolution;
 
+#[path = "submission_controller/unknown_ui.rs"]
+mod unknown_ui;
+
 #[path = "submission_controller/receipt_support.rs"]
 mod receipt_support;
 

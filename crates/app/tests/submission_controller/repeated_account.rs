@@ -17,7 +17,7 @@ use tallyline_shared_kernel::api::Clock;
 use tallyline_shared_kernel::api::model::{SubmissionMode, TerminalId, Timestamp};
 use tallyline_submission::api::model::VerifiedUexReport;
 use tallyline_submission::api::model::{
-    CredentialFailure, CredentialValues, SubmissionAccountCheck, SubmissionJob,
+    CredentialFailure, CredentialValues, RefusalRead, SubmissionAccountCheck, SubmissionJob,
     SubmissionPauseReason, SubmissionResult, UexErrorCode, ValidatedAccount,
 };
 use tallyline_submission::api::{SubmissionJobRepository, SubmissionServiceFenceRepository};
@@ -71,17 +71,11 @@ impl HttpBackend for Backend {
     async fn recheck_refusal(
         &self,
         job: SubmissionJob,
+        kind: RefusalRead,
         _: CredentialValues,
         _: Option<String>,
     ) -> Option<SubmissionResult> {
-        if matches!(
-            job.result().map(SubmissionResult::final_result),
-            Some(SubmissionResult::NeedsOutcomeCheck { .. })
-        ) && job
-            .result()
-            .and_then(SubmissionResult::account_evidence)
-            .is_some_and(|evidence| evidence.check() != SubmissionAccountCheck::Pending)
-        {
+        if kind == RefusalRead::Receipt {
             return Some(SubmissionResult::Paused(
                 SubmissionPauseReason::KeyCheckUnavailable,
             ));
@@ -99,6 +93,7 @@ enum Interlude {
     None,
     Receipt,
     ReceiptAndAcknowledgement,
+    QuotaHeld,
 }
 fn repeated(
     final_action: SubmissionPauseReason,
@@ -110,11 +105,16 @@ fn repeated(
     let backend_posts = Arc::clone(&posts);
     let backend_checks = Arc::clone(&checks);
     let (driver, client) = HttpDriver::start(move || {
+        let code = if interlude == Interlude::None {
+            "invalid_secret_key"
+        } else {
+            "user_not_verified"
+        };
         Ok::<_, std::io::Error>(Backend {
             inner: RecoveryBackend {
                 posts: backend_posts,
                 result: SubmissionResult::AccountRefusal {
-                    code: UexErrorCode::new("invalid_secret_key".to_owned()),
+                    code: UexErrorCode::new(code.to_owned()),
                     http_status: 403,
                     reason: SubmissionPauseReason::KeyCheckUnavailable,
                     check: SubmissionAccountCheck::Pending,
@@ -122,7 +122,7 @@ fn repeated(
                         SubmissionResult::Paused(SubmissionPauseReason::KeyCheckUnavailable)
                     } else {
                         SubmissionResult::NeedsOutcomeCheck {
-                            code: UexErrorCode::new("invalid_secret_key".to_owned())
+                            code: UexErrorCode::new(code.to_owned())
                                 .ok_or_else(|| error("fixture code"))?,
                             http_status: 403,
                         }
@@ -157,7 +157,7 @@ fn repeated(
             1900,
             final_action,
             match interlude {
-                Interlude::None => 5,
+                Interlude::None | Interlude::QuotaHeld => 5,
                 Interlude::Receipt => 6,
                 Interlude::ReceiptAndAcknowledgement => 7,
             },
@@ -204,6 +204,24 @@ fn repeated(
             assert!(acknowledged.service_pause_acknowledged());
             assert_eq!(acknowledged.attempts(), restored.attempts());
         }
+        if revision == 4 && interlude == Interlude::QuotaHeld {
+            use tallyline_submission::api::SubmissionQuotaRepository;
+            use tallyline_submission::api::model::TokenQuotaObservation;
+            reopened
+                .record_authenticated_quota(TokenQuotaObservation::new(None, None))
+                .map_err(error)?;
+        }
+        if revision == 4 && matches!(interlude, Interlude::None | Interlude::QuotaHeld) {
+            seconds.store(1899, Ordering::SeqCst);
+            for _ in 0..3 {
+                fixture
+                    .controller
+                    .tick(&fixture.application, None)
+                    .map_err(error)?;
+            }
+            assert_eq!(fixture.controller.jobs().first(), Some(&restored));
+            assert_eq!(checks.load(Ordering::SeqCst), 1);
+        }
     }
     assert_eq!(posts.load(Ordering::SeqCst), 1);
     assert_eq!(checks.load(Ordering::SeqCst), 2);
@@ -247,6 +265,11 @@ pub(super) fn verify() -> std::io::Result<()> {
             SubmissionPauseReason::KeyChecked,
             "account-repeat-receipt",
             Interlude::Receipt,
+        )?;
+        repeated(
+            SubmissionPauseReason::KeyChecked,
+            "account-repeat-quota",
+            Interlude::QuotaHeld,
         )?;
         repeated(
             SubmissionPauseReason::Reauthenticate,

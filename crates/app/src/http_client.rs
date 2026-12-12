@@ -14,9 +14,7 @@ use tallyline_submission::api::model::{
     CredentialFailure, CredentialValues, PayloadHash, PreparationFailure, SubmissionRequest,
     SubmissionResult, ValidatedAccount,
 };
-use tallyline_submission::api::model::{
-    JobPhase, SubmissionAccountCheck, SubmissionJob, SubmissionPauseReason, VerifiedUexReport,
-};
+use tallyline_submission::api::model::{RefusalRead, SubmissionJob, VerifiedUexReport};
 use tallyline_submission::api::{CredentialValidator, SubmissionGateway};
 use tokio::sync::mpsc::error::TrySendError;
 use tokio::sync::oneshot::Receiver;
@@ -249,56 +247,28 @@ impl HttpClient {
     pub(crate) fn begin_refusal_recheck(
         &self,
         job: &SubmissionJob,
+        kind: RefusalRead,
         values: &CredentialValues,
         release_token: Option<&str>,
-    ) -> Result<oneshot::Receiver<Option<SubmissionResult>>, crate::api::model::HttpAdmissionFailure>
-    {
-        use crate::api::model::HttpAdmissionFailure;
-        let account = job
-            .attempts()
-            .last()
-            .and_then(|attempt| attempt.account_evidence())
-            .is_some_and(|evidence| {
-                matches!(evidence.check(), SubmissionAccountCheck::Pending)
-                    || matches!(
-                        evidence.check(),
-                        SubmissionAccountCheck::Completed(
-                            SubmissionPauseReason::KeyCheckUnavailable
-                        )
-                    ) && !matches!(
-                        job.result().map(SubmissionResult::final_result),
-                        Some(SubmissionResult::NeedsOutcomeCheck { .. })
-                    )
-            });
-        let receipt = job.phase() == JobPhase::Held
-            && matches!(
-                job.result().map(SubmissionResult::final_result),
-                Some(SubmissionResult::NeedsOutcomeCheck { .. })
-            );
-        if (!account && !receipt)
-            || matches!(
-                job.phase(),
-                JobPhase::Queued | JobPhase::Sending | JobPhase::Succeeded
-            )
-        {
-            return Err(HttpAdmissionFailure::InvalidJob);
+    ) -> Result<Option<Receiver<Option<SubmissionResult>>>, HttpAdmissionFailure> {
+        job.refusal_check(kind)
+            .ok_or(HttpAdmissionFailure::InvalidJob)?;
+        if kind == RefusalRead::Receipt && self.quota_blocks(values.token_admission()) {
+            return Ok(None);
         }
-        if receipt && !account && self.quota_blocks(values.token_admission()) {
-            return Err(HttpAdmissionFailure::Busy);
-        }
+        let permit = self.requests.try_reserve().map_err(|error| match error {
+            TrySendError::Full(()) => HttpAdmissionFailure::Busy,
+            TrySendError::Closed(()) => HttpAdmissionFailure::Stopped,
+        })?;
         let (reply, result) = oneshot::channel();
-        self.requests
-            .try_send(Command::RecheckRefusal(
-                job.clone(),
-                values.clone(),
-                release_token.map(str::to_owned),
-                reply,
-            ))
-            .map_err(|error| match error {
-                mpsc::error::TrySendError::Full(_) => HttpAdmissionFailure::Busy,
-                mpsc::error::TrySendError::Closed(_) => HttpAdmissionFailure::Stopped,
-            })?;
-        Ok(result)
+        permit.send(Command::RecheckRefusal(
+            job.clone(),
+            kind,
+            values.clone(),
+            release_token.map(str::to_owned),
+            reply,
+        ));
+        Ok(Some(result))
     }
 }
 

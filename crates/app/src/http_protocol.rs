@@ -9,11 +9,11 @@ use tallyline_reference_data::api::ReferenceDataFetcher;
 use tallyline_reference_data::api::model::{Endpoint, EndpointData, TerminalPriors};
 use tallyline_shared_kernel::api::model::TerminalId;
 use tallyline_submission::api::SubmissionRowReceiptVerifier;
-use tallyline_submission::api::model::SubmissionJob;
 use tallyline_submission::api::model::VerifiedUexReport;
 use tallyline_submission::api::model::{
     CredentialFailure, CredentialValues, SubmissionResult, ValidatedAccount,
 };
+use tallyline_submission::api::model::{RefusalRead, SubmissionJob};
 use tallyline_submission::api::{
     CredentialValidator, SubmissionGateway, SubmissionReceiptVerifier,
 };
@@ -96,10 +96,11 @@ pub trait HttpBackend: Send + Sync {
     > + Send {
         async { Err(tallyline_submission::api::model::LifecycleReadFailure::Unavailable) }
     }
-    /// Repeats only a held refusal's read-only receipt safety check.
+    /// Repeats one read-only account or receipt check on a committed refusal.
     fn recheck_refusal(
         &self,
-        _job: tallyline_submission::api::model::SubmissionJob,
+        _job: SubmissionJob,
+        _kind: RefusalRead,
         _values: CredentialValues,
         _release_token: Option<String>,
     ) -> impl Future<Output = Option<SubmissionResult>> + Send {
@@ -187,11 +188,12 @@ impl HttpBackend for UexReader {
     }
     async fn recheck_refusal(
         &self,
-        job: tallyline_submission::api::model::SubmissionJob,
+        job: SubmissionJob,
+        kind: RefusalRead,
         values: CredentialValues,
         release_token: Option<String>,
     ) -> Option<SubmissionResult> {
-        self.recheck_submission_refusal(&job, &values, release_token.as_deref())
+        self.recheck_submission_refusal(&job, kind, &values, release_token.as_deref())
             .await
     }
     async fn submit(
@@ -223,7 +225,8 @@ pub(crate) enum Command {
         Sender<Option<Vec<VerifiedUexReport>>>,
     ),
     RecheckRefusal(
-        tallyline_submission::api::model::SubmissionJob,
+        SubmissionJob,
+        RefusalRead,
         CredentialValues,
         Option<String>,
         Sender<Option<SubmissionResult>>,

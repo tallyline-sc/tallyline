@@ -7,7 +7,7 @@ use crate::api::{ClientIdentity, ReaderSettings, UexReader};
 use serde_json::json;
 use tallyline_shared_kernel::api::model::{SubmissionMode, Timestamp};
 use tallyline_submission::api::SubmissionGateway;
-use tallyline_submission::api::model::{CredentialValues, SubmissionRequest};
+use tallyline_submission::api::model::{CredentialValues, RefusalRead, SubmissionRequest};
 use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -104,7 +104,7 @@ async fn verify_retained_refusal(result: tallyline_submission::api::model::Submi
     let credentials =
         CredentialValues::new("dummy-key".to_owned(), Some("dummy-token".to_owned())).unwrap();
     let outcome = reader
-        .recheck_submission_refusal(&job, &credentials, None)
+        .recheck_submission_refusal(&job, RefusalRead::Receipt, &credentials, None)
         .await
         .unwrap();
     assert!(matches!(

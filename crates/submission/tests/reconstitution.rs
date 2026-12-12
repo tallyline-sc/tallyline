@@ -7,11 +7,80 @@ use tallyline_shared_kernel::api::model::{
     CommodityId, ReportId, RowId, SubmissionMode, TerminalId, Timestamp, TradeSide, UexEnvironment,
 };
 use tallyline_submission::api::model::{
-    JobId, JobPhase, PayloadHash, StoredSubmissionAttempt, StoredSubmissionJob, SubmissionHeader,
-    SubmissionJob, SubmissionPauseReason, SubmissionRequest, SubmissionResult, SubmissionRow,
+    JobId, JobPhase, PayloadHash, RefusalRead, StoredSubmissionAttempt, StoredSubmissionJob,
+    SubmissionAccountCheck, SubmissionHeader, SubmissionJob, SubmissionPauseReason,
+    SubmissionRequest, SubmissionResult, SubmissionRow, UexErrorCode,
 };
 
-fn queued() -> Option<SubmissionJob> {
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_sub_11__account_and_receipt_rechecks_follow_the_restored_attempt() {
+    let ended = Timestamp::from_seconds(120);
+    let sending = queued(SubmissionMode::Production)
+        .unwrap()
+        .begin(ended, PayloadHash::new([2; 32]))
+        .unwrap();
+    assert!(sending.refusal_checks().next().is_none());
+    let code = UexErrorCode::new("user_not_verified".to_owned()).unwrap();
+    let receipt = SubmissionResult::NeedsOutcomeCheck {
+        code: code.clone(),
+        http_status: 403,
+    };
+    let refused = sending
+        .complete(
+            SubmissionResult::AccountRefusal {
+                code: Some(code),
+                http_status: 403,
+                reason: SubmissionPauseReason::KeyCheckUnavailable,
+                check: SubmissionAccountCheck::Pending,
+                outcome: Box::new(receipt.clone()),
+            },
+            ended,
+        )
+        .unwrap();
+    let restored = SubmissionJob::reconstitute(stored(&refused)).unwrap();
+    assert!(restored.refusal_check(RefusalRead::Receipt).is_none());
+    let account = restored.refusal_checks().next().unwrap();
+    assert_eq!(account.kind(), RefusalRead::Account);
+    assert!(account.due(ended, None));
+    let unavailable = restored
+        .resolve_account_check(SubmissionPauseReason::KeyCheckUnavailable)
+        .unwrap();
+    let mut reads = unavailable.refusal_checks();
+    let safety = reads.next().unwrap();
+    let fallback = reads.next().unwrap();
+    assert_eq!(fallback.kind(), RefusalRead::Account);
+    assert!(!fallback.due(Timestamp::from_seconds(1019), Some(ended)));
+    assert!(fallback.due(Timestamp::from_seconds(1020), Some(ended)));
+    assert!(reads.next().is_none());
+    assert_eq!(safety.kind(), RefusalRead::Receipt);
+    assert!(safety.due(ended, None));
+    let retry = unavailable
+        .resolve_outcome_check(SubmissionResult::Paused(
+            SubmissionPauseReason::KeyCheckUnavailable,
+        ))
+        .unwrap();
+    let resumed = retry.refusal_checks().next().unwrap();
+    assert_eq!(resumed.kind(), RefusalRead::Account);
+    let previous = Timestamp::from_seconds(140);
+    assert!(!resumed.due(Timestamp::from_seconds(1039), Some(previous)));
+    assert!(resumed.due(Timestamp::from_seconds(1040), Some(previous)));
+    let limit = Timestamp::from_seconds(u64::MAX);
+    assert!(!resumed.due(limit, Some(limit)));
+    let plain = sending
+        .complete(receipt, ended)
+        .unwrap()
+        .refusal_check(RefusalRead::Receipt)
+        .unwrap();
+    assert_eq!(plain.kind(), RefusalRead::Receipt);
+    assert!(!plain.due(Timestamp::from_seconds(1019), None));
+    assert!(plain.due(Timestamp::from_seconds(1020), None));
+}
+
+fn queued(mode: SubmissionMode) -> Option<SubmissionJob> {
     SubmissionJob::queued(
         JobId(7),
         SubmissionRequest::new(
@@ -19,7 +88,7 @@ fn queued() -> Option<SubmissionJob> {
                 report: ReportId(4),
                 report_version: 3,
                 account: "test-account".to_owned(),
-                mode: SubmissionMode::DryRun,
+                mode,
                 terminal: TerminalId(89),
                 side: TradeSide::Sell,
                 environment: UexEnvironment::Live,
@@ -77,7 +146,7 @@ fn stored(job: &SubmissionJob) -> StoredSubmissionJob {
     reason = "Requirement tags use a double underscore separator."
 )]
 fn r_sub_9__reconstituted_jobs_preserve_fixed_snapshots_and_interrupted_sending_stays_closed() {
-    let queued = queued().unwrap();
+    let queued = queued(SubmissionMode::DryRun).unwrap();
     let sending = queued
         .begin_prepared(
             Timestamp::from_seconds(110),

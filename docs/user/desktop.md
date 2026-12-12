@@ -263,7 +263,7 @@ The database schema 10 upgrade used settings schema 6. Startup makes the coordin
 
 Account refusal and receipt uncertainty may be shown together. Retry now can acknowledge the queue pause while leaving the original uncertain or partially accepted Report closed to resending. Acknowledgement does not prove that UEX received or rejected its rows. The row-resolution and separate new-Draft controls below keep this original request closed to replay. The Daily app-token quota section below describes the token reset checks.
 
-A pending read-only account check is shown explicitly. It must complete before Retry now becomes available. A successful or unavailable check keeps the queue paused; the check itself never sends or retries a Report.
+If UEX reports a key problem, the queue shows a pending account check. Wait for it to finish before using **Retry now**. If the check is unavailable, Tallyline can try it again after 15 minutes, even when the daily quota prevents receipt lookups. Each new refusal gets its own check. Checking the account leaves the queue paused and never resends your Report.
 
 Corrected 2026-11-04: an unavailable read-only account check can later succeed or require re-authentication without making the saved queue unreadable after restart. Receipt checks and explicit queue acknowledgement retain their separate safeguards. A permanently rejected captured game version requires a new capture; the safe technical code remains visible.
 

@@ -3,6 +3,9 @@
 
 //! Durable refusal visibility before a controlled pending read-only operation.
 
+#[path = "quota_recheck.rs"]
+mod quota_recheck;
+
 use super::controller_support;
 use super::recovery::RecoveryBackend;
 use std::sync::Arc;
@@ -14,9 +17,9 @@ use tallyline_app::api::{CpuWorker, HttpBackend, HttpDriver, SubmissionControlEr
 use tallyline_reference_data::api::model::{Endpoint, EndpointData, TerminalPriors};
 use tallyline_shared_kernel::api::model::{SubmissionMode, TerminalId, Timestamp};
 use tallyline_submission::api::model::{
-    CredentialFailure, CredentialValues, JobPhase, SubmissionAccountCheck, SubmissionJob,
-    SubmissionPauseReason, SubmissionRepositoryError, SubmissionResult, UexErrorCode,
-    ValidatedAccount,
+    CredentialFailure, CredentialValues, JobPhase, RefusalRead, SubmissionAccountCheck,
+    SubmissionJob, SubmissionPauseReason, SubmissionRepositoryError, SubmissionResult,
+    UexErrorCode, ValidatedAccount,
 };
 use tallyline_submission::api::{SubmissionJobRepository, SubmissionServiceFenceRepository};
 
@@ -26,6 +29,10 @@ fn error(value: impl std::fmt::Debug) -> std::io::Error {
 enum ReadReply {
     Blocked,
     Account(Arc<AtomicUsize>),
+    Quota {
+        accounts: Arc<AtomicUsize>,
+        receipts: Arc<AtomicUsize>,
+    },
 }
 struct Backend {
     inner: RecoveryBackend,
@@ -67,13 +74,21 @@ impl HttpBackend for Backend {
     async fn recheck_refusal(
         &self,
         job: SubmissionJob,
+        kind: RefusalRead,
         _values: CredentialValues,
         _token: Option<String>,
     ) -> Option<SubmissionResult> {
         self.started.store(true, Ordering::SeqCst);
         match &self.reply {
             ReadReply::Blocked => std::future::pending().await,
-            ReadReply::Account(checks) => {
+            ReadReply::Quota { receipts, .. } if kind == RefusalRead::Receipt => {
+                receipts.fetch_add(1, Ordering::SeqCst);
+                None
+            }
+            ReadReply::Account(checks)
+            | ReadReply::Quota {
+                accounts: checks, ..
+            } => {
                 checks.fetch_add(1, Ordering::SeqCst);
                 job.resolve_account_check(SubmissionPauseReason::KeyChecked)
                     .ok()?
@@ -365,9 +380,39 @@ fn verify_account_completion() -> std::io::Result<()> {
         .map_err(error)?;
     assert_eq!(retried.phase(), JobPhase::Queued);
     assert_eq!(retried.attempts(), current.attempts());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    loop {
+        fixture
+            .controller
+            .tick(&fixture.application, None)
+            .map_err(error)?;
+        let job = fixture
+            .controller
+            .jobs()
+            .first()
+            .ok_or_else(|| error("missing retry"))?;
+        if let [first, second] = job.attempts()
+            && let Some(evidence) = second.account_evidence()
+            && evidence.check()
+                == SubmissionAccountCheck::Completed(SubmissionPauseReason::KeyChecked)
+        {
+            assert_eq!(first, attempt);
+            assert!(!second.receipt_checked());
+            assert_eq!(evidence.origin_revision(), Some(retried.revision() + 2));
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "second attempt did not finish its own check ({} POSTs, {} checks)",
+            posts.load(Ordering::SeqCst),
+            checks.load(Ordering::SeqCst)
+        );
+        std::thread::yield_now();
+    }
     fixture.controller.shutdown().map_err(error)?;
     drop(fixture.controller);
     driver.finish()?;
-    assert_eq!(posts.load(Ordering::SeqCst), 1);
+    assert_eq!(posts.load(Ordering::SeqCst), 2);
+    assert_eq!(checks.load(Ordering::SeqCst), 2);
     std::fs::remove_file(fixture.path)
 }

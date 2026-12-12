@@ -157,7 +157,7 @@ Corrected 2026-11-03: [manual submission recovery](docs/submission-queue.md) add
 
 A duplicate can wait for automatic retry only when the first row is known to have failed before storage and no earlier same-key send is unresolved. Otherwise inspect the [original submission and row evidence](docs/user/desktop.md#resolve-a-partially-accepted-submission). Cancellation, return to Draft and the attempt limit stop the retry timer.
 
-Held recovery work preserves safe unknown UEX identifiers and durable account pauses even when receipt evidence is unavailable or partial. Queue acknowledgement does not replay the uncertain Report; detailed resolution, quota reset and new-Draft duplication retain their separate implementation gates (R-SUB-6, R-SUB-9, R-SUB-11).
+The queue checks account refusals independently of the receipt quota. If a submission loses its reply, the queue shows the uncertain result after restart. Marking it received or not received records a local decision. Only a separate action creates a new Draft for review (R-SUB-4, R-SUB-9, R-SUB-11).
 
 </details>
 

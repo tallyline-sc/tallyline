@@ -299,7 +299,7 @@ pub use crate::events::{CancellationReason, SubmissionReturn};
 pub use crate::events::{
     SubmissionChange, SubmissionCommand, SubmissionEvent, SubmissionEventKind,
 };
-pub use crate::job::{StoredSubmissionAttempt, StoredSubmissionJob};
+pub use crate::job::{RefusalCheck, RefusalRead, StoredSubmissionAttempt, StoredSubmissionJob};
 pub use crate::request::NewerObservationConfirmation;
 pub use crate::schedule::{CooldownPartition, RowCooldown, ScheduleDecision};
 pub use crate::server_time::ServerTimeEstimate;

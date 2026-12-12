@@ -6,57 +6,44 @@
 use super::SubmissionControlError;
 use super::queue_state::QueueState;
 use crate::api::HttpClient;
+use crate::api::model::HttpAdmissionFailure;
 use std::collections::BTreeMap;
-use std::time::Duration;
 use tallyline_adapter_storage::api::SqliteReferenceCache;
 use tallyline_shared_kernel::api::Clock;
 use tallyline_shared_kernel::api::model::Timestamp;
 use tallyline_submission::api::model::{
-    JobId, ReleaseToken, SubmissionAccountCheck, SubmissionCommand, SubmissionJob,
-    SubmissionPauseReason, SubmissionResult,
+    JobId, RefusalRead, ReleaseToken, SubmissionAccountCheck, SubmissionCommand, SubmissionJob,
+    SubmissionResult,
 };
 use tallyline_submission::api::{CredentialApplication, SubmissionJobRepository};
 use tokio::sync::oneshot;
 
-const RECHECK_INTERVAL: Duration = Duration::from_secs(15 * 60);
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum ReadKind {
-    Account,
-    Receipt,
-}
 struct CheckWork {
     job: SubmissionJob,
-    kind: ReadKind,
+    kind: RefusalRead,
     pending: oneshot::Receiver<Option<SubmissionResult>>,
     result: Option<SubmissionResult>,
+}
+struct LastRead {
+    attempt: usize,
+    finished_at: Timestamp,
 }
 #[derive(Default)]
 pub(super) struct RefusalRecovery {
     work: Option<CheckWork>,
-    retry_at: BTreeMap<(JobId, ReadKind), Timestamp>,
-}
-fn kind(job: &SubmissionJob) -> Option<ReadKind> {
-    let receipt = matches!(
-        job.result().map(SubmissionResult::final_result),
-        Some(SubmissionResult::NeedsOutcomeCheck { .. })
-    );
-    match job
-        .result()
-        .and_then(SubmissionResult::account_evidence)
-        .map(|evidence| evidence.check())
-    {
-        Some(SubmissionAccountCheck::Pending) => Some(ReadKind::Account),
-        Some(SubmissionAccountCheck::Completed(SubmissionPauseReason::KeyCheckUnavailable))
-            if !receipt =>
-        {
-            Some(ReadKind::Account)
-        }
-        Some(SubmissionAccountCheck::NotRequired | SubmissionAccountCheck::Completed(_)) | None => {
-            receipt.then_some(ReadKind::Receipt)
-        }
-    }
+    last_read: BTreeMap<(JobId, RefusalRead), LastRead>,
 }
 impl RefusalRecovery {
+    fn record_read(&mut self, work: &CheckWork, finished_at: Timestamp) {
+        self.last_read.insert(
+            (work.job.id(), work.kind),
+            LastRead {
+                attempt: work.job.attempts().len(),
+                finished_at,
+            },
+        );
+    }
+
     pub(super) fn advance(
         &mut self,
         store: &mut SqliteReferenceCache,
@@ -71,9 +58,7 @@ impl RefusalRecovery {
                 match work.pending.try_recv() {
                     Ok(Some(result)) => work.result = Some(result),
                     Ok(None) | Err(oneshot::error::TryRecvError::Closed) => {
-                        if let Some(at) = clock.now().checked_add(RECHECK_INTERVAL) {
-                            self.retry_at.insert((work.job.id(), work.kind), at);
-                        }
+                        self.record_read(&work, clock.now());
                         return Ok(false);
                     }
                     Err(oneshot::error::TryRecvError::Empty) => {
@@ -108,10 +93,10 @@ impl RefusalRecovery {
                 .as_ref()
                 .ok_or(SubmissionControlError::Invalid)?;
             let command = match work.kind {
-                ReadKind::Receipt => SubmissionCommand::ResolveOutcomeCheck {
+                RefusalRead::Receipt => SubmissionCommand::ResolveOutcomeCheck {
                     result: result.clone(),
                 },
-                ReadKind::Account => {
+                RefusalRead::Account => {
                     let original = work
                         .job
                         .result()
@@ -140,41 +125,45 @@ impl RefusalRecovery {
                 self.work = Some(work);
                 return Err(SubmissionControlError::Repository(error));
             }
-            if let Some(at) = clock.now().checked_add(RECHECK_INTERVAL) {
-                self.retry_at.insert((work.job.id(), work.kind), at);
-            }
+            self.record_read(&work, clock.now());
             let committed = change.into_state();
             super::failure_diagnostics::record(&committed);
             queue.update(committed);
             return Ok(true);
         }
-        for job in queue.jobs() {
-            let Some(kind) = kind(job) else {
-                continue;
-            };
-            let initial = job
-                .result()
-                .and_then(SubmissionResult::account_evidence)
-                .is_some_and(|evidence| {
-                    matches!(evidence.check(), SubmissionAccountCheck::Pending)
-                        || kind == ReadKind::Receipt
-                });
-            let at = self.retry_at.get(&(job.id(), kind)).copied().or_else(|| {
-                job.attempts().last()?.ended_at()?.checked_add(if initial {
-                    Duration::ZERO
-                } else {
-                    RECHECK_INTERVAL
-                })
-            });
-            if at.is_none_or(|at| at > clock.now()) {
+        for (job, check) in queue
+            .jobs()
+            .iter()
+            .flat_map(|job| job.refusal_checks().map(move |check| (job, check)))
+        {
+            let kind = check.kind();
+            let previous = self
+                .last_read
+                .get(&(job.id(), kind))
+                .filter(|read| read.attempt == job.attempts().len())
+                .map(|read| read.finished_at);
+            if !check.due(clock.now(), previous) {
                 continue;
             }
             let Some(values) = credentials.credentials_for(&job.request().header().account) else {
                 continue;
             };
-            let pending = client
-                .begin_refusal_recheck(job, values, token.map(ReleaseToken::for_validation))
-                .map_err(|_| SubmissionControlError::Unavailable)?;
+            let pending = match client.begin_refusal_recheck(
+                job,
+                kind,
+                values,
+                token.map(ReleaseToken::for_validation),
+            ) {
+                Ok(Some(pending)) => pending,
+                Ok(None) => continue,
+                Err(HttpAdmissionFailure::Busy) => break,
+                Err(HttpAdmissionFailure::InvalidJob) => {
+                    return Err(SubmissionControlError::Invalid);
+                }
+                Err(HttpAdmissionFailure::Stopped) => {
+                    return Err(SubmissionControlError::Unavailable);
+                }
+            };
             self.work = Some(CheckWork {
                 job: job.clone(),
                 kind,

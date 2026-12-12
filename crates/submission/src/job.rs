@@ -7,10 +7,12 @@ mod client_update;
 mod completion;
 mod receipt_recovery;
 mod reconstitution;
+mod refusal_check;
 mod storage;
 mod submission_job;
 mod submission_result;
 
+pub use refusal_check::{RefusalCheck, RefusalRead};
 pub use storage::{StoredSubmissionAttempt, StoredSubmissionJob};
 pub use submission_job::{
     AttemptOutcome, JobId, JobPhase, PayloadHash, QueueRefusal, SubmissionAttempt, SubmissionJob,

@@ -7,7 +7,7 @@ use crate::api::{RejectedData, UexReader};
 use crate::submission_code;
 use tallyline_shared_kernel::api::model::{SubmissionMode, Timestamp};
 use tallyline_submission::api::model::{
-    CredentialValues, JobPhase, NotProcessed, RowFailureKind, RowFailureSource,
+    CredentialValues, NotProcessed, RefusalRead, RowFailureKind, RowFailureSource,
     SubmissionAccountCheck, SubmissionHoldReason, SubmissionJob, SubmissionPauseReason,
     SubmissionRequest, SubmissionResult, SubmissionReturnReason, UexErrorCode, VerifiedUexReport,
 };
@@ -30,33 +30,22 @@ impl UexReader {
     pub async fn recheck_submission_refusal(
         &self,
         job: &SubmissionJob,
+        kind: RefusalRead,
         credentials: &CredentialValues,
         release_token: Option<&str>,
     ) -> Option<SubmissionResult> {
-        let result = job.result()?;
-        let pending_receipt = matches!(
-            result.final_result(),
-            SubmissionResult::NeedsOutcomeCheck { .. }
-        );
-        if result.account_evidence().is_some_and(|evidence| {
-            matches!(evidence.check(), SubmissionAccountCheck::Pending)
-                || matches!(
-                    evidence.check(),
-                    SubmissionAccountCheck::Completed(SubmissionPauseReason::KeyCheckUnavailable)
-                ) && !pending_receipt
-        }) {
+        job.refusal_check(kind)?;
+        if kind == RefusalRead::Account {
             let action = self
                 .recheck_submission_account(credentials, &job.request().header().account)
                 .await;
             return job.resolve_account_check(action).ok()?.result().cloned();
         }
+        let result = job.result()?;
         let SubmissionResult::NeedsOutcomeCheck { code, http_status } = result.final_result()
         else {
             return None;
         };
-        if job.phase() != JobPhase::Held {
-            return None;
-        }
         let token = credentials.own_token().or(release_token)?;
         let context = RejectionContext {
             request: job.request(),

@@ -13,7 +13,8 @@ use tallyline_reference_data::api::model::{Endpoint, EndpointData, TerminalPrior
 use tallyline_shared_kernel::api::Clock;
 use tallyline_shared_kernel::api::model::{SubmissionMode, TerminalId, Timestamp};
 use tallyline_submission::api::model::{
-    CredentialFailure, CredentialValues, JobPhase, NotProcessed, SubmissionResult, ValidatedAccount,
+    CredentialFailure, CredentialValues, JobPhase, NotProcessed, RefusalRead, SubmissionResult,
+    ValidatedAccount,
 };
 use tallyline_submission::api::model::{
     SubmissionCorrection, SubmissionHoldReason, SubmissionJob, SubmissionPauseReason,
@@ -53,6 +54,7 @@ impl HttpBackend for RecoveryBackend {
     async fn recheck_refusal(
         &self,
         job: SubmissionJob,
+        _kind: RefusalRead,
         _: CredentialValues,
         _: Option<String>,
     ) -> Option<SubmissionResult> {

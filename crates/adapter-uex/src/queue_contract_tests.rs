@@ -9,8 +9,9 @@ use tallyline_shared_kernel::api::model::{
     CommodityId, ReportId, RowId, SubmissionMode, TerminalId, Timestamp, TradeSide, UexEnvironment,
 };
 use tallyline_submission::api::model::{
-    CredentialValues, JobPhase, SubmissionCorrection, SubmissionHeader, SubmissionPauseReason,
-    SubmissionRequest, SubmissionResult, SubmissionRetrySettings, SubmissionRow,
+    CredentialValues, JobPhase, RefusalRead, SubmissionCorrection, SubmissionHeader,
+    SubmissionPauseReason, SubmissionRequest, SubmissionResult, SubmissionRetrySettings,
+    SubmissionRow,
 };
 use tallyline_submission::api::{SubmissionGateway, SubmissionReceiptVerifier};
 use wiremock::matchers::{body_json, header, method, path};
@@ -1049,7 +1050,7 @@ async fn r_sub_11__spurious_key_error_checks_only_user_and_preserves_a_retry_act
     .complete(result, Timestamp::from_seconds(102))
     .unwrap();
     let result = reader
-        .recheck_submission_refusal(&job, &credentials, None)
+        .recheck_submission_refusal(&job, RefusalRead::Account, &credentials, None)
         .await
         .unwrap();
     assert_eq!(
@@ -1183,7 +1184,7 @@ async fn r_sub_9_r_sub_11__unlisted_production_errors_check_receipt_before_rejec
         let completed=sending.complete(reader.submit(prepared,&credentials,None).await,Timestamp::from_seconds(102)).unwrap();
         let completed=if code=="no_api_found" {
             assert_eq!(completed.phase(),tallyline_submission::api::model::JobPhase::Held);
-            if let Some(result)=reader.recheck_submission_refusal(&completed,&credentials,None).await { completed.resolve_outcome_check(result).unwrap() } else { completed }
+            if let Some(result)=reader.recheck_submission_refusal(&completed,RefusalRead::Receipt,&credentials,None).await { completed.resolve_outcome_check(result).unwrap() } else { completed }
         } else { completed };
         let expected = if code == "no_api_found" && expected == JobPhase::Rejected { JobPhase::Paused } else { expected };
         assert_eq!(completed.phase(),expected);
@@ -1259,7 +1260,7 @@ async fn r_sub_9_r_sub_11__deferred_receipt_recheck_never_repeats_the_write() {
         .mount(&server)
         .await;
     let result = reader
-        .recheck_submission_refusal(&held, &credentials, None)
+        .recheck_submission_refusal(&held, RefusalRead::Receipt, &credentials, None)
         .await
         .unwrap();
     let resolved = held
@@ -1446,7 +1447,7 @@ async fn r_sub_6_r_sub_11__unclassified_authentication_answers_recheck_read_only
                 .unwrap();
             assert_eq!(server.received_requests().await.unwrap().len(), 1);
             let checked = reader
-                .recheck_submission_refusal(&completed, &credentials, None)
+                .recheck_submission_refusal(&completed, RefusalRead::Account, &credentials, None)
                 .await
                 .unwrap();
             let tallyline_submission::api::model::SubmissionAccountCheck::Completed(action) =

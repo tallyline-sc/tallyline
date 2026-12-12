@@ -275,8 +275,8 @@ async fn route<B: HttpBackend + 'static>(
                 tracing::debug!("Reserved submission HTTP reply receiver closed");
             }
         }
-        Command::RecheckRefusal(job, values, token, reply) => {
-            let result = backend.recheck_refusal(job, values, token).await;
+        Command::RecheckRefusal(job, kind, values, token, reply) => {
+            let result = backend.recheck_refusal(job, kind, values, token).await;
             record_quota(&*backend, &quota);
             if reply.send(result).is_err() {
                 tracing::debug!("Refusal recheck reply receiver closed");
