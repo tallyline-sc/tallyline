@@ -8,13 +8,23 @@ use tallyline_egui::TypeStyle;
 use tallyline_game::api::model::GameEnvironment;
 use tallyline_reference_data::api::model::{Endpoint, ReferenceState, UexEnvironment};
 
-pub(crate) const CHANNELS: [(GameEnvironment, &str); 5] = [
-    (GameEnvironment::Live, "reference.live"),
-    (GameEnvironment::Hotfix, "reference.hotfix"),
-    (GameEnvironment::Ptu, "reference.ptu"),
-    (GameEnvironment::Eptu, "reference.eptu"),
-    (GameEnvironment::TechPreview, "reference.tech_preview"),
+pub(crate) const CHANNELS: [GameEnvironment; 5] = [
+    GameEnvironment::Live,
+    GameEnvironment::Hotfix,
+    GameEnvironment::Ptu,
+    GameEnvironment::Eptu,
+    GameEnvironment::TechPreview,
 ];
+
+pub(crate) fn channel_name(channel: GameEnvironment, catalogue: &Catalogue) -> &str {
+    catalogue.text(match channel {
+        GameEnvironment::Live => "reference.live",
+        GameEnvironment::Hotfix => "reference.hotfix",
+        GameEnvironment::Ptu => "reference.ptu",
+        GameEnvironment::Eptu => "reference.eptu",
+        GameEnvironment::TechPreview => "reference.tech_preview",
+    })
+}
 
 /// Draws cached vocabularies and queues only explicit reference requests.
 pub fn show_reference_browser(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
@@ -30,9 +40,12 @@ pub(crate) fn show_browser_contents(
     ui.heading(TypeStyle::HEADING_1.text(catalogue.text("reference.title")));
     ui.label(TypeStyle::BODY.text(catalogue.text("reference.channel")));
     ui.horizontal_wrapped(|ui| {
-        for (channel, key) in CHANNELS {
+        for channel in CHANNELS {
             if ui
-                .selectable_label(state.references().channel() == channel, catalogue.text(key))
+                .selectable_label(
+                    state.references().channel() == channel,
+                    channel_name(channel, catalogue),
+                )
                 .clicked()
             {
                 state.references_mut().choose_channel(channel);
@@ -286,9 +299,9 @@ pub(crate) fn show_mapping(
     let mut commands = Vec::new();
     ui.heading(TypeStyle::HEADING_2.text(catalogue.text("reference.mapping")));
     ui.label(catalogue.text("reference.mapping_explanation"));
-    for (channel, key) in CHANNELS {
+    for channel in CHANNELS {
         ui.horizontal_wrapped(|ui| {
-            ui.label(catalogue.text(key));
+            ui.label(channel_name(channel, catalogue));
             let selected = state
                 .game_witness()
                 .settings

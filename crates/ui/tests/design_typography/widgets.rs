@@ -9,6 +9,72 @@ use egui::{Color32, CornerRadius, RawInput, Rect, Shape, Vec2};
 use tallyline_egui::{Chip, DeltaBadge, Density, Field, Motion, Panel, Theme, Toast};
 
 #[test]
+fn icon_and_label_share_one_button_target() {
+    use tallyline_egui::{Icon, IconButton, symbols};
+
+    let context = egui::Context::default();
+    tallyline_ui::api::configure_fonts(&context, resources::font_files().expect("bundled fonts"));
+    tallyline_egui::apply_theme(&context, Theme::Dark, Density::Compact, Motion::Reduced);
+    let mut target = Rect::NOTHING;
+    let mut output = context.run_ui(RawInput::default(), |ui| {
+        target = ui
+            .add(IconButton {
+                icon: Icon::Edit,
+                label: "Edit price",
+            })
+            .interact_rect;
+    });
+    output.textures_delta.clear();
+    assert!(target.width() >= 24.0 && target.height() >= 24.0);
+    for label in [symbols::EDIT, "Edit price"] {
+        let text = output
+            .shapes
+            .iter()
+            .filter_map(super::paint_text::shape)
+            .find(|text| text.galley.job.text == label)
+            .expect("painted button content");
+        let bounds = text.galley.rect.translate(text.pos.to_vec2());
+        assert!(
+            target.contains_rect(bounds),
+            "Inactive {label} at {bounds:?} outside {target:?}"
+        );
+    }
+}
+
+#[test]
+fn keyboard_activation_of_an_icon_button_uses_only_the_readable_name() {
+    use egui_kittest::{Harness, kittest::Queryable};
+    use tallyline_egui::{Icon, IconButton};
+
+    let mut fonts = Some(resources::font_files().expect("bundled fonts"));
+    let mut harness = Harness::builder().build_ui_state(
+        move |ui, count: &mut usize| {
+            if let Some(fonts) = fonts.take() {
+                tallyline_ui::api::configure_fonts(ui.ctx(), fonts);
+            }
+            if ui
+                .add(IconButton {
+                    icon: Icon::Edit,
+                    label: "Edit price",
+                })
+                .clicked()
+            {
+                *count += 1;
+            }
+        },
+        0,
+    );
+    harness.run();
+    harness
+        .get_by_role_and_label(egui::Role::Button, "Edit price")
+        .focus();
+    harness.run();
+    harness.key_press(egui::Key::Enter);
+    harness.run();
+    assert_eq!(*harness.state(), 1);
+}
+
+#[test]
 fn custom_widgets_use_token_geometry_and_semantic_surfaces_in_every_theme_and_density() {
     for (theme, palette) in [
         (Theme::Dark, tallyline_egui::tokens::DARK),

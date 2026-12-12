@@ -40,14 +40,13 @@ pub fn show_manual_review(
         catalogue.text("review.unreviewed_count")
     ));
     ui.label(catalogue.text("review.scope"));
+    let active = ui.is_enabled() && ui.memory(|memory| memory.allows_interaction(ui.layer_id()));
     let mut direction = ui.input(|input| {
-        input
-            .key_pressed(egui::Key::F8)
-            .then_some(if input.modifiers.shift {
-                ReviewDirection::Previous
-            } else {
-                ReviewDirection::Next
-            })
+        (active && input.key_pressed(egui::Key::F8)).then_some(if input.modifiers.shift {
+            ReviewDirection::Previous
+        } else {
+            ReviewDirection::Next
+        })
     });
     ui.horizontal_wrapped(|ui| {
         if ui

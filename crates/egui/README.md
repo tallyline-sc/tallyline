@@ -7,7 +7,7 @@ Tallyline theme tokens and reusable widgets for egui 0.37.0.
 
 The crate currently provides dark, light and high-contrast colour palettes;
 theme, density and reduced-motion settings; 156 named Material Symbols Rounded
-codepoints and nine compatible semantic state icons; and the
+codepoints and nine confidence and deviation icons plus an outdated-reference modifier; and the
 `IconButton`, `Chip`, `DeltaBadge`, `Field`, `Panel` and
 `Toast` widgets.
 

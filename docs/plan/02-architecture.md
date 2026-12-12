@@ -1,6 +1,6 @@
 # System architecture
 
-> **Doc type:** Living spec — binding. Last reviewed: 2026-11-07.
+> **Doc type:** Living spec — binding. Last reviewed: 2026-12-12.
 
 > Amended 2026-10-12 (ADR-0005): the implementation language is Rust with egui, native code only by registered exception. The context cut, the ports, the data flow and all behavioural rules of this document are unchanged; §2, §3, §4a, §4b, §7, §8, §9 (wording) and §10 name the Rust technology instead of Java, JavaFX and Gradle. Crates, versions and tools not named in ADR-0005 are chosen and verified at source in M0.
 
@@ -1161,3 +1161,9 @@ Submission owns typed permanent-refusal copy eligibility; Reporting creates the 
 ## Verified lifecycle read source checkpoint — 2026-11-07
 
 Submission owns independently versioned exact row lifecycle evidence, per-row admission and sealed owned batch/completion types. Workflows' SubmissionLifecycleStore port commits SQLite ledger, matching accepted-prior projection and the separate lifecycle outbox atomically. The existing shared HTTP/CPU owners supply one username read with the same token quota gate; the session controller retains one pending read or completed save-only retry. UI receives committed projections and emits source/ledger-bound manual intents. Schema17/configuration6 and the [queue checkpoint](../submission-queue.md#verified-lifecycle-read-checkpoint--2026-11-07) describe stable source compatibility, previous-schema provenance and remaining withdrawal/general-copy/native/real-service gates.
+
+## Desktop sizing and configuration schema 7
+
+Corrected 2026-12-12 (O-73, R-UI-17, R-NF-5, R-NF-11). Database schema 17 is unchanged. The application stores `app.ui_scale_percent` as one of 100, 125, 150, 175 or 200. Older settings start at 100%. Schema 7 uses the same atomic writer and coordinated backup as the other application settings. This supersedes earlier configuration numbers for the current desktop.
+
+The preference flows from the Settings page through `ChangeUiScale` and `SettingsApplication` to `ConfigFile`. A successful worker response restores the saved scale using egui zoom. Layout sizes remain logical and the platform supplies the monitor scale. Keyboard zoom is temporary. Unrelated settings updates leave that adjustment alone. Invalid stored values use the default and produce a visible issue. On a failed write the previous scale remains active. See the [walkthrough](../design-system/review.md#acceptance-walkthrough).

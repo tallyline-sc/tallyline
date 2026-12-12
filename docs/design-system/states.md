@@ -1,25 +1,23 @@
 # States: from the domain to the screen
 
-> **Doc type:** Living spec — draft (JavaFX handoff stage 2; ADR-0004 partly superseded by ADR-0005). Last reviewed: 2026-11-03.
+> **Doc type:** Living spec — current. Last reviewed: 2026-12-12.
 
-> **Note 2026-10-12:** [ADR-0005](../adr/0005-rust-and-egui.md) replaces JavaFX with egui. The state ids, their meaning and their plan sources stand. The JavaFX column below (pseudo-classes such as `:confidence-confirm`, `:row-selected`, and the style classes `tl-state-<id>`) names a CSS mechanism that no longer exists: in the egui rendition each state is a variant or flag on the widget (for example `Confidence`, `Deviation`, `ChipTone` of the Tallyline crate), keyed by the same state id, and the "Selection and focus in the review table (SP-9)" paragraph is a JavaFX finding (egui has no CSS pseudo-classes; the review table is our own work, ADR-0005 D3). Open point O-112 decides what of the crate is adopted; see [README.md](README.md), "egui rendition (ADR-0005)".
-
-This document maps every user-visible state of the plan to the Tallyline state ids, and each id to what the JavaFX theme uses: a pseudo-class or a style class. The id list with labels, icons, tokens and accessible texts is generated into [`ui/design-tokens/states.json`](../../ui/design-tokens/states.json) from the system's "State language" section (Claude Design system Tallyline, version `1791542897-a5d3`, 179 ids). The domain terms are those of [11](../plan/11-ddd-and-tdd.md) §A1.
+Corrected 2026-12-12. The [state dictionary](../../ui/design-tokens/states.json) has 196 stable IDs in 23 groups. Of these 195 are active. The retired remote-consent ID remains for compatibility. See [domain terms](../plan/11-ddd-and-tdd.md) and the [interaction review](review.md). The catalogue includes future capture and AI patterns. [Component adoption](components.md) records current desktop coverage.
 
 ## Rules
 
-- Every state is shown by colour, icon and text together (R-UI-4, R-UI-11, R-UI-17). Colour comes only from the tokens; the ViewModel sets pseudo-classes and style classes and holds no colours or thresholds (02 §7, 09 §7).
-- A state id is the stable key. The label and the accessible text come from bundle keys `state.<id>.label` and `state.<id>.accessible` (R-L10N-1); the icon is fixed per id.
-- **Reference outdated** is a modifier, not a level: with it, a minor deviation is shown like equal, a major deviation is never lowered and still needs a confirmation, and "no reference" stays ([07](../plan/07-ocr-concept.md) §2.6). The default staleness limit is UEX's `commodity.ttl` (15 days today) with a 15-day fallback (R-UI-11).
+- Mark meaningful changes with an icon and text as well as a token colour. Keep `confidence-ok`, `deviation-equal` and `affinity-empty` visually quiet. UI code receives the domain decision and never invents thresholds.
+- Use the stable ID, contextual label and accessible wording. The dictionary describes the template. Resolve ‘same as label’ to the actual label and substitute values. Application copy lives in the [message catalogue](../../crates/ui/messages/en.json) under contextual keys (R-L10N-1).
+- **Reference outdated** is a modifier, not a level: with it, a minor deviation is shown like equal, a major deviation is never lowered and still needs a confirmation, and "no reference" stays ([07](../plan/07-ocr-concept.md) §2.6). The default staleness limit is UEX's `commodity.ttl` (15 days at the 2026-10-09 verification) with a 15-day fallback (R-UI-11).
 - **Unreviewed** follows its definition in 11 §A1: a counter and a row marker (`radio_button_unchecked`), never a gate; F8 does not jump to it. The system files it under "Row markers and counters".
 - **Needs confirmation** marks every case that blocks release and drives the row marker, the F8 targets and the counters. An optional value that fails its checks is `field-not-sent` and never sets it; that includes container sizes the game log contradicts (`gamelog-sizes-inconsistent`).
 - UEX's own per-row statuses always carry the prefix "UEX:", so they never read as a report or job state. Only consolidated, declined and expired are final; whether a row can be withdrawn comes from UEX's `is_editable`, never from the status.
 - Glyphs are distinct within each group, including the 17 block reasons; the action "Withdraw row" keeps `undo`, its result uses `settings_backup_restore`.
 - Test and production are shown in the shell of every view and on report and history rows; their tokens (`env-test-*`, `env-production-*`) stay outside the critical family.
 
-## Field level: the pseudo-class set of 02 §7
+## Field level
 
-The "JavaFX" column in this and the next section is the superseded CSS mapping (note above); the state ids in the first column are the stable keys.
+The "JavaFX" column in this and the next section is the superseded CSS mapping (ADR-0005 D6); the state ids in the first column are the stable keys.
 
 | State id | JavaFX | Plan source |
 |---|---|---|
@@ -47,7 +45,7 @@ The "JavaFX" column in this and the next section is the superseded CSS mapping (
 | `field-not-sent` | `:not-sent` | 11 §A1 "Mandatory field": an optional value that failed its checks is not sent and does not block |
 | `superseded-later-reading` | none; `:confidence-confirm` with the reason as text | 07 §2.5b |
 
-**Selection and focus in the review table (SP-9):** in cell-selection mode the focused cell gets `:focused` (never `:focus-visible`), but rows never get `:selected`; in row-selection mode the row gets `:selected`, but no cell gets `:focused`. The design needs both a focused cell and a selected row, so the table runs in cell-selection mode and the row receives the pseudo-class `:row-selected` from the selection model (02 §7, decided 2026-10-09).
+**Historical JavaFX selection and focus finding (SP-9).** in cell-selection mode the focused cell gets `:focused` (never `:focus-visible`), but rows never get `:selected`; in row-selection mode the row gets `:selected`, but no cell gets `:focused`. The design needs both a focused cell and a selected row, so the table runs in cell-selection mode and the row receives the pseudo-class `:row-selected` from the selection model (02 §7, decided 2026-10-09).
 
 **`:needs-confirmation`** covers the I2 cases, a confirmation revoked by a worsened deviation (I6), a confirmation suspended by a conflicting reading (I7), an unexpected commodity (R-UI-12) and a row flagged "newer observation already sent" (R-VAL-8); all of them already block release (02 §7, decided 2026-10-09).
 
@@ -64,29 +62,31 @@ The "JavaFX" column in this and the next section is the superseded CSS mapping (
 | `section-not-visible`, `section-unsupported` | report notice | 07 §2.5b |
 | `newer-observation-sent` | row pseudo-class `:newer-observation-sent`, plus `:needs-confirmation` | R-VAL-8 |
 
-## Everything else: style classes
+## Workflow states
 
-Report, job, capture, intake, folder, game, game version, game log, faction affinity, staff notice, AI, AI job, connection, account, queue, UEX row lifecycle, report-ID mapping, per-row withdrawal, mode and generic-feedback states are not field states. Each is drawn by a component (StateChip, QueueRow, HistoryRow, UexRowLifecycle, RowWithdrawControl, QueueHoldNotice, AccountStateLine, IntakeSetAsideLine, AiJobChip, Banner, StatusBar) with the style class `tl-state-<id>`; no change to 02 §7 is needed. The groups, their ids and their plan sources:
+Group by the task the user is doing. Show a short summary in the shell and the full reason and available actions where the user can act. In egui each widget draws the relevant state. The groups below overlap where the same ID occurs in more than one context.
 
 | Group (`states.json`) | Ids | Plan source |
 |---|---|---|
-| Report state | 19 (`report-*`) | 02 §3 `ReportState`, Draft sub-states R-UI-1, `report-partly-withdrawn` I4, `report-split` 02 §3, `report-possibly-received` R-SUB-9 |
-| Job | 16 (`job-*`), each with its own glyph; `job-next`, `job-waiting-row-budget` and `job-waiting-retry-time` are defined in the queue group. A report whose job is queued, next or sending reads "Queued", one waiting for its cooldown "Waiting for cooldown", never "Released" | 02 §6, R-SUB-2 |
-| Queue | `queue-paused-app-token`, `queue-paused-key-unconfirmed`, `queue-held-api-changed`, `queue-held-stale-acceptance`, `queue-held-not-accepting` | R-SUB-11, R-SUB-5 |
+| Report state | 21 (`report-*`) | 02 §3 `ReportState`, Draft sub-states R-UI-1, `report-partly-withdrawn` I4, `report-split` 02 §3, `report-possibly-received` R-SUB-9 |
+| Job | 19 (`job-*`) in total. Of these, `job-next`, `job-waiting-row-budget` and `job-waiting-retry-time` are defined in the queue group. A report whose job is queued, next or sending reads "Queued", one waiting for its cooldown "Waiting for cooldown", never "Released" | 02 §6, R-SUB-2 |
+| Queue | 8 `queue-*` holds and pauses including upgrade, key re-check and unknown quota reset | R-SUB-11, R-SUB-5 |
 | Account | `account-*` (6), `key-*` (5) | R-API-4, R-SUB-11 |
-| UEX row lifecycle | `uex-*` (10) | R-SUB-4, 06 "Reading, correcting and withdrawing reports" |
+| UEX row lifecycle | `uex-*` (11) | R-SUB-4, 06 "Reading, correcting and withdrawing reports" |
 | Report-ID mapping and withdrawal | `mapping-*` (4), `row-withdraw*`, `row-withdrawn`, `row-already-consolidated` | R-SUB-9, I4 |
 | Capture | `capture-*` (10), among them `capture-waiting-version-data` and `capture-ready` ("Ready to scan") | R-CAP-1c, R-CAP-1d, R-UI-13, R-OCR-8, R-OCR-16 |
 | Capture intake (files set aside, not captures) | `intake-*` (8): HDR, HDR container, SDR copy used, decode failed, file too large, too many pixels, colour profile too large, skipped after a crash | R-CAP-8, R-CAP-1d |
 | Folder | `folder-*` (7), among them `folder-polling` | R-CAP-1e |
-| Release split and returns | `release-split`, `returned-*` (5: date rejected, screenshot too large, too many rows, terminal not found, interrupted – restart) | 02 §3, R-SUB-11 |
+| Release split and returns | `release-split` groups by source capture. Container sizes stay with each row. The manual report stays together. A user-requested cooldown split has its own job state. Also `returned-*` (10) and `observation-time-adjusted` | 02 §3, R-SUB-7, R-SUB-11 |
 | Game, game version, game log | `game-*` (3), `game-version-*` (4), `gamelog-*` (6) | 02 §4b, R-CAP-3b, R-OCR-20 |
 | Faction affinity, staff notice | `affinity-*` (2), `staff-notice` | R-SUB-13, R-UI-8 |
-| AI and AI jobs | `ai-*` (11), `ai-job-*` (6), `ai-queue-paused`, `ai-remote-host`, `ai-pull-progress` | R-VLM-1…8, 02 §4b |
+| AI and AI jobs | 13 settings and availability IDs including the retired `ai-consent-pending`. Nine job and queue IDs. Local inference only. Never offer remote consent. | R-VLM-1…8, ADR-0012, ADR-0013 |
 | Connection and mode | 11 connection ids, `env-test`, `env-production`, `env-other-channel` | R-UI-8, R-SUB-8, R-CAP-10 |
 | Generic feedback | `feedback-*` (6) | — |
 
-## Design defects
+## Historical design defects
+
+Corrected 2026-12-12. This table records the 2026-10-09 export. References to JavaFX spikes and historical release grouping belong to that export. The workflow rules above and current requirements govern the desktop application.
 
 Found when version `1791537441-68f0` was checked against its brief and the plan on 2026-10-09 (1–16), and when version `1791541897-0513` was checked on the same day (17–18). They go back to Claude Design or to @greluc; the repository does not patch the design silently. A closed defect keeps its row with the version and the check that closed it.
 

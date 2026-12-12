@@ -5,12 +5,161 @@
 
 use super::support;
 use super::support::{Cache, Fixed};
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
+use tallyline_game::api::model::GameEnvironment;
 use tallyline_reference_data::api::ReferenceApplication;
 use tallyline_reference_data::api::model::UexEnvironment;
 use tallyline_reporting::api::{ManualEdit, RepositoryError};
 use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp, TradeSide};
 use tallyline_ui::api::model::{BackgroundEvent, ManualCommand};
+
+#[test]
+fn draft_context_stays_on_its_saved_key_until_references_arrive() {
+    use egui::accesskit::Toggled;
+
+    let mut harness = support::without_references(&[42]).expect("saved Draft");
+    for label in ["PTU", "Sell"] {
+        harness
+            .get_by_role_and_label(egui::Role::RadioButton, label)
+            .click();
+        harness.run();
+    }
+    for (label, active) in [
+        ("LIVE", true),
+        ("PTU", false),
+        ("Buy", true),
+        ("Sell", false),
+    ] {
+        let control = harness.get_by_role_and_label(egui::Role::RadioButton, label);
+        assert_eq!(
+            control.accesskit_node().toggled(),
+            Some(Toggled::from(active)),
+            "{label}"
+        );
+        assert!(control.accesskit_node().is_disabled(), "{label}");
+    }
+    assert!(harness.query_by_label("Some options need terminal data. Open Reference data and choose Refresh reference data.").is_some());
+    assert!(harness.state_mut().manual_mut().take_command().is_none());
+}
+
+#[test]
+fn missing_ptu_terminals_do_not_block_the_saved_live_context() {
+    use tallyline_reference_data::api::ReferenceDataCache;
+    use tallyline_reference_data::api::model::CachedReference;
+
+    struct Empty;
+    impl ReferenceDataCache for Empty {
+        type Error = std::convert::Infallible;
+        fn load(&mut self) -> Result<Vec<CachedReference>, Self::Error> {
+            Ok(Vec::new())
+        }
+        fn replace(&mut self, _: &CachedReference) -> Result<(), Self::Error> {
+            Ok(())
+        }
+    }
+
+    let mut harness = support::without_references(&[42]).expect("saved Draft");
+    let loaded = ReferenceApplication::load(Cache("100"), Fixed).expect("LIVE cache");
+    let empty = ReferenceApplication::load(Empty, Fixed).expect("empty PTU cache");
+    harness
+        .state_mut()
+        .receive(BackgroundEvent::ReferenceUpdated {
+            live: loaded.snapshot(UexEnvironment::Live),
+            ptu: empty.snapshot(UexEnvironment::Ptu),
+            observed_at: Timestamp::from_seconds(120),
+        });
+    harness.run();
+    for (label, disabled) in [
+        ("PTU", true),
+        ("EPTU", true),
+        ("LIVE", false),
+        ("Sell", false),
+    ] {
+        let control = harness.get_by_role_and_label(egui::Role::RadioButton, label);
+        assert_eq!(control.accesskit_node().is_disabled(), disabled, "{label}");
+    }
+    assert!(harness.state_mut().manual_mut().take_command().is_none());
+}
+
+#[test]
+fn keyboard_environment_change_uses_mapped_references_and_retains_unfinished_input() {
+    let mut harness = support::harness(&[42]).expect("saved Draft");
+    support::enter(&mut harness, 42, "-");
+    harness
+        .get_by_role_and_label(egui::Role::RadioButton, "PTU")
+        .focus();
+    harness.run();
+    assert!(harness.state_mut().manual_mut().take_command().is_none());
+    harness.key_press(egui::Key::Enter);
+    harness.run();
+    let command = harness
+        .state_mut()
+        .manual_mut()
+        .take_command()
+        .expect("explicit channel change");
+    let ManualCommand::Edit {
+        edits, snapshot, ..
+    } = &command
+    else {
+        panic!("expected a Draft edit");
+    };
+    let [ManualEdit::ChangeKey(key)] = edits.as_slice() else {
+        panic!("unfinished numbers must stay in the editor");
+    };
+    assert_eq!(key.environment(), GameEnvironment::Ptu);
+    assert_eq!(snapshot.environment(), UexEnvironment::Ptu);
+    let mut report = harness
+        .state()
+        .manual()
+        .selected()
+        .expect("saved Draft")
+        .clone();
+    assert_eq!(report.key().environment(), GameEnvironment::Live);
+    report.change_key(*key).expect("valid PTU terminal");
+    support::result(harness.state_mut(), &command, Ok(report)).expect("save receipt");
+    harness.run();
+    assert_eq!(support::value(&harness, 42).expect("preserved input"), "-");
+    assert_eq!(
+        harness
+            .state()
+            .manual()
+            .selected()
+            .expect("saved Draft")
+            .key(),
+        *key
+    );
+    assert!(harness.state_mut().manual_mut().take_command().is_none());
+}
+
+#[test]
+fn commodity_search_distinguishes_empty_results_from_existing_rows() {
+    let label = "Add commodity from vocabulary";
+    for (query, message) in [
+        ("Coal", "No matching commodities. Try another name or code."),
+        (
+            "Copper",
+            "All matching commodities are already in this Draft.",
+        ),
+    ] {
+        let mut harness = support::harness(&[44]).expect("draft containing copper");
+        harness
+            .get_by_role_and_label(egui::Role::TextInput, label)
+            .focus();
+        harness.run();
+        harness
+            .get_by_role_and_label(egui::Role::TextInput, label)
+            .type_text(query);
+        harness.run();
+        assert!(harness.query_by_label(message).is_some());
+        assert!(
+            harness
+                .query_by_role_and_label(egui::Role::Label, label)
+                .is_some()
+        );
+        assert!(harness.state_mut().manual_mut().take_command().is_none());
+    }
+}
+
 #[test]
 #[expect(
     non_snake_case,
@@ -110,15 +259,16 @@ fn r_man_2_r_man_3__add_commodity_and_context_changes_include_uncommitted_numeri
     for action in [
         "Add commodity Copper · UEX ID 44",
         "Sell",
+        "PTU",
         "Depot 12 · Pyro · UEX ID 12",
     ] {
         let mut harness = support::harness(&[42, 43]).unwrap();
         harness
-            .get_by_label("Add commodity from vocabulary")
+            .get_by_role_and_label(egui::Role::TextInput, "Add commodity from vocabulary")
             .focus();
         harness.run();
         harness
-            .get_by_label("Add commodity from vocabulary")
+            .get_by_role_and_label(egui::Role::TextInput, "Add commodity from vocabulary")
             .type_text("Copper");
         harness.run();
         support::enter(&mut harness, 43, "12.5");
@@ -139,6 +289,9 @@ fn r_man_2_r_man_3__add_commodity_and_context_changes_include_uncommitted_numeri
             )),
             "Sell" => assert!(
                 matches!(edits.first(), Some(ManualEdit::ChangeKey(key)) if key.side() == TradeSide::Sell)
+            ),
+            "PTU" => assert!(
+                matches!(edits.first(), Some(ManualEdit::ChangeKey(key)) if key.environment() == GameEnvironment::Ptu)
             ),
             _ => assert!(
                 matches!(edits.first(), Some(ManualEdit::ChangeKey(key)) if key.terminal() == TerminalId(12))

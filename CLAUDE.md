@@ -405,3 +405,7 @@ Permanent ReviewClient refusals support one explicit unreviewed new-Draft copy b
 ## Verified lifecycle read source checkpoint — 2026-11-07
 
 Read [the lifecycle checkpoint](docs/submission-queue.md#verified-lifecycle-read-checkpoint--2026-11-07) before changing row polling/admission, append-only proof compatibility, prior revocation, lifecycle publication or schema17 admission. It defines the separate lifecycle revision/outbox namespace, account batching and shared quota, per-row timing, sealed save-only completion and genuine previous-schema provenance. Configuration remains6. Withdrawal, general Submitted copying and full M1/native/real-service acceptance remain open.
+
+## Desktop design and sizing checkpoint — 2026-12-12
+
+Corrected 2026-12-12. The current combination is database 17 and settings 7. The persisted size of text and controls uses the existing atomic writer and coordinated pre-migration backup. Read the [design review](docs/design-system/review.md) and [current evidence](docs/design-system/accessibility-report.md) for O-51, O-56, O-73 and the R-UI-10 clarification. The local Rust example renders an offline specimen of the maintained sources. Native and operating-system acceptance remain separate.

@@ -1,18 +1,39 @@
 # Accessibility report
 
-> **Doc type:** Living reference — draft (JavaFX handoff stage 2; contrast and icon feature width so far). Last reviewed: 2026-11-03.
+> **Doc type:** Living reference — current evidence and historical measurements. Last reviewed: 2026-12-12.
 
-> **Note 2026-10-12:** [ADR-0005](../adr/0005-rust-and-egui.md) replaces JavaFX with egui. The contrast results below are computed on the token values and stand unchanged; the egui rendition replaces the mechanism the "rendered JavaFX sheets" row and the JavaFX rendering of icon strokes refer to (Modena, mechanism A, `SVGPath`), so those checks are re-aimed at the egui rendition once open point O-112 adopts it. The crate's own `tests/contrast.rs` checks text, focus ring and control borders against the same floors. The screen-reader part of the manual protocol is now `R-UI-17a`, a Could without a gate, spike or milestone (ADR-0005 D5, O-111); contrast, keyboard operation, text size and "colour is never the only signal" remain binding (R-UI-17). The generator named below (`Contrast.java`) is replaced by an `xtask` task once O-112 is settled; until then it stays the way to regenerate the generated section.
+## Current desktop checks
 
-This report records the authoritative accessibility checks of the design system on the repository's token values, replacing the indicative figures Claude Design computed in its web previews. It covers the floors of R-UI-17: text at least 4.5:1 (7:1 in high contrast), state indicators, focus rings and other marks at least 3:1, in every theme.
+Corrected 2026-12-12. [R-UI-17](../plan/01-requirements.md#review-ui-ui) adopts a subset of [WCAG 2.2](https://www.w3.org/TR/WCAG22/). Text must reach 4.5:1, or 7:1 in High contrast. Focus indicators, state boundaries and meaningful marks must reach 3:1. Thresholds use the full ratio before rounding. See the [interaction review](review.md) for the application of these criteria to desktop software.
 
-| Check | Status |
-|---|---|
-| Contrast of every declared pairing and the derived checks of the JavaFX handoff §7 | run 2026-10-09: no failure (results below) |
-| Icon feature width at 16 px (SP-5) | run 2026-10-09: below the brief's 1.5 px for most glyphs; replaced by a rendering check in the manual protocol (results below, O-107) |
-| Colour-vision deficiency (Machado 2009 with a Brettel/Viénot/Mollon cross-check, CIEDE2000) | not run – stage 4 of the JavaFX handoff |
-| Contrast on the rendered JavaFX sheets | not run – superseded 2026-10-12: there are no JavaFX sheets under ADR-0005; the check is re-aimed at the rendered egui rendition (O-112) |
-| Manual protocol (keyboard, focus, 200 % text, scales, reduced motion, high contrast, screen reader, glyphs, greyscale) | not run – stage 4; the screen-reader step is `R-UI-17a` (Could) since 2026-10-12 |
+Run `cargo test --locked -p tallyline-ui --test design_system`. The [Rust checks](../../crates/ui/tests/design_system.rs) use [resolved egui colours](../../crates/egui/src/tokens.rs) and the [declared matrix](../../ui/design-tokens/pairings.json). They compare the DTCG source against 99 colours in each theme and evaluate sRGB relative luminance, with the specified backdrop for translucent scrims.
+
+| Declared pairings | Dark | Light | High contrast | Total |
+|---|---:|---:|---:|---:|
+| Tested | 196 | 196 | 201 | 593 |
+| Below floor | 0 | 0 | 0 | 0 |
+
+The 18 additional pairs cover the hover mark on the hovered row, minor, major and missing-reference outlines on their fills, selected text and focus on a pressed accent. [Derived checks](../../crates/ui/tests/design_system/contrast.rs) also exercise intersecting states, focus, semantic tones, body text and links. These overlap the declared matrix and are counted separately.
+
+| Mark against its background | Theme | Before | Current | Action |
+|---|---|---:|---:|---|
+| Hover bar on hovered row | Dark | 2.54 | 3.94 | Use `border-strong` |
+| Hover bar on hovered row | Light | 2.31 | 3.83 | Use `border-strong` |
+| Minor deviation outline on its fill | Light | 2.95 | 5.79 | Use `deviation-minor-fg` |
+| Same outline on selection | Light | 2.73 | 5.35 | Retain the outline while selected |
+| Same outline on hover | Light | 2.93 | 5.74 | Retain the outline while hovering |
+
+Ratios in this table are rounded to the nearest hundredth. High contrast retains its existing hover bar at 10.78:1. No colours are sampled from a screenshot in these calculations.
+
+### Evidence boundary
+
+- Drawn egui controls and keyboard tests cover the paths listed in [components.md](components.md). [Settings tests](../../crates/ui/tests/shell_layout/settings.rs) exercise changing the saved size, a failed save, a reload and keyboard return to 100%. The [storage test](../../crates/app/tests/storage_bootstrap.rs) checks that the choice survives reopening with the coordinated backup. At 800 × 640 the 2× zoom tests exercise a 400 × 320 logical layout. This cannot establish independent text resizing or physical hit areas at every OS scale.
+- A Windows spot check exposed the clipped queue label. The corrected label is checked against the sidebar and rail in headless tests. A full post-change native walkthrough remains open.
+- [Manual acceptance](review.md#acceptance-walkthrough) still includes OS high contrast, 200% text, mixed displays, Linux, reduced motion, rendered pixels and greyscale. Colour-vision simulation and a magnified check of thin features (O-107) are outstanding. Screen reader experience is a separate R-UI-17a verification (O-111). No complete conformance claim follows from these checks.
+
+## Historical measurements from 2026-10-09
+
+The 794 results below describe the earlier export and its 575 declared pairs. Keep them for comparison only. The Java tools were removed under ADR-0005. The recreated crate has no standalone `tests/contrast.rs`. Use the Rust tests above for current values.
 
 **Scope of the contrast run.** Every pairing the system declares (575), plus derived checks:
 - the focus ring on every surface, deviation background, selection tint and hover tint;
@@ -21,10 +42,6 @@ This report records the authoritative accessibility checks of the design system 
 - the focus ring on the primary and the danger fill;
 - the three text colours on every surface and state ground;
 - the dark theme's luminance band.
-
-The script that wrote the section below (`Contrast.java`) was removed on 2026-10-12 (ADR-0005 D12); its replacement is an `xtask` task, and the Tallyline egui crate carries its own contrast tests (`tests/contrast.rs`, passed on 2026-10-12 in a build outside the repository). The section below is the last generated result and stays valid for the token values it names.
-
-## Results
 
 ### Contrast (generated)
 

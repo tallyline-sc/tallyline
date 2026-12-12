@@ -34,6 +34,7 @@ mod updates;
 
 mod reference_browser;
 
+mod manual_age;
 mod manual_editor;
 mod manual_frame;
 mod manual_rows;

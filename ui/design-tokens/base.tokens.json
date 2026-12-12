@@ -744,17 +744,17 @@
     },
     "size-window-min-width": {
       "$value": {
-        "value": 1280,
+        "value": 800,
         "unit": "px"
       },
-      "$description": "Minimum window width (proposed); reference for the 200 % text check."
+      "$description": "Minimum window width at 100% scale for the 200% text check."
     },
     "size-window-min-height": {
       "$value": {
-        "value": 720,
+        "value": 640,
         "unit": "px"
       },
-      "$description": "Minimum window height (proposed)."
+      "$description": "Minimum window height at 100% scale for the 200% text check."
     },
     "size-fankit-logo": {
       "$value": {

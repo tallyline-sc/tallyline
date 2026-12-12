@@ -5,8 +5,14 @@
 
 use crate::api::model::{ManualReviewAction, ManualReviewCommand, ManualReviewState};
 use crate::api::{Catalogue, DialogPresenter};
-use tallyline_egui::TypeStyle;
-use tallyline_reporting::api::model::ReviewField;
+use crate::manual_review_details;
+use egui::{Context, Frame, Id, Key, Modal, Modifiers, ScrollArea, Ui};
+use tallyline_egui::{Theme, TypeStyle};
+use tallyline_reporting::api::model::{ManualReview, ReportRow, ReviewField};
+
+const MAX_WIDTH: f32 = 700.0;
+const DIALOG_INSET: f32 = 8.0;
+
 impl DialogPresenter {
     /// Opens a confirmation only after an explicit action on a current required decision.
     pub fn open_manual_confirmation(&mut self, state: &ManualReviewState, field: ReviewField) {
@@ -21,19 +27,17 @@ impl DialogPresenter {
     /// Evidence must be the selected Report's already redacted attachment preview.
     pub fn show_manual_confirmation(
         &mut self,
-        context: &egui::Context,
+        context: &Context,
         state: &ManualReviewState,
         catalogue: &Catalogue,
-        theme: tallyline_egui::Theme,
-        evidence: impl FnOnce(&mut egui::Ui),
+        theme: Theme,
+        evidence: impl FnOnce(&mut Ui),
     ) -> Option<ManualReviewCommand> {
-        let request = self.manual_confirmation.as_ref()?.clone();
+        let request = self.manual_confirmation.take()?;
         let ManualReviewAction::Confirm(field) = request.action else {
-            self.manual_confirmation = None;
             return None;
         };
         if !state.is_current(&request) || !state.needs_confirmation(field) {
-            self.manual_confirmation = None;
             return None;
         }
         let review = state.review()?;
@@ -42,28 +46,11 @@ impl DialogPresenter {
             .rows()
             .iter()
             .find(|row| row.id() == field.row())?;
-        let value = match field {
-            ReviewField::Price(_) => {
-                format!(
-                    "{} {}",
-                    crate::number_text::price(row.price()?),
-                    catalogue.text("review.per_scu")
-                )
-            }
-            ReviewField::Stock(_) => format!(
-                "{} {}",
-                crate::number_text::quantity(row.stock()?),
-                catalogue.text("review.scu")
-            ),
-            ReviewField::Status(_) => format!(
-                "{} {}",
-                catalogue.text("review.status_value"),
-                row.status()?
-            ),
-        };
-        let mut approved = false;
-        let mut cancelled = false;
-        let modal = egui::Modal::new(egui::Id::unique("manual-value-confirmation"))
+        let (subject, value) = exact_value(row, field, catalogue)?;
+        let frame = Frame::popup(&context.global_style());
+        let bounds = context.content_rect().shrink(DIALOG_INSET) - frame.total_margin();
+        let modal = Modal::new(Id::unique("manual-value-confirmation"))
+            .frame(frame)
             .backdrop_color(
                 theme
                     .palette()
@@ -71,69 +58,126 @@ impl DialogPresenter {
                     .unwrap_or(egui::Color32::BLACK),
             )
             .show(context, |ui| {
-                ui.set_max_width(700.0);
+                ui.set_width(bounds.width().min(MAX_WIDTH));
+                ui.set_max_height(bounds.height());
                 ui.heading(TypeStyle::HEADING_2.text(catalogue.text("review.confirm_title")));
+                ui.label(format!("{} {}", catalogue.text(subject), row.commodity().0));
                 ui.label(TypeStyle::NUMERALS_LARGE.text(value));
-                ui.label(TypeStyle::BODY_STRONG.text(catalogue.text("review.approval_scope")));
-                match field {
-                    ReviewField::Price(_) => {
-                        if let Some(assessment) = review
-                            .prices()
-                            .iter()
-                            .find(|assessment| assessment.row() == field.row())
-                        {
-                            crate::manual_review_details::price_details(
-                                ui,
-                                *assessment,
-                                catalogue,
-                                theme,
-                            );
-                        }
-                    }
-                    ReviewField::Stock(_) => {
-                        if let Some(assessment) = review
-                            .stocks()
-                            .iter()
-                            .find(|assessment| assessment.row() == field.row())
-                        {
-                            crate::manual_review_details::stock_details(
-                                ui,
-                                *assessment,
-                                catalogue,
-                                theme,
-                            );
-                        }
-                    }
-                    ReviewField::Status(_) => {
-                        if let Some(assessment) = review
-                            .statuses()
-                            .iter()
-                            .find(|assessment| assessment.row() == field.row())
-                        {
-                            crate::manual_review_details::status_details(
-                                ui,
-                                *assessment,
-                                catalogue,
-                                theme,
-                            );
-                        }
-                    }
-                }
-                evidence(ui);
-                ui.horizontal(|ui| {
-                    approved = ui
+                let footer = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
+                ScrollArea::vertical()
+                    .id_salt((request.id.0, request.expected, row.id().0, subject))
+                    .min_scrolled_height(0.0)
+                    .max_height((ui.available_height() - footer).max(0.0))
+                    .auto_shrink([false, true])
+                    .animated(false)
+                    .show_viewport(ui, |ui, viewport| {
+                        ui.label(
+                            TypeStyle::BODY_STRONG.text(catalogue.text("review.approval_scope")),
+                        );
+                        comparison(ui, review, field, catalogue, theme);
+                        evidence(ui);
+                        page_details(ui, viewport.height());
+                    });
+                ui.horizontal_wrapped(|ui| {
+                    let approved = ui
                         .button(tallyline_egui::button_text(
                             catalogue.text("review.approve"),
                         ))
                         .clicked();
-                    cancelled = ui
+                    if ui
                         .button(tallyline_egui::button_text(catalogue.text("review.cancel")))
-                        .clicked();
-                });
+                        .clicked()
+                    {
+                        ui.close();
+                    }
+                    approved
+                })
+                .inner
             });
-        if approved || cancelled || modal.should_close() {
-            self.manual_confirmation = None;
+        if modal.inner {
+            Some(request)
+        } else {
+            if !modal.should_close() {
+                self.manual_confirmation = Some(request);
+            }
+            None
         }
-        approved.then_some(request)
+    }
+}
+
+fn exact_value(
+    row: &ReportRow,
+    field: ReviewField,
+    catalogue: &Catalogue,
+) -> Option<(&'static str, String)> {
+    Some(match field {
+        ReviewField::Price(_) => (
+            "review.price",
+            format!(
+                "{} {}",
+                crate::number_text::price(row.price()?),
+                catalogue.text("review.per_scu")
+            ),
+        ),
+        ReviewField::Stock(_) => (
+            "review.stock",
+            format!(
+                "{} {}",
+                crate::number_text::quantity(row.stock()?),
+                catalogue.text("review.scu")
+            ),
+        ),
+        ReviewField::Status(_) => (
+            "review.status",
+            format!(
+                "{} {}",
+                catalogue.text("review.status_value"),
+                row.status()?
+            ),
+        ),
+    })
+}
+
+fn comparison(
+    ui: &mut Ui,
+    review: &ManualReview,
+    field: ReviewField,
+    catalogue: &Catalogue,
+    theme: Theme,
+) {
+    match field {
+        ReviewField::Price(row) => {
+            if let Some(price) = review.prices().iter().find(|price| price.row() == row) {
+                manual_review_details::price_details(ui, *price, catalogue, theme);
+            }
+        }
+        ReviewField::Stock(row) => {
+            if let Some(stock) = review.stocks().iter().find(|stock| stock.row() == row) {
+                manual_review_details::stock_details(ui, *stock, catalogue, theme);
+            }
+        }
+        ReviewField::Status(row) => {
+            if let Some(status) = review.statuses().iter().find(|status| status.row() == row) {
+                manual_review_details::status_details(ui, *status, catalogue, theme);
+            }
+        }
+    }
+}
+
+fn page_details(ui: &Ui, height: f32) {
+    if !ui.memory(|memory| memory.allows_interaction(ui.layer_id())) {
+        return;
+    }
+    let delta = ui.input_mut(|input| {
+        if input.consume_key(Modifiers::NONE, Key::PageDown) {
+            -height
+        } else if input.consume_key(Modifiers::NONE, Key::PageUp) {
+            height
+        } else {
+            0.0
+        }
+    });
+    if delta != 0.0 {
+        ui.scroll_with_delta(egui::vec2(0.0, delta));
     }
 }

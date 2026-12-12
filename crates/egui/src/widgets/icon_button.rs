@@ -4,7 +4,9 @@
 //! The Tallyline icon button widget.
 
 use crate::Icon;
-use egui::{Response, Sense, Ui, Widget, vec2};
+use egui::{Button, Response, RichText, Role, Ui, Widget, WidgetInfo};
+
+const BUTTON_ICON_SIZE: f32 = 20.0;
 
 /// A compact icon with a visible text label.
 pub struct IconButton<'a> {
@@ -16,12 +18,9 @@ pub struct IconButton<'a> {
 
 impl Widget for IconButton<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
-        ui.horizontal(|ui| {
-            let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-            self.icon
-                .paint(ui.painter(), rect, ui.visuals().text_color());
-            ui.button(crate::button_text(self.label))
-        })
-        .inner
+        let icon = RichText::new(self.icon.glyph()).font(Icon::font(BUTTON_ICON_SIZE));
+        let response = ui.add(Button::new((icon, crate::button_text(self.label))).wrap());
+        response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), self.label));
+        response
     }
 }

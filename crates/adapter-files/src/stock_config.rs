@@ -7,6 +7,8 @@ use crate::api::model::SettingsIssue;
 use tallyline_reporting::api::model::StockSettings;
 use tallyline_shared_kernel::api::model::{Percent, ScuQuantity};
 
+pub(crate) const INTRODUCED_IN: u64 = 5;
+
 pub(crate) fn migrate(document: &mut serde_json::Value) {
     let baseline = StockSettings::baseline().tolerance();
     if let Some(app) = document
@@ -21,14 +23,12 @@ pub(crate) fn migrate(document: &mut serde_json::Value) {
 }
 pub(crate) fn load(
     document: &serde_json::Value,
+    version: u64,
     errors: &mut Vec<SettingsIssue>,
 ) -> std::io::Result<StockSettings> {
     let baseline = StockSettings::baseline().tolerance();
     let app = document.get("app");
-    let current = document
-        .get("schema_version")
-        .and_then(serde_json::Value::as_u64)
-        .is_some_and(|version| version >= 5);
+    let current = version >= INTRODUCED_IN;
     let percent = app.and_then(|app| app.get("stock_percent"));
     let minimum = app.and_then(|app| app.get("stock_minimum"));
     let percent = match percent

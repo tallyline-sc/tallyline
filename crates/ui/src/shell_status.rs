@@ -6,7 +6,7 @@
 use crate::api::model::SettingsCommand;
 use crate::api::{Catalogue, ShellState};
 use tallyline_egui::TypeStyle;
-use tallyline_submission::api::model::JobPhase;
+use tallyline_submission::api::model::SubmissionServiceCause;
 
 pub(crate) fn summary(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
     ui.horizontal_wrapped(|ui| {
@@ -15,21 +15,7 @@ pub(crate) fn summary(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Cat
             catalogue.text("queue.count"),
             state.submission_jobs().len()
         )));
-        let held = state
-            .submission_jobs()
-            .iter()
-            .filter(|job| job.phase() == JobPhase::Held)
-            .count();
-        if held > 0
-            && ui
-                .button(tallyline_egui::button_text(format!(
-                    "{}: {held}",
-                    catalogue.text("queue.held")
-                )))
-                .clicked()
-        {
-            state.show_submission_queue();
-        }
+        queue_summary(ui, state, catalogue);
         crate::reference_views::show_reference_summary(ui, state, catalogue);
         crate::reference_views::show_reference_age(ui, state, catalogue);
         if !state.ready() && state.notice().is_none() {
@@ -39,6 +25,60 @@ pub(crate) fn summary(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Cat
             ui.label(catalogue.text("status.saving"));
         }
     });
+    if ui.min_rect().bottom() > ui.clip_rect().bottom() {
+        ui.ctx().request_discard("Status bar needs another line");
+    }
+}
+
+fn queue_summary(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
+    let queue = &state.submission.queue;
+    let summary = queue.summary();
+    let mut action = if summary.review > 0 {
+        Some(format!(
+            "{}: {}",
+            catalogue.text("queue.summary_review"),
+            summary.review
+        ))
+    } else if summary.held > 0 {
+        Some(format!(
+            "{}: {}",
+            catalogue.text("queue.held"),
+            summary.held
+        ))
+    } else {
+        None
+    };
+    for (cause, key) in [
+        (
+            SubmissionServiceCause::AccountPause,
+            "queue.summary_account",
+        ),
+        (SubmissionServiceCause::ApiChanged, "queue.summary_api"),
+        (SubmissionServiceCause::DailyQuota, "queue.summary_quota"),
+    ] {
+        if queue.service_blocked(cause) {
+            if action.is_none() {
+                action = Some(catalogue.text(key).to_owned());
+            } else {
+                ui.add(egui::Label::new(TypeStyle::UI_SMALL.text(catalogue.text(key))).extend());
+            }
+        }
+    }
+    if let Some(label) = action
+        && ui.button(tallyline_egui::button_text(label)).clicked()
+    {
+        state.show_submission_queue();
+    }
+    if let Some(until) = summary.cooldown {
+        ui.add(
+            egui::Label::new(TypeStyle::UI_SMALL.text(format!(
+                "{} {}",
+                catalogue.text("queue.summary_cooldown"),
+                crate::attachment_views::format_time(until)
+            )))
+            .extend(),
+        );
+    }
 }
 
 pub(crate) fn notices(

@@ -28,6 +28,8 @@ pub enum Icon {
     CrisisAlert,
     /// New item without a reference.
     FiberNew,
+    /// Outdated reference modifier.
+    History,
 }
 
 /// A drawable glyph and its accessible name.
@@ -53,9 +55,8 @@ impl Icon {
         Self::FiberNew,
     ];
 
-    /// Draw this icon centered in `rect`.
-    pub fn paint(self, painter: &Painter, rect: Rect, color: Color32) {
-        let glyph = match self {
+    pub(crate) const fn glyph(self) -> &'static str {
+        match self {
             Self::Help => symbols::HELP,
             Self::AltRoute => symbols::ALT_ROUTE,
             Self::EditSquare => symbols::EDIT_SQUARE,
@@ -65,15 +66,21 @@ impl Icon {
             Self::CompareArrows => symbols::COMPARE_ARROWS,
             Self::CrisisAlert => symbols::CRISIS_ALERT,
             Self::FiberNew => symbols::FIBER_NEW,
-        };
+            Self::History => symbols::HISTORY,
+        }
+    }
+
+    pub(crate) fn font(size: f32) -> FontId {
+        FontId::new(size, FontFamily::Name(symbols::FAMILY.into()))
+    }
+
+    /// Draws this icon centred in `rect`.
+    pub fn paint(self, painter: &Painter, rect: Rect, color: Color32) {
         painter.text(
             rect.center(),
             Align2::CENTER_CENTER,
-            glyph,
-            FontId::new(
-                rect.width().min(rect.height()),
-                FontFamily::Name(symbols::FAMILY.into()),
-            ),
+            self.glyph(),
+            Self::font(rect.width().min(rect.height())),
             color,
         );
     }

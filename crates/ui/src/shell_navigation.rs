@@ -27,7 +27,7 @@ pub(crate) fn show(
                 (View::Home, "menu.home", symbols::INBOX),
                 (View::Reference, "reference.title", symbols::VIEW_LIST),
                 (View::Manual, "manual.title", symbols::EDIT_NOTE),
-                (View::Queue, "queue.title", symbols::HISTORY),
+                (View::Queue, "menu.queue", symbols::HISTORY),
                 (View::Settings, "menu.settings", symbols::SETTINGS),
             ] {
                 let enabled = view != View::Home || state.settings().onboarding_complete();

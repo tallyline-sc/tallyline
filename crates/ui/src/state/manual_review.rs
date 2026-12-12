@@ -100,9 +100,8 @@ impl ShellState {
                 if preview_valid {
                     if let Some(texture) = texture {
                         ui.label(catalogue.text("attachment.full_size"));
-                        egui::ScrollArea::both()
+                        egui::ScrollArea::horizontal()
                             .id_salt("review-private-preview")
-                            .max_height(260.0)
                             .show(ui, |ui| {
                                 ui.add(
                                     egui::Image::new((texture.id(), texture.size_vec2()))

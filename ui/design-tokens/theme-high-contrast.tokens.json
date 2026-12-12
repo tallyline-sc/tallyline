@@ -613,7 +613,7 @@
     },
     "deviation-major-fg": {
       "$value": "{color.orange-300}",
-      "$description": "Icon and outlined Δ badge of a major deviation (confirmation required), on deviation-major-bg and on surface-sunken."
+      "$description": "Major deviation icon. Use the filled badge with its own foreground and background."
     },
     "deviation-major-border": {
       "$value": "{color.orange-300}",
@@ -626,7 +626,7 @@
         "alpha": 1,
         "hex": "#1b232c"
       },
-      "$description": "Cell background of a no reference (new at this terminal); its border is dashed. Text on it: text-primary, text-secondary."
+      "$description": "Cell background without a terminal reference. Pair with text-primary or text-secondary."
     },
     "no-reference-fg": {
       "$value": {
@@ -635,7 +635,7 @@
         "alpha": 1,
         "hex": "#dbe5ee"
       },
-      "$description": "Icon and outlined Δ badge of a no reference (new at this terminal); its border is dashed, on no-reference-bg and on surface-sunken."
+      "$description": "No reference icon and label. Use a dashed border and omit the delta."
     },
     "no-reference-border": {
       "$value": {
@@ -644,7 +644,7 @@
         "alpha": 1,
         "hex": "#dbe5ee"
       },
-      "$description": "Badge and cell border of a no reference (new at this terminal); its border is dashed."
+      "$description": "Dashed border for a field without a reference at this terminal."
     },
     "deviation-major-badge-bg": {
       "$value": "{color.deviation-major-fg}",

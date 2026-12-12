@@ -35,6 +35,38 @@ impl Clock for FixedClock {
 }
 
 #[test]
+fn the_size_preference_migrates_once_with_a_joint_backup() {
+    use tallyline_workflows::api::AppSettingsStore;
+    use tallyline_workflows::api::model::UiScale;
+
+    let directory = TestDirectory::new().unwrap();
+    let layout = StorageLayout::portable(&directory.0);
+    assert!(layout.self_test().is_empty());
+    drop(SqliteReferenceCache::open(layout.data().join("tallyline.db")).unwrap());
+    let old = br#"{"schema_version":6,"app":{"theme":"light","onboarding_complete":true}}"#;
+    std::fs::write(layout.config().join("settings.json"), old).unwrap();
+    let mut first = tallyline_app::api::initialise_storage(&layout, &FixedClock).unwrap();
+    let root = layout.data().join("backup");
+    let previous = root.join("1234-v6");
+    assert_eq!(std::fs::read(previous.join("settings.json")).unwrap(), old);
+    assert!(previous.join("tallyline.db").exists());
+    let loaded = first.settings.load().unwrap().settings;
+    assert_eq!(loaded.ui_scale(), UiScale::Percent100);
+    assert!(loaded.onboarding_complete());
+    first
+        .settings
+        .save(&loaded.with_ui_scale(UiScale::Percent175))
+        .unwrap();
+    drop(first);
+    let reopened = tallyline_app::api::initialise_storage(&layout, &FixedClock).unwrap();
+    assert_eq!(
+        reopened.settings.load().unwrap().settings.ui_scale(),
+        UiScale::Percent175
+    );
+    assert_eq!(std::fs::read_dir(root).unwrap().count(), 1);
+}
+
+#[test]
 #[expect(
     non_snake_case,
     reason = "Requirement tags use a double underscore separator."
@@ -131,7 +163,7 @@ fn r_nf_11__invalid_config_refuses_database_creation_and_current_bootstrap_does_
     std::fs::write(&settings, br#"{"schema_version":99}"#).unwrap();
     assert!(tallyline_app::api::initialise_storage(&layout, &FixedClock).is_err());
     assert!(!layout.data().join("tallyline.db").exists());
-    std::fs::write(&settings, br#"{"schema_version":6}"#).unwrap();
+    std::fs::write(&settings, br#"{"schema_version":7}"#).unwrap();
     drop(tallyline_app::api::initialise_storage(&layout, &FixedClock).unwrap());
     drop(tallyline_app::api::initialise_storage(&layout, &FixedClock).unwrap());
     assert!(!layout.data().join("backup").exists());
@@ -171,7 +203,7 @@ fn r_nf_11__joint_schema_upgrades_reuse_only_the_exact_original_config_backup() 
     );
     assert_eq!(
         prepared.settings.backup_source().unwrap().unwrap().schema,
-        6
+        7
     );
     assert_eq!(
         prepared
@@ -179,7 +211,7 @@ fn r_nf_11__joint_schema_upgrades_reuse_only_the_exact_original_config_backup() 
             .backup_into(
                 &directory.0.join("after.db"),
                 Timestamp::from_millis(2000),
-                Some(6)
+                Some(7)
             )
             .unwrap(),
         17
@@ -202,7 +234,7 @@ fn r_sub_11_r_nf_11__schema_fifteen_semantic_upgrade_backs_up_exact_database_and
     let database = layout.data().join("tallyline.db");
     schema_fifteen_fixture::restore(&database).unwrap();
     let settings = layout.config().join("settings.json");
-    let config = br#"{ "schema_version":6,"app":{"theme":"dark","onboarding_complete":true}}"#;
+    let config = br#"{ "schema_version":7,"app":{"theme":"dark","onboarding_complete":true}}"#;
     std::fs::write(&settings, config).unwrap();
     let original = std::fs::read(&database).unwrap();
     let backup_root = layout.data().join("backup");
@@ -213,12 +245,12 @@ fn r_sub_11_r_nf_11__schema_fifteen_semantic_upgrade_backs_up_exact_database_and
     std::fs::remove_file(&backup_root).unwrap();
     let prepared = tallyline_app::api::initialise_storage(&layout, &FixedClock).unwrap();
     drop(prepared);
-    let backup = backup_root.join("1234-v6");
+    let backup = backup_root.join("1234-v7");
     assert_eq!(std::fs::read(backup.join("settings.json")).unwrap(), config);
     let manifest: serde_json::Value =
         serde_json::from_slice(&std::fs::read(backup.join("manifest.json")).unwrap()).unwrap();
     assert_eq!(manifest["database_schema"], 15);
-    assert_eq!(manifest["config_schema"], 6);
+    assert_eq!(manifest["config_schema"], 7);
     let db = rusqlite::Connection::open(backup.join("tallyline.db")).unwrap();
     assert_eq!(
         db.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))

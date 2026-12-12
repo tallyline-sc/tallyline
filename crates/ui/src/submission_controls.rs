@@ -169,6 +169,9 @@ impl ShellState {
 }
 /// Draws fixed-source release and test actions without claiming numerical or historical readiness.
 pub fn show_submission_controls(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
+    if state.manual().selected().is_none() && state.submission.feedback.is_none() {
+        return;
+    }
     ui.separator();
     ui.heading(catalogue.text("release.title"));
     let theme = crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
@@ -180,6 +183,10 @@ pub fn show_submission_controls(ui: &mut egui::Ui, state: &mut ShellState, catal
     let Some(report) = state.manual().selected().cloned() else {
         return;
     };
+    ui.label(
+        tallyline_egui::TypeStyle::BODY_STRONG
+            .text(crate::manual_views::context_label(report.key(), catalogue)),
+    );
     ui.label(format!(
         "{} {}",
         catalogue.text("manual.observed"),

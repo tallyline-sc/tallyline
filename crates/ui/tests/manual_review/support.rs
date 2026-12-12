@@ -134,6 +134,55 @@ pub fn without_prior() -> Result<(ManualReview, ReferenceSnapshot), Box<dyn std:
     ))
 }
 
+pub fn average(
+    value: &str,
+) -> Result<(ManualReview, ReferenceSnapshot), Box<dyn std::error::Error>> {
+    use tallyline_reference_data::api::model::{Commodity, CommodityAverages};
+
+    let (review, _) = review_prices(value, "100")?;
+    let mut report = review.report().clone();
+    let row = report.rows().first().ok_or("missing price")?.id();
+    report.set_status(row, None)?;
+    let commodity = Commodity::new(
+        CommodityId(42),
+        "Gold",
+        "GOLD",
+        true,
+        CommodityAverages::new(Some("100".parse()?), None),
+    );
+    let snapshot = ReferenceApplication::load(
+        Cache(vec![CachedReference::new(
+            Timestamp::from_seconds(950),
+            EndpointData::Commodities(vec![commodity]),
+        )]),
+        Fixed,
+    )?
+    .snapshot(UexEnvironment::Live);
+    Ok((review_report(report, &snapshot)?, snapshot))
+}
+
+pub fn outdated(
+    value: &str,
+) -> Result<(ManualReview, ReferenceSnapshot), Box<dyn std::error::Error>> {
+    struct Later;
+    impl Clock for Later {
+        fn now(&self) -> Timestamp {
+            Timestamp::from_seconds(900 + 16 * 86_400)
+        }
+    }
+
+    let (review, snapshot) = review_prices(value, "100")?;
+    let mut report = review.report().clone();
+    let row = report.rows().first().ok_or("missing price")?.id();
+    report.set_status(row, None)?;
+    let version = report.version();
+    let mut app = ReportingApplication::new(Repository(report), Later);
+    Ok((
+        app.review_manual(ReportId(1), version, &snapshot)?,
+        snapshot,
+    ))
+}
+
 pub fn empty_snapshot(
     environment: UexEnvironment,
 ) -> Result<ReferenceSnapshot, Box<dyn std::error::Error>> {

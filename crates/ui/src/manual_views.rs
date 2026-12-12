@@ -5,7 +5,8 @@
 
 use crate::api::{Catalogue, ShellState};
 use crate::manual_editor::ManualCommand;
-use tallyline_reference_data::api::model::ReferenceSnapshot;
+use tallyline_game::api::model::GameEnvironment;
+use tallyline_reference_data::api::model::{Endpoint, ReferenceSnapshot};
 use tallyline_reporting::api::ManualEdit;
 use tallyline_reporting::api::model::ReportKey;
 use tallyline_shared_kernel::api::model::TradeSide;
@@ -19,7 +20,11 @@ pub fn show_manual_editor(ui: &mut egui::Ui, state: &mut ShellState, catalogue: 
 }
 fn show_contents(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
     ui.heading(catalogue.text("manual.title"));
-    ui.label(catalogue.text("manual.instructions"));
+    ui.label(catalogue.text(if state.manual().selected().is_some() {
+        "manual.edit_help"
+    } else {
+        "manual.instructions"
+    }));
     if let Some(review) = state.manual().review() {
         let summary = review.summary();
         ui.label(format!(
@@ -41,58 +46,39 @@ fn show_contents(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogu
     if state.manual().busy {
         ui.label(catalogue.text("manual.working"));
     }
-    let reports: Vec<_> = state
-        .manual()
-        .reports
-        .iter()
-        .map(|report| (report.id(), report.key()))
-        .collect();
-    ui.horizontal_wrapped(|ui| {
-        if ui
-            .button(tallyline_egui::button_text(catalogue.text("manual.new")))
-            .clicked()
-        {
-            state.manual_mut().new_draft();
+    drafts(ui, state, catalogue);
+    let editor = ui.make_persistent_id(("manual-editor", state.manual().selected.map(|id| id.0)));
+    ui.scope_builder(egui::UiBuilder::new().scope_id(editor), |ui| {
+        if state.manual().busy || !state.manual().ready {
+            ui.disable();
         }
-        for (id, key) in reports {
-            if ui
-                .button(tallyline_egui::button_text(format!(
-                    "{} {} · {} · {:?}",
-                    catalogue.text("manual.resume"),
-                    id.0,
-                    key.terminal().0,
-                    key.environment()
-                )))
-                .clicked()
-            {
-                state.manual_mut().select(id);
-            }
-        }
-    });
-    ui.add_enabled_ui(!state.manual().busy && state.manual().ready, |ui| {
         let mut actions = Vec::new();
-        context(ui, state, catalogue, &mut actions);
+        let theme = crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
+        ui.add(tallyline_egui::Panel {
+            theme,
+            content: &mut |ui| {
+                ui.set_width(ui.available_width());
+                ui.heading(
+                    tallyline_egui::TypeStyle::HEADING_3.text(catalogue.text("manual.context")),
+                );
+                context(ui, state, catalogue, &mut actions);
+            },
+        });
         let snapshot = state
             .manual()
             .environment
-            .and_then(|channel| {
-                state.references().snapshot(
-                    state
-                        .game_witness()
-                        .settings
-                        .environment_mapping
-                        .environment(channel),
-                )
-            })
+            .and_then(|channel| references(state, channel))
             .cloned();
         if let Some(snapshot) = snapshot {
             terminals(ui, state, catalogue, &snapshot, &mut actions);
             if state.manual().selected().is_some() {
-                crate::manual_rows::show(ui, state, catalogue, &snapshot, actions);
+                crate::manual_rows::show(ui, state, catalogue, &snapshot, actions, theme);
             } else {
                 create(ui, state, catalogue, &snapshot);
             }
-        } else {
+        } else if state.manual().environment.is_none() {
+            ui.label(catalogue.text("manual.choose_environment"));
+        } else if state.manual().selected().is_none() {
             ui.label(catalogue.text("reference.no_data"));
         }
     });
@@ -100,6 +86,71 @@ fn show_contents(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogu
     let account = state.credentials().account().clone();
     crate::attachment_views::show_manual_attachment_editor(ui, state, catalogue, &account);
 }
+pub(crate) fn context_label(key: ReportKey, catalogue: &Catalogue) -> String {
+    let channel = crate::reference_views::channel_name(key.environment(), catalogue);
+    let side = catalogue.text(match key.side() {
+        TradeSide::Buy => "manual.buy",
+        TradeSide::Sell => "manual.sell",
+    });
+    format!(
+        "{channel} · {side} · {} {}",
+        catalogue.text("reference.id"),
+        key.terminal().0
+    )
+}
+
+fn drafts(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
+    if state.manual().reports.is_empty() {
+        return;
+    }
+    ui.horizontal_wrapped(|ui| {
+        if ui
+            .button(tallyline_egui::button_text(catalogue.text("manual.new")))
+            .clicked()
+        {
+            state.manual_mut().new_draft();
+        }
+        let mut selected = None;
+        for report in &state.manual().reports {
+            let label = format!(
+                "{} {} · {}",
+                catalogue.text("manual.resume"),
+                report.id().0,
+                context_label(report.key(), catalogue)
+            );
+            let response = ui.add(egui::Button::new(tallyline_egui::button_text(label)).wrap());
+            crate::control_focus::reveal(ui, &response);
+            if response.clicked() {
+                selected = Some(report.id());
+            }
+        }
+        if let Some(id) = selected {
+            state.manual_mut().select(id);
+        }
+    });
+}
+
+fn references(state: &ShellState, channel: GameEnvironment) -> Option<&ReferenceSnapshot> {
+    let mapping = &state.game_witness().settings.environment_mapping;
+    state.references().snapshot(mapping.environment(channel))
+}
+
+fn context_choice<T: PartialEq>(
+    ui: &mut egui::Ui,
+    enabled: bool,
+    selection: &mut Option<T>,
+    choice: T,
+    label: &str,
+) {
+    let selected = selection.as_ref() == Some(&choice);
+    let mut response = ui.add_enabled(enabled, egui::RadioButton::new(selected, label));
+    crate::control_focus::reveal(ui, &response);
+    if response.clicked() && !selected {
+        *selection = Some(choice);
+        response.mark_changed();
+    }
+}
+
 fn context(
     ui: &mut egui::Ui,
     state: &mut ShellState,
@@ -107,55 +158,51 @@ fn context(
     actions: &mut Vec<ManualEdit>,
 ) {
     let old = state.manual().selected().map(|report| report.key());
-    let mut changed = false;
+    let can_choose = |channel| {
+        old.is_none()
+            || references(state, channel)
+                .and_then(|snapshot| snapshot.fetched_at(Endpoint::Terminals))
+                .is_some()
+    };
+    let mut environment = state.manual().environment;
+    let mut side = state.manual().side;
+    let mut missing = false;
     ui.label(catalogue.text("manual.environment"));
     ui.horizontal_wrapped(|ui| {
-        for (channel, key) in crate::reference_views::CHANNELS {
-            changed |= ui
-                .selectable_value(
-                    &mut state.manual_mut().environment,
-                    Some(channel),
-                    catalogue.text(key),
-                )
-                .changed();
+        for channel in crate::reference_views::CHANNELS {
+            let enabled = can_choose(channel);
+            missing |= !enabled;
+            let label = crate::reference_views::channel_name(channel, catalogue);
+            context_choice(ui, enabled, &mut environment, channel, label);
         }
     });
-    ui.horizontal(|ui| {
+    let side_enabled = old.is_none() || environment.is_some_and(can_choose);
+    ui.horizontal_wrapped(|ui| {
         ui.label(catalogue.text("manual.side"));
-        changed |= ui
-            .selectable_value(
-                &mut state.manual_mut().side,
-                Some(TradeSide::Buy),
-                catalogue.text("manual.buy"),
-            )
-            .changed();
-        changed |= ui
-            .selectable_value(
-                &mut state.manual_mut().side,
-                Some(TradeSide::Sell),
-                catalogue.text("manual.sell"),
-            )
-            .changed();
+        for (choice, key) in [
+            (TradeSide::Buy, "manual.buy"),
+            (TradeSide::Sell, "manual.sell"),
+        ] {
+            context_choice(ui, side_enabled, &mut side, choice, catalogue.text(key));
+        }
     });
-    if changed
-        && let Some(old) = old
-        && let Some(environment) = state.manual().environment
-        && let Some(side) = state.manual().side
-        && (old.environment() != environment || old.side() != side)
-        && state
-            .references()
-            .snapshot(
-                state
-                    .game_witness()
-                    .settings
-                    .environment_mapping
-                    .environment(environment),
-            )
-            .is_some()
-        && let Ok(key) = ReportKey::new(old.terminal(), side, environment)
-    {
+    if missing {
+        ui.label(catalogue.text("manual.context_requires_references"));
+    }
+    if environment == state.manual().environment && side == state.manual().side {
+        return;
+    }
+    if let Some(old) = old {
+        let Some(key) = side
+            .zip(environment)
+            .and_then(|(side, environment)| ReportKey::new(old.terminal(), side, environment).ok())
+        else {
+            return;
+        };
         actions.push(ManualEdit::ChangeKey(key));
     }
+    state.manual_mut().environment = environment;
+    state.manual_mut().side = side;
 }
 fn terminals(
     ui: &mut egui::Ui,
@@ -165,30 +212,23 @@ fn terminals(
     actions: &mut Vec<ManualEdit>,
 ) {
     ui.label(catalogue.text("manual.terminal"));
-    ui.add(
-        egui::TextEdit::singleline(&mut state.manual_mut().terminal_query)
-            .hint_text(catalogue.text("reference.terminal_search"))
-            .id_salt("manual-terminal"),
-    )
-    .widget_info(|| {
-        egui::WidgetInfo::labeled(
-            egui::Role::TextInput,
-            true,
-            catalogue.text("reference.terminal_search"),
-        )
-    });
-    ui.add(
-        egui::TextEdit::singleline(&mut state.manual_mut().location_query)
-            .hint_text(catalogue.text("manual.location_filter"))
-            .id_salt("manual-location"),
-    )
-    .widget_info(|| {
-        egui::WidgetInfo::labeled(
-            egui::Role::TextInput,
-            true,
-            catalogue.text("manual.location_filter"),
-        )
-    });
+    let manual = state.manual_mut();
+    for (query, key) in [
+        (&mut manual.terminal_query, "reference.terminal_search"),
+        (&mut manual.location_query, "manual.location_filter"),
+    ] {
+        let label = ui.label(catalogue.text(key));
+        let response = ui
+            .add(egui::TextEdit::singleline(query).id_salt(key))
+            .labelled_by(label.id);
+        if response.gained_focus() {
+            ui.scroll_to_rect_animation(
+                label.rect.union(response.rect),
+                None,
+                egui::style::ScrollAnimation::none(),
+            );
+        }
+    }
     let recents: Vec<_> = state
         .manual()
         .reports
@@ -196,13 +236,17 @@ fn terminals(
         .map(|report| report.key().terminal())
         .collect();
     let mut terminals = snapshot.terminals(&state.manual().terminal_query);
-    terminals.retain(|terminal| {
-        terminal
-            .text()
-            .location
-            .to_lowercase()
-            .contains(&state.manual().location_query.to_lowercase())
-    });
+    let location = state.manual().location_query.to_lowercase();
+    terminals.retain(|terminal| terminal.text().location.to_lowercase().contains(&location));
+    if terminals.is_empty() {
+        ui.label(catalogue.text(
+            if location.is_empty() && state.manual().terminal_query.is_empty() {
+                "reference.no_terminals"
+            } else {
+                "manual.no_matches"
+            },
+        ));
+    }
     terminals.sort_by_key(|terminal| {
         recents
             .iter()
@@ -215,15 +259,16 @@ fn terminals(
         .show(ui, |ui| {
             for terminal in terminals {
                 let label = format!(
-                    "{} · {} · UEX ID {}",
+                    "{} · {} · {} {}",
                     terminal.text().name,
                     terminal.text().location,
+                    catalogue.text("reference.id"),
                     terminal.id().0
                 );
-                if ui
-                    .selectable_label(state.manual().terminal == Some(terminal.id()), label)
-                    .clicked()
-                {
+                let response =
+                    ui.selectable_label(state.manual().terminal == Some(terminal.id()), label);
+                crate::control_focus::reveal(ui, &response);
+                if response.clicked() {
                     state.manual_mut().terminal = Some(terminal.id());
                     state.references_mut().open_terminal(terminal.id());
                     if let Some(report) = state.manual().selected()

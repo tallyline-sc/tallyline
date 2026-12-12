@@ -6,7 +6,7 @@
 use crate::api::DialogPresenter;
 use crate::game_witness::GameWitnessView;
 use tallyline_game::api::model::WitnessMode;
-use tallyline_workflows::api::model::{AppSettings, Theme};
+use tallyline_workflows::api::model::{AppSettings, Theme, UiScale};
 
 /// A primary shell view.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -161,6 +161,7 @@ pub struct ShellState {
     reference_notice: Option<String>,
     dialogs: DialogPresenter,
     settings: AppSettings,
+    pub(crate) pending_scale: Option<UiScale>,
     busy: bool,
     ready: bool,
     game_witness: GameWitnessView,
@@ -229,6 +230,7 @@ impl ShellState {
             UserAction::ChangeStockSettings(settings) => {
                 SettingsCommand::ChangeStockSettings(settings)
             }
+            UserAction::ChooseUiScale(scale) => SettingsCommand::ChangeUiScale(scale),
             UserAction::ChooseTheme(theme) => SettingsCommand::ChangeTheme(theme),
             UserAction::ChooseGameChannel(channel) => SettingsCommand::ChangeGameChannel(channel),
             UserAction::RefreshWitness => SettingsCommand::RefreshWitness,
@@ -408,6 +410,9 @@ impl ShellState {
                 }
                 self.stock_settings_editor = settings.stock_settings().into();
                 self.manual.set_stock_settings(settings.stock_settings());
+                if self.settings.ui_scale() != settings.ui_scale() {
+                    self.pending_scale = Some(settings.ui_scale());
+                }
                 self.settings = settings;
                 self.ready = true;
                 self.notice = None;
@@ -478,6 +483,8 @@ pub enum UserAction {
     ChangeWitnessMode(WitnessMode),
     /// Select a colour theme.
     ChooseTheme(Theme),
+    /// Choose a size for text and controls.
+    ChooseUiScale(UiScale),
     /// Acknowledge the first-launch screen.
     ContinueOnboarding,
 }
@@ -509,6 +516,8 @@ pub enum SettingsCommand {
     ChangeWitnessMode(WitnessMode),
     /// Save and apply a colour theme.
     ChangeTheme(Theme),
+    /// Save a size for text and controls.
+    ChangeUiScale(UiScale),
     /// Save acknowledgement of the onboarding screen.
     CompleteOnboarding,
 }
@@ -546,6 +555,9 @@ impl std::fmt::Debug for SettingsCommand {
                 .debug_tuple("ChangeWitnessMode")
                 .field(mode)
                 .finish(),
+            Self::ChangeUiScale(scale) => {
+                formatter.debug_tuple("ChangeUiScale").field(scale).finish()
+            }
             Self::ChangeTheme(theme) => formatter.debug_tuple("ChangeTheme").field(theme).finish(),
             Self::CompleteOnboarding => formatter.write_str("CompleteOnboarding"),
         }

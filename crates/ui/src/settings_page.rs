@@ -6,7 +6,7 @@
 use crate::api::model::{SettingsCommand, UserAction};
 use crate::api::{Catalogue, ShellState};
 use tallyline_egui::TypeStyle;
-use tallyline_workflows::api::model::Theme;
+use tallyline_workflows::api::model::{Theme, UiScale};
 
 type Section = fn(&mut egui::Ui, &mut ShellState, &Catalogue) -> Vec<SettingsCommand>;
 
@@ -18,8 +18,9 @@ pub(crate) fn show(
 ) -> Vec<SettingsCommand> {
     let mut commands = Vec::new();
     ui.heading(TypeStyle::HEADING_1.text(catalogue.text("settings.title")));
-    let sections: [(&str, Section); 6] = [
+    let sections: [(&str, Section); 7] = [
         ("settings.theme", self::show_theme),
+        ("settings.ui_scale_percent", show_scale),
         ("settings.stock_title", crate::stock_settings::show),
         ("settings.submission", crate::api::show_submission_settings),
         ("update.title", crate::updates::settings),
@@ -49,10 +50,45 @@ pub(crate) fn show(
     if done.clicked() {
         state.leave_settings();
     }
-    let account = egui::CollapsingHeader::new(catalogue.text("credentials.title")).show(ui, |ui| {
-        crate::credentials::show(ui, state.credentials_mut(), catalogue, theme);
+    crate::credentials::show(
+        ui,
+        catalogue.text("credentials.title"),
+        state.credentials_mut(),
+        catalogue,
+        theme,
+    );
+    commands
+}
+
+pub(crate) fn apply_scale(context: &egui::Context, scale: UiScale) {
+    context.set_zoom_factor(f32::from(scale.percent()) / 100.0);
+}
+
+fn show_scale(
+    ui: &mut egui::Ui,
+    state: &mut ShellState,
+    catalogue: &Catalogue,
+) -> Vec<SettingsCommand> {
+    ui.heading(TypeStyle::HEADING_2.text(catalogue.text("settings.ui_scale_percent")));
+    ui.label(catalogue.text("settings.scale_hint"));
+    let saved = state.settings().ui_scale();
+    let mut commands = Vec::new();
+    ui.horizontal_wrapped(|ui| {
+        for scale in UiScale::ALL {
+            let choice = ui.add_enabled(
+                state.ready() && !state.busy(),
+                egui::RadioButton::new(saved == scale, format!("{}%", scale.percent())),
+            );
+            crate::control_focus::reveal(ui, &choice);
+            if choice.clicked() {
+                if scale == saved {
+                    apply_scale(ui.ctx(), scale);
+                } else {
+                    commands.extend(state.act(UserAction::ChooseUiScale(scale)));
+                }
+            }
+        }
     });
-    crate::control_focus::reveal(ui, &account.header_response);
     commands
 }
 

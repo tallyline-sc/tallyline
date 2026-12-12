@@ -1,6 +1,6 @@
 # Supplied design references and component adoption
 
-> **Doc type:** Living reference — partial egui adoption. Last reviewed: 2026-11-04.
+> **Doc type:** Living reference — partial egui adoption. Last reviewed: 2026-12-12.
 
 The owner-supplied archives guide the Tallyline rendition. Accepted requirements, ADRs and owner decisions remain normative. This checkpoint adopts typography, existing widget geometry and theme states, and exact manual-review number presentation. The shell composition is adopted; the review table, specialised screens and M1–M5 remain incomplete.
 
@@ -20,6 +20,19 @@ Corrected 2026-11-03: both archives are available as references; earlier absence
 - The five archive TTFs match existing approved hashes in NOTICE §2.12. Reuse the repository's unchanged font files and source-specific OFL texts; the differing archive JetBrains licence file is not adopted.
 - O-112 already approves the modified Material Symbols approach. Corrected 2026-11-03: the supplied binary matches its exact historical approved hash and is restored without rebuilding. Its upstream comparison, modification notice, exact name/codepoint checks and package pins are recorded in NOTICE §2.13. Reproducible derivation, geometry equivalence and native/magnified acceptance remain unproved.
 
+## Interaction patterns
+
+Corrected 2026-12-12. The [local specimen](README.md#explore-locally) shows each foundation and a worked example. Use the [review matrix](review.md#reading-and-comparison-are-independent) to compose several states without merging their meanings. These rules also apply when the content wraps at 200%.
+
+| Component | Primary interaction | Guard and recovery |
+|---|---|---|
+| First start and Home | Continue locally. Expand account and test setup separately. Follow the next step for the current cache. | Keep the legal unit outside disclosures. Hide secrets again on collapse. Preparing a test never sends it. |
+| Context and search | Select a channel, trade side and terminal. Identify each saved Draft by ID and context. | State when a channel has not been chosen. Distinguish no matches from all matches already added. Keep the existing choices until reference data is available. Revalidate changed Drafts. |
+| Field and comparison | Keep the input, unit and separately labelled reference together. Use a neutral dashed boundary, symbol and text without a terminal delta for missing data. | Keep age, stale status and a major decision visible together. A colour change alone has no meaning. |
+| Icon button and navigation | One target for glyph and label. Keep the focus ring on the entire control. Use **Queue and history** in navigation. | Reveal the focused control. Passive events leave focus and scroll position alone. |
+| Decision dialog | Show the exact value and the available actions. Scroll long explanations with Page Up/Down. | Escape cancels. Block F8 traversal behind the open dialog. |
+| Queue and history | Separate actionable holds from passive waits. Show the next known time in UTC and identify UEX row states. | Explain an unknown reset or missing account action. Omit cancellation for completed work. |
+
 ## Delivered and remaining components
 
 | Reference area | This checkpoint | Remaining work |
@@ -33,9 +46,9 @@ Corrected 2026-11-03: both archives are available as references; earlier absence
 | Tabs | Existing actions receive weighted labels | Specialised screen composition |
 | SettingsSection | Existing preference topics use one column of full-width surface-2 panels, 16×12 padding, border-default hairline, one semantic heading and named accessible group; descriptions/actions and invalid SCU feedback remain local; the account disclosure reveals only on gained focus | Native scale and visual acceptance |
 | ReviewTable, TableRow, TableCell, SummaryHeader, DetailStrip, ScreenshotPane | Current manual review commands, focus and explicit confirmations retained | Fixed-height table, sticky summary/header, separate selection/gate slots, cell navigation/editing, readable crops and overlays |
-| Icon, AppIconConcepts, FanKitUnit, AboutDialog | Exact approved 156-icon subset, dedicated hash-checked font family, all named codepoints and compatible nine state glyph consumers; legal placements retained | O-107 magnified rendering acceptance and full reference-screen composition; Line branding/native icons are delivered separately in [branding](../../branding/README.md) |
+| Icon, AppIconConcepts, FanKitUnit, AboutDialog | Exact approved 156-icon subset, dedicated hash-checked font family, all named codepoints, nine core state glyphs and the History glyph for aged data; legal placements retained | O-107 magnified rendering acceptance and full reference-screen composition; Line branding/native icons are delivered separately in [branding](../../branding/README.md) |
 | OpenSourceLicencesView, LicenceTextViewer | Virtualised 40-point component rows with semantic selection tint/leading mark, focused list Up/Down/Home/End, selected metadata and licence/notice choice; shared wrapped, immutable body text with 22-point line height, keyboard scrolling, selection and copying, including full GPL | Native scale/pixel acceptance; complete About reference composition remains separate |
-| QueueRow, HistoryRow, StateChip, Banner and workflow components | Existing behaviour retained | Component-specific layouts/state matrices; no unfinished OCR/VLM capability is implied |
+| QueueRow, HistoryRow, StateChip, Banner and workflow components | Action summary, cooldown time and account, quota and API holds, UEX row attribution and completed-action guards | Remaining component-specific layouts and states; no unfinished OCR/VLM capability is implied |
 
 Every component name below resolves to `tallyline-design-system/components/<name>/README.md` in the hash-bound archive. This inventory is a reference set, not evidence that these components exist in the app.
 `AboutDialog`, `AccountStateLine`, `AffinityField`, `AiJobChip`, `AiRunningIndicator`, `AppIconConcepts`, `AppShell`, `AppTokenField`, `Banner`, `BlockReasonList`, `Button`, `CaptureCheckResult`, `Checkbox`, `Chip`, `CombinationMatrix`, `ConfirmationControl`, `ConnectionTestResult`, `ContainerSizeChips`, `ContextHeader`, `ContrastMatrix`, `CountBadge`, `Cover`, `CropThumbnail`, `DeltaBadge`, `DetailStrip`, `Dialog`, `DropTarget`, `EmptyState`, `EnvironmentChip`, `EnvironmentSelector`, `FanKitUnit`, `Field`, `FindingsList`, `FolderPathPicker`, `FolderStatusRow`, `GameLogWitnessSetting`, `GameVersionCertainty`, `GameVersionChoice`, `HistoryRow`, `Icon`, `IconButton`, `ImportResultLine`, `IntakeSetAsideLine`, `LicenceTextViewer`, `LogViewer`, `Menu`, `MissingRow`, `NotificationPanel`, `NotObservedRow`, `NumericField`, `ObservationTimeField`, `OnboardingStepper`, `OpenSourceLicencesView`, `Panel`, `ProgressBar`, `QueueHoldNotice`, `QueueRow`, `RadioButton`, `ReleaseSplitNotice`, `ReviewTable`, `RowWithdrawControl`, `ScreenshotPane`, `Scrollbar`, `SecretKeyField`, `SessionRow`, `SettingsErrorNotice`, `SettingsSection`, `ShortcutHint`, `SideSelector`, `SourceChip`, `SplitPane`, `StaffNoticeBanner`, `StateChip`, `StatusBar`, `StatusDot`, `StatusSelector`, `SummaryHeader`, `SupersededChoice`, `Switch`, `TableCell`, `TableRow`, `Tabs`, `TerminalCombobox`, `TextField`, `ThresholdField`, `Toast`, `ToggleButton`, `Tooltip`, `TopBar`, `UexRowLifecycle`, `UnexpectedCommodityRow`, `UploadPreviewConfirmation`.
@@ -58,7 +71,9 @@ Headless tests exercise the actual drawn shell rather than a geometry-only model
 
 ## Settings topic composition
 
-The existing Theme, SCU review tolerance, Submission mode and observation age, Release updates, UEX environment mapping and Game log witness controls form a single-column stack of raised panels, separated by 12 logical points. Each has one heading and a named, non-focusable accessible group. Existing NumericField units, exact strings, defaults, independent tighten-only validation, explicit save/enable commands and inherited busy/startup guards remain unchanged. The existing account form remains separately expandable pending its own composition slice.
+The existing Theme, Text and controls, SCU review tolerance, Submission mode and observation age, Release updates, UEX environment mapping and Game log witness controls form a single-column stack of raised panels, separated by 12 logical points. Each has one heading and a named, non-focusable accessible group. Existing NumericField units, exact strings, defaults, independent tighten-only validation, explicit save/enable commands and inherited busy/startup guards remain unchanged. Account setup shares its masking and expansion behaviour with onboarding.
+
+Corrected 2026-12-12. **Text and controls** offers five wrapping radio targets from 100% to 200%. Apply the setting only after persistence. Restore the saved size on startup. Transient keyboard zoom remains available. A failed save keeps the previous size. See [configuration schema 7](../plan/02-architecture.md#desktop-sizing-and-configuration-schema-7).
 
 An explicit invalid SCU save reveals its local explanation without applying the invalid value. Passive updates do not trigger that reveal. Mapping choices wrap within their panel and the game-channel field uses its available width. No speculative threshold, reset command, preference or workflow is introduced from the supplied references.
 

@@ -51,10 +51,13 @@ impl CredentialSetup {
     pub fn busy(&self) -> bool {
         self.phase == SetupPhase::Checking
     }
-    /// Sets only unsaved masked input after a user edit.
-    pub fn set_input(&mut self, key: String, token: Option<String>, persistence: Persistence) {
+    fn mask(&mut self) {
         self.key_visibility = Visibility::Masked;
         self.token_visibility = Visibility::Masked;
+    }
+    /// Sets only unsaved masked input after a user edit.
+    pub fn set_input(&mut self, key: String, token: Option<String>, persistence: Persistence) {
+        self.mask();
         self.key = key;
         self.own_token = token.is_some();
         self.token = token.unwrap_or_default();
@@ -65,8 +68,7 @@ impl CredentialSetup {
         if self.phase != SetupPhase::Ready {
             return;
         }
-        self.key_visibility = Visibility::Masked;
-        self.token_visibility = Visibility::Masked;
+        self.mask();
         let token = if self.own_token || !self.available_token {
             Some(std::mem::take(&mut self.token))
         } else {
@@ -110,11 +112,26 @@ impl CredentialSetup {
 
 pub(crate) fn show(
     ui: &mut egui::Ui,
+    title: &str,
     setup: &mut CredentialSetup,
     catalogue: &crate::api::Catalogue,
     theme: tallyline_egui::Theme,
 ) {
-    ui.heading(catalogue.text("credentials.title"));
+    let account = egui::CollapsingHeader::new(title).show(ui, |ui| {
+        fields(ui, setup, catalogue, theme);
+    });
+    crate::control_focus::reveal(ui, &account.header_response);
+    if account.body_returned.is_none() {
+        setup.mask();
+    }
+}
+
+fn fields(
+    ui: &mut egui::Ui,
+    setup: &mut CredentialSetup,
+    catalogue: &crate::api::Catalogue,
+    theme: tallyline_egui::Theme,
+) {
     ui.label(catalogue.text("credentials.local_use"));
     feedback::show(ui, &setup.account, setup.failure, catalogue, theme);
     if setup.fallback_available {

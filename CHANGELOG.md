@@ -4,6 +4,11 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Choose a size for text and controls from 100% to 200% and keep it across restarts. Settings schema 7 uses the coordinated pre-upgrade backup. Explore the updated design system in the offline preview (R-UI-7, R-UI-17, R-NF-5, R-NF-11).
+
+- Start locally with optional account and test setup, follow the suggested Home action and see which submissions need attention. Queue navigation fits the sidebar and UEX row statuses have an explicit prefix (R-UI-1, R-UI-8, R-API-4, R-SUB-8).
+- Check the trade side and channel before release, distinguish large changes from missing references and read confirmation details at double zoom. Search results explain empty matches and the icon and label share a single action (R-MAN-1, R-MAN-6, R-UI-2, R-UI-10…12, R-UI-17).
+
 - Show saved lifecycle status, editability and check time for verified production rows, with automatic checks and account-throttled manual refresh. Positive decline or expiry atomically revokes only the matching accepted local prior; failed local saves retry without another HTTP read. Database schema17 requires a coordinated backup; settings remain schema6. Withdrawal and full native/real-service acceptance remain open (R-SUB-4, R-VAL-7).
 
 - Explicitly send the ready rows of a mixed-cooldown Report as a separate released Report while preserving confirmations, observation time, screenshot evidence and optional affinity. Both replacements repeat normal send checks; original history remains intact (R-SUB-4). Database schema 15 requires a coordinated backup.

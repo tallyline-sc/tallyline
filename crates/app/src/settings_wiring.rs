@@ -277,6 +277,7 @@ fn run(
                 SettingsCommand::ChangeSubmissionMode(_)
                 | SettingsCommand::ChangeObservationAge(_)
                 | SettingsCommand::ChangeStockSettings(_)
+                | SettingsCommand::ChangeUiScale(_)
                 | SettingsCommand::ChangeTheme(_)
                 | SettingsCommand::CompleteOnboarding
                 | SettingsCommand::ChangeUpdateChecks(_)
@@ -305,6 +306,7 @@ fn run(
                 SettingsCommand::ChangeStockSettings(value) => {
                     settings.change_stock_settings(value)
                 }
+                SettingsCommand::ChangeUiScale(scale) => settings.change_ui_scale(scale),
                 SettingsCommand::ChangeTheme(theme) => settings.change_theme(theme),
                 SettingsCommand::CompleteOnboarding => settings.complete_onboarding(),
                 SettingsCommand::ChangeWitnessMode(mode) => {

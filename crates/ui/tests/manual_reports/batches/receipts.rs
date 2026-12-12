@@ -24,7 +24,9 @@ fn r_man_2_r_ui_16__edit_remains_owned_while_another_draft_is_selected() {
     committed
         .set_price(row, Some("12.5".parse().unwrap()))
         .unwrap();
-    harness.get_by_label("Resume Draft 2 · 11 · Live").click();
+    harness
+        .get_by_label("Resume Draft 2 · LIVE · Buy · UEX ID 11")
+        .click();
     harness.run();
     assert_eq!(
         harness.state().manual().selected().unwrap().id(),
@@ -191,7 +193,9 @@ fn r_man_2_r_ui_16__passive_new_values_cannot_rebase_unfinished_input_without_re
     harness.run();
     assert_eq!(support::value(&harness, 43).unwrap(), "12.5");
     assert!(harness.state_mut().manual_mut().take_command().is_none());
-    harness.get_by_label("Resume Draft 1 · 11 · Live").click();
+    harness
+        .get_by_label("Resume Draft 1 · LIVE · Buy · UEX ID 11")
+        .click();
     harness.run();
     assert_eq!(support::value(&harness, 43).unwrap(), "99");
     if let Some(ManualCommand::Review(review)) = harness.state_mut().manual_mut().take_command() {

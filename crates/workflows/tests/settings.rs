@@ -3,7 +3,7 @@
 
 //! Application preferences acceptance tests.
 
-use tallyline_workflows::api::model::{AppSettings, Theme};
+use tallyline_workflows::api::model::{AppSettings, Theme, UiScale};
 use tallyline_workflows::api::{AppSettingsStore, SettingsApplication};
 
 #[derive(Default)]
@@ -56,6 +56,39 @@ fn r_nf_5__failed_save_preserves_the_active_theme() {
         Err("directory is read-only")
     );
     assert_eq!(application.settings().theme(), Theme::System);
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_nf_5__ui_scale_changes_only_after_save_and_survives_other_preferences() {
+    assert_eq!(
+        UiScale::ALL.map(UiScale::percent),
+        [100, 125, 150, 175, 200]
+    );
+    assert_eq!(AppSettings::default().ui_scale(), UiScale::Percent100);
+    for scale in UiScale::ALL {
+        let initial = AppSettings::from_persisted(Theme::Dark, false);
+        assert_eq!(initial.ui_scale(), UiScale::Percent100);
+        let mut application = SettingsApplication::new(initial, MemorySettings::default());
+        application.change_ui_scale(scale).unwrap();
+        let expected = AppSettings::from_persisted(Theme::Dark, false).with_ui_scale(scale);
+        assert_eq!(application.settings(), &expected);
+        assert_eq!(application.into_store().0.as_ref(), Some(&expected));
+        let mut application = SettingsApplication::new(expected, MemorySettings::default());
+        application.change_theme(Theme::Light).unwrap();
+        application.complete_onboarding().unwrap();
+        let saved = application.into_store().0.unwrap();
+        assert_eq!(saved.ui_scale(), scale);
+        let mut failed = SettingsApplication::new(saved.clone(), FailedSettings);
+        assert_eq!(
+            failed.change_ui_scale(UiScale::Percent175),
+            Err("directory is read-only")
+        );
+        assert_eq!(failed.settings(), &saved);
+    }
 }
 
 #[test]

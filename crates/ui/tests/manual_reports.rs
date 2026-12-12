@@ -126,11 +126,11 @@ fn r_man_3_r_ui_2__resumed_draft_keeps_empty_inputs_until_keyboard_entry_and_que
         );
     harness.run();
     harness
-        .get_by_label("Add commodity from vocabulary")
+        .get_by_role_and_label(egui::Role::TextInput, "Add commodity from vocabulary")
         .focus();
     harness.run();
     harness
-        .get_by_label("Add commodity from vocabulary")
+        .get_by_role_and_label(egui::Role::TextInput, "Add commodity from vocabulary")
         .type_text("Gold");
     harness.run();
     assert!(
@@ -368,6 +368,13 @@ fn r_man_1__all_ambiguous_terminal_results_remain_selectable_beyond_twelve_match
             shell,
         );
     harness.run();
+    assert!(harness.query_by_label("No reference data yet").is_none());
+    assert!(harness.query_by_label("Release Report").is_none());
+    assert!(
+        harness
+            .query_by_label("Choose a game environment to see its terminals.")
+            .is_some()
+    );
     harness.get_by_label("LIVE").click();
     harness.run();
     assert!(harness.query_by_label("Search terminals").is_some());
@@ -377,6 +384,18 @@ fn r_man_1__all_ambiguous_terminal_results_remain_selectable_beyond_twelve_match
             .query_by_label("Depot 13 · System 13 · UEX ID 13")
             .is_some()
     );
+    harness.get_by_label("Filter by system or location").focus();
+    harness.run();
+    harness
+        .get_by_label("Filter by system or location")
+        .type_text("Atlantis");
+    harness.run();
+    assert!(
+        harness
+            .query_by_label("No matches. Change the terminal name or location.")
+            .is_some()
+    );
+    assert!(harness.state_mut().manual_mut().take_command().is_none());
 }
 
 #[path = "manual_reports/numeric_fields.rs"]

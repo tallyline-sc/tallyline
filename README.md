@@ -61,6 +61,10 @@ The [desktop guide](docs/user/desktop.md) covers settings, storage, portable mod
 
 ## Design and branding
 
+[Explore the design system](docs/design-system/README.md) with the offline preview. Run `cargo run --locked -p tallyline-ui --example design_system` from the workspace and open `design-previews/index.html`. The example uses the desktop palette, type styles and local fonts. No server or UEX account is needed.
+
+Choose **Continue** to work locally or expand account setup or test submission on the welcome screen. **Home** suggests a next step. **Settings → Text and controls** remembers sizes from 100% to 200%. Manual entry keeps environment, side and terminal visible before release. **Queue and history** distinguishes actions from automatic waits. See the [desktop guide](docs/user/desktop.md).
+
 The **Line** mark, slate-blue surfaces, sky accent, IBM Plex Sans and JetBrains Mono NL follow the owner-selected Tallyline design system. Dark, light and high-contrast themes share the same state language.
 
 State indicators use the approved Material Symbols Rounded glyphs alongside their existing text. The separate icon font is hash-checked on startup; its Apache licence and modification notice appear in the offline licence catalogue. Magnified icon and native acceptance remain open.
@@ -248,4 +252,4 @@ Corrected 2026-11-07: a permanent client-review refusal now offers **Duplicate a
 
 ### Verified lifecycle read checkpoint
 
-Verified production rows now show their saved UEX status, editability and check time, with automatic checks and account-throttled **Refresh lifecycle**. A positive decline or expiry revokes only its matching accepted local prior; original delivery and history remain retained. Database schema17/configuration6 requires the coordinated backup. See [the user guide](docs/user/desktop.md#check-a-submitted-rows-lifecycle) and [implementation/evidence limits](docs/submission-queue.md#verified-lifecycle-read-checkpoint--2026-11-07). Withdrawal, general Submitted copying and full M1/native/real-service acceptance remain open.
+Verified production rows now show their saved UEX status, editability and check time, with automatic checks and account-throttled **Refresh lifecycle**. A positive decline or expiry revokes only its matching accepted local prior; original delivery and history remain retained. Database schema 17 and configuration 7 require the coordinated backup. See [the user guide](docs/user/desktop.md#check-a-submitted-rows-lifecycle) and [implementation/evidence limits](docs/submission-queue.md#verified-lifecycle-read-checkpoint--2026-11-07). Withdrawal, general Submitted copying and full M1/native/real-service acceptance remain open.

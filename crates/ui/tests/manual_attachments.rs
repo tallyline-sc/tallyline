@@ -335,7 +335,9 @@ fn r_man_5_r_sub_7_q_manual_r_ui_16__older_draft_result_cannot_clear_a_newer_att
         harness.state_mut().manual_mut().take_command(),
         Some(ManualCommand::Attachment(_))
     ));
-    harness.get_by_label("Resume Draft 2 · 11 · Live").click();
+    harness
+        .get_by_label("Resume Draft 2 · LIVE · Buy · UEX ID 11")
+        .click();
     harness.run();
     harness.get_by_label("Check attachment readiness").click();
     harness.run();

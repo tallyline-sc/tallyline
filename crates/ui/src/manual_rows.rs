@@ -4,11 +4,13 @@
 //! Keyboard entry with aged UEX references beside empty manual inputs.
 
 use crate::api::{Catalogue, ShellState};
-use crate::manual_frame;
 use crate::manual_frame::ManualFrame;
-use tallyline_reference_data::api::model::ReferenceSnapshot;
+use crate::{manual_frame, number_text};
+use std::collections::BTreeMap;
+use tallyline_reference_data::api::model::{PriorValues, ReferenceSnapshot};
 use tallyline_reporting::api::ManualEdit;
-use tallyline_shared_kernel::api::model::TradeSide;
+use tallyline_reporting::api::model::Report;
+use tallyline_shared_kernel::api::model::{CommodityId, TradeSide};
 
 const FIELD_WIDTH: f32 = 130.0;
 
@@ -18,6 +20,7 @@ pub(crate) fn show(
     catalogue: &Catalogue,
     snapshot: &ReferenceSnapshot,
     mut actions: Vec<ManualEdit>,
+    theme: tallyline_egui::Theme,
 ) {
     let Some(report) = state.manual().selected().cloned() else {
         return;
@@ -38,74 +41,33 @@ pub(crate) fn show(
     let terminal = state.manual().terminal.unwrap_or(report.key().terminal());
     let side = state.manual().side.unwrap_or(report.key().side());
     let priors = snapshot.terminal_priors(terminal);
-    let mut add = None;
-    if let Some(priors) = priors {
-        for prior in priors.rows().iter().filter(|prior| prior.side() == side) {
-            if !report
-                .rows()
-                .iter()
-                .any(|row| row.commodity() == prior.commodity())
-                && ui
-                    .button(tallyline_egui::button_text(format!(
-                        "{} {}",
-                        catalogue.text("manual.add"),
-                        name(snapshot, prior.commodity())
-                    )))
-                    .clicked()
-            {
-                add = Some(prior.commodity());
-            }
-        }
-    }
-    ui.add(
-        egui::TextEdit::singleline(&mut state.manual_mut().commodity_query)
-            .hint_text(catalogue.text("manual.add_search"))
-            .id_salt("manual-commodity"),
-    )
-    .widget_info(|| {
-        egui::WidgetInfo::labeled(
-            egui::Role::TextInput,
-            true,
-            catalogue.text("manual.add_search"),
-        )
-    });
-    if !state.manual().commodity_query.is_empty() {
-        for commodity in snapshot
-            .commodities(&state.manual().commodity_query)
-            .into_iter()
-        {
-            if !report
-                .rows()
-                .iter()
-                .any(|row| row.commodity() == commodity.id())
-                && ui
-                    .button(tallyline_egui::button_text(format!(
-                        "{} {} · UEX ID {}",
-                        catalogue.text("manual.add"),
-                        commodity.name(),
-                        commodity.id().0
-                    )))
-                    .clicked()
-            {
-                add = Some(commodity.id());
-            }
-        }
-    }
-    if let Some(commodity) = add {
-        actions.push(ManualEdit::AddCommodity(commodity));
-    }
-    let ages: std::collections::BTreeMap<_, _> = priors
+    let names = snapshot
+        .commodities("")
+        .into_iter()
+        .map(|commodity| (commodity.id(), commodity.name()))
+        .collect();
+    let references: BTreeMap<_, _> = priors
         .into_iter()
         .flat_map(|priors| priors.rows())
+        .filter(|prior| prior.side() == side)
         .map(|prior| {
-            (
-                prior.commodity(),
-                state
-                    .references()
-                    .age_seconds(prior.provenance().modified_at),
-            )
+            let age = state
+                .references()
+                .age_seconds(prior.provenance().modified_at);
+            (prior.commodity(), (prior.values(), age))
         })
         .collect();
+    if let Some(commodity) = commodity_search(
+        ui,
+        &mut state.manual_mut().commodity_query,
+        catalogue,
+        snapshot,
+        &report,
+        &names,
+        references.keys().copied(),
+    ) {
+        actions.push(ManualEdit::AddCommodity(commodity));
+    }
     let mut frame = ManualFrame::new(actions);
     if field(
         ui,
@@ -121,46 +83,22 @@ pub(crate) fn show(
     for row in &mut state.manual_mut().rows {
         ui.push_id(row.id.0, |ui| {
             ui.separator();
-            ui.label(name(snapshot, row.commodity));
-            let prior = priors.and_then(|priors| {
-                priors
-                    .rows()
-                    .iter()
-                    .find(|prior| prior.commodity() == row.commodity && prior.side() == side)
-            });
-            if let Some(prior) = prior {
-                let values = prior.values();
-                let age = ages.get(&row.commodity).copied().flatten().map_or_else(
-                    || catalogue.text("reference.age_unknown").to_owned(),
-                    |age| {
-                        format!(
-                            "{} {age} {}",
-                            catalogue.text("reference.age"),
-                            catalogue.text("reference.seconds")
-                        )
-                    },
-                );
-                ui.label(format!(
-                    "{}: {} / {} SCU / {} · {}",
-                    catalogue.text("manual.reference"),
-                    values.price,
-                    values.stock,
-                    values
-                        .status
-                        .map(|v| v.to_string())
-                        .unwrap_or_else(|| "?".to_owned()),
-                    age
+            ui.label(name(&names, row.commodity, catalogue));
+            if let Some((values, age)) = references.get(&row.commodity) {
+                ui.label(prior_text(values, *age, catalogue));
+                let takeover = ui.button(tallyline_egui::button_text(
+                    catalogue.text("manual.takeover"),
                 ));
-                if ui
-                    .button(tallyline_egui::button_text(
-                        catalogue.text("manual.takeover"),
-                    ))
-                    .clicked()
-                {
+                crate::control_focus::reveal(ui, &takeover);
+                if takeover.clicked() {
                     frame.actions.push(ManualEdit::TakeOver(row.id));
                 }
             } else {
-                ui.label(catalogue.text("manual.no_reference"));
+                crate::manual_review_details::no_reference(
+                    ui,
+                    catalogue.text("manual.no_reference"),
+                    theme,
+                );
             }
             ui.horizontal_wrapped(|ui| {
                 if numeric_field(
@@ -222,19 +160,97 @@ pub(crate) fn show(
         );
     }
 }
-fn name(
-    snapshot: &ReferenceSnapshot,
-    commodity: tallyline_shared_kernel::api::model::CommodityId,
-) -> String {
-    snapshot
-        .commodities("")
-        .iter()
-        .find(|item| item.id() == commodity)
-        .map_or_else(
-            || format!("UEX ID {}", commodity.0),
-            |item| format!("{} · UEX ID {}", item.name(), commodity.0),
-        )
+
+fn prior_text(values: &PriorValues, age: Option<u128>, catalogue: &Catalogue) -> String {
+    let age = age.map_or_else(
+        || catalogue.text("reference.age_unknown").to_owned(),
+        |seconds| {
+            format!(
+                "{} {}",
+                catalogue.text("reference.age"),
+                crate::manual_age::format(seconds, catalogue)
+            )
+        },
+    );
+    let status = values.status.map_or_else(
+        || catalogue.text("review.unavailable").to_owned(),
+        |status| status.to_string(),
+    );
+    format!(
+        "{}: {} {} · {} {} · {} {status} · {age}",
+        catalogue.text("manual.reference"),
+        number_text::price(values.price),
+        catalogue.text("review.per_scu"),
+        number_text::quantity(values.stock),
+        catalogue.text("review.scu"),
+        catalogue.text("review.status_value"),
+    )
 }
+
+fn commodity_search(
+    ui: &mut egui::Ui,
+    query: &mut String,
+    catalogue: &Catalogue,
+    snapshot: &ReferenceSnapshot,
+    report: &Report,
+    names: &BTreeMap<CommodityId, &str>,
+    suggestions: impl Iterator<Item = CommodityId>,
+) -> Option<CommodityId> {
+    let label = ui.label(catalogue.text("manual.add_search"));
+    let response = ui
+        .add(egui::TextEdit::singleline(query).id_salt("manual-commodity"))
+        .labelled_by(label.id);
+    if response.gained_focus() {
+        ui.scroll_to_rect(label.rect.union(response.rect), None);
+    }
+    let query = query.trim();
+    let mut selected = None;
+    let mut available = false;
+    let mut show_choice = |id| {
+        if report.rows().iter().any(|row| row.commodity() == id) {
+            return;
+        }
+        available = true;
+        let response = ui.button(tallyline_egui::button_text(format!(
+            "{} {}",
+            catalogue.text("manual.add"),
+            name(names, id, catalogue)
+        )));
+        crate::control_focus::reveal(ui, &response);
+        if response.clicked() {
+            selected = Some(id);
+        }
+    };
+    if query.is_empty() {
+        suggestions.for_each(show_choice);
+    } else {
+        let matches = snapshot.commodities(query);
+        for commodity in &matches {
+            show_choice(commodity.id());
+        }
+        if !available {
+            ui.label(catalogue.text(if matches.is_empty() {
+                "manual.commodity_no_matches"
+            } else {
+                "manual.commodity_in_draft"
+            }));
+        }
+    }
+    selected
+}
+
+fn name(
+    names: &BTreeMap<CommodityId, &str>,
+    commodity: CommodityId,
+    catalogue: &Catalogue,
+) -> String {
+    let id = catalogue.text("reference.id");
+    match names.get(&commodity) {
+        Some(name) => format!("{name} · {id} {}", commodity.0),
+        None => format!("{id} {}", commodity.0),
+    }
+}
+
 fn field(ui: &mut egui::Ui, input: &mut String, label: String) -> bool {
     ui.allocate_ui_with_layout(
         egui::vec2(FIELD_WIDTH, 0.0),

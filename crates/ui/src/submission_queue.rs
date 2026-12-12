@@ -96,6 +96,7 @@ pub struct SubmissionQueue {
     service_fences: Vec<SubmissionServiceFence>,
     authenticated_quotas: Vec<tallyline_submission::api::model::TokenQuotaObservation>,
     jobs: Vec<SubmissionJob>,
+    job_summary: queue_summary::QueueSummary,
     mappings: Vec<VerifiedReceiptMapping>,
     lifecycles: Vec<tallyline_submission::api::model::SubmissionLifecycle>,
     lifecycle_busy: bool,
@@ -116,18 +117,25 @@ impl SubmissionQueue {
     }
     /// Retains the newest committed version of every received job.
     pub fn received(&mut self, jobs: Vec<SubmissionJob>) {
+        let mut changed = false;
         for job in jobs {
             if let Some(old) = self.jobs.iter_mut().find(|old| old.id() == job.id()) {
                 if job.revision() > old.revision() {
+                    self.waiting.retain(|wait| wait.job != job.id());
                     *old = job;
+                    changed = true;
                 }
             } else {
                 self.jobs.push(job);
+                changed = true;
             }
         }
-        self.mappings
-            .retain(|mapping| self.jobs.iter().any(|job| mapping.matches_job(job)));
-        self.jobs.sort_by_key(|job| std::cmp::Reverse(job.id()));
+        if changed {
+            self.mappings
+                .retain(|mapping| self.jobs.iter().any(|job| mapping.matches_job(job)));
+            self.jobs.sort_by_key(|job| std::cmp::Reverse(job.id()));
+            self.job_summary = queue_summary::QueueSummary::from_jobs(&self.jobs);
+        }
         if let Some((id, expected_revision)) = self.busy.map(QueueCommand::identity)
             && self
                 .jobs
@@ -396,14 +404,24 @@ pub fn show_submission_queue(
                 }) {
                     crate::submission_waiting::show(ui, wait, catalogue);
                 }
+                let rows = job.request().rows().len();
+                let attempts = job.attempts().len();
                 ui.label(format!(
                     "{} {} · {} {} · {} {}",
                     catalogue.text("queue.observed"),
                     crate::attachment_views::format_time(header.observed_at),
-                    job.request().rows().len(),
-                    catalogue.text("queue.rows"),
-                    job.attempts().len(),
-                    catalogue.text("queue.attempts")
+                    rows,
+                    catalogue.text(if rows == 1 {
+                        "queue.single_row"
+                    } else {
+                        "queue.rows"
+                    }),
+                    attempts,
+                    catalogue.text(if attempts == 1 {
+                        "queue.single_attempt"
+                    } else {
+                        "queue.attempts"
+                    })
                 ));
                 if let Some(reason) = job.review_reason() {
                     ui.label(catalogue.text(review_reason_key(reason)));
@@ -479,9 +497,7 @@ pub fn show_submission_queue(
                     }
                 }
                 let retry_policy = SubmissionRetrySettings::default();
-                if job.result().is_some_and(SubmissionResult::is_daily_quota)
-                    && job.attempts().len() >= retry_policy.maximum_attempts()
-                {
+                if queue_summary::quota_attempts_exhausted(job, &retry_policy) {
                     ui.label(catalogue.text("queue.quota_attempts_exhausted"));
                 }
                 if let Some(at) = retry_policy.automatic_retry_at(job) {
@@ -527,7 +543,10 @@ pub fn show_submission_queue(
                 {
                     retry = Some(job.id());
                 }
-                if ui
+                if matches!(
+                    job.phase(),
+                    JobPhase::Queued | JobPhase::Sending | JobPhase::Held | JobPhase::Paused
+                ) && ui
                     .add_enabled(
                         state.can_cancel(job.id()),
                         egui::Button::new(tallyline_egui::button_text(format!(
@@ -856,3 +875,4 @@ impl SubmissionQueue {
 }
 
 mod lifecycle;
+mod queue_summary;

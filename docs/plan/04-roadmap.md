@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — active. Last reviewed: 2026-11-07.
+> **Doc type:** Living plan — active. Last reviewed: 2026-12-12.
 
 Corrected 2026-11-04: the owner marked all seven existing public corpus entries verified; see [current corpus status](../../corpus/README.md#offline-inspection). Earlier checkpoint verification states and inspection results below remain historical; this decision supplies no missing metadata, frozen reference snapshot, class coverage or recognition accuracy measurement.
 
@@ -137,7 +137,8 @@ Implementation 2026-11-01 (R-NF-10): the app elects before writable startup; ada
 - [ ] Game localisation (`global.ini`) and SC installation detection including Wine/Proton (assumptions A3/A4 verified)
 - [ ] Game process and channel detection in `adapter-platform` (`GameProcessMonitor`, shared with R-CAP-4; Windows via Toolhelp snapshot, Linux/Wine via `/proc`) and the environment cross-check (R-CAP-10). Test written first: a fake enumerator that returns `StarCitizen.exe` without a path gives RUNNING with an unknown channel, which never counts as a mismatch. Verify assumption A7 on real systems: Windows with EAC active and with the game started elevated; Linux with Wine, Proton and Lutris
 - [ ] Status-bar witness (bar/colour) and cargo-box count for cargo sizes, sent per row (R-OCR-9, O-136); dimmed cards (R-OCR-15); optional cleanup of originals (R-CAP-6)
-- [ ] HiDPI and accessibility (R-UI-7 `:hidpi`, R-UI-17): tagged tests for contrast in every theme, target size and focus rules (R-UI-17 `:automated`); manual checks in release checklist step 7: keyboard-only walkthrough and 200 % text size at the minimum window size (R-UI-17 `:manual`), and the HiDPI check at display scale 100, 125, 150, 175, 200 and 250 % including a monitor pair with different scale factors (R-UI-7 `:hidpi`; it also covers the HiDPI part of R-UI-17 `:manual`). The screen-reader check is no longer part of this item: it moved with R-UI-17a to "later" (Could, no gate, ADR-0005 D5)
+- [ ] HiDPI and accessibility (R-UI-7 `:hidpi`, R-UI-17): tagged tests for contrast in every theme, target size and focus rules (R-UI-17 `:automated`); manual checks in release checklist step 7: keyboard-only walkthrough and 200 % text size at 800 × 640 logical pixels before zoom (R-UI-17 `:manual`), and the HiDPI check at display scale 100, 125, 150, 175, 200 and 250 % including a monitor pair with different scale factors (R-UI-7 `:hidpi`; it also covers the HiDPI part of R-UI-17 `:manual`). The screen-reader check is no longer part of this item: it moved with R-UI-17a to "later" (Could, no gate, ADR-0005 D5)
+  - Corrected 2026-12-12 (O-73). The [design-system checks](../design-system/accessibility-report.md) cover the native colour tables, the state dictionary and selected keyboard paths. Check at least 24 × 24 targets in both densities. The desktop saves the combined text and control size in configuration schema 7. Check the 200% choice after reopening the app. Full M4 native acceptance stays open.
 - [ ] Optional daily release notice (R-NF-7): implemented with restart-safe attempt reservation, persisted validated notices/dismissals, credential-free HTTP contracts and passive actionable UI tests; native visual validation remains pending.
 - [ ] "Delete all local data" (R-NF-9)
 - [ ] Both display servers on Linux (R-NF-1): the app is started and used on X11 and on native Wayland (O-115), and the A23 clipboard check is recorded for both
@@ -201,7 +202,7 @@ Amended 2026-10-12 (ADR-0005): R-UI-17 is split. R-UI-17 (contrast, keyboard ope
 | R-NF-2 `:installers` | Release checklist step 7: install on a clean Windows and a clean Linux machine |
 | R-NF-12 | M0 spike report (02 §9 row X1, ADR-0008); network check in the packaged-app smoke test from M2 on (04 M1), without CI variables and with a control run |
 | R-UI-7 `:hidpi` | Release checklist step 7: the main windows and dialogs at display scale 100, 125, 150, 175, 200 and 250 % and on a monitor pair with different scale factors (window moved between them), each at the documented minimum window size, with no clipped, overlapping or unreachable content |
-| R-UI-17 `:manual` | Release checklist step 7: keyboard-only walkthrough, 200 % text size at the minimum window size, and the HiDPI check of R-UI-7 `:hidpi` (100–250 % including mixed-scale monitors); the Narrator and NVDA check moved to R-UI-17a, which has no gate |
+| R-UI-17 `:manual` | Release checklist step 7: keyboard-only walkthrough, 200 % text size at 800 × 640 logical pixels before zoom, and the HiDPI check of R-UI-7 `:hidpi` (100–250 % including mixed-scale monitors); the Narrator and NVDA check moved to R-UI-17a, which has no gate |
 | R-UI-19 `:readme` | CI repository check: `README.md` contains the logo picture element and both notices, each as one unbroken line with its SHA-256 |
 | R-DOC-1 | Release checklist steps 2 and 5: user guide updated, unverified classes named |
 | R-DOC-2 | CI check that the issue forms, `.github/SECURITY.md`, `CONTRIBUTING.md`, `CLA.md`, `docs/cla-signatures.md`, `CODE_OF_CONDUCT.md` and the PR template exist |

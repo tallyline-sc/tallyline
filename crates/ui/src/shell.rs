@@ -15,6 +15,9 @@ pub fn show_shell(
     catalogue: &Catalogue,
     unit: &FanKitUnit,
 ) -> Vec<SettingsCommand> {
+    if let Some(scale) = state.pending_scale.take() {
+        crate::settings_page::apply_scale(ui.ctx(), scale);
+    }
     let expanded = ui.available_width()
         >= metrics::SIDEBAR
             + metrics::MIN_CONTENT_WIDTH

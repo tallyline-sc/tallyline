@@ -23,19 +23,29 @@ pub(crate) fn show(
                 }
                 let theme =
                     crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
-                crate::credentials::show(ui, state.credentials_mut(), catalogue, theme);
-                ui.label(catalogue.text("release.onboarding_test"));
-                if ui
-                    .add_enabled(
-                        state.ready(),
-                        egui::Button::new(tallyline_egui::button_text(
-                            catalogue.text("release.prepare_test"),
-                        )),
-                    )
-                    .clicked()
-                {
-                    state.show_manual();
-                }
+                crate::credentials::show(
+                    ui,
+                    catalogue.text("onboarding.account"),
+                    state.credentials_mut(),
+                    catalogue,
+                    theme,
+                );
+                let test =
+                    egui::CollapsingHeader::new(catalogue.text("onboarding.test")).show(ui, |ui| {
+                        ui.label(catalogue.text("release.onboarding_test"));
+                        let prepare = ui.add_enabled(
+                            state.ready(),
+                            egui::Button::new(tallyline_egui::button_text(
+                                catalogue.text("release.prepare_test"),
+                            ))
+                            .wrap(),
+                        );
+                        crate::control_focus::reveal(ui, &prepare);
+                        if prepare.clicked() {
+                            state.show_manual();
+                        }
+                    });
+                crate::control_focus::reveal(ui, &test.header_response);
             }
             View::Queue => {
                 if let Some(feedback) = &state.submission.feedback {
@@ -59,10 +69,7 @@ pub(crate) fn show(
             }
             View::Manual => crate::manual_views::show_manual_editor(ui, state, catalogue),
             View::Reference => crate::reference_views::show_browser_contents(ui, state, catalogue),
-            View::Home => {
-                ui.heading(catalogue.text("home.title"));
-                ui.label(catalogue.text("home.empty"));
-            }
+            View::Home => home(ui, state, catalogue),
             View::Settings => {
                 let theme =
                     crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
@@ -70,4 +77,44 @@ pub(crate) fn show(
             }
         });
     commands
+}
+
+fn home(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
+    use tallyline_egui::TypeStyle;
+    use tallyline_reference_data::api::model::ReferenceState;
+
+    ui.heading(TypeStyle::HEADING_1.text(catalogue.text("home.title")));
+    let has_drafts = !state.manual().reports.is_empty();
+    let needs_data = state
+        .reference_snapshot()
+        .is_none_or(|snapshot| snapshot.state() == ReferenceState::NoReferenceData);
+    let (hint, action, open): (_, _, fn(&mut ShellState)) = if has_drafts {
+        (
+            "home.resume_hint",
+            "home.manual_action",
+            ShellState::show_manual,
+        )
+    } else if needs_data {
+        (
+            "home.reference_hint",
+            "home.reference_action",
+            ShellState::show_reference,
+        )
+    } else {
+        (
+            "home.manual_hint",
+            "home.manual_action",
+            ShellState::show_manual,
+        )
+    };
+    ui.label(TypeStyle::BODY.text(catalogue.text(hint)));
+    let response = ui
+        .push_id(action, |ui| {
+            ui.button(tallyline_egui::button_text(catalogue.text(action)))
+        })
+        .inner;
+    crate::control_focus::reveal(ui, &response);
+    if response.clicked() {
+        open(state);
+    }
 }

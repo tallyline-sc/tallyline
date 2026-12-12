@@ -1,6 +1,6 @@
 # Release and hotfix process
 
-> **Doc type:** Living spec — binding; followed from release 0.1 on. Last reviewed: 2026-11-07.
+> **Doc type:** Living spec — binding; followed from release 0.1 on. Last reviewed: 2026-12-12.
 
 Implements R-NF-11 and the release-related parts of [10-supply-chain-security.md](plan/10-supply-chain-security.md). This is a plan; it is followed from release 0.1 on and refined with experience. Amended 2026-10-12: the implementation language is Rust ([ADR-0005](adr/0005-rust-and-egui.md)), so the Java, Gradle, jlink and jpackage steps became their Rust equivalents (`cargo xtask`, `cargo-packager`, the Rust toolchain pin); commands and tool versions that ADR-0005 does not name are chosen and verified in M0.
 
@@ -25,7 +25,7 @@ Implements R-NF-11 and the release-related parts of [10-supply-chain-security.md
 7. Verify the published artifacts:
    - `gh attestation verify` on one artifact per OS;
    - install or unpack **every** published artifact (MSI, ZIP, `.deb`, `tar.gz`) on a clean Windows and a clean Linux machine (or VM) and start the app; on Linux start it once in an X11 session and once in a native Wayland session (R-NF-1);
-   - from 1.0 on, the accessibility walkthrough of R-UI-17: keyboard-only use of the main flows, contrast in every theme including the high-contrast theme, colour never the only signal, 200 % text size at the minimum window size, and scale factors 100–250 % including a monitor pair with different scale factors. Screen-reader use (Narrator, NVDA) is a Could (R-UI-17a) and not part of this walkthrough.
+   - from 1.0 on, the accessibility walkthrough of R-UI-17: keyboard-only use of the main flows, contrast in every theme including the high-contrast theme, colour never the only signal, 200 % text size at 800 × 640 logical pixels before zoom, 24 × 24 minimum targets at ordinary scale in both densities ([O-73 checklist](design-system/review.md#acceptance-walkthrough), corrected 2026-12-12), and scale factors 100–250 % including a monitor pair with different scale factors. Screen-reader use (Narrator, NVDA) is a Could (R-UI-17a) and not part of this walkthrough.
    - licence duties (R-DOC-3, R-DOC-4, R-UI-18, R-UI-19): every artefact contains `LICENSE`, `NOTICE` and the notices directory; the `.deb` installs the DEP-5 `copyright` file; the MSI adds no licence terms; the About dialog shows the legal notices, the open-source licences and the source link of this version; the Fan Kit unit appears in the About dialog and on the onboarding start screen; the source archives are attached and match their pinned SHA-256 values.
 
 ## Licence compliance
@@ -164,3 +164,9 @@ Corrected 2026-11-06: the explicit mixed-cooldown split uses database schema 15/
 
 
 Corrected 2026-11-07: permanent-refusal copying requires database schema 16/configuration 6. This marker-only forward migration is a semantic reader gate: schema15 reconstitution cannot interpret a Rejected origin with its new Duplicated action. Coordinated verified database/settings backup precedes migration; the genuine previous15 fixture retains immutable public release/attempt/result history, and the source-bound previous reader refuses16 before mutation. [The queue checkpoint](submission-queue.md#permanent-refusal-copy-checkpoint--2026-11-07) records provenance and acceptance limits. No application release version is edited.
+
+## Desktop size preference
+
+Corrected 2026-12-12. The current storage combination is database 17 and configuration 7. Before a configuration upgrade, verify a coordinated backup of the previous settings bytes with the existing database, or settings alone before first database creation. Check that a combined database and configuration upgrade retains one original pair and that a failed backup prevents replacement. Downgrade using the matched pre-upgrade set. Older readers reject the new settings schema.
+
+In Settings select **Text and controls**, choose 200%, restart and confirm that the choice still applies. Select 100% by keyboard and verify it after reopening. Repeat a blocked save and check for visible feedback without a size change. Continue with the [acceptance walkthrough](design-system/review.md#acceptance-walkthrough).
