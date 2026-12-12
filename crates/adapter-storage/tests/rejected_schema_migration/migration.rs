@@ -17,8 +17,8 @@ fn r_sub_11_r_nf_11__genuine_fifteen_requires_backup_and_old_reader_refuses_eigh
     use tallyline_submission::api::SubmissionJobRepository;
     use tallyline_submission::api::model::{JobId, JobPhase};
     use tallyline_workflows::api::{EventOutbox, ResolutionDraftStore};
-    let root =
-        std::env::temp_dir().join(format!("tallyline-rejected-schema-{}", std::process::id()));
+    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("tallyline-rejected-schema-{}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
     let path = root.join("application.db");
     fixture::restore(&path).unwrap();
@@ -71,7 +71,7 @@ fn r_sub_11_r_nf_11__genuine_fifteen_requires_backup_and_old_reader_refuses_eigh
     assert!(matches!(
         reader::open(&path),
         Err(StorageError::UnsupportedSchema {
-            found: 18,
+            found: 19,
             supported: 15
         })
     ));

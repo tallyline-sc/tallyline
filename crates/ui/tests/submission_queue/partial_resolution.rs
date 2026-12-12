@@ -181,7 +181,52 @@ fn r_sub_9_r_ui_1_q_reports__resolved_partial_offers_explicit_new_draft_without_
             (state, Vec::new()),
         );
     harness.run();
-    let button = harness.query_by_label("Copy not-accepted rows to new Draft 89");
+    use egui_kittest::kittest::NodeT as _;
+    let label = "Copy selected rows to a new Draft · 89";
+    assert!(harness.get_by_label(label).accesskit_node().is_disabled());
+    let row = "Select row 53 from submission 89";
+    harness.get_by_label(row).focus();
+    harness.run();
+    harness.key_press(egui::Key::Space);
+    harness.run();
+    assert!(harness.state().1.is_empty());
+    assert!(harness.get_by_label(row).is_focused());
+    harness.state_mut().0.received(vec![
+        super::queued(90, SubmissionMode::Production).expect("an unrelated job"),
+        partial.clone(),
+    ]);
+    harness.run();
+    assert!(harness.get_by_label(row).is_focused());
+    assert!(!harness.get_by_label(label).accesskit_node().is_disabled());
+    let proof = tallyline_submission::api::model::VerifiedUexReport::from_lookup_at(
+        718,
+        tallyline_shared_kernel::api::model::TerminalId(89),
+        CommodityId(7),
+        Timestamp::from_seconds(100),
+        partial.request(),
+        Timestamp::from_seconds(100),
+    )
+    .expect("late receipt for the first row");
+    let proved = partial
+        .resolve_delivery(SubmissionResolutionAction::Verified {
+            receipts: vec![proof],
+            at: Timestamp::from_seconds(140),
+        })
+        .expect("record the late receipt");
+    harness.state_mut().0.received(vec![proved.clone()]);
+    harness.run();
+    assert!(
+        harness
+            .query_by_label("Select row 31 from submission 89")
+            .is_none()
+    );
+    assert!(harness.get_by_label(label).accesskit_node().is_disabled());
+    assert!(harness.state().1.is_empty());
+    harness.get_by_label(row).focus();
+    harness.run();
+    harness.key_press(egui::Key::Space);
+    harness.run();
+    let button = harness.query_by_label(label);
     assert!(
         button.is_some(),
         "resolved partial rows must offer only an explicit separate-Draft action"
@@ -193,12 +238,12 @@ fn r_sub_9_r_ui_1_q_reports__resolved_partial_offers_explicit_new_draft_without_
     assert_eq!(
         harness.state().1,
         vec![QueueCommand::Resolve {
-            id: partial.id(),
-            expected_revision: partial.revision(),
-            action: ResolutionQueueAction::DuplicateAsDraft
+            id: proved.id(),
+            expected_revision: proved.revision(),
+            action: ResolutionQueueAction::DuplicateSelected(vec![RowId(53)])
         }]
     );
-    assert_eq!(harness.state().0.jobs(), &[partial]);
+    assert_eq!(harness.state().0.jobs().last(), Some(&proved));
     assert!(harness.query_by_label("Retry now 89").is_none());
 }
 #[test]
@@ -307,9 +352,12 @@ fn r_sub_9_r_ui_1_q_reports__late_positive_proof_keeps_prior_row_decision_and_co
         "later positive proof must not hide the earlier explicit row statement"
     );
     harness.get_by_label("Copied to Draft 999 · 3 rows");
+    for id in [31, 42, 53] {
+        harness.get_by_label(&format!("Copied row {id} from submission 89"));
+    }
     assert!(
         harness
-            .query_by_label("Copy not-accepted rows to new Draft 89")
+            .query_by_label("Copy selected rows to a new Draft · 89")
             .is_none()
     );
 }

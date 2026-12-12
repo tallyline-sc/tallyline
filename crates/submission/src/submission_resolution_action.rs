@@ -37,6 +37,17 @@ pub enum SubmissionResolutionAction {
         /// The injected copying time.
         at: Timestamp,
     },
+    /// Links the explicit subset of non-accepted rows chosen for a separate Draft.
+    SelectionDuplicated {
+        /// Revision whose evidence was reviewed before copying.
+        source_revision: u64,
+        /// The fresh, separately editable identity.
+        report: ReportId,
+        /// The selected original row identities in request order.
+        rows: Vec<RowId>,
+        /// The decision time.
+        at: Timestamp,
+    },
     /// Records a statement about one unresolved row without remote proof.
     RowDecision {
         /// The exact immutable local row.
@@ -75,6 +86,7 @@ impl SubmissionResolutionAction {
         match self {
             Self::Split { at, .. }
             | Self::RowsDuplicated { at, .. }
+            | Self::SelectionDuplicated { at, .. }
             | Self::RowDecision { at, .. }
             | Self::Decision { at, .. }
             | Self::Duplicated { at, .. }
@@ -113,6 +125,15 @@ impl SubmissionJob {
                     && self
                         .partial_copy_rows()
                         .is_some_and(|eligible| eligible.eq(rows.iter().copied())) => {}
+            SubmissionResolutionAction::SelectionDuplicated {
+                report,
+                source_revision,
+                rows,
+                ..
+            } if report.0 != 0
+                && *report != self.request().header().report
+                && self.revision() == *source_revision
+                && self.can_copy_selection(rows) => {}
             SubmissionResolutionAction::RowDecision { row, .. } if self.can_decide_row(*row) => {}
             SubmissionResolutionAction::Decision { .. } if self.can_decide_unknown() => {}
             SubmissionResolutionAction::Verified { receipts, .. } => {
@@ -124,6 +145,7 @@ impl SubmissionJob {
                     && *report != self.request().header().report => {}
             SubmissionResolutionAction::Split { .. }
             | SubmissionResolutionAction::RowsDuplicated { .. }
+            | SubmissionResolutionAction::SelectionDuplicated { .. }
             | SubmissionResolutionAction::RowDecision { .. }
             | SubmissionResolutionAction::Decision { .. }
             | SubmissionResolutionAction::Duplicated { .. } => {
@@ -172,6 +194,7 @@ impl SubmissionJob {
                 SubmissionResolutionAction::Decision { decision, .. } => Some(*decision),
                 SubmissionResolutionAction::Split { .. }
                 | SubmissionResolutionAction::RowsDuplicated { .. }
+                | SubmissionResolutionAction::SelectionDuplicated { .. }
                 | SubmissionResolutionAction::RowDecision { .. }
                 | SubmissionResolutionAction::Duplicated { .. }
                 | SubmissionResolutionAction::Verified { .. } => None,
@@ -218,6 +241,7 @@ impl SubmissionJob {
                     SubmissionResolutionAction::Verified { receipts, .. } => receipts.as_slice(),
                     SubmissionResolutionAction::Split { .. }
                     | SubmissionResolutionAction::RowsDuplicated { .. }
+                    | SubmissionResolutionAction::SelectionDuplicated { .. }
                     | SubmissionResolutionAction::RowDecision { .. }
                     | SubmissionResolutionAction::Decision { .. }
                     | SubmissionResolutionAction::Duplicated { .. } => &[],

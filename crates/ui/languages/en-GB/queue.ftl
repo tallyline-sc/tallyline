@@ -10,8 +10,8 @@ queue-row_decision_not_received = Not received
 # Submission queue. UEX did not store this row.
 queue-row_not_stored = Not stored
 
-# Submission queue. Creates a separate Draft containing eligible rows from a partial result.
-queue-copy_partial = Copy not-accepted rows to new Draft
+# Submission queue. $job identifies the partial submission being copied.
+queue-copy_partial = Copy selected rows to a new Draft · { $job }
 
 # Submission queue. Indicates which Draft received the copied rows.
 queue-partial_copied = Copied to Draft
@@ -504,6 +504,12 @@ queue-resume-rejected = Validate the original account again for row { $row } of 
 
 # Submission queue. $row identifies the row and $job identifies its production submission.
 queue-resume-verified = Account verified for row { $row } of submission { $job }.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-select-row = Select row { $row } from submission { $job }
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-copied-row = Copied row { $row } from submission { $job }
 
 # Submission queue. Resuming releases the hold without a new removal request.
 queue-withdrawal-paused = Submissions are paused. Resuming the queue will not repeat the withdrawal.

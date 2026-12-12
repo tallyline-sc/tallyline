@@ -308,6 +308,33 @@ fn receipt_fence(
         fences
     );
     drop(store);
+    if phase == JobPhase::PartiallyAccepted {
+        let job = scenario.job(first)?;
+        let row = job
+            .request()
+            .rows()
+            .first()
+            .ok_or_else(|| error("missing partial row"))?
+            .id();
+        let revision = job.revision();
+        let decided = scenario
+            .fixture
+            .controller
+            .decide_row(
+                first,
+                revision,
+                row,
+                tallyline_submission::api::model::ReceiptDecision::NotReceived,
+            )
+            .map_err(error)?;
+        let copied = scenario
+            .fixture
+            .controller
+            .duplicate_selected(first, decided.revision(), vec![row])
+            .map_err(error)?;
+        assert_eq!(&copied.origin, scenario.job(first)?);
+        assert_eq!(copied.draft.rows().len(), 1);
+    }
     let original = scenario.job(first)?.clone();
     let acknowledged = scenario
         .fixture
@@ -316,6 +343,17 @@ fn receipt_fence(
         .map_err(error)?;
     assert_eq!(acknowledged.phase(), phase);
     assert_eq!(acknowledged.attempts(), original.attempts());
+    let mut store = SqliteReferenceCache::open(&scenario.fixture.path).map_err(error)?;
+    assert_eq!(
+        SubmissionJobRepository::load(&mut store, first).map_err(error)?,
+        Some(acknowledged)
+    );
+    assert!(
+        tallyline_submission::api::SubmissionServiceFenceRepository::service_fences(&mut store)
+            .map_err(error)?
+            .is_empty()
+    );
+    drop(store);
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     while scenario.posts.load(Ordering::SeqCst) < 2 {
         scenario.tick()?;

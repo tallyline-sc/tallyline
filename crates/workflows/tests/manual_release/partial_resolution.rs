@@ -17,7 +17,7 @@ struct TestDirectory(std::path::PathBuf);
 impl TestDirectory {
     fn new() -> std::io::Result<Self> {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let path = std::env::temp_dir().join(format!(
+        let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
             "tallyline-row-decision-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
@@ -120,7 +120,12 @@ fn r_sub_9_r_nf_11__explicit_not_received_row_survives_restart_without_changing_
     fault.execute_batch("CREATE TRIGGER fail_partial_copy BEFORE INSERT ON domain_outbox WHEN NEW.event_source='submission' BEGIN SELECT RAISE(ABORT,'test partial copy rollback'); END;").unwrap();
     assert!(
         reopened
-            .duplicate_resolved(job.id(), job.revision(), Timestamp::from_seconds(1003))
+            .duplicate_selected(
+                job.id(),
+                job.revision(),
+                vec![row],
+                Timestamp::from_seconds(1003)
+            )
             .is_err()
     );
     assert!(reopened.drafts().unwrap().is_empty());
@@ -133,9 +138,39 @@ fn r_sub_9_r_nf_11__explicit_not_received_row_survives_restart_without_changing_
     fault
         .execute_batch("DROP TRIGGER fail_partial_copy")
         .unwrap();
+    for table in ["submission_draft_copies", "report_recents", "reports"] {
+        fault.execute_batch(&format!(
+            "CREATE TRIGGER ignore_copy BEFORE INSERT ON {table} BEGIN SELECT RAISE(IGNORE); END;"
+        )).expect("install the ignored-write fixture");
+        assert!(
+            reopened
+                .duplicate_selected(
+                    job.id(),
+                    job.revision(),
+                    vec![row],
+                    Timestamp::from_seconds(1003)
+                )
+                .is_err(),
+            "a missing write to {table} must roll back the copy"
+        );
+        assert!(reopened.drafts().expect("unmodified drafts").is_empty());
+        assert_eq!(
+            SubmissionJobRepository::load(&mut reopened, job.id())
+                .expect("read source")
+                .as_ref(),
+            Some(&job)
+        );
+        fault
+            .execute_batch("DROP TRIGGER ignore_copy")
+            .expect("remove the ignored-write fixture");
+    }
     drop(fault);
-    let copied =
-        reopened.duplicate_resolved(job.id(), job.revision(), Timestamp::from_seconds(1003));
+    let copied = reopened.duplicate_selected(
+        job.id(),
+        job.revision(),
+        vec![row],
+        Timestamp::from_seconds(1003),
+    );
     assert!(
         copied.is_ok(),
         "resolved not-accepted partial rows must permit an explicit separate Draft: {copied:?}"
@@ -168,9 +203,10 @@ fn r_sub_9_r_nf_11__explicit_not_received_row_survives_restart_without_changing_
     assert_eq!(copied.origin.result(), job.result());
     assert!(
         reopened
-            .duplicate_resolved(
+            .duplicate_selected(
                 copied.origin.id(),
                 copied.origin.revision(),
+                vec![row],
                 Timestamp::from_seconds(1004)
             )
             .is_err()
@@ -217,6 +253,13 @@ fn r_sub_9_r_nf_11__explicit_not_received_row_survives_restart_without_changing_
         Some(job.id())
     );
     drop(reopened);
+    let mut store = SqliteReferenceCache::open(&path).expect("reopen after the late receipt");
+    assert_eq!(
+        SubmissionJobRepository::load(&mut store, job.id())
+            .expect("read late receipt")
+            .as_ref(),
+        Some(late.state())
+    );
 }
 #[test]
 #[expect(
@@ -350,9 +393,10 @@ fn r_sub_9_r_sub_4_r_sub_13_r_val_7__mixed_partial_copy_excludes_accepted_and_un
     SubmissionJobRepository::save(&mut store, &partial).unwrap();
     assert!(
         store
-            .duplicate_resolved(
+            .duplicate_selected(
                 partial.state().id(),
                 partial.state().revision(),
+                vec![RowId(3)],
                 Timestamp::from_seconds(1002)
             )
             .is_err(),
@@ -397,17 +441,19 @@ fn r_sub_9_r_sub_4_r_sub_13_r_val_7__mixed_partial_copy_excludes_accepted_and_un
         .unwrap();
     SubmissionJobRepository::save(&mut store, &resolved).unwrap();
     assert!(matches!(
-        store.duplicate_resolved(
+        store.duplicate_selected(
             resolved.state().id(),
             partial.state().revision(),
+            vec![RowId(2), RowId(3)],
             Timestamp::from_seconds(1003)
         ),
         Err(SubmissionRepositoryError::Conflict)
     ));
     let copied = store
-        .duplicate_resolved(
+        .duplicate_selected(
             resolved.state().id(),
             resolved.state().revision(),
+            vec![RowId(2), RowId(3)],
             Timestamp::from_seconds(1003),
         )
         .unwrap();
@@ -449,7 +495,11 @@ fn r_sub_9_r_sub_4_r_sub_13_r_val_7__mixed_partial_copy_excludes_accepted_and_un
             .collect::<Vec<_>>(),
         vec![42]
     );
-    assert!(copied.origin.resolution_actions().iter().any(|action|matches!(action,SubmissionResolutionAction::RowsDuplicated{report,rows,..} if *report==copied.draft.id() && rows==&vec![RowId(2),RowId(3)])));
+    assert!(matches!(
+        copied.origin.resolution_actions().last(),
+        Some(SubmissionResolutionAction::SelectionDuplicated { report, rows, .. })
+            if *report == copied.draft.id() && rows == &[RowId(2), RowId(3)]
+    ));
     let source = store.retained_report(gate.source().id()).unwrap().unwrap();
     assert_eq!(source.state(), ReportState::PartiallyAccepted);
     assert_eq!(source.rows().len(), 3);

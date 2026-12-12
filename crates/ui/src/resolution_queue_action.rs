@@ -6,7 +6,7 @@
 use tallyline_shared_kernel::api::model::RowId;
 use tallyline_submission::api::model::{ReceiptDecision, SubmissionJob};
 /// An explicit user action without permission to replay the original POST.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ResolutionQueueAction {
     /// Records a statement independently of positive remote proof.
     Decide(ReceiptDecision),
@@ -21,18 +21,17 @@ pub enum ResolutionQueueAction {
     CheckReceipt,
     /// Creates a separate unreviewed Draft from eligible immutable submission history.
     DuplicateAsDraft,
+    /// Copies the exact selected rows of a resolved partial submission in source order.
+    DuplicateSelected(Vec<RowId>),
 }
 impl ResolutionQueueAction {
-    pub(crate) fn eligible(self, job: &SubmissionJob) -> bool {
+    pub(crate) fn eligible(&self, job: &SubmissionJob) -> bool {
         match self {
             Self::Decide(_) => job.can_decide_unknown(),
-            Self::DecideRow { row, .. } => job.can_decide_row(row),
+            Self::DecideRow { row, .. } => job.can_decide_row(*row),
             Self::CheckReceipt => job.can_check_receipts(),
-            Self::DuplicateAsDraft => {
-                job.can_duplicate_unknown()
-                    || job.can_duplicate_rejected()
-                    || job.partial_copy_rows().is_some()
-            }
+            Self::DuplicateAsDraft => job.can_duplicate_unknown() || job.can_duplicate_rejected(),
+            Self::DuplicateSelected(rows) => job.can_copy_selection(rows),
         }
     }
 }

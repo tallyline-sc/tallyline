@@ -130,6 +130,9 @@ impl Message {
                 | Self::QueueResumeCheckLater
                 | Self::QueueResumeRejected
                 | Self::QueueResumeVerified
+                | Self::QueueSelectRow
+                | Self::QueueCopiedRow
+                | Self::QueueCopyPartial
                 | Self::ReviewElapsed
                 | Self::SettingsInvalidValue
                 | Self::SettingsInvalidNumber

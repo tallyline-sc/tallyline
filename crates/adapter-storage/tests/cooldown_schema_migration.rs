@@ -16,8 +16,8 @@ mod reader;
     reason = "Requirement tags use a double underscore separator."
 )]
 fn r_sub_4_r_nf_11__previous_fourteen_requires_backup_and_preserves_immutable_history() {
-    let root =
-        std::env::temp_dir().join(format!("tallyline-split-migration-{}", std::process::id()));
+    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("tallyline-split-migration-{}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
     let path = root.join("previous.db");
     let fixture: serde_json::Value =
@@ -95,7 +95,7 @@ fn r_sub_4_r_nf_11__previous_fourteen_requires_backup_and_preserves_immutable_hi
     assert!(matches!(
         reader::open(&path),
         Err(StorageError::UnsupportedSchema {
-            found: 18,
+            found: 19,
             supported: 14
         })
     ));
@@ -113,7 +113,7 @@ fn r_sub_4_r_nf_11__previous_fourteen_requires_backup_and_preserves_immutable_hi
     assert_eq!(
         db.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        18
+        19
     );
     drop(db);
     let db = rusqlite::Connection::open(&backup).unwrap();

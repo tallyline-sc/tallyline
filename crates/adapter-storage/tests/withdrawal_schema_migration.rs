@@ -36,7 +36,8 @@ const SEVENTEEN: &str = include_str!("fixtures/schema-seventeen.json");
     reason = "Requirement tags use a double underscore separator."
 )]
 fn r_sub_4_r_nf_11__seventeen_requires_backup_and_preserves_editable_evidence() {
-    let root = std::env::temp_dir().join(format!("tallyline-schema-17-{}", std::process::id()));
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("tallyline-schema-17-{}", std::process::id()));
     fs::create_dir(&root).unwrap();
     let path = root.join("application.db");
     exported_sqlite::restore(&path, SEVENTEEN, 17).unwrap();
@@ -65,7 +66,7 @@ fn r_sub_4_r_nf_11__seventeen_requires_backup_and_preserves_editable_evidence() 
     assert!(matches!(
         reader::open(&path),
         Err(StorageError::UnsupportedSchema {
-            found: 18,
+            found: 19,
             supported: 17
         })
     ));
@@ -159,8 +160,8 @@ fn assert_history(store: &mut SqliteReferenceCache) {
     reason = "Requirement tags use a double underscore separator."
 )]
 fn r_nf_11__failed_eighteen_rolls_back_the_whole_upgrade() {
-    let root =
-        std::env::temp_dir().join(format!("tallyline-schema-rollback-{}", std::process::id()));
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("tallyline-schema-rollback-{}", std::process::id()));
     fs::create_dir(&root).unwrap();
     for (version, fixture) in [
         (16, include_str!("fixtures/schema-sixteen.json")),

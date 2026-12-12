@@ -90,3 +90,80 @@ fn r_sub_4_r_sub_9__only_a_positive_proof_for_a_copied_row_blocks_its_split_desc
         );
     }
 }
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_sub_4_r_sub_9_r_sub_11__a_reviewed_selection_binds_the_revision_and_only_its_own_receipts() {
+    let mut origin = super::duplicate_ancestry::queued(88, 9)
+        .expect("two production rows")
+        .begin_prepared(
+            Timestamp::from_seconds(110),
+            PayloadHash::new([8; 32]),
+            Timestamp::from_seconds(95),
+        )
+        .expect("prepared")
+        .complete(
+            SubmissionResult::Partial(vec![]),
+            Timestamp::from_seconds(120),
+        )
+        .expect("unknown row positions");
+    let selection = |source_revision, rows| SubmissionResolutionAction::SelectionDuplicated {
+        source_revision,
+        report: ReportId(99),
+        rows,
+        at: Timestamp::from_seconds(140),
+    };
+    for row in [RowId(1), RowId(2)] {
+        assert!(
+            origin
+                .resolve_delivery(selection(origin.revision(), vec![RowId(1)]))
+                .is_err()
+        );
+        origin = origin
+            .resolve_delivery(SubmissionResolutionAction::RowDecision {
+                row,
+                decision: ReceiptDecision::NotReceived,
+                at: Timestamp::from_seconds(130),
+            })
+            .expect("resolve the next row");
+    }
+    let revision = origin.revision();
+    for rows in [
+        vec![],
+        vec![RowId(3)],
+        vec![RowId(1), RowId(1)],
+        vec![RowId(2), RowId(1)],
+    ] {
+        assert!(origin.resolve_delivery(selection(revision, rows)).is_err());
+    }
+    assert!(
+        origin
+            .resolve_delivery(selection(revision - 1, vec![RowId(2)]))
+            .is_err()
+    );
+    assert!(
+        origin
+            .resolve_delivery(SubmissionResolutionAction::RowsDuplicated {
+                report: ReportId(99),
+                rows: vec![RowId(2)],
+                at: Timestamp::from_seconds(140),
+            })
+            .is_err()
+    );
+    let copied = origin
+        .resolve_delivery(selection(revision, vec![RowId(2)]))
+        .expect("the second row alone was selected");
+    assert!(copied.partial_copy_rows().is_none());
+    let outside = self::prove(&copied, 718, CommodityId(7)).expect("receipt outside selection");
+    let inside = self::prove(&outside, 719, CommodityId(8)).expect("receipt for selected row");
+    let child = super::duplicate_ancestry::split(99, 99, 100).expect("split the new Draft");
+    for (job, expected) in [(outside, None), (inside, Some(JobId(88)))] {
+        assert_eq!(
+            SubmissionEvidence::resolved_duplicate_origin(ReportId(100), &[job, child.clone()]),
+            expected
+        );
+    }
+}

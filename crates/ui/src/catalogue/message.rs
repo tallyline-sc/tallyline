@@ -346,6 +346,8 @@ messages! {
     QueueResumeCheckLater => "queue-resume-check-later",
     QueueResumeRejected => "queue-resume-rejected",
     QueueResumeVerified => "queue-resume-verified",
+    QueueSelectRow => "queue-select-row",
+    QueueCopiedRow => "queue-copied-row",
     QueueWithdrawalPaused => "queue-withdrawal-paused",
     QueueOverview => "queue-overview",
 

@@ -87,6 +87,7 @@ impl SubmissionEvidence {
                             .push(source.request().header().report);
                     }
                     SubmissionResolutionAction::RowsDuplicated { .. }
+                    | SubmissionResolutionAction::SelectionDuplicated { .. }
                     | SubmissionResolutionAction::RowDecision { .. }
                     | SubmissionResolutionAction::Decision { .. }
                     | SubmissionResolutionAction::Duplicated { .. }
@@ -114,7 +115,12 @@ impl SubmissionEvidence {
                         SubmissionResolutionAction::Duplicated {
                             report: duplicate, ..
                         } => reports.contains(duplicate),
-                        SubmissionResolutionAction::RowsDuplicated {
+                        SubmissionResolutionAction::SelectionDuplicated {
+                            report: duplicate,
+                            rows,
+                            ..
+                        }
+                        | SubmissionResolutionAction::RowsDuplicated {
                             report: duplicate,
                             rows,
                             ..

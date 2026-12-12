@@ -11,7 +11,7 @@ use tallyline_submission::api::model::{
     SubmissionResolutionAction,
 };
 use tallyline_submission::api::{CredentialApplication, SubmissionJobRepository};
-use tallyline_workflows::api::ResolutionDraft;
+use tallyline_workflows::api::{ResolutionDraft, ResolutionDraftStore as _};
 
 impl SubmissionQueueController {
     /// Records an explicit received or not-received statement for the displayed unknown origin.
@@ -43,11 +43,36 @@ impl SubmissionQueueController {
         id: JobId,
         expected: u64,
     ) -> Result<ResolutionDraft, SubmissionControlError> {
-        use tallyline_workflows::api::ResolutionDraftStore as _;
-        let duplicated = self
+        let result = self
             .store
-            .duplicate_resolved(id, expected, self.clock.now())
-            .map_err(SubmissionControlError::Repository)?;
+            .duplicate_resolved(id, expected, self.clock.now());
+        self.publish_copy(result)
+    }
+
+    /// Copies the chosen non-accepted rows of the displayed partial submission.
+    ///
+    /// # Errors
+    /// Refuses stale revisions, invalid selections and failed atomic persistence.
+    pub fn duplicate_selected(
+        &mut self,
+        id: JobId,
+        expected: u64,
+        rows: Vec<RowId>,
+    ) -> Result<ResolutionDraft, SubmissionControlError> {
+        let result = self
+            .store
+            .duplicate_selected(id, expected, rows, self.clock.now());
+        self.publish_copy(result)
+    }
+
+    fn publish_copy(
+        &mut self,
+        result: Result<
+            ResolutionDraft,
+            tallyline_submission::api::model::SubmissionRepositoryError,
+        >,
+    ) -> Result<ResolutionDraft, SubmissionControlError> {
+        let duplicated = result.map_err(SubmissionControlError::Repository)?;
         self.queue.update(duplicated.origin.clone());
         Ok(duplicated)
     }

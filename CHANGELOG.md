@@ -26,6 +26,8 @@ All notable changes are recorded here.
 
 - Show saved lifecycle status, editability and check time for verified production rows, with automatic checks and account-throttled manual refresh. Positive decline or expiry atomically revokes only the matching accepted local prior. Failed local saves retry without another HTTP read. (R-SUB-4, R-VAL-7).
 
+- Select individual non-accepted rows after resolving a partial submission. The new Draft requires review. SQLite schema 19 keeps the exact selection across edits and restarts, preserves earlier copies and requires a coordinated backup with settings schema 7 (R-SUB-9, R-SUB-11, R-NF-11).
+
 - Store row withdrawal attempts and confirmed removals in SQLite schema 18. A coordinated backup is required with settings schema 7. Withdraw a verified editable row from the queue and follow its result in English or German. A retry requires an explicit action (R-SUB-4, R-SUB-10, R-NF-11).
 - Recheck both cooldown groups, their deadlines and the current session before splitting a queued Report. A changed preview needs a fresh decision (R-SUB-4, R-SUB-8).
 - Discard late account validation results after a session change. A key refusal during row withdrawal pauses the queue until a separate read and explicit recovery. Recovery never repeats the removal (R-API-7, R-SUB-11, R-SUB-12).

@@ -18,7 +18,7 @@ struct TestDirectory(std::path::PathBuf);
 impl TestDirectory {
     fn new() -> std::io::Result<Self> {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let path = std::env::temp_dir().join(format!(
+        let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
             "tallyline-schema-eleven-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
@@ -142,7 +142,7 @@ fn r_nf_11_r_sub_9__genuine_schema_eleven_requires_backup_preserves_payload_and_
         connection
             .pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        18
+        19
     );
     assert_eq!(
         connection
@@ -166,7 +166,7 @@ fn r_nf_11_r_sub_9__genuine_schema_eleven_requires_backup_preserves_payload_and_
     assert!(matches!(
         schema_eleven_reader::open(&path),
         Err(StorageError::UnsupportedSchema {
-            found: 18,
+            found: 19,
             supported: 11
         })
     ));

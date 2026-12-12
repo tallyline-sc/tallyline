@@ -275,3 +275,18 @@ pub(crate) fn schema_eighteen(connection: &Connection) -> Result<(), StorageErro
     )?;
     Ok(())
 }
+
+pub(crate) fn schema_nineteen(connection: &Connection) -> Result<(), StorageError> {
+    connection.execute_batch(
+        "CREATE TABLE submission_draft_copies(
+            source_job INTEGER PRIMARY KEY REFERENCES submission_jobs(id),
+            draft_report INTEGER NOT NULL UNIQUE REFERENCES reports(id),
+            source_revision INTEGER NOT NULL CHECK(source_revision>0),
+            binding TEXT NOT NULL CHECK(typeof(binding)='text' AND length(binding)=64)
+        );
+        CREATE INDEX submission_partial_copies ON submission_jobs(id)
+            WHERE phase='partially_accepted';
+        PRAGMA user_version=19;",
+    )?;
+    Ok(())
+}

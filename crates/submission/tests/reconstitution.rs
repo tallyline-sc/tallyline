@@ -80,6 +80,154 @@ fn r_sub_11__account_and_receipt_rechecks_follow_the_restored_attempt() {
     assert!(plain.due(Timestamp::from_seconds(1020), None));
 }
 
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_sub_9_r_sub_11__selection_anchors_account_rechecks_and_acknowledgement_on_either_side() {
+    use tallyline_submission::api::model::{
+        ReceiptDecision, RowFailureSource, SubmissionResolutionAction, VerifiedUexReport,
+    };
+
+    let at = Timestamp::from_seconds(120);
+    let code = UexErrorCode::new("user_not_verified".to_owned()).unwrap();
+    let partial = SubmissionResult::PartialError {
+        code: code.clone(),
+        row: None,
+        source: RowFailureSource::Unmapped,
+        receipts: Vec::new(),
+    };
+    for rechecked in [false, true] {
+        let outcome = if rechecked {
+            SubmissionResult::NeedsOutcomeCheck {
+                code: code.clone(),
+                http_status: 403,
+            }
+        } else {
+            partial.clone()
+        };
+        let refused = self::queued(SubmissionMode::Production)
+            .unwrap()
+            .begin(at, PayloadHash::new([2; 32]))
+            .unwrap()
+            .complete(
+                SubmissionResult::AccountRefusal {
+                    code: Some(code.clone()),
+                    http_status: 403,
+                    reason: SubmissionPauseReason::KeyCheckUnavailable,
+                    check: SubmissionAccountCheck::Pending,
+                    outcome: Box::new(outcome),
+                },
+                at,
+            )
+            .unwrap();
+        let unavailable = refused
+            .resolve_account_check(SubmissionPauseReason::KeyCheckUnavailable)
+            .unwrap();
+        let origin = if rechecked {
+            for (reason, check) in [
+                (
+                    SubmissionPauseReason::KeyChecked,
+                    SubmissionPauseReason::KeyCheckUnavailable,
+                ),
+                (
+                    SubmissionPauseReason::KeyCheckUnavailable,
+                    SubmissionPauseReason::KeyChecked,
+                ),
+            ] {
+                let forged = SubmissionResult::AccountRefusal {
+                    code: Some(code.clone()),
+                    http_status: 403,
+                    reason,
+                    check: SubmissionAccountCheck::Completed(check),
+                    outcome: Box::new(partial.clone()),
+                };
+                assert!(
+                    unavailable.resolve_outcome_check(forged).is_err(),
+                    "a receipt cannot establish a different account action"
+                );
+            }
+            unavailable.resolve_outcome_check(partial.clone()).unwrap()
+        } else {
+            unavailable
+        };
+        let decided = origin
+            .resolve_delivery(SubmissionResolutionAction::RowDecision {
+                row: RowId(2),
+                decision: ReceiptDecision::NotReceived,
+                at,
+            })
+            .unwrap();
+        let checked = decided
+            .resolve_account_check(SubmissionPauseReason::KeyChecked)
+            .unwrap();
+        let acknowledged = checked.retry().unwrap();
+        for start in [&decided, &checked, &acknowledged] {
+            let mut job = start
+                .resolve_delivery(SubmissionResolutionAction::SelectionDuplicated {
+                    report: ReportId(8),
+                    source_revision: start.revision(),
+                    rows: vec![RowId(2)],
+                    at,
+                })
+                .unwrap();
+            if start == &decided {
+                job = job
+                    .resolve_account_check(SubmissionPauseReason::KeyChecked)
+                    .unwrap();
+            }
+            if start != &acknowledged {
+                job = job.retry().unwrap();
+            }
+            let proof = VerifiedUexReport::from_lookup_at(
+                718,
+                TerminalId(89),
+                CommodityId(7),
+                Timestamp::from_seconds(100),
+                job.request(),
+                Timestamp::from_seconds(100),
+            )
+            .unwrap();
+            let proved = job
+                .resolve_delivery(SubmissionResolutionAction::Verified {
+                    receipts: vec![proof],
+                    at,
+                })
+                .unwrap();
+            assert_eq!(
+                SubmissionJob::reconstitute(self::stored(&proved)).as_ref(),
+                Ok(&proved)
+            );
+            let mut inconsistent = self::stored(&proved);
+            let final_check = inconsistent
+                .attempts
+                .last_mut()
+                .and_then(|attempt| attempt.account_checks.as_mut())
+                .and_then(|checks| checks.last_mut())
+                .expect("recorded account check");
+            *final_check = SubmissionPauseReason::Reauthenticate;
+            assert!(
+                SubmissionJob::reconstitute(inconsistent).is_err(),
+                "receipt evidence cannot override account history"
+            );
+            for invalid in [0, proved.revision(), u64::MAX] {
+                let mut history = self::stored(&proved);
+                if let SubmissionResolutionAction::SelectionDuplicated {
+                    source_revision, ..
+                } = history
+                    .resolution_actions
+                    .get_mut(1)
+                    .expect("stored selection")
+                {
+                    *source_revision = invalid;
+                }
+                assert!(SubmissionJob::reconstitute(history).is_err());
+            }
+        }
+    }
+}
+
 fn queued(mode: SubmissionMode) -> Option<SubmissionJob> {
     SubmissionJob::queued(
         JobId(7),

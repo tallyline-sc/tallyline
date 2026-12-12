@@ -134,6 +134,12 @@ impl Catalogue {
         self.format(Message::ReviewElapsed, &args)
     }
 
+    pub(crate) fn queue_job(&self, message: Message, job: JobId) -> String {
+        let mut args = FluentArgs::new();
+        args.set("job", job.0.to_string());
+        self.format(message, &args)
+    }
+
     pub(crate) fn queue_row(&self, message: Message, job: JobId, row: RowId) -> String {
         let mut args = FluentArgs::new();
         args.set("job", job.0.to_string());

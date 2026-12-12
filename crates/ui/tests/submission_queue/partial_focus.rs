@@ -37,12 +37,12 @@ fn r_sub_9_r_ui_1_q_reports_r_ui_17__partial_controls_keep_focus_text_and_frame_
                     original
                 };
                 let label = if copied {
-                    "Copy not-accepted rows to new Draft 89"
+                    "Copy selected rows to a new Draft · 89"
                 } else {
                     "Mark row 31 received 89"
                 };
                 let expected = if copied {
-                    ResolutionQueueAction::DuplicateAsDraft
+                    ResolutionQueueAction::DuplicateSelected(vec![RowId(42)])
                 } else {
                     ResolutionQueueAction::DecideRow {
                         row: RowId(31),
@@ -78,6 +78,14 @@ fn r_sub_9_r_ui_1_q_reports_r_ui_17__partial_controls_keep_focus_text_and_frame_
                         (state, Vec::new()),
                     );
                 harness.run();
+                if copied {
+                    harness
+                        .get_by_label("Select row 42 from submission 89")
+                        .focus();
+                    harness.run();
+                    harness.key_press(Key::Space);
+                    harness.run();
+                }
                 harness.get_by_label(label).focus();
                 harness.run();
                 let button = harness.get_by_label(label);

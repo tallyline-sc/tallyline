@@ -5,6 +5,8 @@
 
 #[path = "late_verified.rs"]
 mod late_verified;
+#[path = "selection.rs"]
+mod selection;
 
 use super::{Clock, three_rows};
 use tallyline_adapter_storage::api::SqliteReferenceCache;
@@ -109,8 +111,8 @@ fn r_sub_4_r_sub_9_r_val_7_q_manual_r_nf_11__last_decision_completes_withdrawal_
     use tallyline_reporting::api::model::ReportState;
     use tallyline_workflows::api::{EventOutbox, ManualReleaseStore, OutboxKind};
 
-    let directory =
-        tempfile::tempdir_in(std::env::temp_dir()).expect("isolated database directory");
+    let directory = tempfile::tempdir_in(std::path::Path::new(env!("CARGO_TARGET_TMPDIR")))
+        .expect("isolated database directory");
     let path = directory.path().join("delayed-decision.db");
     let (mut store, gate) = three_rows::gate(&path).expect("three production rows");
     let release = store.release_manual(&gate).expect("release the Report");

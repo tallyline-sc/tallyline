@@ -2,7 +2,7 @@ queue-row_decision = Deine Entscheidung:
 queue-row_decision_received = Eingegangen
 queue-row_decision_not_received = Nicht eingegangen
 queue-row_not_stored = Nicht gespeichert
-queue-copy_partial = Nicht angenommene Zeilen in neuen Entwurf kopieren
+queue-copy_partial = Ausgewählte Zeilen in einen neuen Entwurf kopieren · { $job }
 queue-partial_copied = In Entwurf kopiert
 queue-row_accepted = Angenommen
 queue-row_accepted_unmapped = Angenommen · Zuordnung nicht bestätigt
@@ -167,6 +167,8 @@ queue-resume-checking = Das Konto für Zeile { $row } der Einsendung { $job } wi
 queue-resume-check-later = Die Kontoprüfung für Zeile { $row } der Einsendung { $job } ist nicht verfügbar. Tallyline prüft das Konto später erneut.
 queue-resume-rejected = Bestätige das ursprüngliche Konto für Zeile { $row } der Einsendung { $job } erneut.
 queue-resume-verified = Konto für Zeile { $row } der Einsendung { $job } bestätigt.
+queue-select-row = Zeile { $row } aus Einsendung { $job } auswählen
+queue-copied-row = Zeile { $row } aus Einsendung { $job } kopiert
 queue-withdrawal-paused = Einsendungen sind pausiert. Das Fortsetzen der Warteschlange wiederholt die Rücknahme nicht.
 queue-overview = Beobachtet: { $time } · { $rows ->
         [one] { $rows } Zeile

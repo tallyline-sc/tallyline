@@ -33,8 +33,10 @@ impl Report {
         rows: &[RowId],
     ) -> Result<Self, InvalidReport> {
         let unique: BTreeSet<_> = rows.iter().map(|row| row.0).collect();
-        if self.state() != ReportState::PartiallyAccepted
-            || rows.is_empty()
+        if !matches!(
+            self.state(),
+            ReportState::PartiallyAccepted | ReportState::Withdrawn
+        ) || rows.is_empty()
             || unique.len() != rows.len()
             || rows
                 .iter()

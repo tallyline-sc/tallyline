@@ -284,6 +284,10 @@ impl SubmissionQueueBridge {
                     self.controller
                         .check_receipts(id, expected, application, token)
                 }
+                ResolutionQueueAction::DuplicateSelected(rows) => self
+                    .controller
+                    .duplicate_selected(id, expected, rows)
+                    .map(|_| ()),
                 ResolutionQueueAction::DuplicateAsDraft => {
                     self.controller.duplicate_resolved(id, expected).map(|_| ())
                 }

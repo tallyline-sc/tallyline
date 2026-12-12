@@ -132,6 +132,7 @@ pub struct SubmissionQueue {
     service_fences: Vec<SubmissionServiceFence>,
     authenticated_quotas: Vec<tallyline_submission::api::model::TokenQuotaObservation>,
     jobs: Vec<SubmissionJob>,
+    partial_selection: crate::submission_partial::CopySelection,
     job_summary: queue_summary::QueueSummary,
     mappings: Vec<VerifiedReceiptMapping>,
     lifecycles: Vec<tallyline_submission::api::model::SubmissionLifecycle>,
@@ -159,6 +160,7 @@ impl SubmissionQueue {
         for job in jobs {
             if let Some(old) = self.jobs.iter_mut().find(|old| old.id() == job.id()) {
                 if job.revision() > old.revision() {
+                    self.partial_selection.clear(job.id());
                     self.waiting.retain(|wait| wait.job != job.id());
                     *old = job;
                     changed = true;
@@ -426,6 +428,7 @@ pub fn show_submission_queue(
     let mut unknown_action = None;
     let mut cancel = None;
     let mut retry = None;
+    let mut selection = std::mem::take(&mut state.partial_selection);
     for job in &state.jobs {
         ui.push_id(job.id().0, |ui| {
             let header = job.request().header();
@@ -461,9 +464,13 @@ pub fn show_submission_queue(
                 if let Some(action) = lifecycle::show(ui, job, state, catalogue, theme) {
                     queue_action = Some(action);
                 }
-                if let Some(action) =
-                    crate::submission_partial::show(ui, job, catalogue, state.busy.is_none())
-                {
+                if let Some(action) = crate::submission_partial::show(
+                    ui,
+                    job,
+                    catalogue,
+                    state.busy.is_none(),
+                    &mut selection,
+                ) {
                     unknown_action = Some((job.id(), action));
                 }
                 if let Some(action) = crate::submission_unknown::show(
@@ -597,6 +604,7 @@ pub fn show_submission_queue(
             });
         });
     }
+    state.partial_selection = selection;
     if let Some((id, action)) = unknown_action {
         state.request_resolution(id, action);
     }

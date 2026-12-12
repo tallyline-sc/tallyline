@@ -29,31 +29,17 @@ impl SubmissionJob {
         {
             return Err(QueueRefusal::InvalidTransition);
         }
-        let result = if let Some(SubmissionResult::AccountRefusal {
-            code: original_code,
-            http_status: original_status,
-            reason: original_reason,
-            check: original_check,
-            ..
-        }) = self.result.as_ref()
-        {
-            if let SubmissionResult::AccountRefusal {
-                code, http_status, ..
-            } = &result
-            {
-                if code != original_code || http_status != original_status {
-                    return Err(QueueRefusal::InvalidTransition);
-                }
-                result
-            } else {
-                SubmissionResult::AccountRefusal {
-                    code: original_code.clone(),
-                    http_status: *original_status,
-                    reason: *original_reason,
-                    check: *original_check,
-                    outcome: Box::new(result),
-                }
+        let account = self
+            .result
+            .as_ref()
+            .and_then(SubmissionResult::account_evidence);
+        let result = if let Some(incoming) = result.account_evidence() {
+            if account.as_ref() != Some(&incoming) {
+                return Err(QueueRefusal::InvalidTransition);
             }
+            result
+        } else if let Some(evidence) = account {
+            evidence.wrap(result)
         } else {
             result
         };

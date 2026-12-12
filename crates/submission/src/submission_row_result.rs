@@ -121,10 +121,13 @@ impl SubmissionJob {
     #[must_use]
     pub fn partial_copy_rows(&self) -> Option<impl Iterator<Item = RowId> + '_> {
         if self.phase() != JobPhase::PartiallyAccepted
-            || self
-                .resolution_actions()
-                .iter()
-                .any(|action| matches!(action, SubmissionResolutionAction::RowsDuplicated { .. }))
+            || self.resolution_actions().iter().any(|action| {
+                matches!(
+                    action,
+                    SubmissionResolutionAction::RowsDuplicated { .. }
+                        | SubmissionResolutionAction::SelectionDuplicated { .. }
+                )
+            })
         {
             return None;
         }
@@ -150,6 +153,16 @@ impl SubmissionJob {
     }
 }
 impl SubmissionJob {
+    /// Requires a nonempty subsequence of the currently eligible rows, in request order.
+    #[must_use]
+    pub fn can_copy_selection(&self, rows: &[RowId]) -> bool {
+        !rows.is_empty()
+            && self.partial_copy_rows().is_some_and(|mut eligible| {
+                rows.iter()
+                    .all(|selected| eligible.any(|row| row == *selected))
+            })
+    }
+
     /// Reports whether a whole unknown-origin statement can be recorded.
     #[must_use]
     pub fn can_decide_unknown(&self) -> bool {

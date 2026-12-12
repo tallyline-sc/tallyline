@@ -6,11 +6,42 @@
 use super::storage::{StoredSubmissionAttempt, StoredSubmissionJob};
 use super::submission_job::{AttemptOutcome, JobPhase, SubmissionAttempt, SubmissionJob};
 use super::submission_result::SubmissionResult;
-use crate::api::model::InvalidSubmission;
 use crate::api::model::SubmissionPauseReason;
+use crate::api::model::{InvalidSubmission, SubmissionResolutionAction};
 use crate::api::model::{SubmissionAccountCheck, SubmissionAccountEvidence};
 use std::borrow::Cow;
 use tallyline_shared_kernel::api::model::Timestamp;
+
+#[derive(Default)]
+struct DeferredAccount {
+    checks: usize,
+    acknowledgement: bool,
+}
+
+impl DeferredAccount {
+    /// Counts independent account transitions after the revision bound to the selected rows.
+    fn after_selection(stored: &StoredSubmissionJob) -> Result<Self, InvalidSubmission> {
+        for (later, action) in stored.resolution_actions.iter().rev().enumerate() {
+            if let SubmissionResolutionAction::SelectionDuplicated {
+                source_revision, ..
+            } = action
+            {
+                let independent = stored
+                    .revision
+                    .checked_sub(*source_revision)
+                    .and_then(|count| usize::try_from(count).ok())
+                    .and_then(|count| count.checked_sub(later + 1))
+                    .ok_or(InvalidSubmission)?;
+                let acknowledgement = independent > 0 && stored.service_pause_acknowledged;
+                return Ok(Self {
+                    checks: independent - usize::from(acknowledgement),
+                    acknowledgement,
+                });
+            }
+        }
+        Ok(Self::default())
+    }
+}
 
 impl SubmissionJob {
     /// Reconstitutes validated durable state for the persistence adapter.
@@ -18,6 +49,8 @@ impl SubmissionJob {
     /// # Errors
     /// Refuses missing, inconsistent or unsupported attempt history rather than inventing state.
     pub fn reconstitute(stored: StoredSubmissionJob) -> Result<Self, InvalidSubmission> {
+        let deferred = DeferredAccount::after_selection(&stored)?;
+        let acknowledge = stored.service_pause_acknowledged && !deferred.acknowledgement;
         let mut job = Self::queued(stored.id, stored.request)?;
         for (index, attempt) in stored.attempts.iter().enumerate() {
             if index > 0 {
@@ -75,7 +108,12 @@ impl SubmissionJob {
                         result,
                         attempt,
                         ended_at,
-                        stored.service_pause_acknowledged && index + 1 == stored.attempts.len(),
+                        acknowledge && index + 1 == stored.attempts.len(),
+                        if index + 1 == stored.attempts.len() {
+                            deferred.checks
+                        } else {
+                            0
+                        },
                     )?
                 }
                 (None, None) if index + 1 == stored.attempts.len() && stored.result.is_none() => {
@@ -105,7 +143,7 @@ impl SubmissionJob {
         if job.phase != stored.phase {
             job = match stored.phase {
                 JobPhase::Cancelled => match stored.resolution_actions.as_slice() {
-                    [crate::api::model::SubmissionResolutionAction::Split { report, at }] => {
+                    [SubmissionResolutionAction::Split { report, at }] => {
                         job.cancel_for_split(*report, *at)
                     }
                     _ => job.cancel(),
@@ -122,7 +160,7 @@ impl SubmissionJob {
             }
             .map_err(|_| InvalidSubmission)?;
         }
-        if stored.service_pause_acknowledged && !job.service_pause_acknowledged() {
+        if acknowledge && !job.service_pause_acknowledged() {
             job = match (job.result(), stored.client_update) {
                 (Some(SubmissionResult::VersionLockedOut(_)), Some(version)) => {
                     job.retry_after_update(version)
@@ -133,10 +171,7 @@ impl SubmissionJob {
             .map_err(|_| InvalidSubmission)?;
         }
         for action in &stored.resolution_actions {
-            if matches!(
-                action,
-                crate::api::model::SubmissionResolutionAction::Split { .. }
-            ) {
+            if matches!(action, SubmissionResolutionAction::Split { .. }) {
                 if job.resolution_actions != stored.resolution_actions {
                     return Err(InvalidSubmission);
                 }
@@ -149,6 +184,20 @@ impl SubmissionJob {
             if previous_revision == job.revision() {
                 return Err(InvalidSubmission);
             }
+        }
+        if deferred.checks > 0 {
+            let checks = account_checks(stored.attempts.last().ok_or(InvalidSubmission)?);
+            let start = checks
+                .len()
+                .checked_sub(deferred.checks)
+                .ok_or(InvalidSubmission)?;
+            job = job.replay_account_checks(checks.get(start..).ok_or(InvalidSubmission)?)?;
+        }
+        if deferred.acknowledgement {
+            if !job.can_acknowledge_service_pause() {
+                return Err(InvalidSubmission);
+            }
+            job = job.retry().map_err(|_| InvalidSubmission)?;
         }
         let attempts: Vec<_> = stored
             .attempts
@@ -185,7 +234,14 @@ impl SubmissionJob {
         attempt: &StoredSubmissionAttempt,
         ended_at: Timestamp,
         acknowledged: bool,
+        deferred_checks: usize,
     ) -> Result<Self, InvalidSubmission> {
+        let checks = account_checks(attempt);
+        let before = checks
+            .len()
+            .checked_sub(deferred_checks)
+            .ok_or(InvalidSubmission)?;
+        let checks = checks.get(..before).ok_or(InvalidSubmission)?;
         if let SubmissionResult::Rechecked { code, outcome } = result {
             if !attempt.receipt_checked {
                 return Err(InvalidSubmission);
@@ -204,17 +260,28 @@ impl SubmissionJob {
             self = self
                 .complete(initial, ended_at)
                 .map_err(|_| InvalidSubmission)?;
-            self = self.replay_account_checks(account_checks(attempt).as_ref())?;
+            self = self.replay_account_checks(checks)?;
             if acknowledged && self.can_acknowledge_service_pause() {
                 self = self.retry().map_err(|_| InvalidSubmission)?;
             }
-            self.resolve_outcome_check(*outcome)
+            let outcome = if deferred_checks == 0 {
+                *outcome
+            } else {
+                let SubmissionResult::AccountRefusal { outcome, .. } = *outcome else {
+                    return Err(InvalidSubmission);
+                };
+                if checks.is_empty() {
+                    return Err(InvalidSubmission);
+                }
+                *outcome
+            };
+            self.resolve_outcome_check(outcome)
                 .map_err(|_| InvalidSubmission)
         } else {
             self = self
                 .complete(result.pending_account_check(), ended_at)
                 .map_err(|_| InvalidSubmission)?;
-            self = self.replay_account_checks(account_checks(attempt).as_ref())?;
+            self = self.replay_account_checks(checks)?;
             if attempt.receipt_checked {
                 if !matches!(
                     self.result().map(SubmissionResult::final_result),

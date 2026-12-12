@@ -17,7 +17,7 @@ mod reader;
 )]
 fn r_sub_13_r_nf_11__schema_thirteen_requires_backup_preserves_original_payload_and_refuses_old_readers()
  {
-    let root = std::env::temp_dir().join(format!(
+    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-affinity-migration-{}",
         std::process::id()
     ));
@@ -65,7 +65,7 @@ fn r_sub_13_r_nf_11__schema_thirteen_requires_backup_preserves_original_payload_
     assert!(matches!(
         reader::open(&path),
         Err(StorageError::UnsupportedSchema {
-            found: 18,
+            found: 19,
             supported: 13
         })
     ));
@@ -82,7 +82,7 @@ fn r_sub_13_r_nf_11__schema_thirteen_requires_backup_preserves_original_payload_
     assert_eq!(
         db.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        18
+        19
     );
     drop(db);
     let backed_up = rusqlite::Connection::open(&backup).unwrap();
@@ -99,7 +99,7 @@ fn r_sub_13_r_nf_11__schema_thirteen_requires_backup_preserves_original_payload_
     assert_eq!(
         db.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        18
+        19
     );
     drop(db);
     std::fs::remove_dir_all(root).unwrap();

@@ -41,9 +41,14 @@ pub(crate) fn load_job(
 ) -> Result<Option<SubmissionJob>, SubmissionRepositoryError> {
     let record: Option<QueueRecord> = connection
         .query_row(
-            "SELECT revision,phase,payload,report_id,release_report,release_report_version FROM submission_jobs WHERE id=?1",
+            "SELECT j.revision,j.phase,j.payload,j.report_id,j.release_report,j.release_report_version,
+                    c.draft_report,c.source_revision,c.binding,r.id AS target
+             FROM submission_jobs j
+             LEFT JOIN submission_draft_copies c ON c.source_job=j.id
+             LEFT JOIN reports r ON r.id=c.draft_report
+             WHERE j.id=?1",
             [integer(id.0)?],
-            |row| Ok(QueueRecord { revision: row.get(0)?, phase: row.get(1)?, payload: row.get(2)?, report: row.get(3)?, release_report: row.get(4)?, release_version: row.get(5)? }),
+            |row| Ok(QueueRecord { revision: row.get(0)?, phase: row.get(1)?, payload: row.get(2)?, report: row.get(3)?, release_report: row.get(4)?, release_version: row.get(5)?, copy: crate::draft_copy::read(row)? }),
         )
         .optional()
         .map_err(unavailable)?;
@@ -78,6 +83,7 @@ pub(crate) fn load_job(
             if &request != job.request() {
                 return Err(SubmissionRepositoryError::Invalid);
             }
+            crate::draft_copy::verify(record.copy, &job)?;
             Ok(job)
         })
         .transpose()
@@ -89,6 +95,7 @@ struct QueueRecord {
     report: i64,
     release_report: String,
     release_version: i64,
+    copy: Option<crate::draft_copy::Binding>,
 }
 
 pub(crate) fn load_report(
@@ -129,6 +136,13 @@ pub(crate) fn report_document(
     }
     Ok(Some(report))
 }
+pub(crate) fn require_one(changed: usize) -> Result<(), SubmissionRepositoryError> {
+    if changed != 1 {
+        return Err(SubmissionRepositoryError::Conflict);
+    }
+    Ok(())
+}
+
 pub(crate) fn save_report(
     connection: &Connection,
     report: &Report,
@@ -147,10 +161,7 @@ pub(crate) fn save_report(
             ),
         )
         .map_err(unavailable)?;
-    if changed != 1 {
-        return Err(SubmissionRepositoryError::Conflict);
-    }
-    Ok(())
+    self::require_one(changed)
 }
 pub(crate) fn outbox(
     connection: &Connection,
@@ -159,10 +170,7 @@ pub(crate) fn outbox(
     kind: &str,
 ) -> Result<(), SubmissionRepositoryError> {
     let changed = connection.execute("INSERT INTO domain_outbox(event_source,aggregate_id,revision,event_kind) VALUES(?1,?2,?3,?4)", (source, integer(id.aggregate_id())?, integer(id.version())?, kind)).map_err(unavailable)?;
-    if changed != 1 {
-        return Err(SubmissionRepositoryError::Conflict);
-    }
-    Ok(())
+    self::require_one(changed)
 }
 pub(crate) fn report_events(
     connection: &Connection,
@@ -277,6 +285,23 @@ pub(crate) fn save_change_with_admission(
     change: &SubmissionChange,
     admission: Option<&tallyline_submission::api::model::TokenAdmission>,
 ) -> Result<(), SubmissionRepositoryError> {
+    self::persist_change(transaction, change, admission, None)
+}
+
+pub(crate) fn save_copy(
+    transaction: &Connection,
+    change: &SubmissionChange,
+    draft: ReportId,
+) -> Result<(), SubmissionRepositoryError> {
+    self::persist_change(transaction, change, None, Some(draft))
+}
+
+fn persist_change(
+    transaction: &Connection,
+    change: &SubmissionChange,
+    admission: Option<&tallyline_submission::api::model::TokenAdmission>,
+    draft: Option<ReportId>,
+) -> Result<(), SubmissionRepositoryError> {
     let next = change.state();
     if change.event().is_some_and(|event| {
         matches!(
@@ -344,11 +369,10 @@ pub(crate) fn save_change_with_admission(
             return Err(SubmissionRepositoryError::Conflict);
         }
     }
+    crate::draft_copy::record(transaction, &current, next, draft)?;
     let payload = crate::queue_document::encode(next)?;
     let changed = transaction.execute("UPDATE submission_jobs SET revision=?1,phase=?2,payload=?3 WHERE id=?4 AND revision=?5", (integer(next.revision())?, crate::queue_document::phase_name(next.phase()), payload, integer(next.id().0)?, integer(current.revision())?)).map_err(unavailable)?;
-    if changed != 1 {
-        return Err(SubmissionRepositoryError::Conflict);
-    }
+    self::require_one(changed)?;
     if matches!(
         next.result(),
         Some(

@@ -22,6 +22,12 @@ pub(crate) enum ResolutionActionDocument {
         rows: Vec<u64>,
         at: String,
     },
+    SelectionDuplicated {
+        source_revision: u64,
+        report: u64,
+        rows: Vec<u64>,
+        at: String,
+    },
     RowDecision {
         row: u64,
         decision: DecisionDocument,
@@ -62,6 +68,17 @@ impl From<&SubmissionResolutionAction> for ResolutionActionDocument {
                     at: at.millis().to_string(),
                 }
             }
+            SubmissionResolutionAction::SelectionDuplicated {
+                source_revision,
+                report,
+                rows,
+                at,
+            } => Self::SelectionDuplicated {
+                source_revision: *source_revision,
+                report: report.0,
+                rows: rows.iter().map(|row| row.0).collect(),
+                at: at.millis().to_string(),
+            },
             SubmissionResolutionAction::RowDecision { row, decision, at } => Self::RowDecision {
                 row: row.0,
                 decision: match decision {
@@ -118,6 +135,20 @@ impl ResolutionActionDocument {
             }
             Self::RowsDuplicated { report, rows, at } => {
                 return Ok(SubmissionResolutionAction::RowsDuplicated {
+                    report: ReportId(report),
+                    rows: rows.into_iter().map(RowId).collect(),
+                    at: crate::reference_cache::timestamp(&at)
+                        .map_err(|_| SubmissionRepositoryError::Invalid)?,
+                });
+            }
+            Self::SelectionDuplicated {
+                source_revision,
+                report,
+                rows,
+                at,
+            } => {
+                return Ok(SubmissionResolutionAction::SelectionDuplicated {
+                    source_revision,
                     report: ReportId(report),
                     rows: rows.into_iter().map(RowId).collect(),
                     at: crate::reference_cache::timestamp(&at)

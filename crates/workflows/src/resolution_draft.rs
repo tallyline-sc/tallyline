@@ -4,7 +4,7 @@
 //! Explicit copying of eligible immutable origins into separate unreviewed Drafts.
 
 use tallyline_reporting::api::model::Report;
-use tallyline_shared_kernel::api::model::Timestamp;
+use tallyline_shared_kernel::api::model::{RowId, Timestamp};
 use tallyline_submission::api::model::{JobId, SubmissionJob, SubmissionRepositoryError};
 
 /// The atomically committed origin annotation and separate unreviewed Draft.
@@ -18,7 +18,7 @@ pub struct ResolutionDraft {
 
 /// Atomically creates a separate Draft from eligible immutable submission history.
 pub trait ResolutionDraftStore {
-    /// Copies the exact displayed origin and retains both histories atomically.
+    /// Copies an eligible whole-report origin at the displayed revision.
     ///
     /// # Errors
     /// Refuses stale, unresolved or already copied origins and empty eligible subsets.
@@ -26,6 +26,18 @@ pub trait ResolutionDraftStore {
         &mut self,
         id: JobId,
         expected_revision: u64,
+        at: Timestamp,
+    ) -> Result<ResolutionDraft, SubmissionRepositoryError>;
+
+    /// Copies precisely the reviewed non-accepted rows in their original order.
+    ///
+    /// # Errors
+    /// Refuses stale, unresolved or copied origins and empty, repeated or ineligible rows.
+    fn duplicate_selected(
+        &mut self,
+        id: JobId,
+        expected_revision: u64,
+        rows: Vec<RowId>,
         at: Timestamp,
     ) -> Result<ResolutionDraft, SubmissionRepositoryError>;
 }

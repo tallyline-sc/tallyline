@@ -285,7 +285,7 @@ The expanded queue entry shows every original row. Open **Inspect original attem
 
 Use **Check UEX evidence** with the original account validated. An initial incomplete successful response also starts one bounded positive check; neither action repeats the original POST. Each returned ID must match the terminal, commodity and exact original attempted date. A full 100-record window or absent match leaves the relevant row unresolved. For an unresolved row, choose **Mark row … received** or **Mark row … not received** only as your explicit statement. The original response, attempt count, values and dated decisions remain visible after later evidence and restart.
 
-When all rows are resolved and at least one is not accepted, **Copy not-accepted rows to new Draft** creates one separate Report containing only those rows. It preserves the terminal, side, environment, observation time, game version and entered values. Review the copy fully and renew confirmations and attachment preview before normal release. Accepted and unresolved rows are excluded. Later positive proof for a copied row prevents the copy from releasing or sending; proof for an accepted row that was excluded does not block the copied subset. The original is never editable or resendable.
+Resolve every row first. Tick one or more rows marked not received, rejected or not sent. Use **Space** to toggle a focused checkbox. The selection starts empty and clears whenever the submission changes. Choose **Copy selected rows to a new Draft** once. The queue lists the copied row numbers and the new Draft number. Open that Draft for review. It preserves the terminal, side, environment, observation time, game version and entered values. Review the copy fully and renew confirmations and attachment preview before normal release. Accepted and unresolved rows are excluded. If a receipt arrives later for a copied row, Tallyline blocks release and sending of that copy. A receipt for an excluded row leaves it available. The original is never editable or resendable.
 
 Verified production rows become local accepted priors. An explicit statement creates no remote IDs, accepted priors or withdrawal permission. Row-specific provisional waits clear only for rows resolved not accepted; independent account, API, version, quota and duplicate waits remain. General withdrawal/correction retains its separate gate.
 
@@ -347,6 +347,6 @@ If the queue pauses, follow the message about your account, app token, Tallyline
 
 ## Settings upgrade
 
-Corrected 2026-12-12. The current desktop uses database schema 18 and settings schema 7. Earlier version notes above describe individual upgrades. Tallyline backs up the old settings and any existing database together before upgrading. An older client needs the matching pre-upgrade backup.
+Corrected 2026-12-12. The current desktop uses database schema 19 and settings schema 7. Earlier version notes above describe individual upgrades. Tallyline backs up the old settings and any existing database together before upgrading. An older client needs the matching pre-upgrade backup.
 
 Settings schema 7 saves `app.ui_language` as `system`, `en-GB` or `de-DE` and `app.ui_scale_percent` as a whole percentage. On upgrade from an earlier schema, the interface starts with **Follow system** and **100%**. Change either setting in the app.

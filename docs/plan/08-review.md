@@ -513,6 +513,6 @@ Reviewed the numbered plan against the implementation at `ab7b8e09`, the decisio
 - **O-148** records [explicit TLS per client](../adr/0014-explicit-tls-provider.md). Check every constructor, verifier and destination separately. Review the resolved graph after removing expired OSV exceptions. Secret scans must cover every push and pull request.
 - **O-149** limits the native plan to Windows and Linux with AMD64 and ARM64. Each requires independent packaging, trust, OCR, UI and resource evidence. Current AMD64 checks cannot establish ARM64 readiness.
 - **O-59** separates profile admission from accuracy. Require a fresh request and confirmation of each reading for admitted profiles without accuracy evidence. Unknown or changed profiles remain blocked.
-- **O-150** places individual selection of non-accepted rows after withdrawal. The existing whole-set copy needs a separate migration and acceptance before it can support individual selection.
+- **O-150** places individual selection of non-accepted rows after withdrawal. [Schema 19](../submission-queue.md#copy-selected-rows) preserves whole-set copies. Local tests cover selection and recovery. Native acceptance remains open.
 
 Keep pending acceptance visible. Include restored storage, exact row-copy selection, private evidence handling, native installs, hosted security scans, display-server behaviour, verified corpus coverage and reproducible local-model evaluation. No release or milestone follows from a document review.

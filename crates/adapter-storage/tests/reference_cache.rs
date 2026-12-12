@@ -17,7 +17,7 @@ struct TestDirectory(PathBuf);
 impl TestDirectory {
     fn new() -> std::io::Result<Self> {
         static NEXT: AtomicU64 = AtomicU64::new(0);
-        let path = std::env::temp_dir().join(format!(
+        let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
             "tallyline-reference-db-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
@@ -90,15 +90,15 @@ fn r_nf_11__future_database_is_refused_without_modifying_its_bytes() {
     let path = directory.0.join("future.db");
     {
         let database = rusqlite::Connection::open(&path).unwrap();
-        database.pragma_update(None, "user_version", 19).unwrap();
+        database.pragma_update(None, "user_version", 20).unwrap();
     }
     let before = std::fs::read(&path).unwrap();
     assert!(matches!(
         SqliteReferenceCache::open(&path),
         Err(
             tallyline_adapter_storage::api::StorageError::UnsupportedSchema {
-                found: 19,
-                supported: 18
+                found: 20,
+                supported: 19
             }
         )
     ));
@@ -251,7 +251,7 @@ fn r_nf_11__sqlite_backup_includes_uncheckpointed_wal_and_a_restore_marker() {
     let taken_at = Timestamp::from_millis(123_456_789);
     assert_eq!(
         cache.backup_into(&destination, taken_at, Some(3)).unwrap(),
-        18
+        19
     );
     let mut backup = SqliteReferenceCache::open(&destination).unwrap();
     assert_eq!(backup.load().unwrap(), vec![entry.clone()]);
@@ -259,7 +259,7 @@ fn r_nf_11__sqlite_backup_includes_uncheckpointed_wal_and_a_restore_marker() {
         backup.backup_metadata().unwrap(),
         Some(BackupMetadata {
             taken_at,
-            from_schema: 18,
+            from_schema: 19,
             configuration_schema: Some(3)
         })
     );
@@ -475,7 +475,7 @@ fn r_nf_11_r_api_6__schema_one_requires_backup_and_drops_ambiguous_legacy_averag
                 Some(4)
             )
             .unwrap(),
-        18
+        19
     );
     drop(migrated);
     assert!(SqliteReferenceCache::open(&path).is_ok());
@@ -622,7 +622,7 @@ fn r_nf_11_r_sub_9__new_database_uses_current_schema_for_partial_resolution_hist
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
     assert_eq!(
-        version, 18,
+        version, 19,
         "partial-resolution history must have an explicit older-reader format gate"
     );
 }
@@ -675,7 +675,7 @@ fn r_nf_11_r_sub_9__schema_ten_requires_exact_backup_and_its_reader_refuses_reso
     assert!(matches!(
         schema_ten_reader::open(&path),
         Err(StorageError::UnsupportedSchema {
-            found: 18,
+            found: 19,
             supported: 10
         })
     ));
@@ -684,7 +684,7 @@ fn r_nf_11_r_sub_9__schema_ten_requires_exact_backup_and_its_reader_refuses_reso
         migrated
             .pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        18
+        19
     );
     let backed_up = Connection::open(&backup).unwrap();
     assert_eq!(

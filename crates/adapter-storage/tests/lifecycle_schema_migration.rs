@@ -22,8 +22,8 @@ fn r_sub_4_r_nf_11__genuine_sixteen_requires_backup_and_old_reader_refuses_eight
         JobId, LifecycleRefresh, RowEditability, UexLifecycleObservation, UexReportStatus,
     };
     use tallyline_workflows::api::{ReceiptEnrichmentStore, SubmissionLifecycleStore};
-    let root =
-        std::env::temp_dir().join(format!("tallyline-lifecycle-schema-{}", std::process::id()));
+    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("tallyline-lifecycle-schema-{}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
     let path = root.join("application.db");
     fixture::restore(&path).unwrap();
@@ -89,7 +89,7 @@ fn r_sub_4_r_nf_11__genuine_sixteen_requires_backup_and_old_reader_refuses_eight
     assert!(matches!(
         reader::open(&path),
         Err(StorageError::UnsupportedSchema {
-            found: 18,
+            found: 19,
             supported: 16
         })
     ));

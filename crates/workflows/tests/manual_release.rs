@@ -105,7 +105,7 @@ fn r_sub_2_r_sub_13_r_nf_11__manual_release_commits_report_job_and_outbox_atomic
     use tallyline_reporting::api::ReportRepository;
     use tallyline_submission::api::SubmissionJobRepository;
     use tallyline_workflows::api::ManualReleaseStore;
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-manual-release-{}.db",
         std::process::id()
     ));
@@ -223,7 +223,7 @@ fn r_sub_2_r_sub_13_r_nf_11__manual_release_commits_report_job_and_outbox_atomic
         database
             .pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        18
+        19
     );
     drop(database);
     drop(reopened);
@@ -240,7 +240,7 @@ fn r_sub_3_r_sub_8_r_nf_11__persisted_job_must_match_its_exact_committed_release
     use tallyline_submission::api::SubmissionJobRepository;
     use tallyline_submission::api::model::SubmissionRepositoryError;
     use tallyline_workflows::api::ManualReleaseStore;
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-release-identity-{}.db",
         std::process::id()
     ));
@@ -289,7 +289,7 @@ fn r_man_5_r_sub_2__screenshot_required_dry_run_returns_draft_and_remembers_only
     };
     use tallyline_submission::api::{ScreenshotPolicyStore, SubmissionJobRepository};
     use tallyline_workflows::api::ManualReleaseStore;
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-dry-screenshot-required-{}.db",
         std::process::id()
     ));
@@ -349,7 +349,7 @@ fn r_man_5_r_sub_2__screenshot_required_dry_run_returns_draft_and_remembers_only
 fn r_sub_2_r_nf_11__failed_outbox_insert_rolls_back_both_aggregates_and_release_identity() {
     use tallyline_reporting::api::ReportRepository;
     use tallyline_workflows::api::{ManualReleaseError, ManualReleaseStore};
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-release-rollback-{}.db",
         std::process::id()
     ));
@@ -392,7 +392,7 @@ fn r_sub_2_r_val_7__atomic_release_refuses_successful_reference_refresh_even_wit
     use tallyline_reference_data::api::ReferenceDataCache;
     use tallyline_reference_data::api::model::{CachedReference, EndpointData, GameVersions};
     use tallyline_workflows::api::{ManualReleaseError, ManualReleaseStore};
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-release-reference-cas-{}.db",
         std::process::id()
     ));
@@ -444,7 +444,7 @@ fn r_man_5_r_sub_2__failed_account_policy_save_preserves_sending_and_can_commit_
     };
     use tallyline_submission::api::{ScreenshotPolicyStore, SubmissionJobRepository};
     use tallyline_workflows::api::ManualReleaseStore;
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-policy-rollback-{}.db",
         std::process::id()
     ));
@@ -521,8 +521,8 @@ fn r_sub_2_r_sub_9__restart_returns_unsent_to_draft_and_closes_sending_unknown_w
         JobPhase, PayloadHash, SubmissionCommand, SubmissionRepositoryError,
     };
     use tallyline_workflows::api::{ManualReleaseStore, SubmissionQueueStore};
-    let path =
-        std::env::temp_dir().join(format!("tallyline-queue-restart-{}.db", std::process::id()));
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("tallyline-queue-restart-{}.db", std::process::id()));
     let (mut store, gate) = support::stored_gate(&path).unwrap();
     let first = store.release_manual(&gate).unwrap();
     let mut second_source = store
@@ -639,7 +639,7 @@ fn r_val_7_r_sub_9_r_nf_11__full_production_acceptance_persists_local_prior_unti
     use tallyline_submission::api::SubmissionJobRepository;
     use tallyline_submission::api::model::{PayloadHash, SubmissionCommand, SubmissionResult};
     use tallyline_workflows::api::ManualReleaseStore;
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-accepted-ledger-{}.db",
         std::process::id()
     ));
@@ -779,7 +779,7 @@ fn r_sub_2_r_val_7__release_refuses_local_comparison_evidence_not_present_in_com
     };
     use tallyline_reporting::api::ReportRepository;
     use tallyline_workflows::api::{ManualReleaseError, ManualReleaseStore};
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-local-release-cas-{}.db",
         std::process::id()
     ));
@@ -852,7 +852,7 @@ fn r_man_5_r_sub_2__release_rechecks_committed_account_screenshot_policy_before_
     use tallyline_reporting::api::model::ReleaseBlockReason;
     use tallyline_submission::api::ScreenshotPolicyStore;
     use tallyline_workflows::api::{ManualReleaseError, ManualReleaseStore};
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-release-policy-cas-{}.db",
         std::process::id()
     ));
@@ -905,7 +905,7 @@ fn r_val_8_r_sub_2__older_release_requires_persisted_exact_scope_decision_and_st
     };
     use tallyline_submission::api::{SubmissionJobRepository, SubmissionSchedule};
     use tallyline_workflows::api::{ManualReleaseError, ManualReleaseStore, SubmissionQueueStore};
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-newer-history-release-{}.db",
         std::process::id()
     ));
@@ -1071,7 +1071,7 @@ fn r_val_8_r_sub_9__newer_unknown_or_partial_history_cannot_be_bypassed_by_a_row
         ("unknown", SubmissionResult::Unknown),
         ("partial", SubmissionResult::Partial(Vec::new())),
     ] {
-        let path = std::env::temp_dir().join(format!(
+        let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
             "tallyline-unresolved-newer-{label}-{}.db",
             std::process::id()
         ));
@@ -1171,7 +1171,7 @@ fn r_sub_2_r_sub_9_r_nf_11__outbox_delivery_replays_after_handler_or_ack_failure
     use tallyline_workflows::api::{
         EventOutbox, ManualReleaseStore, OutboxError, dispatch_pending_events,
     };
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-outbox-delivery-{}.db",
         std::process::id()
     ));

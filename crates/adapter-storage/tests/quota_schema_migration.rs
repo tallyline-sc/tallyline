@@ -18,8 +18,8 @@ mod reader;
     reason = "Requirement tags use a double underscore separator."
 )]
 fn r_sub_2_r_sub_11__genuine_twelve_migration_preserves_history_and_rolls_back_failure() {
-    let root =
-        std::env::temp_dir().join(format!("tallyline-quota-migration-{}", std::process::id()));
+    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("tallyline-quota-migration-{}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
     let path = root.join("previous.db");
     let expected = fixture::create(&path).unwrap();
@@ -89,7 +89,7 @@ fn r_sub_2_r_sub_11__genuine_twelve_migration_preserves_history_and_rolls_back_f
     assert_eq!(job.attempts().len(), 1);
     assert_eq!(
         reader::open(&path).err().map(|error| error.to_string()),
-        Some("database schema 18 is newer than supported schema 12".to_owned())
+        Some("database schema 19 is newer than supported schema 12".to_owned())
     );
     let db = rusqlite::Connection::open(&path).unwrap();
     assert_eq!(
