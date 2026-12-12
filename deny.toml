@@ -45,10 +45,10 @@ skip = [
   { crate = "syn@2.0.119", reason = "serde_derive 1.0.228 and Windows macros require ^2 while futures-macro and bytemuck_derive require ^3. The ranges do not intersect. Exact reviewed desktop graph only; revisit 2027-04-13 or before parent updates." },
   { crate = "thiserror@1.0.69", reason = "winit older SCTK/calloop require ^1 while wgpu/current SCTK require ^2; ranges do not intersect. Exact reviewed desktop graph only; revisit 2027-04-13 or before parent updates." },
   { crate = "thiserror-impl@1.0.69", reason = "thiserror1 and thiserror2 pin their matching derive implementation exactly; ranges do not intersect. Exact reviewed desktop graph only; revisit 2027-04-13 or before parent updates." },
-  { crate = "windows-link@0.101.0", reason = "Required only by polling's inactive windows-sys 0.101.0 edge. Both resolved desktop trees exclude this version. Revisit 2027-04-13 or before parent updates." },
-  { crate = "windows-sys@0.101.0", reason = "The combined desktop graph includes polling's Windows-only ^0.101 declaration via Linux calloop. Both resolved test and release trees exclude this version. Revisit 2027-04-13 or before parent updates." },
+  { crate = "windows-link@0.101.0", reason = "The platform SDK needs windows-link 0.101.0. Transitive Windows dependencies still require 0.2.1. Check both pairings on Windows and exclude both from Linux. Revisit 2027-04-13 or before parent updates." },
+  { crate = "windows-sys@0.101.0", reason = "Only the platform adapter uses windows-sys 0.101.0. The ranges of mio and socket2 still require 0.61. Check exact features separately for each SDK. Revisit 2027-04-13 or before parent updates." },
   { crate = "windows-sys@0.52.0", reason = "winit/glutin require ^0.52 while eframe/mio/tokio require ^0.61; ranges do not intersect. Exact reviewed desktop graph only; revisit 2027-04-13 or before parent updates." },
-  { crate = "windows-sys@0.59.0", reason = "rustix0.38.44 requires >=0.52, <=0.59 while current eframe/egui-winit/mio/tokio and the platform adapter require 0.61; ranges do not intersect. Exact reviewed desktop graph only; revisit 2027-04-13 or before parent updates." },
+  { crate = "windows-sys@0.59.0", reason = "rustix 0.38.44 accepts >=0.52, <=0.59. Current mio and socket2 require 0.61 and the platform adapter requires 0.101.0. Revisit 2027-04-13 or before parent updates." },
 ]
 skip-tree = []
 

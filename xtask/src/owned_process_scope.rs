@@ -22,10 +22,22 @@ pub fn violations(metadata: &str, target: &str) -> Result<Vec<String>, String> {
     )?;
     let workspace = strings(array(&graph, "workspace_members")?)?;
     let mut findings = Vec::new();
-    let declared = strings(array(&review, "declared_features")?)?;
-    let resolved = strings(array(&review, "resolved_features")?)?;
-    let declarations = array(&review, "permitted_declarations")?;
-    let mut approved_edges = BTreeSet::new();
+    let platform = check_declarations(packages, &workspace, &review, &mut findings)?;
+    if !workspace.is_empty() || !nodes.is_empty() {
+        check_sdk_pairs(packages, nodes, &review, target, platform, &mut findings)?;
+    }
+    Ok(findings)
+}
+
+fn check_declarations<'a>(
+    packages: &'a [Value],
+    workspace: &BTreeSet<&str>,
+    review: &Value,
+    findings: &mut Vec<String>,
+) -> Result<Option<&'a str>, String> {
+    let declared = strings(array(review, "declared_features")?)?;
+    let declarations = array(review, "permitted_declarations")?;
+    let mut platform = None;
     for owner in packages {
         let Some(dependencies) = owner.get("dependencies").and_then(Value::as_array) else {
             continue;
@@ -40,7 +52,7 @@ pub fn violations(metadata: &str, target: &str) -> Result<Vec<String>, String> {
             }
             let mut permitted = false;
             for declaration in declarations {
-                if declaration_matches(owner, dependency, &workspace, declaration)? {
+                if declaration_matches(owner, dependency, workspace, declaration)? {
                     permitted = true;
                     break;
                 }
@@ -52,55 +64,114 @@ pub fn violations(metadata: &str, target: &str) -> Result<Vec<String>, String> {
             if !features.contains("Win32_System_JobObjects") {
                 continue;
             }
-            let node = nodes
-                .iter()
-                .find(|node| node["id"] == owner["id"])
-                .ok_or("missing declaration owner resolve node")?;
-            for edge in array(node, "deps")? {
-                approved_edges.insert(text(edge, "pkg")?);
-            }
+            platform = Some(text(owner, "id")?);
         }
     }
-    let mut activated = false;
+    Ok(platform)
+}
+
+fn check_sdk_pairs(
+    packages: &[Value],
+    nodes: &[Value],
+    review: &Value,
+    target: &str,
+    platform: Option<&str>,
+    findings: &mut Vec<String>,
+) -> Result<(), String> {
+    let windows = target == text(review, "target")?;
+    let compatibility = review
+        .get("compatibility")
+        .ok_or("missing compatibility profile")?;
+    let profiles = [review, compatibility];
+    let mut pairs = BTreeSet::new();
     for package in packages {
-        if text(package, "name")? != "windows-sys" {
+        let name = text(package, "name")?;
+        if !matches!(name, "windows-sys" | "windows-link") {
             continue;
         }
         let Some(node) = nodes.iter().find(|node| node["id"] == package["id"]) else {
             continue;
         };
-        let features = strings(array(node, "features")?)?;
-        if !features.contains("Win32_System_JobObjects") {
+        let version = text(package, "version")?;
+        if !windows {
+            findings.push(format!("unexpected {name} {version} on {target}"));
             continue;
         }
-        activated = true;
-        if target != text(&review, "target")?
-            || text(package, "version")? != text(&review, "windows_sys")?
-            || !approved_edges.contains(text(package, "id")?)
-            || features != resolved
-        {
-            findings.push("owned-process resolved Windows SDK differs from the exact target/owner/version/feature profile".to_owned());
+        let features = strings(array(node, "features")?)?;
+        if name == "windows-link" {
+            if !features.is_empty()
+                || !profiles
+                    .iter()
+                    .any(|profile| package["version"] == profile["windows_link"])
+            {
+                findings.push(format!("unexpected windows-link {version} on {target}"));
+            }
+            continue;
+        }
+        let Some(profile) = profiles
+            .into_iter()
+            .find(|p| package["version"] == p["windows_sys"])
+        else {
+            if features.contains("Win32_System_JobObjects") {
+                findings.push(format!("unapproved job objects on windows-sys {version}"));
+            }
+            continue;
+        };
+        let Some(link) = verified_link(packages, nodes, node, profile)? else {
+            findings.push(format!(
+                "windows-sys {version} has an unexpected link dependency"
+            ));
+            continue;
+        };
+        if !pairs.insert(version) || features != strings(array(profile, "resolved_features")?)? {
+            findings.push(format!(
+                "unexpected windows-sys {version} occurrence or features"
+            ));
+        }
+        if package["version"] == review["windows_sys"] {
+            let sdk = text(package, "id")?;
+            if !sole_consumer(nodes, sdk, platform)? || !sole_consumer(nodes, link, Some(sdk))? {
+                findings.push("the platform SDK has an unapproved consumer".to_owned());
+            }
         }
     }
-    if activated {
-        let links = packages
-            .iter()
-            .filter(|package| {
-                package["name"] == "windows-link"
-                    && nodes.iter().any(|node| node["id"] == package["id"])
-            })
-            .collect::<Vec<_>>();
-        if links.is_empty()
-            || links
-                .iter()
-                .any(|package| package.get("version") != review.get("windows_link"))
-        {
-            findings.push(
-                "owned-process windows-link differs from the exact reviewed version".to_owned(),
-            );
+    if windows && pairs.len() != profiles.len() {
+        findings.push("missing required Windows SDK pair".to_owned());
+    }
+    Ok(())
+}
+
+fn verified_link<'a>(
+    packages: &[Value],
+    nodes: &[Value],
+    sdk: &'a Value,
+    profile: &Value,
+) -> Result<Option<&'a str>, String> {
+    let [dependency] = array(sdk, "deps")? else {
+        return Ok(None);
+    };
+    let id = text(dependency, "pkg")?;
+    Ok((packages.iter().any(|package| {
+        package["id"] == id
+            && package["name"] == "windows-link"
+            && package["version"] == profile["windows_link"]
+    }) && nodes.iter().any(|node| node["id"] == id))
+    .then_some(id))
+}
+
+fn sole_consumer(nodes: &[Value], dependency: &str, owner: Option<&str>) -> Result<bool, String> {
+    let mut found = false;
+    for node in nodes {
+        for edge in array(node, "deps")? {
+            if text(edge, "pkg")? == dependency {
+                if Some(text(node, "id")?) != owner {
+                    return Ok(false);
+                }
+                found = true;
+            }
         }
     }
-    Ok(findings)
+    Ok(found)
 }
 
 fn declaration_matches(

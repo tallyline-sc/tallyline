@@ -159,8 +159,8 @@ The optional `full_features` field binds the exact Cargo metadata union.
 The resolved test tree must match `features` independently. For getrandom
 0.4.3 the union includes `wasm_js` through ahash's wasm32 declaration.
 Both desktop test trees require exactly `std,sys_rng`. Release trees allow
-at most `std` because jobserver requests it only on a Windows host. The Windows SDK
-0.101 declarations from polling must stay inactive on both targets.
+at most `std` because jobserver requests it only on a Windows host. Only the platform adapter may consume
+windows-sys 0.101.0 with windows-link 0.101.0 on Windows. Check the transitive 0.61.2/0.2.1 pair separately. Reject both on Linux.
 Cargo documents the tree as an approximation of compilation, not a unit-plan or emitted-code proof. The
 source-bound collection is an additional activation guard; matching-host builds
 and practical native acceptance remain separate requirements.

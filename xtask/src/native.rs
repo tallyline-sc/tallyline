@@ -7,6 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
+const PLATFORM_SDK: &str = "0.101.0";
+
 /// Checks full, target-filtered Cargo metadata for the approved native restrictions.
 ///
 /// # Errors
@@ -74,8 +76,8 @@ fn check(metadata: &str, resolved: bool) -> Result<Vec<String>, String> {
         }
         if resolved
             && match name {
-                "windows-sys" => !matches!(version, "0.52.0" | "0.59.0" | "0.61.2"),
-                "windows-link" => version != "0.2.1",
+                "windows-sys" => !matches!(version, "0.52.0" | "0.59.0" | "0.61.2" | PLATFORM_SDK),
+                "windows-link" => !matches!(version, "0.2.1" | PLATFORM_SDK),
                 _ => false,
             }
         {
@@ -125,10 +127,32 @@ fn check(metadata: &str, resolved: bool) -> Result<Vec<String>, String> {
             {
                 findings.push(finding);
             }
+            if resolved && !windows_edge_allowed(package, dependency_package, roots) {
+                findings.push(format!(
+                    "{name}: unapproved consumer of {} {}",
+                    dependency_package["name"], dependency_package["version"]
+                ));
+            }
             pending.push(dependency_id);
         }
     }
     Ok(findings)
+}
+
+fn windows_edge_allowed(owner: &Value, dependency: &Value, roots: &[Value]) -> bool {
+    let Some(name @ ("windows-sys" | "windows-link")) = dependency["name"].as_str() else {
+        return true;
+    };
+    if roots.contains(&owner["id"]) {
+        return name == "windows-sys"
+            && dependency["version"] == PLATFORM_SDK
+            && owner["name"] == "tallyline-adapter-platform"
+            && owner.get("source") == Some(&Value::Null);
+    }
+    if owner["name"] == "windows-sys" && owner["version"] == PLATFORM_SDK {
+        return name == "windows-link" && dependency["version"] == PLATFORM_SDK;
+    }
+    dependency["version"] != PLATFORM_SDK
 }
 
 fn credential_scope(name: &str) -> Option<(&'static str, &'static [&'static str])> {

@@ -95,9 +95,11 @@ Updated 2026-12-12. [IBM Plex Sans 1.3.6](https://github.com/IBM/plex/releases/t
 
 ## Desktop dependency selection
 
-The December update pins egui, eframe, egui-wgpu and egui_kittest to 0.38.0. The renderer uses wgpu 30.0.2 within the supported major line. The selected reqwest release requires tower-http 0.6. The image decoder still needs moxcms 0.8 alongside the direct 0.9 dependency. See [Cargo.lock](../Cargo.lock) for the selected versions and [deny.toml](../deny.toml) for the exact duplicate allowances.
+The December update pins egui, eframe, egui-wgpu and egui_kittest to 0.38.0. The renderer uses wgpu 30.0.2 within the supported major line. The selected reqwest release requires tower-http 0.6. The image decoder still needs moxcms 0.8 alongside the direct 0.9 dependency. See [Cargo.lock](../Cargo.lock) for the selected versions and [deny.toml](../deny.toml) for the exact duplicate allowances. Fluent-bundle 0.16.0 requires fluent-langneg 0.13, which excludes the 0.14 line.
 
-The ahash 0.8.16 update removes getrandom 0.3.4. The getrandom 0.4.3 metadata union includes `wasm_js` for wasm32 only. The AMD64 release graphs allow at most `std`. The Windows build of jobserver requires it. Unix builds can omit it. Their test graphs require exactly `std,sys_rng`. The polling 3.12.0 Windows dependency adds windows-sys and windows-link 0.101.0 to the lockfile. Neither may occur in a desktop build. The os_pipe 1.2.4 range still resolves to windows-sys 0.61.2. Validate both target trees and the [Windows declaration register](../supply-chain/owned-process-windows.json) before changing any of these constraints.
+The ahash 0.8.16 update removes getrandom 0.3.4. The getrandom 0.4.3 metadata union includes `wasm_js` for wasm32 only. The AMD64 release graphs allow at most `std`. The Windows build of jobserver requires it. Unix builds can omit it. Their test graphs require exactly `std,sys_rng`.
+
+The platform adapter on Windows AMD64 uses windows-sys and windows-link 0.101.0. The Windows dependencies of polling 3.12.0 remain inactive. The os_pipe 1.2.4 range, mio 1.2.6 and socket2 0.6.7 resolve to windows-sys 0.61.2 with windows-link 0.2.1. The two profiles have 14 and 30 resolved features respectively, with 33 distinct features in total. Neither pair may appear on Linux. Validate both target trees and the [Windows declaration register](../supply-chain/owned-process-windows.json) before changing any of these constraints.
 
 ## Registry security review
 
