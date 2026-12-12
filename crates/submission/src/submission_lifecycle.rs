@@ -5,7 +5,7 @@
 
 use crate::api::model::{
     InvalidSubmission, JobId, LifecycleRefresh, SubmissionJob, SubmissionResult,
-    UexLifecycleObservation, VerifiedReceiptMapping, VerifiedUexReport,
+    SubmissionWithdrawal, UexLifecycleObservation, VerifiedReceiptMapping, VerifiedUexReport,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use tallyline_shared_kernel::api::model::{RowId, Timestamp};
@@ -222,6 +222,19 @@ impl SubmissionLifecycle {
         refresh: LifecycleRefresh,
         at: Timestamp,
     ) -> Result<Option<LifecycleReadClaim>, InvalidSubmission> {
+        self.claim_remaining(refresh, at, None)
+    }
+
+    /// Admits only rows still visible after confirmed removals for the same attempt.
+    ///
+    /// # Errors
+    /// Refuses an exhausted ledger version or time preceding the original attempt.
+    pub fn claim_remaining(
+        &self,
+        refresh: LifecycleRefresh,
+        at: Timestamp,
+        withdrawals: Option<&SubmissionWithdrawal>,
+    ) -> Result<Option<LifecycleReadClaim>, InvalidSubmission> {
         let sent_at = self
             .source
             .attempts()
@@ -245,6 +258,9 @@ impl SubmissionLifecycle {
         let targets: Vec<_> = self
             .receipts
             .iter()
+            .filter(|receipt| {
+                !withdrawals.is_some_and(|history| history.removed(&self.source, receipt))
+            })
             .filter(|receipt| {
                 !self
                     .observation(receipt.row())

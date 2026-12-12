@@ -61,21 +61,7 @@ pub fn fixture_with_clock(
         )),
     ))?;
     let mut application = CredentialApplication::default();
-    let request = application.begin(CredentialCandidate::new(
-        CredentialValues::new("dummy-key".to_owned(), Some("dummy-token".to_owned()))
-            .map_err(|_| std::io::Error::other("fixture credentials unavailable"))?,
-        Persistence::Session,
-    ));
-    tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()?
-        .block_on(application.accept(
-            request,
-            Ok(ValidatedAccount::new("dummy-a".to_owned())),
-            Timestamp::from_seconds(1000),
-            &mut super::Store,
-        ))
-        .map_err(|_| std::io::Error::other("fixture validation unavailable"))?;
+    validate(&mut application, "dummy-a", 1000)?;
     let controller = SubmissionQueueController::new(
         database,
         client,
@@ -102,15 +88,54 @@ pub fn fixture_with_clock(
     })
 }
 
+pub fn validate(
+    application: &mut CredentialApplication,
+    username: &str,
+    at: u64,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request = application.begin(CredentialCandidate::new(
+        CredentialValues::new("dummy-key".to_owned(), Some("dummy-token".to_owned()))
+            .map_err(|_| std::io::Error::other("fixture credentials unavailable"))?,
+        Persistence::Session,
+    ));
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?
+        .block_on(application.accept(
+            request,
+            Ok(ValidatedAccount::new(username.to_owned())),
+            Timestamp::from_seconds(at),
+            &mut super::Store,
+        ))
+        .map_err(|_| std::io::Error::other("fixture validation unavailable"))?;
+    Ok(())
+}
+
 pub fn open_with_build_information(
     path: &std::path::Path,
     client: HttpClient,
     information: tallyline_app::api::model::BuildInformation,
 ) -> Result<SubmissionQueueController, Box<dyn std::error::Error>> {
+    open_with_build_and_clock(
+        path,
+        client,
+        information,
+        super::support::Fixed,
+        SubmissionMode::DryRun,
+    )
+}
+
+pub fn open_with_build_and_clock(
+    path: &std::path::Path,
+    client: HttpClient,
+    information: tallyline_app::api::model::BuildInformation,
+    clock: impl tallyline_shared_kernel::api::Clock + Send + 'static,
+    mode: SubmissionMode,
+) -> Result<SubmissionQueueController, Box<dyn std::error::Error>> {
     Ok(SubmissionQueueController::new_with_build_information(
         tallyline_adapter_storage::api::SqliteReferenceCache::open(path)?,
         client,
-        || {
+        move || {
             Ok(SubmissionQueuePreferences {
                 reviewer: ManualReviewer::new(
                     EnvironmentMapping::default(),
@@ -118,11 +143,11 @@ pub fn open_with_build_information(
                     None,
                 ),
                 age: ObservationAgeSettings::default(),
-                mode: SubmissionMode::DryRun,
+                mode,
             })
         },
         None,
-        super::support::Fixed,
+        clock,
         information,
     )
     .map_err(|_| std::io::Error::other("fixture queue unavailable"))?)

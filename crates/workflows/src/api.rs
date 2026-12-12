@@ -270,3 +270,7 @@ pub use crate::cooldown_split::{
 pub use crate::resolution_draft::{ResolutionDraft, ResolutionDraftStore};
 
 pub use crate::submission_lifecycle::{SubmissionLifecycleStore, lifecycle_prior_history};
+
+pub use crate::submission_withdrawal::{
+    SubmissionWithdrawalStore, complete_withdrawal_rows, withdrawal_prior_history,
+};

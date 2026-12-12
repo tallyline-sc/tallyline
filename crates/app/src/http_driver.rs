@@ -226,6 +226,22 @@ async fn route<B: HttpBackend + 'static>(
     quota: Arc<std::sync::Mutex<crate::http_quota::HttpQuota>>,
 ) {
     match command {
+        Command::WithdrawRow(claim, values, token, reply) => {
+            let result = match submissions.acquire_owned().await {
+                Ok(_permit) => {
+                    if post_blocked(&*backend, &quota, values.token_admission()) {
+                        Err(tallyline_submission::api::model::WithdrawalFailure::Unavailable)
+                    } else {
+                        backend.withdraw_row(claim, values, token).await
+                    }
+                }
+                Err(_) => Err(tallyline_submission::api::model::WithdrawalFailure::Unavailable),
+            };
+            record_quota(&*backend, &quota);
+            if reply.send(result).is_err() {
+                tracing::debug!("Withdrawal reply receiver closed");
+            }
+        }
         Command::ReadLifecycle(batch, values, token, reply) => {
             let blocked = quota
                 .lock()
@@ -273,6 +289,12 @@ async fn route<B: HttpBackend + 'static>(
             record_quota(&*backend, &quota);
             if result.send(answer).is_err() {
                 tracing::debug!("Reserved submission HTTP reply receiver closed");
+            }
+        }
+        Command::RecheckAccount(key, account, reply) => {
+            let result = backend.recheck_account(key, account).await;
+            if reply.send(result).is_err() {
+                tracing::debug!("Account recheck reply receiver closed");
             }
         }
         Command::RecheckRefusal(job, kind, values, token, reply) => {

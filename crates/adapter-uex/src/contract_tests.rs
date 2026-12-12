@@ -723,6 +723,38 @@ async fn r_api_4__the_account_check_sends_the_secret_key_and_no_app_token() -> O
 }
 
 #[tokio::test]
+async fn r_api_4_r_api_5_r_sub_11__an_unsuccessful_http_status_cannot_validate_an_account()
+-> Outcome {
+    for status in [401, 403, 429, 503] {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/2.0/user/"))
+            .and(header("secret-key", SECRET_KEY))
+            .respond_with(ResponseTemplate::new(status).set_body_json(json!({
+                "status": "ok",
+                "data": {
+                    "username": "datarunner-one",
+                    "is_datarunner": 1,
+                    "is_datarunner_banned": 0,
+                    "is_staff": 0
+                }
+            })))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let result = reader_for(&server)?
+            .account(&SecretKey::new(SECRET_KEY))
+            .await;
+        assert!(
+            matches!(result, Err(ReadError::Malformed { .. })),
+            "HTTP {status}: {result:?}"
+        );
+    }
+    Ok(())
+}
+
+#[tokio::test]
 async fn r_api_4__an_invalid_secret_key_is_rejected_with_its_code() -> Outcome {
     let server = MockServer::start().await;
     Mock::given(path("/2.0/user/"))

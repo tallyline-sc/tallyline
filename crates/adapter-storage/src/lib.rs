@@ -59,3 +59,9 @@ mod lifecycle_source;
 
 mod lifecycle_binding;
 mod submission_request_document;
+
+mod withdrawal_document;
+
+mod withdrawal_record;
+
+mod submission_withdrawal;

@@ -58,6 +58,7 @@ impl CooldownSplitStore for SqliteReferenceCache {
             &report,
             &origin,
             &history,
+            &crate::withdrawal_record::clearances(&transaction)?,
             CooldownSplitIdentities {
                 ready_report,
                 ready_job,

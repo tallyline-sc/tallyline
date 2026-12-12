@@ -11,7 +11,7 @@ use tallyline_app::api::model::{BuildInformation, BuildTarget};
 use tallyline_shared_kernel::api::model::SubmissionMode;
 use tallyline_submission::api::model::{JobPhase, SubmissionPauseReason, SubmissionResult};
 
-fn build(
+pub(super) fn build(
     tag: Option<&'static str>,
 ) -> Result<BuildInformation, tallyline_app::api::model::BuildInformationError> {
     BuildInformation::new(

@@ -173,7 +173,12 @@ impl<'a> DispatchPreparation<'a> {
             {
                 continue;
             }
-            let schedule = SubmissionSchedule::assess(job, self.queue.jobs(), self.clock.now());
+            let schedule = SubmissionSchedule::assess_with_clearances(
+                job,
+                self.queue.jobs(),
+                self.queue.clearances(),
+                self.clock.now(),
+            );
             if !matches!(
                 schedule,
                 ScheduleDecision::Ready

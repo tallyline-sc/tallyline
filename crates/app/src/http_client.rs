@@ -5,14 +5,14 @@
 
 use crate::api::model::HttpAdmissionFailure;
 use crate::http_protocol::Command;
-use tallyline_adapter_uex::api::ReadError;
 use tallyline_adapter_uex::api::model::{PreparedUexSubmission, ServerTimeTracker};
+use tallyline_adapter_uex::api::{ReadError, SecretKey};
 use tallyline_reference_data::api::ReferenceDataFetcher;
 use tallyline_reference_data::api::model::{Endpoint, EndpointData, TerminalPriors};
 use tallyline_shared_kernel::api::model::TerminalId;
 use tallyline_submission::api::model::{
-    CredentialFailure, CredentialValues, PayloadHash, PreparationFailure, SubmissionRequest,
-    SubmissionResult, ValidatedAccount,
+    CredentialFailure, CredentialValues, PayloadHash, PreparationFailure, SubmissionPauseReason,
+    SubmissionRequest, SubmissionResult, ValidatedAccount,
 };
 use tallyline_submission::api::model::{RefusalRead, SubmissionJob, VerifiedUexReport};
 use tallyline_submission::api::{CredentialValidator, SubmissionGateway};
@@ -244,6 +244,28 @@ impl HttpClient {
 }
 
 impl HttpClient {
+    fn read_permit(&self) -> Result<mpsc::Permit<'_, Command>, HttpAdmissionFailure> {
+        self.requests.try_reserve().map_err(|error| match error {
+            TrySendError::Full(()) => HttpAdmissionFailure::Busy,
+            TrySendError::Closed(()) => HttpAdmissionFailure::Stopped,
+        })
+    }
+
+    pub(crate) fn begin_account_recheck(
+        &self,
+        values: &CredentialValues,
+        account: &str,
+    ) -> Result<Receiver<SubmissionPauseReason>, HttpAdmissionFailure> {
+        let permit = self.read_permit()?;
+        let (reply, result) = oneshot::channel();
+        permit.send(Command::RecheckAccount(
+            SecretKey::new(values.secret_key()),
+            account.to_owned(),
+            reply,
+        ));
+        Ok(result)
+    }
+
     pub(crate) fn begin_refusal_recheck(
         &self,
         job: &SubmissionJob,
@@ -256,10 +278,7 @@ impl HttpClient {
         if kind == RefusalRead::Receipt && self.quota_blocks(values.token_admission()) {
             return Ok(None);
         }
-        let permit = self.requests.try_reserve().map_err(|error| match error {
-            TrySendError::Full(()) => HttpAdmissionFailure::Busy,
-            TrySendError::Closed(()) => HttpAdmissionFailure::Stopped,
-        })?;
+        let permit = self.read_permit()?;
         let (reply, result) = oneshot::channel();
         permit.send(Command::RecheckRefusal(
             job.clone(),
@@ -330,5 +349,39 @@ impl HttpClient {
                 mpsc::error::TrySendError::Closed(_) => HttpAdmissionFailure::Stopped,
             })?;
         Ok(result)
+    }
+}
+
+impl HttpClient {
+    pub(crate) fn begin_withdrawal(
+        &self,
+        claim: tallyline_submission::api::model::WithdrawalClaim,
+        values: &CredentialValues,
+        token: Option<&str>,
+    ) -> Result<
+        Receiver<
+            Result<
+                tallyline_submission::api::model::WithdrawalResponse,
+                tallyline_submission::api::model::WithdrawalFailure,
+            >,
+        >,
+        HttpAdmissionFailure,
+    > {
+        if self.quota_blocks(values.token_admission()) {
+            return Err(HttpAdmissionFailure::Busy);
+        }
+        let (reply, receiver) = oneshot::channel();
+        self.requests
+            .try_send(Command::WithdrawRow(
+                claim,
+                values.clone(),
+                token.map(str::to_owned),
+                reply,
+            ))
+            .map_err(|error| match error {
+                mpsc::error::TrySendError::Full(_) => HttpAdmissionFailure::Busy,
+                mpsc::error::TrySendError::Closed(_) => HttpAdmissionFailure::Stopped,
+            })?;
+        Ok(receiver)
     }
 }

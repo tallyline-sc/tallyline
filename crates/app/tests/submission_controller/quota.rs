@@ -176,7 +176,7 @@ impl tallyline_submission::api::SecretStore for ScopeStore {
         Ok(tallyline_submission::api::model::TokenScope::new(id))
     }
 }
-fn select_packaged(
+pub(super) fn select_packaged(
     application: &mut tallyline_submission::api::CredentialApplication,
     token: &str,
 ) -> Result<(), String> {

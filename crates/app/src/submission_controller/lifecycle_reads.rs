@@ -4,6 +4,7 @@
 //! One account lifecycle read retains sealed evidence until its exact save succeeds.
 
 use super::SubmissionControlError;
+use super::queue_state::QueueState;
 use crate::api::HttpClient;
 use tallyline_adapter_storage::api::SqliteReferenceCache;
 use tallyline_shared_kernel::api::Clock;
@@ -11,7 +12,7 @@ use tallyline_submission::api::CredentialApplication;
 use tallyline_submission::api::model::{
     CompletedLifecycleRead, LifecycleReadFailure, LifecycleReadResponse, LifecycleRefresh,
     ReleaseToken, SubmissionJob, SubmissionLifecycle, SubmissionRepositoryError, SubmissionResult,
-    VerifiedReceiptMapping,
+    VerifiedReceiptMapping, VerifiedUexReport,
 };
 use tallyline_workflows::api::SubmissionLifecycleStore;
 use tokio::sync::oneshot::{Receiver, error::TryRecvError};
@@ -69,7 +70,7 @@ impl LifecycleReads {
     pub(super) const fn failure(&self) -> Option<&SubmissionControlError> {
         self.failure.as_ref()
     }
-    fn update(&mut self, ledger: SubmissionLifecycle) {
+    pub(super) fn update(&mut self, ledger: SubmissionLifecycle) {
         let account = &ledger.source().request().header().account;
         let previous_manual = self
             .ledgers
@@ -100,12 +101,29 @@ impl LifecycleReads {
             self.ledgers.push(ledger);
         }
     }
-    pub(super) fn has_targets(job: &SubmissionJob, mappings: &[VerifiedReceiptMapping]) -> bool {
-        job.request().header().mode
-            == tallyline_shared_kernel::api::model::SubmissionMode::Production
-            && (job.verified_row_receipts().next().is_some()
-                || matches!(job.result().map(SubmissionResult::final_result), Some(SubmissionResult::ProductionSucceeded(receipts)) if !receipts.is_empty())
-                || mappings.iter().any(|mapping| mapping.matches_job(job)))
+    pub(super) fn has_targets(
+        queue: &QueueState,
+        job: &SubmissionJob,
+        mappings: &[VerifiedReceiptMapping],
+    ) -> bool {
+        if job.request().header().mode
+            != tallyline_shared_kernel::api::model::SubmissionMode::Production
+        {
+            return false;
+        }
+        let history = queue.withdrawals().get(&job.id());
+        let remaining = |receipt: &VerifiedUexReport| {
+            !history.is_some_and(|ledger| ledger.removed(job, receipt))
+        };
+        if let Some(SubmissionResult::ProductionSucceeded(receipts)) =
+            job.result().map(SubmissionResult::final_result)
+        {
+            return receipts.iter().any(remaining);
+        }
+        job.verified_row_receipts().any(remaining)
+            || mappings
+                .iter()
+                .any(|mapping| mapping.matches_job(job) && mapping.receipts().iter().any(remaining))
     }
     pub(super) fn begin(
         &mut self,
@@ -217,9 +235,10 @@ impl LifecycleReads {
     pub(super) fn automatic(
         &mut self,
         context: &mut LifecycleReadContext<'_>,
-        jobs: &[SubmissionJob],
+        queue: &QueueState,
         mappings: &[VerifiedReceiptMapping],
     ) -> bool {
+        let jobs = queue.jobs();
         let had_work = self.work.is_some();
         let previous_failure = self.failure.clone();
         let source_changed = match self.refresh_sources(context.store, jobs) {
@@ -238,18 +257,16 @@ impl LifecycleReads {
         if had_work || self.work.is_some() {
             return changed || had_work != self.work.is_some() || previous_failure != self.failure;
         }
-        let accounts = jobs
-            .iter()
-            .filter(|job| Self::has_targets(job, mappings))
-            .map(|job| job.request().header().account.as_str())
-            .collect::<std::collections::BTreeSet<_>>();
-        for account in accounts {
-            let targets = jobs
-                .iter()
-                .filter(|job| {
-                    job.request().header().account == account && Self::has_targets(job, mappings)
-                })
-                .collect::<Vec<_>>();
+        let mut accounts = std::collections::BTreeMap::<_, Vec<_>>::new();
+        for job in jobs {
+            if Self::has_targets(queue, job, mappings) {
+                accounts
+                    .entry(job.request().header().account.as_str())
+                    .or_default()
+                    .push(job);
+            }
+        }
+        for targets in accounts.into_values() {
             match self.begin(context, &targets, LifecycleRefresh::Automatic) {
                 Ok(true) => return true,
                 Ok(false) => {}

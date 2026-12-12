@@ -335,10 +335,10 @@ Verified production rows show their latest saved UEX status, editability and che
 
 Checks start five minutes after sending, repeat every five minutes for the first hour and every thirty minutes thereafter, and stop for a final status or after fourteen days. **Refresh lifecycle** checks the current account's eligible rows at most once a minute. The button waits while a read or local save retry is pending; an account change requires current validated credentials. Quota or unavailable service can delay a check. A saved Declined or Expired observation removes only that row's accepted local prior, while the original submission and acceptance history remain visible.
 
-The remote window is limited to one hundred rows and has no documented pagination. A row missing from that window has no negative meaning; its last saved status stays visible. The database schema 17 upgrade requires the [coordinated backup](#settings-upgrade). This source checkpoint covers read-only status history. Withdrawal and complete native/real-service acceptance remain open; see [the implementation evidence](../submission-queue.md#verified-lifecycle-read-checkpoint--2026-11-07).
+The remote window is limited to one hundred rows and has no documented pagination. If a row is missing, its last saved status stays visible. A missing row does not confirm removal. The desktop has no withdrawal action yet. The [row withdrawal backend](../submission-queue.md#row-withdrawal-backend) requires a [coordinated backup](#settings-upgrade) before upgrading an existing database.
 
 ## Settings upgrade
 
-Corrected 2026-12-12. The current desktop uses database schema 17 and settings schema 7. Earlier version notes above describe individual upgrades. Tallyline backs up the old settings and any existing database together before upgrading. An older client needs the matching pre-upgrade backup.
+Corrected 2026-12-12. The current desktop uses database schema 18 and settings schema 7. Earlier version notes above describe individual upgrades. Tallyline backs up the old settings and any existing database together before upgrading. An older client needs the matching pre-upgrade backup.
 
 Settings schema 7 saves `app.ui_language` as `system`, `en-GB` or `de-DE` and `app.ui_scale_percent` as a whole percentage. On upgrade from an earlier schema, the interface starts with **Follow system** and **100%**. Change either setting in the app.

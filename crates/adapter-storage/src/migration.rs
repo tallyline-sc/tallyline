@@ -260,3 +260,18 @@ pub(crate) fn schema_seventeen(connection: &Connection) -> Result<(), StorageErr
     connection.execute_batch("CREATE TABLE submission_lifecycles(job_id INTEGER PRIMARY KEY REFERENCES submission_jobs(id),account TEXT NOT NULL CHECK(length(account)>0),admitted_at TEXT NOT NULL CHECK(length(admitted_at)>0),manual_admitted_at TEXT CHECK(manual_admitted_at IS NULL OR length(manual_admitted_at)>0),revision INTEGER NOT NULL CHECK(revision>0),payload TEXT NOT NULL); CREATE INDEX lifecycle_account_manual_admission ON submission_lifecycles(account,length(manual_admitted_at),manual_admitted_at); PRAGMA user_version=17;")?;
     Ok(())
 }
+
+pub(crate) fn schema_eighteen(connection: &Connection) -> Result<(), StorageError> {
+    connection.execute_batch(
+        "CREATE TABLE submission_withdrawals(
+            job_id INTEGER PRIMARY KEY REFERENCES submission_jobs(id),
+            revision INTEGER NOT NULL CHECK(revision>0),
+            payload TEXT NOT NULL,
+            service_hold INTEGER NOT NULL CHECK(service_hold IN (0,1))
+        );
+        CREATE INDEX withdrawal_service_holds ON submission_withdrawals(job_id)
+            WHERE service_hold=1;
+        PRAGMA user_version=18;",
+    )?;
+    Ok(())
+}

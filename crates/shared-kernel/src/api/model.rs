@@ -138,6 +138,8 @@ pub enum EventSource {
     Submission,
     /// Independently versioned read-only evidence within Submission.
     SubmissionLifecycle,
+    /// Independently versioned explicit row withdrawal operations.
+    SubmissionWithdrawal,
 }
 
 /// An outbox identity stable across retries and process restarts.

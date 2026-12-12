@@ -94,7 +94,7 @@ pub fn lifecycle_prior_history(
             | UexReportStatus::Approved
             | UexReportStatus::Consolidated => continue,
         };
-        next = next.revoked(lifecycle.job(), row.commodity(), reason)?;
+        next = crate::submission_withdrawal::revoke_exact_prior(&next, prior, reason)?;
     }
     Ok(next)
 }

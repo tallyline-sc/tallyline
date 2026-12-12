@@ -99,3 +99,7 @@ mod quota_post_contract_tests;
 
 mod lifecycle_reads;
 mod lifecycle_wire;
+
+mod withdrawal;
+#[cfg(test)]
+mod withdrawal_contract_tests;

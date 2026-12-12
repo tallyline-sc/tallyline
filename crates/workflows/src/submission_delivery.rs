@@ -29,6 +29,11 @@ pub fn apply_submission_delivery(
     {
         return Err(InvalidReport);
     }
+    if !report.withdrawn_rows().is_empty()
+        && let Some(accepted) = crate::submission_withdrawal::complete_withdrawal_rows(job)
+    {
+        return report.reconcile_withdrawals(job.id(), &accepted).map(Some);
+    }
     let verified = job.verified_row_receipts().count();
     let received = job.unknown_decision() == Some(ReceiptDecision::Received);
     let partial_received = job.phase() == JobPhase::PartiallyAccepted

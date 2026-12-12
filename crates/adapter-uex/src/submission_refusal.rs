@@ -3,7 +3,7 @@
 
 //! Durable-first account refusal and independent read-only receipt recovery.
 
-use crate::api::{RejectedData, UexReader};
+use crate::api::{RejectedData, SecretKey, UexReader};
 use crate::submission_code;
 use tallyline_shared_kernel::api::model::{SubmissionMode, Timestamp};
 use tallyline_submission::api::model::{
@@ -37,7 +37,10 @@ impl UexReader {
         job.refusal_check(kind)?;
         if kind == RefusalRead::Account {
             let action = self
-                .recheck_submission_account(credentials, &job.request().header().account)
+                .recheck_submission_account(
+                    &SecretKey::new(credentials.secret_key()),
+                    &job.request().header().account,
+                )
                 .await;
             return job.resolve_account_check(action).ok()?.result().cloned();
         }
@@ -113,18 +116,9 @@ impl UexReader {
         error: RejectedSubmission,
         context: RejectionContext<'_>,
     ) -> SubmissionResult {
-        let account = matches!(
-            error.code.as_str(),
-            "access_denied"
-                | "no_api_found"
-                | "not_allowed"
-                | "missing_secret_key"
-                | "invalid_secret_key"
-                | "user_not_found"
-                | "user_not_allowed"
-                | "user_disabled"
-                | "user_not_verified"
-        ) || matches!(error.http_status, 401 | 403) && !known_code(&error.code);
+        let account = submission_code::app_token_refusal(&error.code)
+            || submission_code::key_refusal(&error.code)
+            || matches!(error.http_status, 401 | 403) && !known_code(&error.code);
         let code = if error.code.contains(context.credentials.secret_key())
             || error.code.contains(context.token)
         {
@@ -142,12 +136,9 @@ impl UexReader {
                 None => SubmissionResult::Unknown,
             };
         }
-        let token = code.as_ref().is_some_and(|code| {
-            matches!(
-                code.as_str(),
-                "access_denied" | "no_api_found" | "not_allowed"
-            )
-        });
+        let token = code
+            .as_ref()
+            .is_some_and(|code| submission_code::app_token_refusal(code.as_str()));
         let reason = if token {
             SubmissionPauseReason::AppToken
         } else {
@@ -279,11 +270,10 @@ impl UexReader {
             "service_unavailable" => {
                 SubmissionResult::NotProcessed(NotProcessed::ServiceUnavailable)
             }
-            "access_denied" | "no_api_found" | "not_allowed" => {
+            code if submission_code::app_token_refusal(code) => {
                 SubmissionResult::Paused(SubmissionPauseReason::AppToken)
             }
-            "missing_secret_key" | "invalid_secret_key" | "user_not_found" | "user_not_allowed"
-            | "user_disabled" | "user_not_verified" => {
+            code if submission_code::key_refusal(code) => {
                 SubmissionResult::Paused(SubmissionPauseReason::KeyCheckUnavailable)
             }
             "ptu_reports_not_allowed" | "type_not_available" => {

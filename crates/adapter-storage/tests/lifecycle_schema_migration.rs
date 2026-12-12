@@ -13,7 +13,7 @@ mod reader;
     non_snake_case,
     reason = "Requirement tags use a double underscore separator."
 )]
-fn r_sub_4_r_nf_11__genuine_sixteen_requires_backup_and_old_reader_refuses_seventeen() {
+fn r_sub_4_r_nf_11__genuine_sixteen_requires_backup_and_old_reader_refuses_eighteen() {
     use tallyline_adapter_storage::api::{SqliteReferenceCache, StorageError};
     use tallyline_reference_data::api::AcceptedPriorHistoryStore;
     use tallyline_shared_kernel::api::model::Timestamp;
@@ -89,7 +89,7 @@ fn r_sub_4_r_nf_11__genuine_sixteen_requires_backup_and_old_reader_refuses_seven
     assert!(matches!(
         reader::open(&path),
         Err(StorageError::UnsupportedSchema {
-            found: 17,
+            found: 18,
             supported: 16
         })
     ));

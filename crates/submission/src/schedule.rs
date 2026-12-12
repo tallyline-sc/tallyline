@@ -80,7 +80,17 @@ impl SubmissionSchedule {
         history: &[SubmissionJob],
         now: Timestamp,
     ) -> ScheduleDecision {
-        match Self::cooldown_partition(candidate, history, now) {
+        Self::assess_with_clearances(candidate, history, &[], now)
+    }
+    /// Assesses complete history with validated exact-origin withdrawal clearance.
+    #[must_use]
+    pub fn assess_with_clearances(
+        candidate: &SubmissionJob,
+        history: &[SubmissionJob],
+        clearances: &[crate::api::model::WithdrawalClearance],
+        now: Timestamp,
+    ) -> ScheduleDecision {
+        match Self::cooldown_partition_with_clearances(candidate, history, clearances, now) {
             Ok(partition) => partition
                 .cooling_rows()
                 .iter()
@@ -98,6 +108,18 @@ impl SubmissionSchedule {
     pub fn cooldown_partition(
         candidate: &SubmissionJob,
         history: &[SubmissionJob],
+        now: Timestamp,
+    ) -> Result<CooldownPartition, ScheduleDecision> {
+        Self::cooldown_partition_with_clearances(candidate, history, &[], now)
+    }
+    /// Partitions rows without bypassing independent order, quota or budget evidence.
+    ///
+    /// # Errors
+    /// Refuses unresolved ordering and in-flight work.
+    pub fn cooldown_partition_with_clearances(
+        candidate: &SubmissionJob,
+        history: &[SubmissionJob],
+        clearances: &[crate::api::model::WithdrawalClearance],
         now: Timestamp,
     ) -> Result<CooldownPartition, ScheduleDecision> {
         if candidate.phase() != JobPhase::Queued {
@@ -185,6 +207,9 @@ impl SubmissionSchedule {
                 .filter(|row| {
                     previous.rows().iter().any(|old_row| {
                         row.commodity() == old_row.commodity()
+                            && !clearances
+                                .iter()
+                                .any(|clearance| clearance.clears(job, old_row.id(), now))
                             && job
                                 .row_result(old_row.id())
                                 .is_none_or(|result| result.retains_cooldown())

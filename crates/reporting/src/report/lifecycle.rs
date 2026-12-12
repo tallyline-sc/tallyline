@@ -4,12 +4,13 @@
 //! Immutable Report release bindings and lifecycle transitions.
 
 mod cooldown_split;
+mod withdrawal;
 pub use cooldown_split::ReportSplit;
 
 use super::{InvalidReport, Report, ReportId};
 use crate::api::model::{ReleaseBlockReason, SubmissionGate};
 use tallyline_shared_kernel::api::model::{
-    AgeConfirmation, EventId, EventSource, SubmissionJobId, SubmissionMode, Timestamp,
+    AgeConfirmation, EventId, EventSource, RowId, SubmissionJobId, SubmissionMode, Timestamp,
     UexEnvironment,
 };
 
@@ -138,6 +139,8 @@ pub struct StoredReportReleaseBinding {
 /// Persistence-only Report lifecycle, validated by aggregate reconstruction.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct StoredReportLifecycle {
+    /// Confirmed removed row identities retained independently of delivery.
+    pub withdrawn_rows: Vec<RowId>,
     /// Current lifecycle phase.
     pub state: ReportState,
     /// Fixed release metadata, retained when an unfinished job returns to Draft.
@@ -151,6 +154,7 @@ pub struct StoredReportLifecycle {
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct ReportLifecycle {
+    pub(super) withdrawn_rows: Vec<RowId>,
     state: ReportState,
     release: Option<ReportReleaseBinding>,
     age_confirmation: Option<AgeConfirmation>,
@@ -164,6 +168,18 @@ impl ReportLifecycle {
         observed: Timestamp,
         report: &Report,
     ) -> Result<Self, InvalidReport> {
+        if !report.ordered_rows(&stored.withdrawn_rows)
+            || (stored.state == ReportState::Withdrawn && stored.withdrawn_rows.is_empty())
+            || (!stored.withdrawn_rows.is_empty()
+                && !matches!(
+                    stored.state,
+                    ReportState::Submitted
+                        | ReportState::PartiallyAccepted
+                        | ReportState::Withdrawn
+                ))
+        {
+            return Err(InvalidReport);
+        }
         let release = stored
             .release
             .map(|value| {
@@ -213,6 +229,7 @@ impl ReportLifecycle {
             newer_observations.push(super::NewerObservationApproval::restore(approval, report)?);
         }
         Ok(Self {
+            withdrawn_rows: stored.withdrawn_rows,
             state: stored.state,
             release,
             age_confirmation: stored.age_confirmation,
@@ -222,6 +239,7 @@ impl ReportLifecycle {
     }
     fn stored(&self) -> StoredReportLifecycle {
         StoredReportLifecycle {
+            withdrawn_rows: self.withdrawn_rows.clone(),
             state: self.state,
             release: self
                 .release
@@ -251,6 +269,8 @@ pub enum ReportEventKind {
     Released,
     /// UEX accepted the complete released row set.
     Submitted,
+    /// Every accepted row has a confirmed removal.
+    Withdrawn,
     /// The user explicitly discarded this Draft.
     Discarded,
 }

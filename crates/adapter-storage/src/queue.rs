@@ -101,6 +101,17 @@ pub(crate) fn load_report_optional(
     connection: &Connection,
     id: ReportId,
 ) -> Result<Option<Report>, SubmissionRepositoryError> {
+    let Some(report) = report_document(connection, id)? else {
+        return Ok(None);
+    };
+    crate::withdrawal_record::verify_report(connection, &report)?;
+    Ok(Some(report))
+}
+
+pub(crate) fn report_document(
+    connection: &Connection,
+    id: ReportId,
+) -> Result<Option<Report>, SubmissionRepositoryError> {
     let record: Option<(i64, String, String)> = connection
         .query_row(
             "SELECT version,phase,payload FROM reports WHERE id=?1",
@@ -161,6 +172,7 @@ pub(crate) fn report_events(
         let kind = match event.kind() {
             ReportEventKind::Released => "released",
             ReportEventKind::Submitted => "submitted",
+            ReportEventKind::Withdrawn => "withdrawn",
             ReportEventKind::Discarded => "discarded",
         };
         outbox(connection, "reporting", event.id(), kind)?;
@@ -304,7 +316,13 @@ pub(crate) fn save_change_with_admission(
             .ok_or(SubmissionRepositoryError::Invalid)?
             .started_at();
         let previous = history(transaction)?;
-        if SubmissionSchedule::assess(&current, &previous, at) != ScheduleDecision::Ready {
+        if SubmissionSchedule::assess_with_clearances(
+            &current,
+            &previous,
+            &crate::withdrawal_record::clearances(transaction)?,
+            at,
+        ) != ScheduleDecision::Ready
+        {
             return Err(SubmissionRepositoryError::Conflict);
         }
         let mut attempts = Vec::new();

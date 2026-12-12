@@ -2,7 +2,7 @@
 
 > **Doc type:** Living reference — implemented, acceptance gates open. Last reviewed: 2026-12-12.
 
-The manual slices of issues #86 and #87 compose Reporting, Submission, Workflows and the native shell. Verified production rows also have the read-only lifecycle slice described below. Screenshot capture, OCR release, withdrawal, general Submitted copying and complete M1 acceptance remain open. The normative requirements remain in [01](plan/01-requirements.md), the context map in [02](plan/02-architecture.md), and the event contract in [11 §A6](plan/11-ddd-and-tdd.md).
+The manual slices of issues #86 and #87 compose Reporting, Submission, Workflows and the native shell. Verified production rows also have the lifecycle reads and a [row withdrawal backend](#row-withdrawal-backend). Screenshot capture, OCR release, withdrawal controls, general Submitted copying and complete M1 acceptance remain open. The normative requirements remain in [01](plan/01-requirements.md), the context map in [02](plan/02-architecture.md), and the event contract in [11 §A6](plan/11-ddd-and-tdd.md).
 
 ## Release and send boundaries
 
@@ -183,3 +183,21 @@ Corrected 2026-11-07: both manual and numeric SQLite targets include the same in
 The schema17 compatibility sweep also corrects current-format backup/restore markers and post-migration reader refusals in the storage contracts. Older input versions, pre-migration backup markers and historical reader limits retain their original values. The numeric target retains five tests and the manual target retains eight, including the two shared migration cases in each.
 
 The coordinated app bootstrap contracts likewise require schema17 for a current database backup manifest and for databases/backup results after migration, while retaining the exact schema15 pre-migration backup and configuration6 assertions.
+
+## Row withdrawal backend
+
+SQLite schema 18 adds `submission_withdrawals`. Settings remain on schema 7. The [migration tests](../crates/adapter-storage/tests/withdrawal_schema_migration.rs) exercise a populated [schema 17 fixture](../crates/adapter-storage/tests/fixtures/schema-seventeen-source.json), a coordinated backup, refusal without a backup and rollback. The historical reader check covers its admission guard only.
+
+A selection identifies one released row, the displayed job revision, the saved lifecycle revision and the version of any earlier removals. The controller checks the validated account and token. Inside one write transaction the store checks service blocks, the original attempt, a verified UEX ID with its submission date and positive editability. Consolidation overrides a conflicting editable flag. A dry run, a user statement or a missing lookup result gives no removal authority.
+
+The store records intent before the worker requests `DELETE data_remove/id/{id}/`. Only a successful HTTP response with matching commodity identity and a valid removal date confirms a withdrawal. The ledger, Report, matching prior, cooldown contribution and outbox change together. Failed saves retain the result for a local retry. Restart marks an unresolved intent as interrupted. A further request needs a new explicit selection. A confirmed removal or a consolidation refusal blocks another removal of that row.
+
+New lifecycle reads skip confirmed removals. A fully withdrawn selection cannot trigger an account refresh, including after restart. Reads already in progress may still record positive evidence. If a decline and a withdrawal arrive in either order, the first revocation reason stays on the prior. The original delivery attempt remains intact. A Report becomes Withdrawn only when every accepted row has a confirmed removal and no outcome remains unknown. Later verified receipts can reopen a partially accepted Report without losing earlier removals.
+
+Withdrawal failures retain separate reasons for app-token problems, account checks, required updates, closed acceptance, daily quota, rate limits and changed endpoints. An HTML 404 indicates an endpoint change. Empty or truncated replies leave the outcome unconfirmed. The controller records a reported daily quota, including its token scope and available reset time, before saving the removal refusal. This order also applies at shutdown. A failed quota save leaves the removal pending for a local retry. The queue bridge keeps the withdrawal event pending until the reference owner accepts the refresh notification.
+
+The controller releases any dispatch reservation when it claims a removal. It starts no further submissions until the result is durable. A failed save keeps the queue on hold. App-token, account, version and endpoint refusals persist across restarts. Recovery checks the exact withdrawal operation and ledger revision. A required update also needs a newer release. Acknowledging a hold never repeats the removal.
+
+After a durable account refusal, the controller sends a key-only `GET /user` for the original account. Only a successful HTTP response for the matching, unbanned DataRunner verifies the key. Switching credentials, even back to the same username, invalidates any outstanding read. An unavailable check keeps the hold and starts another 15-minute wait from its recorded result, including across restart. A failed local commit retries only the save. A rejected key requires a newer successful validation for the original account. Both verification and revalidation require explicit acknowledgement before the queue resumes.
+
+The [SQLite workflow tests](../crates/workflows/tests/submission_withdrawal.rs), [controller tests](../crates/app/tests/submission_controller/withdrawal.rs), [account recovery tests](../crates/app/tests/submission_controller/withdrawal/account.rs) and [local HTTP tests](../crates/adapter-uex/src/withdrawal_contract_tests.rs) use synthetic evidence. The desktop command, displayed reference changes, general Submitted copying, native checks and real-service acceptance remain open. O-150 requires separate migration and acceptance after withdrawal.

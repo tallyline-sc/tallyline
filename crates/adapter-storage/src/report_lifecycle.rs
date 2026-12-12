@@ -16,6 +16,8 @@ use tallyline_shared_kernel::api::model::{
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct LifecycleDocument {
+    #[serde(default)]
+    withdrawn_rows: Vec<u64>,
     state: StateDocument,
     release: Option<ReleaseDocument>,
     age: Option<[String; 2]>,
@@ -75,6 +77,7 @@ enum EnvironmentDocument {
 impl From<StoredReportLifecycle> for LifecycleDocument {
     fn from(value: StoredReportLifecycle) -> Self {
         Self {
+            withdrawn_rows: value.withdrawn_rows.iter().map(|row| row.0).collect(),
             newer_observations: value
                 .newer_observations
                 .into_iter()
@@ -136,6 +139,11 @@ impl From<StoredReportLifecycle> for LifecycleDocument {
 impl LifecycleDocument {
     pub(crate) fn restore(self) -> Result<StoredReportLifecycle, RepositoryError> {
         Ok(StoredReportLifecycle {
+            withdrawn_rows: self
+                .withdrawn_rows
+                .into_iter()
+                .map(tallyline_shared_kernel::api::model::RowId)
+                .collect(),
             newer_observations: self
                 .newer_observations
                 .into_iter()

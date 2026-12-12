@@ -4,14 +4,14 @@
 //! Typed private HTTP routing without diagnostics for credential-bearing commands.
 
 use tallyline_adapter_uex::api::model::PreparedUexSubmission;
-use tallyline_adapter_uex::api::{ReadError, UexReader};
+use tallyline_adapter_uex::api::{ReadError, SecretKey, UexReader};
 use tallyline_reference_data::api::ReferenceDataFetcher;
 use tallyline_reference_data::api::model::{Endpoint, EndpointData, TerminalPriors};
 use tallyline_shared_kernel::api::model::TerminalId;
 use tallyline_submission::api::SubmissionRowReceiptVerifier;
 use tallyline_submission::api::model::VerifiedUexReport;
 use tallyline_submission::api::model::{
-    CredentialFailure, CredentialValues, SubmissionResult, ValidatedAccount,
+    CredentialFailure, CredentialValues, SubmissionPauseReason, SubmissionResult, ValidatedAccount,
 };
 use tallyline_submission::api::model::{RefusalRead, SubmissionJob};
 use tallyline_submission::api::{
@@ -21,6 +21,20 @@ use tokio::sync::oneshot::Sender;
 
 /// The existing adapter operations driven only by the owned shared I/O runtime.
 pub trait HttpBackend: Send + Sync {
+    /// Removes one independently claimed row without automatic mutation retries.
+    fn withdraw_row(
+        &self,
+        _claim: tallyline_submission::api::model::WithdrawalClaim,
+        _values: CredentialValues,
+        _release_token: Option<String>,
+    ) -> impl Future<
+        Output = Result<
+            tallyline_submission::api::model::WithdrawalResponse,
+            tallyline_submission::api::model::WithdrawalFailure,
+        >,
+    > + Send {
+        async { Err(tallyline_submission::api::model::WithdrawalFailure::Unavailable) }
+    }
     /// Installs fresh admission for token-bearing reads inside compound adapter operations.
     fn with_authenticated_read_gate(
         self,
@@ -96,6 +110,14 @@ pub trait HttpBackend: Send + Sync {
     > + Send {
         async { Err(tallyline_submission::api::model::LifecycleReadFailure::Unavailable) }
     }
+    /// Verifies the original account with the key alone, independently of app-token quotas.
+    fn recheck_account(
+        &self,
+        _key: SecretKey,
+        _account: String,
+    ) -> impl Future<Output = SubmissionPauseReason> + Send {
+        async { SubmissionPauseReason::KeyCheckUnavailable }
+    }
     /// Repeats one read-only account or receipt check on a committed refusal.
     fn recheck_refusal(
         &self,
@@ -115,6 +137,21 @@ pub trait HttpBackend: Send + Sync {
     ) -> impl Future<Output = SubmissionResult> + Send;
 }
 impl HttpBackend for UexReader {
+    async fn recheck_account(&self, key: SecretKey, account: String) -> SubmissionPauseReason {
+        self.recheck_submission_account(&key, &account).await
+    }
+
+    async fn withdraw_row(
+        &self,
+        claim: tallyline_submission::api::model::WithdrawalClaim,
+        values: CredentialValues,
+        release_token: Option<String>,
+    ) -> Result<
+        tallyline_submission::api::model::WithdrawalResponse,
+        tallyline_submission::api::model::WithdrawalFailure,
+    > {
+        UexReader::withdraw_row(self, claim, &values, release_token.as_deref()).await
+    }
     fn with_authenticated_read_gate(
         self,
         gate: tallyline_adapter_uex::api::AuthenticatedReadGate,
@@ -207,6 +244,17 @@ impl HttpBackend for UexReader {
 }
 
 pub(crate) enum Command {
+    WithdrawRow(
+        tallyline_submission::api::model::WithdrawalClaim,
+        CredentialValues,
+        Option<String>,
+        Sender<
+            Result<
+                tallyline_submission::api::model::WithdrawalResponse,
+                tallyline_submission::api::model::WithdrawalFailure,
+            >,
+        >,
+    ),
     ReadLifecycle(
         tallyline_submission::api::model::LifecycleReadBatch,
         CredentialValues,
@@ -224,6 +272,7 @@ pub(crate) enum Command {
         Option<String>,
         Sender<Option<Vec<VerifiedUexReport>>>,
     ),
+    RecheckAccount(SecretKey, String, Sender<SubmissionPauseReason>),
     RecheckRefusal(
         SubmissionJob,
         RefusalRead,

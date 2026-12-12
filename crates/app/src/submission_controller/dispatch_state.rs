@@ -46,13 +46,16 @@ impl DispatchState {
     pub(super) fn is_active(&self) -> bool {
         self.active.is_some()
     }
+    pub(super) fn release_reservation(&mut self) {
+        self.reservation = None;
+    }
     pub(super) fn cancel_reservation(&mut self, id: JobId) {
         if self
             .reservation
             .as_ref()
             .is_some_and(|(reserved, _)| *reserved == id)
         {
-            self.reservation = None;
+            self.release_reservation();
         }
     }
     pub(super) fn advance(
@@ -177,7 +180,7 @@ impl DispatchState {
         clock: &dyn Clock,
         queue: &mut QueueState,
     ) -> Result<(), SubmissionControlError> {
-        self.reservation = None;
+        self.release_reservation();
         if let Some(active) = &mut self.active
             && active.completion.is_none()
         {

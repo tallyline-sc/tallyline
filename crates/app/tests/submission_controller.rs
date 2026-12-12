@@ -2246,3 +2246,9 @@ mod rejected_copy;
 
 #[path = "submission_controller/lifecycle_reads.rs"]
 mod lifecycle_reads;
+
+#[path = "submission_controller/withdrawal.rs"]
+mod withdrawal;
+
+#[path = "../../workflows/tests/support/withdrawal_origin.rs"]
+mod withdrawal_origin;

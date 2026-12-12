@@ -4,6 +4,23 @@
 //! UEX technical row identifiers translated into Submission causes.
 
 use tallyline_submission::api::model::{RowFailureKind, RowFieldConflict};
+
+pub(crate) fn app_token_refusal(code: &str) -> bool {
+    matches!(code, "access_denied" | "no_api_found" | "not_allowed")
+}
+
+pub(crate) fn key_refusal(code: &str) -> bool {
+    matches!(
+        code,
+        "missing_secret_key"
+            | "invalid_secret_key"
+            | "user_not_found"
+            | "user_not_allowed"
+            | "user_disabled"
+            | "user_not_verified"
+    )
+}
+
 pub(crate) fn row_failure(code: &str) -> RowFailureKind {
     match code {
         "database_error" => RowFailureKind::Database,

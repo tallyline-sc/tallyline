@@ -8,6 +8,7 @@ use tallyline_shared_kernel::api::model::{ReportId, Timestamp};
 use tallyline_submission::api::SubmissionSchedule;
 use tallyline_submission::api::model::{
     JobId, SubmissionChange, SubmissionCommand, SubmissionJob, SubmissionRepositoryError,
+    WithdrawalClearance,
 };
 
 /// Fresh local identities for the two replacement owning jobs.
@@ -78,6 +79,7 @@ impl CooldownSplit {
         report: &Report,
         origin: &SubmissionJob,
         history: &[SubmissionJob],
+        clearances: &[WithdrawalClearance],
         ids: CooldownSplitIdentities,
         now: Timestamp,
     ) -> Result<Self, SubmissionRepositoryError> {
@@ -104,8 +106,10 @@ impl CooldownSplit {
         {
             return Err(SubmissionRepositoryError::Invalid);
         }
-        let partition =
-            SubmissionSchedule::cooldown_partition(origin, history, now).map_err(invalid)?;
+        let partition = SubmissionSchedule::cooldown_partition_with_clearances(
+            origin, history, clearances, now,
+        )
+        .map_err(invalid)?;
         if partition.ready_rows().is_empty() || partition.cooling_rows().is_empty() {
             return Err(SubmissionRepositoryError::Invalid);
         }

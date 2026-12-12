@@ -107,19 +107,26 @@ impl Transport {
             url.query_pairs_mut().extend_pairs(query);
         }
         self.check_credentials(headers)?;
-        let mut request = self.client.get(url);
-        for (name, value) in headers {
-            let name = HeaderName::from_bytes(name.as_bytes())
-                .map_err(|error| ReadError::Transport(error.to_string()))?;
-            let mut value = HeaderValue::from_str(value)
-                .map_err(|_| ReadError::Transport(format!("header {name} has an invalid value")))?;
-            value.set_sensitive(true);
-            request = request.header(name, value);
-        }
+        let request = Self::with_credentials(self.client.get(url), headers)?;
         let response = request.send().await.map_err(transport_error)?;
         self.read_response(response, headers).await
     }
 
+    /// Removes one exact resource with capped, credential-safe response processing.
+    pub(crate) async fn delete(
+        &self,
+        resource: &str,
+        headers: &[(&str, &str)],
+    ) -> Result<Value, SubmissionWriteFailure> {
+        let url = self
+            .request_url(resource)
+            .map_err(SubmissionWriteFailure::Other)?;
+        self.check_credentials(headers)
+            .map_err(SubmissionWriteFailure::Other)?;
+        let request = Self::with_credentials(self.client.delete(url), headers)
+            .map_err(SubmissionWriteFailure::Other)?;
+        self.write_response(request, headers).await
+    }
     /// Sends a JSON `POST` and returns the `data` of its response envelope.
     pub(crate) async fn post<T: Serialize>(
         &self,
@@ -136,25 +143,33 @@ impl Transport {
         resource: &str,
         body: Vec<u8>,
         headers: &[(&str, &str)],
-    ) -> Result<Value, SubmissionPostFailure> {
+    ) -> Result<Value, SubmissionWriteFailure> {
         let timeout = SubmissionRetrySettings::default().send_timeout();
         #[cfg(test)]
         let timeout = self.settings.test_submission_timeout.unwrap_or(timeout);
         let request = self
             .post_bytes(resource, body, headers, timeout)
-            .map_err(SubmissionPostFailure::Other)?;
+            .map_err(SubmissionWriteFailure::Other)?;
+        self.write_response(request, headers).await
+    }
+
+    async fn write_response(
+        &self,
+        request: reqwest::RequestBuilder,
+        headers: &[(&str, &str)],
+    ) -> Result<Value, SubmissionWriteFailure> {
         let response = request.send().await.map_err(submission_transport_error)?;
         let response = self
             .read_capped_response(response, headers)
             .await
-            .map_err(SubmissionPostFailure::Other)?;
+            .map_err(SubmissionWriteFailure::Other)?;
         let http_status = response.http_status;
         if http_status == 404 && is_html(&response.body) {
-            return Err(SubmissionPostFailure::ApiChanged);
+            return Err(SubmissionWriteFailure::ApiChanged);
         }
         let result = self.decode_response(response).await;
         if !(200..300).contains(&http_status) && result.is_ok() {
-            return Err(SubmissionPostFailure::InconsistentStatus);
+            return Err(SubmissionWriteFailure::InconsistentStatus);
         }
         result.map_err(|error| {
             if matches!(
@@ -162,13 +177,13 @@ impl Transport {
                 ReadError::NotJson { .. } | ReadError::Malformed { .. }
             ) {
                 if matches!(http_status, 401 | 403) {
-                    return SubmissionPostFailure::Authentication(http_status);
+                    return SubmissionWriteFailure::Authentication(http_status);
                 }
                 if http_status == 429 {
-                    return SubmissionPostFailure::RateLimited;
+                    return SubmissionWriteFailure::RateLimited;
                 }
             }
-            SubmissionPostFailure::Other(error)
+            SubmissionWriteFailure::Other(error)
         })
     }
     async fn post_with_timeout<T: Serialize>(
@@ -208,12 +223,19 @@ impl Transport {
     ) -> Result<reqwest::RequestBuilder, ReadError> {
         let url = self.request_url(resource)?;
         self.check_credentials(headers)?;
-        let mut request = self
+        let request = self
             .client
             .post(url)
             .timeout(timeout)
             .header(CONTENT_TYPE, "application/json")
             .body(body);
+        Self::with_credentials(request, headers)
+    }
+
+    fn with_credentials(
+        mut request: reqwest::RequestBuilder,
+        headers: &[(&str, &str)],
+    ) -> Result<reqwest::RequestBuilder, ReadError> {
         for (name, value) in headers {
             let name = HeaderName::from_bytes(name.as_bytes())
                 .map_err(|error| ReadError::Transport(error.to_string()))?;
@@ -257,7 +279,14 @@ impl Transport {
         credentials: &[(&str, &str)],
     ) -> Result<Value, ReadError> {
         let response = self.read_capped_response(response, credentials).await?;
-        self.decode_response(response).await
+        let http_status = response.http_status;
+        let data = self.decode_response(response).await?;
+        if !(200..300).contains(&http_status) {
+            return Err(ReadError::Malformed {
+                detail: format!("HTTP {http_status} conflicts with the ok envelope"),
+            });
+        }
+        Ok(data)
     }
 
     async fn decode_response(&self, response: CappedResponse) -> Result<Value, ReadError> {
@@ -418,7 +447,7 @@ fn is_html(body: &[u8]) -> bool {
         .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"<!doctype html>"))
 }
 
-pub(crate) enum SubmissionPostFailure {
+pub(crate) enum SubmissionWriteFailure {
     ApiChanged,
     InconsistentStatus,
     Authentication(u16),
@@ -427,10 +456,10 @@ pub(crate) enum SubmissionPostFailure {
     Other(ReadError),
 }
 
-fn submission_transport_error(error: reqwest::Error) -> SubmissionPostFailure {
+fn submission_transport_error(error: reqwest::Error) -> SubmissionWriteFailure {
     if error.is_connect() {
         if error.is_timeout() {
-            return SubmissionPostFailure::Connect;
+            return SubmissionWriteFailure::Connect;
         }
         let mut source = std::error::Error::source(&error);
         while let Some(cause) = source {
@@ -438,10 +467,10 @@ fn submission_transport_error(error: reqwest::Error) -> SubmissionPostFailure {
                 .downcast_ref::<std::io::Error>()
                 .is_some_and(|cause| cause.kind() == std::io::ErrorKind::ConnectionRefused)
             {
-                return SubmissionPostFailure::Connect;
+                return SubmissionWriteFailure::Connect;
             }
             source = cause.source();
         }
     }
-    SubmissionPostFailure::Other(transport_error(error))
+    SubmissionWriteFailure::Other(transport_error(error))
 }

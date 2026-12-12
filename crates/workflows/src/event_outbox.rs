@@ -34,6 +34,10 @@ pub enum OutboxKind {
     SubmissionSplit,
     /// Committed lifecycle evidence and its accepted-prior projection changed.
     UexReportStatusChanged,
+    /// A separately claimed row removal result committed.
+    RowWithdrawalChanged,
+    /// Every fully resolved accepted row was removed.
+    ReportWithdrawn,
 }
 /// An immutable notification whose handler reads the current committed aggregate projection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,6 +51,8 @@ impl OutboxEvent {
     pub fn new(id: EventId, kind: OutboxKind) -> Option<Self> {
         let source = match kind {
             OutboxKind::UexReportStatusChanged => EventSource::SubmissionLifecycle,
+            OutboxKind::RowWithdrawalChanged => EventSource::SubmissionWithdrawal,
+            OutboxKind::ReportWithdrawn => EventSource::Reporting,
             OutboxKind::ReportReleased
             | OutboxKind::ReportSubmitted
             | OutboxKind::ReportDiscarded => EventSource::Reporting,

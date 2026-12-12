@@ -85,6 +85,7 @@ fn r_sub_4_r_nf_11__explicit_mixed_split_preserves_release_history_and_reopens_w
         &waiting,
         &original,
         &store.queue_jobs().unwrap(),
+        &[],
         tallyline_workflows::api::CooldownSplitIdentities {
             ready_report: tallyline_shared_kernel::api::model::ReportId(800),
             ready_job: tallyline_submission::api::model::JobId(900),

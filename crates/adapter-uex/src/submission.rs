@@ -4,7 +4,7 @@
 //! Exact released snapshot translation through the shared UEX transport.
 
 use crate::api::{ReadError, UexReader};
-use crate::transport::SubmissionPostFailure;
+use crate::transport::SubmissionWriteFailure;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use tallyline_shared_kernel::api::model::{
@@ -61,7 +61,7 @@ impl SubmissionGateway for UexReader {
                 ],
             )
             .await;
-        if let Err(SubmissionPostFailure::Authentication(http_status)) = &response {
+        if let Err(SubmissionWriteFailure::Authentication(http_status)) = &response {
             return self
                 .submission_refusal(
                     crate::submission_refusal::RejectedSubmission {
@@ -78,7 +78,7 @@ impl SubmissionGateway for UexReader {
                 )
                 .await;
         }
-        if let Err(SubmissionPostFailure::Other(ReadError::Rejected {
+        if let Err(SubmissionWriteFailure::Other(ReadError::Rejected {
             http_status,
             code,
             data,
@@ -118,18 +118,18 @@ impl SubmissionGateway for UexReader {
                             }
                         }
                     }
-                    Err(SubmissionPostFailure::RateLimited) => {
+                    Err(SubmissionWriteFailure::RateLimited) => {
                         SubmissionResult::NotProcessed(NotProcessed::RateLimited)
                     }
-                    Err(SubmissionPostFailure::Authentication(_)) => SubmissionResult::Unknown,
-                    Err(SubmissionPostFailure::Connect) => {
+                    Err(SubmissionWriteFailure::Authentication(_)) => SubmissionResult::Unknown,
+                    Err(SubmissionWriteFailure::Connect) => {
                         SubmissionResult::NotProcessed(NotProcessed::ConnectFailure)
                     }
-                    Err(SubmissionPostFailure::InconsistentStatus) => SubmissionResult::Unknown,
-                    Err(SubmissionPostFailure::ApiChanged) => SubmissionResult::Held(
+                    Err(SubmissionWriteFailure::InconsistentStatus) => SubmissionResult::Unknown,
+                    Err(SubmissionWriteFailure::ApiChanged) => SubmissionResult::Held(
                         tallyline_submission::api::model::SubmissionHoldReason::ApiChanged,
                     ),
-                    Ok(_) | Err(SubmissionPostFailure::Other(_)) => SubmissionResult::Unknown,
+                    Ok(_) | Err(SubmissionWriteFailure::Other(_)) => SubmissionResult::Unknown,
                 })
             })
             .await

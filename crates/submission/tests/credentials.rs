@@ -738,3 +738,31 @@ async fn r_api_7_r_sub_8_r_sub_12__candidate_failure_keeps_saved_identity_but_ca
         assert_eq!(application.release_account(), Some("dummy-runner"));
     }
 }
+
+#[tokio::test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+async fn r_api_4_r_api_7__a_restored_application_cannot_accept_an_old_session_result() {
+    let mut store = MemoryStore::default();
+    let mut previous = CredentialApplication::default();
+    let stale = previous.begin(candidate(Persistence::Durable).expect("old candidate"));
+    let mut restored = CredentialApplication::load(&mut store)
+        .await
+        .expect("restore");
+    let current = restored.begin(candidate(Persistence::Durable).expect("new candidate"));
+    let at = Timestamp::from_seconds(10);
+    let response = stale.validate(&Validator).await;
+    assert_eq!(
+        restored.accept(stale, response, at, &mut store).await,
+        Err(CredentialFailure::Superseded)
+    );
+    assert!(store.credentials.is_none());
+    let response = current.validate(&Validator).await;
+    restored
+        .accept(current, response, at, &mut store)
+        .await
+        .expect("current result");
+    assert!(restored.credentials_for("dummy-runner").is_some());
+}

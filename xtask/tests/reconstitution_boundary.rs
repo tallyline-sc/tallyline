@@ -4,7 +4,7 @@
 //! Reconstitution is a storage boundary rather than a command shortcut.
 
 use xtask::guard::SourceFile;
-use xtask::reconstitution::violations;
+use xtask::reconstitution;
 fn source(path: &str, text: &str) -> SourceFile {
     SourceFile {
         path: path.to_owned(),
@@ -21,24 +21,29 @@ fn commands_cannot_reconstitute_through_aliases_function_values_or_macros() {
         "Alias::r#reconstitute(stored);",
     ] {
         assert_eq!(
-            violations(&[source("crates/workflows/src/release.rs", text)]).len(),
+            reconstitution::violations(&[source("crates/workflows/src/release.rs", text)]).len(),
             1
         );
         assert_eq!(
-            violations(&[source("crates/app/src/worker.rs", text)]).len(),
+            reconstitution::violations(&[source("crates/app/src/worker.rs", text)]).len(),
             1
         );
-        assert_eq!(
-            violations(&[source(
-                "crates/submission/src/submission_lifecycle.rs",
+        for path in [
+            "crates/submission/src/submission_lifecycle.rs",
+            "crates/submission/src/submission_withdrawal.rs",
+        ] {
+            assert_eq!(reconstitution::violations(&[source(path, text)]).len(), 1);
+        }
+        assert!(
+            reconstitution::violations(&[source("crates/adapter-storage/src/queue.rs", text)])
+                .is_empty()
+        );
+        assert!(
+            reconstitution::violations(&[source(
+                "crates/submission/tests/reconstitution.rs",
                 text
             )])
-            .len(),
-            1
-        );
-        assert!(violations(&[source("crates/adapter-storage/src/queue.rs", text)]).is_empty());
-        assert!(
-            violations(&[source("crates/submission/tests/reconstitution.rs", text)]).is_empty()
+            .is_empty()
         );
     }
 }
@@ -49,21 +54,26 @@ fn owning_definitions_do_not_allow_command_calls_in_the_same_file() {
         "crates/submission/src/job/reconstitution.rs",
         "crates/reference-data/src/prior_history.rs",
         "crates/submission/src/submission_lifecycle.rs",
+        "crates/submission/src/submission_withdrawal.rs",
     ] {
         assert!(
-            violations(&[source(
+            reconstitution::violations(&[source(
                 path,
                 "pub fn reconstitute(stored: Stored) -> Self { build(stored) }"
             )])
             .is_empty()
         );
         assert_eq!(
-            violations(&[source(path, "fn command() { Self::reconstitute(stored); }")]).len(),
+            reconstitution::violations(&[source(
+                path,
+                "fn command() { Self::reconstitute(stored); }"
+            )])
+            .len(),
             1
         );
     }
     assert_eq!(
-        violations(&[source(
+        reconstitution::violations(&[source(
             "crates/submission/src/job/submission_job.rs",
             "pub fn reconstitute(stored: Stored) -> Self { build(stored) }"
         )])
@@ -71,7 +81,7 @@ fn owning_definitions_do_not_allow_command_calls_in_the_same_file() {
         1
     );
     assert_eq!(
-        violations(&[source(
+        reconstitution::violations(&[source(
             "crates/workflows/src/release.rs",
             "fn reconstitute() {}"
         )])
@@ -90,9 +100,9 @@ let bytes = br#"Report::reconstitute()"#;
 let cstring = cr#"Report::reconstitute()"#;
 let can_reconstitute = true;
 "####;
-    assert!(violations(&[source("crates/app/src/worker.rs", text)]).is_empty());
+    assert!(reconstitution::violations(&[source("crates/app/src/worker.rs", text)]).is_empty());
     let text = format!("{text}\nReport::reconstitute(stored);");
-    let findings = violations(&[source("crates/app/src/worker.rs", &text)]);
+    let findings = reconstitution::violations(&[source("crates/app/src/worker.rs", &text)]);
     assert_eq!(findings.len(), 1);
     assert!(findings[0].contains("crates/app/src/worker.rs:10"));
 }
@@ -107,7 +117,7 @@ fn character_literals_and_lifetimes_cannot_hide_a_reconstruction_call() {
         "let value: &'a str = \"fine\"; Report::reconstitute(stored);",
     ] {
         assert_eq!(
-            violations(&[source("crates/app/src/worker.rs", text)]).len(),
+            reconstitution::violations(&[source("crates/app/src/worker.rs", text)]).len(),
             1
         );
     }

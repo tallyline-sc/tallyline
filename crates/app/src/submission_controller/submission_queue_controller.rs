@@ -19,11 +19,14 @@ use tallyline_reporting::api::{ReportRepository, RepositoryError};
 use tallyline_shared_kernel::api::Clock;
 use tallyline_shared_kernel::api::model::{ReportId, RowId, SubmissionMode};
 use tallyline_submission::api::model::{
-    JobId, ReleaseToken, SubmissionCommand, SubmissionJob, SubmissionResult, SubmissionWait,
+    AccountState, JobId, ReleaseToken, SubmissionCommand, SubmissionJob, SubmissionResult,
+    SubmissionServiceFence, SubmissionWait, WithdrawalAccountCheck, WithdrawalAcknowledgement,
+    WithdrawalFailure, WithdrawalOutcome, WithdrawalRecovery, WithdrawalSelection,
 };
 use tallyline_submission::api::{CredentialApplication, SubmissionJobRepository};
 use tallyline_workflows::api::{
     EventOutbox, ManualRelease, OutboxError, OutboxEvent, SubmissionQueueStore,
+    SubmissionWithdrawalStore,
 };
 
 /// One concrete queue controller; call its synchronous operations only on the dedicated CPU owner.
@@ -38,7 +41,9 @@ pub struct SubmissionQueueController {
     client_version: Option<tallyline_shared_kernel::api::model::ReleaseVersion>,
     receipt: ReceiptEnrichment,
     lifecycle: super::lifecycle_reads::LifecycleReads,
+    withdrawal: super::withdrawals::Withdrawals,
     recovery: super::refusal_recovery::RefusalRecovery,
+    withdrawal_recovery: super::withdrawal_recovery::WithdrawalAccountRecovery,
     row_receipts: ReceiptResolution,
     pending_quotas: Vec<tallyline_submission::api::model::TokenQuotaObservation>,
 }
@@ -87,6 +92,9 @@ impl SubmissionQueueController {
             .recover_unfinished(clock.now())
             .map_err(SubmissionControlError::Repository)?;
         quota_control::publish(&mut store, &client)?;
+        let withdrawals = store
+            .recover_withdrawals(clock.now())
+            .map_err(SubmissionControlError::Repository)?;
         let jobs = store
             .queue_jobs()
             .map_err(SubmissionControlError::Repository)?;
@@ -109,12 +117,14 @@ impl SubmissionQueueController {
             preferences: Box::new(preferences),
             copies,
             clock: Box::new(clock),
-            queue: QueueState::new(jobs),
+            queue: QueueState::new(jobs, withdrawals),
             dispatch: DispatchState::new(client_version),
             client_version,
             receipt: ReceiptEnrichment::new(mappings),
             lifecycle,
+            withdrawal: super::withdrawals::Withdrawals::default(),
             recovery: super::refusal_recovery::RefusalRecovery::default(),
+            withdrawal_recovery: super::withdrawal_recovery::WithdrawalAccountRecovery::default(),
             row_receipts: ReceiptResolution::default(),
             pending_quotas: Vec::new(),
         })
@@ -307,7 +317,16 @@ impl SubmissionQueueController {
         credentials: &CredentialApplication,
         token: Option<&ReleaseToken>,
     ) -> Result<bool, SubmissionControlError> {
+        self.withdrawal.seal(&*self.clock, self.client_version);
         let quota_progress = self.advance_quotas()?;
+        let withdrawal_progress = self.save_withdrawal();
+        let key_progress = self.withdrawal_recovery.advance(
+            &mut self.store,
+            &self.client,
+            &mut self.queue,
+            &*self.clock,
+            credentials,
+        )?;
         let resolved = self.row_receipts.advance(
             &mut self.store,
             &mut self.queue,
@@ -336,10 +355,12 @@ impl SubmissionQueueController {
                 credentials,
                 token,
             },
-            self.queue.jobs(),
+            &self.queue,
             self.receipt.mappings(),
         );
-        Ok(quota_progress
+        Ok(withdrawal_progress
+            || key_progress
+            || quota_progress
             || resolved
             || recovered
             || progress
@@ -380,6 +401,9 @@ impl SubmissionQueueController {
             return Ok(committed.is_some() || enriched);
         }
         let enriched = self.receipt.poll_enrichment(&mut self.store);
+        if self.withdrawal.busy() {
+            return Ok(enriched);
+        }
         let settings = tallyline_submission::api::model::SubmissionRetrySettings::default();
         let due = self
             .queue
@@ -420,10 +444,22 @@ impl SubmissionQueueController {
     /// # Errors
     /// Leaves durable write-ahead state intact when outcome persistence remains unavailable.
     pub fn shutdown(&mut self) -> Result<(), SubmissionControlError> {
-        self.dispatch
-            .shutdown(&mut self.store, &*self.clock, &mut self.queue)?;
+        let dispatch = self
+            .dispatch
+            .shutdown(&mut self.store, &*self.clock, &mut self.queue);
+        self.withdrawal.seal(&*self.clock, self.client_version);
+        let quotas = self.record_quotas();
+        if quotas.is_ok() {
+            self.save_withdrawal();
+        }
         self.receipt.poll_enrichment(&mut self.store);
-        Ok(())
+        let saved = self
+            .withdrawal_recovery
+            .save(&mut self.store, &mut self.queue);
+        dispatch?;
+        quotas?;
+        saved?;
+        self.withdrawal.failure().cloned().map_or(Ok(()), Err)
     }
     pub(crate) fn draft(&mut self, id: ReportId) -> Result<Option<Report>, RepositoryError> {
         self.store.load_draft(id)
@@ -485,7 +521,11 @@ impl SubmissionQueueController {
             .find(|ledger| ledger.job() == id)
             .map(tallyline_submission::api::model::SubmissionLifecycle::revision)
             != expected_lifecycle
-            || !super::lifecycle_reads::LifecycleReads::has_targets(job, self.receipt.mappings())
+            || !super::lifecycle_reads::LifecycleReads::has_targets(
+                &self.queue,
+                job,
+                self.receipt.mappings(),
+            )
         {
             return Err(SubmissionControlError::Conflict);
         }
@@ -496,6 +536,7 @@ impl SubmissionQueueController {
             .filter(|candidate| {
                 candidate.request().header().account == job.request().header().account
                     && super::lifecycle_reads::LifecycleReads::has_targets(
+                        &self.queue,
                         candidate,
                         self.receipt.mappings(),
                     )
@@ -512,5 +553,150 @@ impl SubmissionQueueController {
             &jobs,
             tallyline_submission::api::model::LifecycleRefresh::Manual,
         )
+    }
+}
+
+impl SubmissionQueueController {
+    fn save_withdrawal(&mut self) -> bool {
+        let previous_failure = self.withdrawal.failure().cloned();
+        if let Some((job, ledger, lifecycle)) = self.withdrawal.save(&mut self.store) {
+            self.queue.record_withdrawal(job, ledger);
+            self.lifecycle.update(lifecycle);
+            return true;
+        }
+        self.withdrawal.failure() != previous_failure.as_ref()
+    }
+
+    /// Borrows independently committed row operations for the selected submission.
+    #[must_use]
+    pub fn withdrawal(
+        &self,
+        job: JobId,
+    ) -> Option<&tallyline_submission::api::model::SubmissionWithdrawal> {
+        self.queue.withdrawals().get(&job)
+    }
+
+    /// Borrows the exact confirmed removals used for cooldown decisions.
+    #[must_use]
+    pub fn withdrawal_clearances(
+        &self,
+    ) -> &[tallyline_submission::api::model::WithdrawalClearance] {
+        self.queue.clearances()
+    }
+
+    /// Reports whether a removal or sealed save-only completion is retained.
+    #[must_use]
+    pub fn withdrawal_busy(&self) -> bool {
+        self.withdrawal.busy()
+    }
+    /// Borrows the retained local save failure without granting another mutation.
+    #[must_use]
+    pub fn withdrawal_failure(&self) -> Option<&SubmissionControlError> {
+        self.withdrawal.failure()
+    }
+    /// Lifts one reviewed removal hold without repeating the request.
+    ///
+    /// # Errors
+    /// Refuses stale evidence, a different account, missing validation or an ineligible build.
+    pub fn acknowledge_withdrawal(
+        &mut self,
+        fence: SubmissionServiceFence,
+        credentials: &CredentialApplication,
+    ) -> Result<(), SubmissionControlError> {
+        if self.withdrawal.busy() {
+            return Err(SubmissionControlError::Unavailable);
+        }
+        let operation = self
+            .withdrawal(fence.source())
+            .and_then(|ledger| ledger.held_operation(fence))
+            .ok_or(SubmissionControlError::Conflict)?;
+        let account = &operation.claim().request().header().account;
+        credentials
+            .credentials_for(account)
+            .ok_or(SubmissionControlError::Unavailable)?;
+        let evidence = match operation.outcome() {
+            Some(WithdrawalOutcome::Failed(WithdrawalFailure::UpdateRequired(_))) => {
+                WithdrawalAcknowledgement::Updated(
+                    self.client_version
+                        .ok_or(SubmissionControlError::Unavailable)?,
+                )
+            }
+            Some(WithdrawalOutcome::Failed(WithdrawalFailure::CheckAccount))
+                if matches!(
+                    operation.account_check(),
+                    Some(WithdrawalAccountCheck::Rejected(_))
+                ) =>
+            {
+                let AccountState::Validated { validated_at, .. } = credentials.state() else {
+                    return Err(SubmissionControlError::Unavailable);
+                };
+                if *validated_at > self.clock.now() {
+                    return Err(SubmissionControlError::Unavailable);
+                }
+                WithdrawalAcknowledgement::Revalidated(*validated_at)
+            }
+            _ => WithdrawalAcknowledgement::Confirmed,
+        };
+        let ledger = self
+            .store
+            .recover_withdrawal(fence, WithdrawalRecovery::Acknowledge(evidence))
+            .map_err(SubmissionControlError::Repository)?;
+        self.queue.record_withdrawal(fence.source(), ledger);
+        Ok(())
+    }
+
+    /// Admits one row against the displayed job, lifecycle and withdrawal versions.
+    ///
+    /// # Errors
+    /// Refuses stale selection, unavailable account or quota, and outstanding mutation work.
+    pub fn withdraw_selected(
+        &mut self,
+        id: JobId,
+        expected: u64,
+        selection: WithdrawalSelection,
+        credentials: &CredentialApplication,
+        token: Option<&ReleaseToken>,
+    ) -> Result<(), SubmissionControlError> {
+        if self.withdrawal.busy() || self.lifecycle.is_busy() || self.dispatch.is_active() {
+            return Err(SubmissionControlError::Unavailable);
+        }
+        let job = self
+            .queue
+            .jobs()
+            .iter()
+            .find(|job| job.id() == id && job.revision() == expected)
+            .ok_or(SubmissionControlError::Conflict)?;
+        let values = credentials
+            .credentials_for(&job.request().header().account)
+            .ok_or(SubmissionControlError::Unavailable)?;
+        let release_token = token
+            .filter(|_| values.own_token().is_none())
+            .map(ReleaseToken::for_validation);
+        if values.own_token().is_none()
+            && credentials.token_admission(release_token) != Some(values.token_admission())
+        {
+            return Err(SubmissionControlError::Unavailable);
+        }
+        if self.client.quota_blocks(values.token_admission()) {
+            return Err(SubmissionControlError::Unavailable);
+        }
+        let claim = self
+            .store
+            .claim_withdrawal_with_admission(
+                job,
+                selection,
+                self.clock.now(),
+                values.token_admission(),
+            )
+            .map_err(SubmissionControlError::Repository)?;
+        self.dispatch.release_reservation();
+        match self
+            .client
+            .begin_withdrawal(claim.clone(), values, release_token)
+        {
+            Ok(receiver) => self.withdrawal.begin(claim, receiver),
+            Err(_) => self.withdrawal.undispatched(claim, &*self.clock),
+        }
+        Ok(())
     }
 }

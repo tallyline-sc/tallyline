@@ -12,6 +12,7 @@ use model::{
     SavedCredentials, StorageFailure, ValidatedAccount,
 };
 use std::future::Future;
+use std::sync::Arc;
 use tallyline_shared_kernel::api::model::Timestamp;
 
 /// Performs read-only account and selected-token validation.
@@ -68,9 +69,21 @@ pub trait SecretStore {
     fn remove(&mut self) -> impl std::future::Future<Output = Result<(), StorageFailure>> + Send;
 }
 
+/// Identifies a single validation without retaining credentials or account data.
+#[derive(Clone)]
+pub struct ValidationIdentity(Arc<()>);
+
+impl PartialEq for ValidationIdentity {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for ValidationIdentity {}
+
 /// Owns a candidate until validation and persistence complete.
 pub struct ValidationRequest {
-    identity: u64,
+    identity: ValidationIdentity,
     candidate: CredentialCandidate,
     revalidation: bool,
     scope_token: Option<String>,
@@ -143,7 +156,7 @@ enum ReleaseEligibility {
 /// Retains the last accepted credential identity independently of a new candidate.
 #[derive(Default)]
 pub struct CredentialApplication {
-    generation: u64,
+    validation: Option<ValidationIdentity>,
     accepted: Option<SavedCredentials>,
     state: AccountState,
     persistence: Option<Persistence>,
@@ -166,7 +179,7 @@ impl CredentialApplication {
             });
         let persistence = accepted.as_ref().map(|_| Persistence::Durable);
         Ok(Self {
-            generation: 0,
+            validation: None,
             accepted,
             state,
             persistence,
@@ -256,6 +269,12 @@ impl CredentialApplication {
         }
     }
 
+    /// Binds an in-flight read to the current successful validation.
+    #[must_use]
+    pub fn active_validation(&self) -> Option<&ValidationIdentity> {
+        self.validation.as_ref().filter(|_| self.send_authorised)
+    }
+
     /// Borrows accepted values only after successful validation in this session.
     #[must_use]
     pub fn credentials_for(&self, account: &str) -> Option<&CredentialValues> {
@@ -283,9 +302,10 @@ impl CredentialApplication {
         self.token_binding = None;
         self.send_authorised = false;
         self.release_eligibility = ReleaseEligibility::Closed;
-        self.generation = self.generation.wrapping_add(1);
+        let identity = ValidationIdentity(Arc::new(()));
+        self.validation = Some(identity.clone());
         ValidationRequest {
-            identity: self.generation,
+            identity,
             candidate,
             revalidation: false,
             scope_token: None,
@@ -316,7 +336,7 @@ impl CredentialApplication {
         now: Timestamp,
         store: &mut impl SecretStore,
     ) -> Result<(), CredentialFailure> {
-        if request.identity != self.generation {
+        if self.validation.as_ref() != Some(&request.identity) {
             return Err(CredentialFailure::Superseded);
         }
         let account = match result {

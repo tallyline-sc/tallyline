@@ -5,7 +5,8 @@
 
 use crate::api::model::{
     JobId, JobPhase, NotProcessed, SubmissionHoldReason, SubmissionJob, SubmissionRepositoryError,
-    SubmissionResult, TokenScope,
+    SubmissionResult, TokenScope, WithdrawalFailure, WithdrawalOperation, WithdrawalOperationId,
+    WithdrawalOutcome,
 };
 
 /// A service refusal that holds applicable submission work.
@@ -24,6 +25,7 @@ pub struct SubmissionServiceFence {
     cause: SubmissionServiceCause,
     source: JobId,
     source_revision: u64,
+    withdrawal: Option<WithdrawalOperationId>,
     scope: Option<TokenScope>,
     reset: Option<tallyline_shared_kernel::api::model::Timestamp>,
 }
@@ -42,10 +44,44 @@ impl SubmissionServiceFence {
             cause,
             source,
             source_revision,
+            withdrawal: None,
             scope: None,
             reset: None,
         })
     }
+    pub(crate) fn for_withdrawal(operation: &WithdrawalOperation, revision: u64) -> Option<Self> {
+        if operation.acknowledgement().is_some() {
+            return None;
+        }
+        let Some(WithdrawalOutcome::Failed(failure)) = operation.outcome() else {
+            return None;
+        };
+        let cause = match failure {
+            WithdrawalFailure::ApiChanged => SubmissionServiceCause::ApiChanged,
+            WithdrawalFailure::AppToken
+            | WithdrawalFailure::CheckAccount
+            | WithdrawalFailure::UpdateRequired(_) => SubmissionServiceCause::AccountPause,
+            WithdrawalFailure::Unavailable
+            | WithdrawalFailure::AcceptanceClosed
+            | WithdrawalFailure::DailyQuota
+            | WithdrawalFailure::RateLimited
+            | WithdrawalFailure::InvalidResponse
+            | WithdrawalFailure::NotFound
+            | WithdrawalFailure::Consolidated
+            | WithdrawalFailure::Uncertain
+            | WithdrawalFailure::Interrupted => return None,
+        };
+        let mut fence = Self::new(cause, operation.claim().job(), revision)?;
+        fence.withdrawal = Some(operation.claim().operation());
+        Some(fence)
+    }
+
+    /// Returns the exact removal operation for a withdrawal hold.
+    #[must_use]
+    pub const fn withdrawal(self) -> Option<WithdrawalOperationId> {
+        self.withdrawal
+    }
+
     /// Adds proven token association and usable reset metadata without changing its source.
     #[must_use]
     pub fn with_quota_metadata(
@@ -76,10 +112,11 @@ impl SubmissionServiceFence {
         self.cause != SubmissionServiceCause::DailyQuota
             || self.scope.is_none_or(|scope| !proof.proves_distinct(scope))
     }
-    /// Verifies the retained cause against its immutable originating job history.
+    /// Verifies a submission refusal against its immutable originating job history.
     #[must_use]
     pub fn matches_source(self, job: &SubmissionJob) -> bool {
-        if self.source != job.id() || job.service_pause_acknowledged() {
+        if self.withdrawal.is_some() || self.source != job.id() || job.service_pause_acknowledged()
+        {
             return false;
         }
         let expected = if self.cause == SubmissionServiceCause::AccountPause
@@ -132,7 +169,7 @@ impl SubmissionServiceFence {
     pub const fn source(self) -> JobId {
         self.source
     }
-    /// Returns the exact committed revision that created the fence.
+    /// Returns the committed revision within the submission or withdrawal history.
     #[must_use]
     pub const fn source_revision(self) -> u64 {
         self.source_revision

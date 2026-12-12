@@ -28,6 +28,13 @@ pub struct RefusalCheck {
 }
 
 impl RefusalCheck {
+    pub(crate) const fn pending_account(earliest: Timestamp) -> Self {
+        Self {
+            kind: RefusalRead::Account,
+            earliest,
+        }
+    }
+
     /// Returns the selected operation.
     #[must_use]
     pub const fn kind(self) -> RefusalRead {
@@ -68,7 +75,9 @@ impl SubmissionJob {
         let account = attempt.account_evidence().map(|evidence| evidence.check());
         let earliest = match kind {
             RefusalRead::Account => match account? {
-                SubmissionAccountCheck::Pending => ended,
+                SubmissionAccountCheck::Pending => {
+                    return Some(RefusalCheck::pending_account(ended));
+                }
                 SubmissionAccountCheck::Completed(SubmissionPauseReason::KeyCheckUnavailable) => {
                     ended.checked_add(RECHECK_INTERVAL)?
                 }

@@ -4,18 +4,16 @@
 //! Read-only account recheck after a submission key refusal.
 
 use crate::api::{ReadError, SecretKey, UexReader};
-use tallyline_submission::api::model::{CredentialValues, SubmissionPauseReason};
+use tallyline_submission::api::model::SubmissionPauseReason;
 
 impl UexReader {
-    pub(crate) async fn recheck_submission_account(
+    /// Checks the original account using the secret key alone after a refused write.
+    pub async fn recheck_submission_account(
         &self,
-        credentials: &CredentialValues,
+        key: &SecretKey,
         expected_account: &str,
     ) -> SubmissionPauseReason {
-        match self
-            .account(&SecretKey::new(credentials.secret_key()))
-            .await
-        {
+        match self.account(key).await {
             Ok(account)
                 if account.username == expected_account
                     && account.is_datarunner
@@ -25,9 +23,12 @@ impl UexReader {
             }
             Ok(_) => SubmissionPauseReason::Reauthenticate,
             Err(ReadError::Rejected {
-                http_status: 401 | 403,
-                ..
-            }) => SubmissionPauseReason::Reauthenticate,
+                http_status, code, ..
+            }) if matches!(http_status, 401 | 403)
+                || crate::submission_code::key_refusal(&code) =>
+            {
+                SubmissionPauseReason::Reauthenticate
+            }
             Err(_) => SubmissionPauseReason::KeyCheckUnavailable,
         }
     }

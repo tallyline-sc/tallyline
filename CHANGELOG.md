@@ -24,7 +24,10 @@ All notable changes are recorded here.
 - Keep ambiguous production duplicates in row review and prevent automatic duplicate retries across unresolved attempts. Stop retry timers at the attempt limit, on cancellation and on return to Draft. Treat inconsistent success responses, unrecognised server errors and non-HTML 404 failures as uncertain (R-SUB-2, R-SUB-9, R-SUB-11).
 - Record the Windows and Linux native targets, clipboard screening before storage and explicit TLS configuration per client. Extend secret scanning to every push and remove the expired OSV exceptions.
 
-- Show saved lifecycle status, editability and check time for verified production rows, with automatic checks and account-throttled manual refresh. Positive decline or expiry atomically revokes only the matching accepted local prior; failed local saves retry without another HTTP read. Database schema 17 and settings schema 7 require a coordinated backup. Withdrawal and full native/real-service acceptance remain open (R-SUB-4, R-VAL-7).
+- Show saved lifecycle status, editability and check time for verified production rows, with automatic checks and account-throttled manual refresh. Positive decline or expiry atomically revokes only the matching accepted local prior. Failed local saves retry without another HTTP read. (R-SUB-4, R-VAL-7).
+
+- Store row withdrawal attempts and confirmed removals in SQLite schema 18. A coordinated backup is required with settings schema 7. The desktop action and native and real-service checks remain open (R-SUB-4, R-SUB-10, R-NF-11).
+- Discard late account validation results after a session change. A key refusal during row withdrawal pauses the queue until a separate read and explicit recovery. Recovery never repeats the removal (R-API-7, R-SUB-11, R-SUB-12).
 
 - Explicitly send the ready rows of a mixed-cooldown Report as a separate released Report while preserving confirmations, observation time, screenshot evidence and optional affinity. Both replacements repeat normal send checks; original history remains intact (R-SUB-4). Database schema 15 requires a coordinated backup.
 

@@ -163,6 +163,8 @@ Added 2026-08-10 [RN]. All three need the Bearer token and the `secret-key` head
 - Own reports only, until they consolidate. Soft delete: the report stops counting, leaves the approval queue and disappears from `data_info`; a removed report no longer blocks a new one for the same terminal and commodity.
 - Output: `id`, `type`, `date_removed`. Codes: `missing_id`, `report_not_found`, `report_consolidated`, `type_not_available` and the auth codes.
 
+Tallyline records a key refusal before it rechecks the original account using only the secret key at `GET /user` (R-SUB-11, R-SUB-12). The [local withdrawal tests](../submission-queue.md#row-withdrawal-backend) cover independent checks, stale replies and explicit recovery. Acknowledgement cannot repeat a DELETE.
+
 ## Reference data
 
 All public (no token, no key) unless marked. Field lists [DOC], values and types [LIVE] 2026-10-09.

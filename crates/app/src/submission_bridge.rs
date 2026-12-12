@@ -168,7 +168,10 @@ impl SubmissionQueueBridge {
             .map_err(|_| io::Error::other("submission notifications unavailable"))?;
         self.notification_published = false;
         self.publication_pending |= self.notifications.iter().any(|event| {
-            event.kind() == OutboxKind::UexReportStatusChanged
+            matches!(
+                event.kind(),
+                OutboxKind::UexReportStatusChanged | OutboxKind::RowWithdrawalChanged
+            )
                 || event.kind() == OutboxKind::SubmissionSucceeded
                 && self.controller.jobs().iter().any(|job| {
                     job.id().0 == event.id().aggregate_id()
@@ -354,7 +357,8 @@ impl CredentialQueue for SubmissionQueueBridge {
                 if progress {
                     background_feedback = self
                         .controller
-                        .lifecycle_failure()
+                        .withdrawal_failure()
+                        .or_else(|| self.controller.lifecycle_failure())
                         .cloned()
                         .map(feedback_for);
                 }

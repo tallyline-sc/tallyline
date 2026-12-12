@@ -348,3 +348,16 @@ pub use crate::lifecycle_read_batch::LifecycleReadBatch;
 pub use crate::lifecycle_read_response::{
     CompletedLifecycleClaim, CompletedLifecycleRead, LifecycleReadFailure, LifecycleReadResponse,
 };
+
+pub use crate::submission_withdrawal::{
+    StoredWithdrawalOperation, SubmissionWithdrawal, WithdrawalClearance, WithdrawalOperation,
+};
+pub use crate::withdrawal_claim::{
+    StoredWithdrawalIntent, WithdrawalClaim, WithdrawalOperationId, WithdrawalSelection,
+};
+pub use crate::withdrawal_recovery::{
+    WithdrawalAccountCheck, WithdrawalAcknowledgement, WithdrawalRecovery,
+};
+pub use crate::withdrawal_response::{
+    CompletedWithdrawal, WithdrawalFailure, WithdrawalOutcome, WithdrawalResponse,
+};

@@ -11,6 +11,7 @@ use tallyline_shared_kernel::api::model::Timestamp;
 use tallyline_submission::api::model::{
     AccountAttempt, AccountState, JobId, JobPhase, RowBudgetDecision, ScheduleDecision,
     SendHoldReason, SubmissionJob, SubmissionRepositoryError, SubmissionWait, SubmissionWaitReason,
+    SubmissionWithdrawal, WithdrawalClearance,
 };
 use tallyline_submission::api::{CredentialApplication, SubmissionBudget, SubmissionSchedule};
 
@@ -18,16 +19,40 @@ const CONTEXT_RECHECK: Duration = Duration::from_secs(1);
 
 pub(super) struct QueueState {
     jobs: Vec<SubmissionJob>,
+    withdrawals: BTreeMap<JobId, SubmissionWithdrawal>,
+    clearances: Vec<WithdrawalClearance>,
     waiting: Vec<SubmissionWait>,
     deferred: BTreeMap<JobId, (Instant, SubmissionWait)>,
 }
 impl QueueState {
-    pub(super) fn new(jobs: Vec<SubmissionJob>) -> Self {
+    pub(super) fn new(
+        jobs: Vec<SubmissionJob>,
+        withdrawals: BTreeMap<JobId, SubmissionWithdrawal>,
+    ) -> Self {
         Self {
             jobs,
+            clearances: withdrawals
+                .values()
+                .flat_map(SubmissionWithdrawal::clearances)
+                .collect(),
+            withdrawals,
             waiting: Vec::new(),
             deferred: BTreeMap::new(),
         }
+    }
+
+    pub(super) fn record_withdrawal(&mut self, job: JobId, ledger: SubmissionWithdrawal) {
+        self.clearances.retain(|clearance| clearance.job() != job);
+        self.clearances.extend(ledger.clearances());
+        self.withdrawals.insert(job, ledger);
+    }
+
+    pub(super) fn withdrawals(&self) -> &BTreeMap<JobId, SubmissionWithdrawal> {
+        &self.withdrawals
+    }
+
+    pub(super) fn clearances(&self) -> &[WithdrawalClearance] {
+        &self.clearances
     }
     pub(super) fn jobs(&self) -> &[SubmissionJob] {
         &self.jobs
@@ -121,7 +146,7 @@ impl QueueState {
                     | AccountState::Validated { .. } => SubmissionWaitReason::AccountUnavailable,
                 })
             } else {
-                schedule_wait(job, &self.jobs, &attempts, now)
+                schedule_wait(job, &self.jobs, &self.clearances, &attempts, now)
             };
             if let Some(reason) = reason {
                 waiting.push(SubmissionWait {
@@ -141,10 +166,11 @@ impl QueueState {
 fn schedule_wait(
     job: &SubmissionJob,
     history: &[SubmissionJob],
+    clearances: &[WithdrawalClearance],
     attempts: &[AccountAttempt],
     now: Timestamp,
 ) -> Option<SubmissionWaitReason> {
-    match SubmissionSchedule::assess(job, history, now) {
+    match SubmissionSchedule::assess_with_clearances(job, history, clearances, now) {
         ScheduleDecision::Ready => (SubmissionBudget::assess(job.request(), attempts, now)
             == RowBudgetDecision::Held)
             .then_some(SubmissionWaitReason::RowBudget),

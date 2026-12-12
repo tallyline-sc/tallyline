@@ -97,7 +97,15 @@ impl SubmissionLifecycleStore for SqliteReferenceCache {
             let stored = crate::lifecycle_record::load(&transaction, &source)?;
             let expected_revision = stored.as_ref().map(SubmissionLifecycle::revision);
             let lifecycle = stored.unwrap_or(source);
-            if let Some(claim) = lifecycle.claim(refresh, at).map_err(invalid)? {
+            let withdrawals = if crate::withdrawal_record::exists(&transaction, expected.id())? {
+                crate::withdrawal_record::load(&transaction, &lifecycle)?
+            } else {
+                None
+            };
+            if let Some(claim) = lifecycle
+                .claim_remaining(refresh, at, withdrawals.as_ref())
+                .map_err(invalid)?
+            {
                 let next_targets = targets + claim.targets().count();
                 if !settings.admits_batch(claims.len() + 1, next_targets) {
                     continue;

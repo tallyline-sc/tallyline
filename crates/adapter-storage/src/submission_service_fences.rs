@@ -42,60 +42,67 @@ pub(crate) fn load(
             ))
         })
         .map_err(unavailable)?;
-    rows.map(|row| {
-        let (cause, source, revision, current_revision, payload, scope, reset) =
-            row.map_err(unavailable)?;
-        let cause = match cause.as_str() {
-            "api_changed" => SubmissionServiceCause::ApiChanged,
-            "daily_quota" => SubmissionServiceCause::DailyQuota,
-            "account_pause" => SubmissionServiceCause::AccountPause,
-            _ => return Err(SubmissionRepositoryError::Invalid),
-        };
-        let fence = SubmissionServiceFence::new(
-            cause,
-            JobId(u64::try_from(source).map_err(invalid)?),
-            u64::try_from(revision).map_err(invalid)?,
-        )
-        .ok_or(SubmissionRepositoryError::Invalid)?;
-        let source = crate::queue_document::decode(
-            fence.source(),
-            u64::try_from(current_revision.ok_or(SubmissionRepositoryError::Invalid)?)
-                .map_err(invalid)?,
-            &payload.ok_or(SubmissionRepositoryError::Invalid)?,
-        )?;
-        if !fence.matches_source(&source) {
-            return Err(SubmissionRepositoryError::Invalid);
-        }
-        let scope = crate::token_quota::scope(scope)?;
-        let reset = reset
-            .map(|at| crate::reference_cache::timestamp(&at).map_err(invalid))
-            .transpose()?;
-        if cause == SubmissionServiceCause::DailyQuota {
-            if scope
-                != crate::token_quota::binding(connection, source.id(), source.attempts().len())?
-                || reset.is_some_and(|reset| {
-                    source
-                        .result()
-                        .and_then(SubmissionResult::daily_quota_reset)
-                        != Some(reset)
-                        || source
-                            .result()
-                            .and_then(SubmissionResult::daily_quota_observed_at)
-                            .is_none_or(|at| reset <= at)
-                })
-            {
+    let mut fences = rows
+        .map(|row| {
+            let (cause, source, revision, current_revision, payload, scope, reset) =
+                row.map_err(unavailable)?;
+            let cause = match cause.as_str() {
+                "api_changed" => SubmissionServiceCause::ApiChanged,
+                "daily_quota" => SubmissionServiceCause::DailyQuota,
+                "account_pause" => SubmissionServiceCause::AccountPause,
+                _ => return Err(SubmissionRepositoryError::Invalid),
+            };
+            let fence = SubmissionServiceFence::new(
+                cause,
+                JobId(u64::try_from(source).map_err(invalid)?),
+                u64::try_from(revision).map_err(invalid)?,
+            )
+            .ok_or(SubmissionRepositoryError::Invalid)?;
+            let source = crate::queue_document::decode(
+                fence.source(),
+                u64::try_from(current_revision.ok_or(SubmissionRepositoryError::Invalid)?)
+                    .map_err(invalid)?,
+                &payload.ok_or(SubmissionRepositoryError::Invalid)?,
+            )?;
+            if !fence.matches_source(&source) {
                 return Err(SubmissionRepositoryError::Invalid);
             }
-            return fence
-                .with_quota_metadata(scope, reset)
-                .ok_or(SubmissionRepositoryError::Invalid);
-        }
-        if scope.is_some() || reset.is_some() {
-            return Err(SubmissionRepositoryError::Invalid);
-        }
-        Ok(fence)
-    })
-    .collect()
+            let scope = crate::token_quota::scope(scope)?;
+            let reset = reset
+                .map(|at| crate::reference_cache::timestamp(&at).map_err(invalid))
+                .transpose()?;
+            if cause == SubmissionServiceCause::DailyQuota {
+                if scope
+                    != crate::token_quota::binding(
+                        connection,
+                        source.id(),
+                        source.attempts().len(),
+                    )?
+                    || reset.is_some_and(|reset| {
+                        source
+                            .result()
+                            .and_then(SubmissionResult::daily_quota_reset)
+                            != Some(reset)
+                            || source
+                                .result()
+                                .and_then(SubmissionResult::daily_quota_observed_at)
+                                .is_none_or(|at| reset <= at)
+                    })
+                {
+                    return Err(SubmissionRepositoryError::Invalid);
+                }
+                return fence
+                    .with_quota_metadata(scope, reset)
+                    .ok_or(SubmissionRepositoryError::Invalid);
+            }
+            if scope.is_some() || reset.is_some() {
+                return Err(SubmissionRepositoryError::Invalid);
+            }
+            Ok(fence)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    crate::withdrawal_record::append_service_fences(connection, &mut fences)?;
+    Ok(fences)
 }
 pub(crate) fn commit(
     connection: &Connection,

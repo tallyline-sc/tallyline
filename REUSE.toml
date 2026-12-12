@@ -23,6 +23,8 @@ path = [
   "crates/adapter-storage/tests/fixtures/schema-fifteen.json",
   "crates/adapter-storage/tests/fixtures/schema-sixteen-source.json",
   "crates/adapter-storage/tests/fixtures/schema-sixteen.json",
+  "crates/adapter-storage/tests/fixtures/schema-seventeen-source.json",
+  "crates/adapter-storage/tests/fixtures/schema-seventeen.json",
   "crates/adapter-storage/tests/fixtures/schema-thirteen-source.json",
   "crates/adapter-storage/tests/fixtures/schema-thirteen.json",
   "crates/adapter-uex/contracts/*.json",

@@ -30,17 +30,27 @@ pub(super) fn publish(
     client.replace_quota_holds(holds, &post_fences)
 }
 impl SubmissionQueueController {
-    pub(super) fn advance_quotas(&mut self) -> Result<bool, SubmissionControlError> {
-        if self.pending_quotas.is_empty() {
-            self.pending_quotas = self.client.take_quota_observations()?;
-        }
-        let mut changed = !self.pending_quotas.is_empty();
+    fn save_pending_quotas(&mut self) -> Result<(), SubmissionControlError> {
         for observation in &self.pending_quotas {
             self.store
                 .record_authenticated_quota(*observation)
                 .map_err(SubmissionControlError::Repository)?;
         }
         self.pending_quotas.clear();
+        Ok(())
+    }
+
+    pub(super) fn record_quotas(&mut self) -> Result<bool, SubmissionControlError> {
+        let retry = !self.pending_quotas.is_empty();
+        self.save_pending_quotas()?;
+        self.pending_quotas = self.client.take_quota_observations()?;
+        let changed = retry || !self.pending_quotas.is_empty();
+        self.save_pending_quotas()?;
+        Ok(changed)
+    }
+
+    pub(super) fn advance_quotas(&mut self) -> Result<bool, SubmissionControlError> {
+        let mut changed = self.record_quotas()?;
         let before_read = self.authenticated_quotas()?;
         let before_service = self.service_fences()?;
         if let Some(now) = self.client.quota_time() {
