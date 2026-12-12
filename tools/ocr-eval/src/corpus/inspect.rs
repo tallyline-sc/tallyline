@@ -156,7 +156,9 @@ fn check_images(
                     if prefix.get(..count).is_some_and(|bytes| {
                         bytes.starts_with(b"version https://git-lfs.github.com/spec/v1")
                     }) {
-                        return Err(format!("image {name}: LFS pointer; run git lfs pull"));
+                        return Err(format!(
+                            r#"image {name}: LFS pointer. To download the public images, run git lfs pull --include="corpus/public/**" --exclude="""#
+                        ));
                     }
                     available.push(name.clone());
                 }

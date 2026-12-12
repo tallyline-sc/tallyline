@@ -8,6 +8,7 @@ path = [
   "docs/research/ollama-v0.40.13/ollama-v0.40.13-authenticity-follow-up-v01.json",
   ".editorconfig",
   ".gitattributes",
+  ".lfsconfig",
   ".gitignore",
   ".gitleaks.toml",
   ".gitleaksignore",

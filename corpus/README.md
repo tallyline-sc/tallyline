@@ -15,14 +15,28 @@ This directory contains the **public** part of the golden corpus (see `docs/plan
 - Schema version 2 entries also carry the expected UEX IDs (`expectedTerminalId`, `expectedCommodityId`), capture times (`capturedAt`) and a frozen `reference/` directory of recorded, anonymised UEX responses (07 §4). Without them an entry counts only as smoke for prior-dependent metrics. O-50 permits small anonymised fixtures scoped to the entry. Keep full price dumps and larger reference snapshots in the private corpus under the same entry ID.
 - **"Report a misread" exports** (R-QA-5) become a new entry only if the contributor allows it in the misread form, under the same consent rule. They contain redacted panel crops, not full frames, so, like `reencoded-unknown` entries, they count only for their theme and text-height band, never for a resolution or capture-method class. The exported values stay `"verified": false` until a maintainer has checked them. The exported reference snapshot goes into the entry's `reference/` directory with `priorProvenance`, in the private corpus until 06 open point 7 is cleared.
 - Corpus data outside the Git repository (the private corpus under `TALLYLINE_CORPUS_DIR`) has a `SHA256SUMS` file per entry; the eval verifies it before running.
-- **Images are stored in Git LFS** (decided 2026-10-14, O-43): `.gitattributes` routes every `.jpg`, `.jpeg` and `.png` under `corpus/public/` through LFS, so Git holds only pointer files with the SHA-256 of each image. Contributors need `git-lfs` installed before they clone or add images. A clone without LFS objects has pointer files in place of the images; the corpus runner refuses such a file with a visible error and never reports it as passed. CI jobs that read the images check out with LFS and cache the objects; other jobs do not fetch them. CI never fetches unpinned corpus data.
+- **Image storage (O-43).** The intake test uses `corpus/public/pyro-gateway-stanton-01/buy-1.jpg` directly from Git. All other public JPG, JPEG and PNG captures use Git LFS. Run `git lfs install` before adding images and check the staged pointers.
+
+## Image downloads
+
+Routine builds and CI need no LFS downloads. [The repository default](../.lfsconfig) excludes `corpus/public/**` from automatic LFS downloads. A local Git configuration can override this default. To inspect a single entry, install Git LFS and explicitly select its directory from the repository root.
+
+```sh
+git lfs pull --include="corpus/public/levski-01/**" --exclude=""
+```
+
+For a complete local evaluation, request all public images explicitly. Downloads consume the repository owner's LFS allowance. The inspector fails if any selected image is still a pointer.
+
+```sh
+git lfs pull --include="corpus/public/**" --exclude=""
+```
 
 ## Licence
 
 The images in `corpus/public/` are screenshots of Star Citizen. The game content they show is copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd. They are **not** covered by the project licence (GPL-3.0-or-later): [`REUSE.toml`](../REUSE.toml) marks them `LicenseRef-Game-Screenshots` ([`LICENSES/LicenseRef-Game-Screenshots.txt`](../LICENSES/LicenseRef-Game-Screenshots.txt)), and [`NOTICE`](../NOTICE) §3 lists them. They are here only as test data for the text recognition; this project grants no rights in them, and any use of the game content is subject to Cloud Imperium's terms. Whether those terms allow the screenshots in a public repository is not verified yet: the project owner checks the RSI Terms of Service and the Fankit and Fandom FAQ (O-28 in [`docs/adr/0000-open-points.md`](../docs/adr/0000-open-points.md)). If they do not, the images are removed.
 
 - The transcriptions (`expected.json`) and every other text file here are under the project licence, GPL-3.0-or-later.
-- The images are never shipped in the installers or app archives. They are part of the repository as Git LFS objects (the repository uses no `export-ignore`). GitHub's source archive of a tag holds only their pointer files: the repository setting "Include Git LFS objects in archives" stays off (O-43). To get the images, clone the repository with `git-lfs`.
+- Corpus images stay out of installers and app archives. GitHub source archives include the single ordinary Git fixture and pointers for the remaining captures. Keep the repository setting “Include Git LFS objects in archives” off (O-43).
 - Give permitted small anonymised UEX fixtures their own licence marking ([06](../docs/plan/06-uex-api.md) point 7). Keep full price dumps and unreviewed misread exports private.
 - The `REUSE.toml` patterns cover `.jpg`, `.jpeg` and `.png` files under `corpus/public/`; an image in any other format needs a new pattern in the same pull request.
 

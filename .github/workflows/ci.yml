@@ -14,6 +14,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
+  GIT_LFS_SKIP_SMUDGE: '1'
   CARGO_TERM_COLOR: always
   DENY_VERSION: 0.22.3
   LLVM_COV_VERSION: 0.9.3
@@ -46,7 +47,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          lfs: true
+          lfs: false
 
       - name: Install the pinned Linux software renderer
         if: runner.os == 'Linux'

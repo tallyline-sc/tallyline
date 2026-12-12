@@ -49,10 +49,11 @@ fn lfs_pointer_fails_and_missing_images_are_skipped() {
         "sample/one.png",
         "version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 1\n",
     );
+    let message = inspect(scratch.path(), None).unwrap_err();
+    assert!(message.contains("LFS pointer"));
     assert!(
-        inspect(scratch.path(), None)
-            .unwrap_err()
-            .contains("LFS pointer")
+        message.contains(r#"git lfs pull --include="corpus/public/**" --exclude="""#),
+        "{message}"
     );
 }
 

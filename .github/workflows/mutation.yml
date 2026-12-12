@@ -12,6 +12,9 @@ concurrency:
   group: core-mutation-sharded-v1-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  GIT_LFS_SKIP_SMUDGE: '1'
+
 jobs:
   mutation-shard:
     runs-on: ubuntu-latest
@@ -30,7 +33,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          lfs: true
+          lfs: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Install the pinned Rust toolchain
@@ -102,7 +105,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          lfs: true
+          lfs: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Install the pinned Rust toolchain
