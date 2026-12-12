@@ -3,10 +3,14 @@
 
 //! Critical drawn private-preview and current-Report contracts without a native window.
 
+#[path = "resources/fonts.rs"]
+mod fonts;
+
 use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
 };
+use fonts::font_files;
 use tallyline_game::api::model::GameEnvironment;
 use tallyline_reporting::api::AttachmentEdit;
 use tallyline_reporting::api::model::{
@@ -171,23 +175,6 @@ fn r_man_5_r_sub_7__dated_requirement_and_full_size_preview_have_explicit_clear_
     assert!(
         matches!(harness.state_mut().manual_mut().take_command(), Some(ManualCommand::Attachment(command)) if matches!(command.action, ManualAttachmentAction::ConfirmPreview(_)))
     );
-}
-
-fn font_files() -> Result<tallyline_ui::api::model::FontFiles, &'static str> {
-    Ok(tallyline_ui::api::model::FontFiles {
-        material_symbols: include_bytes!(
-            "../assets/fonts/material-symbols/MaterialSymbolsRounded-Tallyline.ttf"
-        )
-        .to_vec()
-        .try_into()?,
-        plex_regular: include_bytes!("../assets/fonts/ibm-plex/IBMPlexSans-Regular.ttf").to_vec(),
-        plex_semibold: include_bytes!("../assets/fonts/ibm-plex/IBMPlexSans-SemiBold.ttf").to_vec(),
-        plex_bold: include_bytes!("../assets/fonts/ibm-plex/IBMPlexSans-Bold.ttf").to_vec(),
-        mono_regular: include_bytes!("../assets/fonts/jetbrains-mono/JetBrainsMonoNL-Regular.ttf")
-            .to_vec(),
-        mono_bold: include_bytes!("../assets/fonts/jetbrains-mono/JetBrainsMonoNL-Bold.ttf")
-            .to_vec(),
-    })
 }
 
 struct Empty;

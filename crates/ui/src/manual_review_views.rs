@@ -202,10 +202,10 @@ fn decision(
     if unreviewed {
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::hover());
-            ui.painter().circle_stroke(
-                rect.center(),
-                6.0,
-                egui::Stroke::new(1.5, ui.visuals().text_color()),
+            tallyline_egui::Icon::Unreviewed.paint(
+                ui.painter(),
+                egui::Rect::from_center_size(rect.center(), egui::Vec2::splat(16.0)),
+                ui.visuals().text_color(),
             );
             ui.label(catalogue.text("review.unreviewed"));
         });

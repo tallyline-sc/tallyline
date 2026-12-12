@@ -116,21 +116,23 @@
     },
     {
       "name": "Tallyline product artwork",
-      "version": "Line export 2026-11-03",
+      "version": "Line export 2026-11-03 and gamepad-off 2026-12-12",
       "licence": "GPL-3.0-or-later",
-      "source": "https://github.com/tallyline-sc/tallyline/tree/main/branding",
+      "source": "https://github.com/tallyline-sc/tallyline/tree/main",
       "patterns": [
         "project/branding/*",
+        "project/crates/egui/assets/gamepad-off.svg",
         "project/LICENSE"
       ]
     },
     {
-      "name": "Material Symbols Rounded Tallyline modified subset",
-      "version": "Owner-approved 156-icon subset; metadata 2.975",
-      "licence": "Apache-2.0",
-      "source": "https://github.com/tallyline-sc/tallyline/blob/7304ffeb0a949d7238fd5f469489a088e26e0d25/NOTICE",
+      "name": "Tabler Icons",
+      "version": "3.57.0",
+      "licence": "MIT",
+      "source": "https://registry.npmjs.org/@tabler/icons/-/icons-3.57.0.tgz",
       "patterns": [
-        "project/crates/ui/assets/fonts/material-symbols/*"
+        "project/crates/egui/assets/tabler.svg",
+        "project/crates/egui/assets/LICENSE"
       ]
     }
   ]

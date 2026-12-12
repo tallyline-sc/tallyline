@@ -61,13 +61,13 @@ The [desktop guide](docs/user/desktop.md) covers settings, storage, portable mod
 
 ## Design and branding
 
-[Explore the design system](docs/design-system/README.md) with the offline preview. Run `cargo run --locked -p tallyline-ui --example design_system` from the workspace and open `design-previews/index.html`. The example uses the desktop palette, type styles and local fonts. No server or UEX account is needed.
+[Explore the design system](docs/design-system/README.md) with the offline preview. Run `cargo run --locked -p tallyline-ui --example design_system` from the workspace and open `design-previews/index.html`. The example uses the desktop palette, type styles and local fonts. To compare the adopted outlines with the earlier Material Symbols, open `design-previews/tabler/index.html` after the same command. No server or UEX account is needed.
 
 Choose **Continue** to work locally or expand account setup or test submission on the welcome screen. **Home** suggests a next step. **Settings → Text and controls** remembers sizes from 100% to 200%. Manual entry keeps environment, side and terminal visible before release. **Queue and history** distinguishes actions from automatic waits. See the [desktop guide](docs/user/desktop.md).
 
 The **Line** mark, slate-blue surfaces, sky accent, IBM Plex Sans and JetBrains Mono NL follow the owner-selected Tallyline design system. Dark, light and high-contrast themes share the same state language.
 
-State indicators use the approved Material Symbols Rounded glyphs alongside their existing text. The separate icon font is hash-checked on startup; its Apache licence and modification notice appear in the offline licence catalogue. Magnified icon and native acceptance remain open.
+Navigation and state indicators use [Tabler outline icons](docs/design-system/tokens.md#interface-icons) with a Tallyline symbol for a closed game. Text and numeric values stay in IBM Plex Sans and JetBrains Mono NL. The offline preview shares the icon set with the desktop.
 
 The [branding folder](branding/README.md) contains ready-to-use GitHub avatars, social previews, outlined SVG wordmarks and app icons. Use the avatar for the organisation and the 1280 × 640 social preview for repository sharing. Logo colours are fixed within each exported variant.
 
@@ -145,7 +145,7 @@ Distribution source checks also bind every workspace manifest, so feature-only c
 
 The packaging helper now includes fixed native backend adapters and independently inspected Debian archive/CRT prerequisite contracts. Actual final protected distributions and clean-OS/native acceptance remain pending; the Windows Visual C++ runtime prerequisite remains unchanged.
 
-The shared onboarding/Settings UEX form includes always-visible key guidance, explicit **Show key / Hide key** and **Show token / Hide token** controls for user-entered values, and typed account feedback with distinct glyphs and theme tones. Values start masked; validation, replacement and clearing reset visibility. Token, connection and secure-store errors keep their own actionable wording. Keyboard focus reveals clipped credential controls at the minimum surface and double zoom; native accessibility/scale acceptance remains pending.
+The shared onboarding/Settings UEX form includes always-visible key guidance, explicit **Show key / Hide key** and **Show token / Hide token** controls for user-entered values, and typed account feedback with distinct icons and theme tones. Values start masked; validation, replacement and clearing reset visibility. Token, connection and secure-store errors keep their own actionable wording. Keyboard focus reveals clipped credential controls at the minimum surface and double zoom; native accessibility/scale acceptance remains pending.
 
 Corrected 2026-11-03: remembered validated accounts can release reviewed Reports to the durable queue offline; dispatch waits for successful validation in the current session. Replacement credentials close both release and sending until validated (R-API-7, R-SUB-2). Native/provider and approved real-service acceptance remain open.
 

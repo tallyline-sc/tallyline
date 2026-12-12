@@ -218,18 +218,18 @@ name = "Tallyline product artwork"
 shipped = "always"
 files = [{ repository = "LICENSE" }, { repository = "branding/NOTICE" }]
 [component.catalogue]
-version = "Line export 2026-11-03"
+version = "Line export 2026-11-03 and gamepad-off 2026-12-12"
 licence = "GPL-3.0-or-later"
-source = "https://github.com/tallyline-sc/tallyline/tree/main/branding"
+source = "https://github.com/tallyline-sc/tallyline/tree/main"
 copyright = ["Copyright 2026 Lucas Greuloch"]
 
 [[component]]
-directory = "material-symbols"
-name = "Material Symbols Rounded Tallyline modified subset"
+directory = "tabler"
+name = "Tabler Icons"
 shipped = "always"
-files = [{ repository = "crates/ui/assets/fonts/material-symbols/LICENSE" }, { repository = "crates/ui/assets/fonts/material-symbols/NOTICE" }]
+files = [{ repository = "crates/egui/assets/LICENSE" }]
 [component.catalogue]
-version = "Owner-approved 156-icon subset; metadata 2.975"
-licence = "Apache-2.0"
-source = "https://github.com/tallyline-sc/tallyline/blob/7304ffeb0a949d7238fd5f469489a088e26e0d25/NOTICE"
-copyright = ["Copyright 2026 Google LLC.  All Rights Reserved."]
+version = "3.57.0"
+licence = "MIT"
+source = "https://registry.npmjs.org/@tabler/icons/-/icons-3.57.0.tgz"
+copyright = ["Copyright (c) 2020-2026 Paweł Kuna"]

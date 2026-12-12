@@ -58,6 +58,18 @@ pub(super) fn compiled() -> io::Result<BTreeMap<&'static str, &'static [u8]>> {
             include_bytes!("../../../crates/egui/Cargo.toml").as_slice(),
         ),
         (
+            "crates/egui/assets/LICENSE",
+            include_bytes!("../../../crates/egui/assets/LICENSE").as_slice(),
+        ),
+        (
+            "crates/egui/assets/gamepad-off.svg",
+            include_bytes!("../../../crates/egui/assets/gamepad-off.svg").as_slice(),
+        ),
+        (
+            "crates/egui/assets/tabler.svg",
+            include_bytes!("../../../crates/egui/assets/tabler.svg").as_slice(),
+        ),
+        (
             "crates/game/Cargo.toml",
             include_bytes!("../../../crates/game/Cargo.toml").as_slice(),
         ),
@@ -125,4 +137,52 @@ pub(super) fn compiled() -> io::Result<BTreeMap<&'static str, &'static [u8]>> {
 
 fn invalid() -> io::Error {
     io::Error::other("packaging workspace manifest inventory is incomplete or unsupported")
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "requirement traceability uses double underscores"
+)]
+fn r_doc_3__embedded_icon_artwork_and_licence_have_distinct_reviewed_source_scopes() {
+    let inputs = compiled().unwrap();
+    let notices = std::str::from_utf8(inputs["supply-chain/notices.toml"])
+        .unwrap()
+        .parse::<toml::Table>()
+        .unwrap();
+    let components = notices["component"].as_array().unwrap();
+    assert!(
+        components
+            .iter()
+            .all(|entry| entry["directory"].as_str() != Some("material-symbols"))
+    );
+    let scopes = |directory: &str, licence: &str| {
+        let entry = components
+            .iter()
+            .find(|entry| entry["directory"].as_str() == Some(directory))
+            .unwrap();
+        assert_eq!(entry["shipped"].as_str(), Some("always"));
+        let metadata = &entry["catalogue"];
+        assert_eq!(metadata["licence"].as_str(), Some(licence));
+        let identity = serde_json::json!({
+            "name": entry["name"].as_str(),
+            "version": metadata["version"].as_str(),
+            "licence": licence,
+            "source": metadata["source"].as_str()
+        });
+        super::source_map::source_scopes(&identity).unwrap()
+    };
+    let tabler = scopes("tabler", "MIT");
+    let project = scopes("tallyline-branding", "GPL-3.0-or-later");
+    for (name, expected, other) in [
+        ("tabler.svg", &tabler, &project),
+        ("LICENSE", &tabler, &project),
+        ("gamepad-off.svg", &project, &tabler),
+    ] {
+        let asset = format!("crates/egui/assets/{name}");
+        assert!(inputs.contains_key(asset.as_str()), "{asset}");
+        let path = format!("project/{asset}");
+        assert!(expected.contains(&path), "{path}");
+        assert!(!other.contains(&path), "{path}");
+    }
 }

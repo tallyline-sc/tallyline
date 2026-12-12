@@ -3,13 +3,15 @@
 
 //! Presentation of the offline specimen, in the same units as the token source.
 
-pub(super) const CSS: &str = r#"
+pub(super) const FONTS: &str = r#"
 @font-face{font-family:Plex;src:url(../crates/ui/assets/fonts/ibm-plex/IBMPlexSans-Regular.ttf)}
 @font-face{font-family:Plex;font-weight:600;src:url(../crates/ui/assets/fonts/ibm-plex/IBMPlexSans-SemiBold.ttf)}
 @font-face{font-family:Plex;font-weight:700;src:url(../crates/ui/assets/fonts/ibm-plex/IBMPlexSans-Bold.ttf)}
 @font-face{font-family:Mono;src:url(../crates/ui/assets/fonts/jetbrains-mono/JetBrainsMonoNL-Regular.ttf)}
 @font-face{font-family:Mono;font-weight:700;src:url(../crates/ui/assets/fonts/jetbrains-mono/JetBrainsMonoNL-Bold.ttf)}
-@font-face{font-family:Symbols;src:url(../crates/ui/assets/fonts/material-symbols/MaterialSymbolsRounded-Tallyline.ttf)}
+"#;
+
+pub(super) const CSS: &str = r#"
 :root{--sans:Plex,system-ui,sans-serif;--mono:Mono,monospace;--line:var(--border-default)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--text-primary);background:var(--surface-0);font:400 .875rem/1.43 var(--sans);overflow-wrap:anywhere}
@@ -23,7 +25,7 @@ h1,h2,h3,p,dl,dd,fieldset{margin:0}
 h1{font-size:clamp(1.375rem,2.4vw,2rem);line-height:1.2}
 h2,h3{font-size:1.125rem;font-weight:600;line-height:1.33}
 a{color:var(--text-link);text-underline-offset:3px}
-i{font:normal 1.25rem/1 Symbols;vertical-align:middle;flex-shrink:0}
+svg{vertical-align:middle;flex-shrink:0}
 p,li{max-width:70ch;color:var(--text-secondary)}
 strong,summary{font-weight:600}
 b,code,dd{font-family:var(--mono)}
@@ -68,7 +70,6 @@ input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0;
 .row:has(input:focus-visible){outline-offset:-3px}
 .row:hover:not(:has(:checked)):not(.headings){border-left-color:var(--row-hover-mark)}
 .demo:has(#compact:checked) .row:not(.headings){min-height:var(--size-row-compact);padding-block:1px}
-.change i,.test i{font-size:1rem}
 .equal .change{color:var(--text-secondary);font-weight:400}
 .minor .change{color:var(--deviation-minor-fg);background:var(--deviation-minor-bg);border:1px solid var(--deviation-minor-border)}
 .major .change{color:var(--deviation-major-badge-fg);background:var(--deviation-major-badge-bg)}
@@ -101,7 +102,7 @@ dd{font-size:1.125rem;font-weight:700;margin:4px 0}
 .swatches span:nth-child(4){background:var(--deviation-major-fg)}
 .swatches span:nth-child(5){background:var(--critical-fg)}
 .letters{font-size:2rem;font-weight:700}.letters b{font-size:1.25rem;color:var(--text-secondary)}
-.samples i{font-size:1.625rem;color:var(--text-link)}
+.samples svg{color:var(--text-link)}
 .palette{grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr))}
 .colour{font-size:.8125rem}.colour>div{height:64px;border:1px solid var(--border-strong);border-radius:var(--radius-md);margin-bottom:8px}
 .hex{display:none}
@@ -114,9 +115,9 @@ body:has(#dark:checked) .hex.dark,body:has(#light:checked) .hex.light,body:has(#
 .measure .radius{padding:12px;width:52px}
 .icons{grid-template-columns:repeat(auto-fill,minmax(min(136px,100%),1fr))}
 .icons>div{text-align:center;background:var(--surface-1);padding:18px 8px}
-.icons i{display:block;margin-bottom:12px;font-size:1.625rem}
+.icons>div>div{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px}
 details{margin-top:8px}summary{padding:14px 16px}summary span{color:var(--text-secondary)}
-.entry{margin:0 16px;align-items:start}.entry strong{margin-bottom:8px}.entry i{color:var(--cue)}
+.entry{margin:0 16px;align-items:start}.entry strong{margin-bottom:8px}.entry svg{color:var(--cue)}
 .entry p{margin-bottom:6px}
 .box{padding:24px}
 .elevation{margin-block:24px;text-align:center}
@@ -145,7 +146,7 @@ button{border:0;margin-top:12px}button:hover{background:var(--accent-hover)}butt
   nav{position:static;height:auto;display:flex;flex-wrap:wrap;gap:4px;padding:8px 16px;border:0}
   .brand{margin:0 12px 0 0}
   nav a{min-height:32px;padding:6px 8px;gap:6px}
-  .eyebrow,nav a i{display:none}
+  .eyebrow,nav a svg{display:none}
   header{min-height:0;padding:8px 16px 12px}
   section{scroll-margin-top:240px}
 }

@@ -6,6 +6,7 @@
 mod control_paint;
 mod input_frame_paint;
 mod resources;
+mod symbol_paint;
 
 use egui_kittest::{Harness, kittest::Queryable};
 use tallyline_ui::api::model::BackgroundEvent;

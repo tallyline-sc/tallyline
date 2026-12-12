@@ -38,6 +38,7 @@
 | [`adr/0012-strictly-local-recognition-delivery.md`](adr/0012-strictly-local-recognition-delivery.md) | Owner-required local-only inference and recognition evaluation; its complete-initial-profile delivery promise is qualified by ADR-0013; engine choice and the separate Windows OCR prerequisite remain open |
 | [`adr/0013-conditional-ollama-delivery.md`](adr/0013-conditional-ollama-delivery.md) | Conditional local Ollama and explicitly requested first/additional model downloads if custom integration becomes excessive; user installation only if bundled delivery cannot be implemented acceptably; no engine or payload selected |
 | [ADR-0014](adr/0014-explicit-tls-provider.md) | Explicit TLS provider and platform verifier for each application client, with common acceptance checks. |
+| [ADR-0017](adr/0017-tabler-outline-icons.md) | Shared Tabler outlines, the Tallyline gamepad symbol and the boundary between the desktop and offline comparison. |
 | [Plan review](plan-reference-review.md) | Source comparison with p4kx and Spurwerk, decisions and limits of the evidence. |
 | [Issue alignment](plan-issue-alignment.md) | Differences between open tracker acceptance criteria, revised requirements and implementation evidence. |
 | [`cla-signatures.md`](cla-signatures.md) | The public roster of CLA signatures |

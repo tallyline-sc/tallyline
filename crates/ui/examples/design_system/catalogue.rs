@@ -10,32 +10,40 @@ use std::fmt::Write as _;
 use tallyline_egui::symbols;
 
 pub(super) fn icons() -> super::Result<String> {
-    let mut html = String::from(r#"<div class="icons">"#);
+    let mut html = String::from(
+        r#"<p><a href="tabler/index.html">Compare with Material Symbols</a> · <a href="../crates/egui/assets/LICENSE">Tabler MIT licence</a></p><div class="icons">"#,
+    );
     for &(name, glyph) in symbols::ALL {
-        write!(html, "<div>{}<code>{name}</code></div>", icon(glyph))?;
+        glyph
+            .svg_paths()
+            .ok_or_else(|| format!("Missing drawing {name}"))?;
+        let sizes = [16, 20, 24]
+            .map(|size| super::sized_icon(glyph, size))
+            .join("");
+        write!(html, "<div><div>{sizes}</div><code>{name}</code></div>")?;
     }
     html.push_str("</div>");
     Ok(html)
 }
 
 #[derive(Deserialize)]
-struct Dictionary {
-    states: Vec<State>,
+pub(super) struct Dictionary {
+    pub(super) states: Vec<State>,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "kebab-case")]
-struct State {
-    group: String,
-    id: String,
-    icon: String,
-    label: String,
+pub(super) struct State {
+    pub(super) group: String,
+    pub(super) id: String,
+    pub(super) icon: String,
+    pub(super) label: String,
     tokens: String,
     accessible_text: String,
     notes: Option<String>,
     rules: Option<String>,
     #[serde(default)]
-    deprecated: bool,
+    pub(super) deprecated: bool,
 }
 
 pub(super) fn states() -> super::Result<String> {
@@ -69,10 +77,11 @@ pub(super) fn states() -> super::Result<String> {
         for entry in entries {
             let symbol = match entry.icon.trim_matches('`') {
                 "none" | "none in cells" => String::new(),
-                key => icon(
-                    glyphs
+                key => super::sized_icon(
+                    *glyphs
                         .get(key)
                         .ok_or_else(|| format!("Missing glyph {key}"))?,
+                    16,
                 ),
             };
             let tokens = entry.tokens.replace('`', "");
@@ -158,7 +167,7 @@ pub(super) fn controls(css: &mut String) -> super::Result<String> {
     for (role, glyph, label, detail) in [
         (
             "neutral",
-            symbols::EDIT_NOTE,
+            symbols::FILE_PENCIL,
             "Draft",
             "Saved on this device.",
         ),
@@ -170,7 +179,7 @@ pub(super) fn controls(css: &mut String) -> super::Result<String> {
         ),
         (
             "success",
-            symbols::CHECK_CIRCLE,
+            symbols::CIRCLE_CHECK,
             "Confirmed",
             "This price has been checked.",
         ),
@@ -182,7 +191,7 @@ pub(super) fn controls(css: &mut String) -> super::Result<String> {
         ),
         (
             "critical",
-            symbols::ERROR,
+            symbols::ALERT_CIRCLE,
             "Release blocked",
             "Choose a terminal to continue.",
         ),

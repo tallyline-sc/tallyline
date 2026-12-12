@@ -3,14 +3,15 @@
 
 //! Public drawn credential presentation contracts.
 
-use super::support;
+use super::{support, symbol_paint};
 use egui_kittest::kittest::Queryable;
+use tallyline_egui::symbols;
 use tallyline_submission::api::model::{
     AccountState, CredentialFailure, Persistence, StorageFailure,
 };
 use tallyline_ui::api::model::BackgroundEvent;
 #[test]
-fn typed_account_states_have_distinct_glyphs_and_semantic_text_in_every_theme() {
+fn typed_account_states_have_distinct_symbols_and_semantic_text_in_every_theme() {
     for theme in [
         tallyline_egui::Theme::Light,
         tallyline_egui::Theme::Dark,
@@ -18,21 +19,21 @@ fn typed_account_states_have_distinct_glyphs_and_semantic_text_in_every_theme() 
     ] {
         let mut harness = support::form(theme, 1.0).unwrap();
         harness.set_size(egui::vec2(1000.0, 1800.0));
-        for (account, label, glyph) in [
+        for (account, label, symbol) in [
             (
                 AccountState::Unconfigured,
                 "No validated UEX secret key",
-                tallyline_egui::symbols::KEY_OFF,
+                symbols::KEY_OFF,
             ),
             (
                 AccountState::Rejected(CredentialFailure::InvalidKey),
                 "UEX refused the secret key. Check the key in your UEX profile.",
-                tallyline_egui::symbols::VPN_KEY_OFF,
+                symbols::LOCK_X,
             ),
             (
                 AccountState::Rejected(CredentialFailure::NotAllowed),
                 "This UEX account cannot submit DataRunner reports. Check your account status with UEX.",
-                tallyline_egui::symbols::BLOCK,
+                symbols::BAN,
             ),
         ] {
             harness
@@ -48,7 +49,8 @@ fn typed_account_states_have_distinct_glyphs_and_semantic_text_in_every_theme() 
             harness.get_by_label("Show key").focus();
             harness.run();
             let foreground = theme.palette().color("critical-fg").unwrap();
-            assert!(harness.output().shapes.iter().any(|shape| matches!(&shape.shape, egui::epaint::Shape::Text(text) if text.galley.job.text == glyph && text.galley.job.sections.iter().all(|section| section.format.color == foreground))), "{theme:?}: glyph for {label}");
+            let (_, colour) = symbol_paint::find(harness.output(), symbol).expect("account icon");
+            assert_eq!(colour, foreground, "{theme:?} {label}");
         }
     }
 }
@@ -62,23 +64,23 @@ fn operational_failures_keep_the_accepted_account_and_distinct_actionable_feedba
     ] {
         let mut harness = support::form(theme, 1.0).unwrap();
         harness.set_size(egui::vec2(1000.0, 1800.0));
-        for (failure, label, glyph, token) in [
+        for (failure, label, symbol, token) in [
             (
                 CredentialFailure::InvalidToken,
                 "UEX refused the app token. Install a current Tallyline release or enter your own token using the expert option.",
-                tallyline_egui::symbols::VPN_KEY_ALERT,
+                symbols::LOCK_OFF,
                 "critical-fg",
             ),
             (
                 CredentialFailure::Unavailable,
                 "UEX could not be reached. Check your connection and try again. Your accepted account is unchanged.",
-                tallyline_egui::symbols::CLOUD_OFF,
+                symbols::CLOUD_OFF,
                 "caution-fg",
             ),
             (
                 CredentialFailure::Storage(StorageFailure::Locked),
                 "The credential store is locked or access was declined. Unlock it yourself or choose session-only.",
-                tallyline_egui::symbols::LOCK_RESET,
+                symbols::LOCK_COG,
                 "caution-fg",
             ),
         ] {
@@ -104,9 +106,12 @@ fn operational_failures_keep_the_accepted_account_and_distinct_actionable_feedba
             harness.get_by_label(label);
             harness.get_by_label("Validated account: dummy-account");
             let foreground = theme.palette().color(token).unwrap();
-            for text in [glyph, label] {
-                assert!(harness.output().shapes.iter().any(|shape| matches!(&shape.shape, egui::epaint::Shape::Text(paint) if paint.galley.job.text == text && paint.galley.job.sections.iter().all(|section| section.format.color == foreground))), "{theme:?}: {text}");
-            }
+            let (_, colour) = symbol_paint::find(harness.output(), symbol).expect("failure icon");
+            assert_eq!(colour, foreground, "{theme:?} {label}");
+            let (_, validated) = symbol_paint::find(harness.output(), symbols::LOCK_CHECK)
+                .expect("validated account");
+            assert_eq!(validated, theme.palette().color("success-fg").unwrap());
+            assert!(harness.output().shapes.iter().any(|shape| matches!(&shape.shape, egui::epaint::Shape::Text(paint) if paint.galley.job.text == label && paint.galley.job.sections.iter().all(|section| section.format.color == foreground))), "{theme:?}: {label}");
             assert!(!support::exposed(&harness, "banned"));
         }
     }

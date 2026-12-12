@@ -14,7 +14,7 @@
       "group": "Recognition confidence (per field)",
       "id": "confidence-confirm",
       "label": "Confirm the reading",
-      "icon": "`help`",
+      "icon": "`eye-question`",
       "tokens": "`confidence-confirm-fg`, `confidence-confirm-border`",
       "accessible-text": "\"Reading below the send threshold. Check the value against the source.\"",
       "notes": "One candidate. Give the reason and require a decision for a mandatory value."
@@ -23,7 +23,7 @@
       "group": "Recognition confidence (per field)",
       "id": "confidence-select",
       "label": "Select one of [count] readings",
-      "icon": "`alt_route`",
+      "icon": "`arrow-fork`",
       "tokens": "`confidence-select-fg`, `confidence-select-border`",
       "accessible-text": "\"Choose one of [count] possible readings\"",
       "notes": "Show all candidates without preselecting one. Include conflicting side readings."
@@ -32,7 +32,7 @@
       "group": "Recognition confidence (per field)",
       "id": "confidence-correct",
       "label": "Correct the value – [reason]",
-      "icon": "`edit_square`",
+      "icon": "`edit`",
       "tokens": "`confidence-correct-fg`, `confidence-correct-border`",
       "accessible-text": "\"Enter a valid value. [reason]\"",
       "notes": "Use for a missing, unreadable or implausible value, including text too small to read."
@@ -41,7 +41,7 @@
       "group": "Recognition confidence (per field)",
       "id": "user-entered",
       "label": "Entered by you",
-      "icon": "`edit`",
+      "icon": "`pencil`",
       "tokens": "`user-entered-fg`, `user-entered-border`",
       "accessible-text": "same as label",
       "notes": "Entered, corrected or explicitly copied from the reference. A major deviation still requires confirmation."
@@ -50,7 +50,7 @@
       "group": "Recognition confidence (per field)",
       "id": "confirmed",
       "label": "Confirmed",
-      "icon": "`check_circle`",
+      "icon": "`circle-check`",
       "tokens": "`confirmed-fg`, `confirmed-border`",
       "accessible-text": "same as label",
       "notes": "The user confirmed this exact value. A change or worsening deviation requires another decision."
@@ -59,7 +59,7 @@
       "group": "Recognition confidence (per field)",
       "id": "double-confirmed",
       "label": "OCR and AI agree",
-      "icon": "`done_all`",
+      "icon": "`checks`",
       "tokens": "`double-confirmed-fg`, `double-confirmed-border`",
       "accessible-text": "same as label",
       "notes": "Show the agreement in the detail strip with a distinct icon and subtle cell border. Agreement grants no user approval or independent right to release."
@@ -78,7 +78,7 @@
       "id": "unreviewed",
       "qualifier": "row marker and counter",
       "label": "Unreviewed",
-      "icon": "`radio_button_unchecked`",
+      "icon": "`circle`",
       "tokens": "`text-secondary`",
       "accessible-text": "same as label",
       "notes": "Announce after the commodity name. Focus or a decision clears this counter. Scrolling does not. This marker alone never blocks release."
@@ -96,7 +96,7 @@
       "group": "Deviation (per field)",
       "id": "deviation-minor",
       "label": "Minor deviation – please cross-check",
-      "icon": "`compare_arrows`",
+      "icon": "`arrows-right-left`",
       "tokens": "`deviation-minor-bg`, `deviation-minor-fg`, `deviation-minor-border`",
       "accessible-text": "same as label",
       "rules": "Outline the Δ badge. This comparison alone does not block release."
@@ -105,7 +105,7 @@
       "group": "Deviation (per field)",
       "id": "deviation-major",
       "label": "Major deviation",
-      "icon": "`crisis_alert`",
+      "icon": "`alert-octagon`",
       "tokens": "`deviation-major-bg`, `deviation-major-fg`, `deviation-major-badge-bg`, `deviation-major-badge-fg`",
       "accessible-text": "same as label",
       "rules": "Fill the Δ badge. Require confirmation for a sent field even with high confidence or an outdated reference. Show Needs confirmation until approved, then retain the comparison alongside Confirmed. Container sizes are never major."
@@ -114,7 +114,7 @@
       "group": "Deviation (per field)",
       "id": "no-reference",
       "label": "No reference",
-      "icon": "`fiber_new`",
+      "icon": "`database-question`",
       "tokens": "`no-reference-bg`, `no-reference-fg`, `no-reference-border`",
       "accessible-text": "same as label",
       "rules": "Use a dashed outline and omit Δ. For a price, show the commodity average when available. Beyond twice the effective tolerance, show a major deviation and identify the commodity average as the reference."
@@ -133,7 +133,7 @@
       "group": "Deviation (per field)",
       "id": "deviation-worsened",
       "label": "Deviation worsened since your confirmation",
-      "icon": "`trending_up`",
+      "icon": "`trending-up`",
       "tokens": "`deviation-minor-bg` or `deviation-major-bg`",
       "accessible-text": "same as label",
       "rules": "Revoke the confirmation, retain the Draft and require a new decision even for a minor deviation. Use the new comparison marking and the outdated-reference rule. Losing the reference never counts as worsening."
@@ -142,7 +142,7 @@
       "group": "Superseded (per field)",
       "id": "superseded-conflict",
       "label": "New reading differs – Keep mine / Take new",
-      "icon": "`swap_horiz`",
+      "icon": "`replace`",
       "tokens": "`caution-fg`, `caution-border`, `text-muted`",
       "accessible-text": "same as label",
       "rules": "Keep the user's value visible and show its suspended confirmation. Present both readings and require an explicit choice."
@@ -159,7 +159,7 @@
       "group": "Superseded (per field)",
       "id": "ai-hint",
       "label": "AI read a different value",
-      "icon": "`lightbulb`",
+      "icon": "`bulb`",
       "tokens": "`info-fg`",
       "accessible-text": "same as label",
       "rules": "Show the alternative without changing a user value or its confirmation."
@@ -168,7 +168,7 @@
       "group": "Row and report level",
       "id": "row-excluded",
       "label": "Excluded – not sent",
-      "icon": "`unpublished`",
+      "icon": "`table-minus`",
       "tokens": "`text-muted`, `neutral-*`",
       "accessible-text": "same as label",
       "notes": "Use muted row text and a neutral chip."
@@ -177,7 +177,7 @@
       "group": "Row and report level",
       "id": "not-observed",
       "label": "Not observed",
-      "icon": "`visibility_off`",
+      "icon": "`eye-off`",
       "tokens": "`neutral-*`",
       "accessible-text": "same as label",
       "rules": "Only offer Mark missing for a scan with proven full coverage of that side. Manual reports cannot mark commodities missing."
@@ -186,7 +186,7 @@
       "group": "Row and report level",
       "id": "marked-missing",
       "label": "Marked missing – Unmark",
-      "icon": "`do_not_disturb_on`",
+      "icon": "`circle-minus`",
       "tokens": "`neutral-*`",
       "accessible-text": "same as label"
     },
@@ -194,7 +194,7 @@
       "group": "Row and report level",
       "id": "unexpected-commodity",
       "label": "Unexpected commodity – confirm",
-      "icon": "`contact_support`",
+      "icon": "`basket-question`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
@@ -210,7 +210,7 @@
       "group": "Row and report level",
       "id": "section-not-visible",
       "label": "Section not visible in this capture – no missing-commodity check",
-      "icon": "`hide_source`",
+      "icon": "`capture-off`",
       "tokens": "`info-*`",
       "accessible-text": "same as label"
     },
@@ -218,7 +218,7 @@
       "group": "Row and report level",
       "id": "section-unsupported",
       "label": "SELLABLE CARGO not supported yet – not sent",
-      "icon": "`extension_off`",
+      "icon": "`puzzle-off`",
       "tokens": "`info-*`",
       "accessible-text": "same as label"
     },
@@ -227,7 +227,7 @@
       "id": "newer-observation-sent",
       "qualifier": "row flag",
       "label": "Newer observation already sent – Send older observation anyway",
-      "icon": "`upcoming`",
+      "icon": "`clock-up`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label",
       "rules": "Flag the affected row. Require removal or explicit approval of the older observation. Resolve any uncertain newer outcome first."
@@ -236,7 +236,7 @@
       "group": "Row and report level",
       "id": "field-not-sent",
       "label": "Not sent – [reason]",
-      "icon": "`cancel_schedule_send`",
+      "icon": "`send-off`",
       "tokens": "`neutral-*`",
       "accessible-text": "same as label",
       "rules": "Explain the omitted optional field. Do not mark the row as blocked for this reason."
@@ -245,7 +245,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-draft",
       "label": "Draft",
-      "icon": "`edit_note`",
+      "icon": "`file-pencil`",
       "tokens": "`neutral-*`",
       "accessible-text": "same as label"
     },
@@ -253,7 +253,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-ready",
       "label": "Ready",
-      "icon": "`task_alt`",
+      "icon": "`square-check`",
       "tokens": "`success-bg-strong`, `text-on-success`",
       "accessible-text": "\"Report ready to release\""
     },
@@ -261,7 +261,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-blocked",
       "label": "Blocked",
-      "icon": "`block`",
+      "icon": "`ban`",
       "tokens": "`critical-bg-strong`, `text-on-critical`",
       "accessible-text": "\"Release blocked. [reasons]\"",
       "rules": "Show all blocking reasons and their remedies with the report."
@@ -270,7 +270,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-with-findings",
       "label": "Draft · findings",
-      "icon": "`warning`",
+      "icon": "`alert-triangle`",
       "tokens": "`caution-*`",
       "accessible-text": "\"Draft with findings to review\""
     },
@@ -278,7 +278,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-to-check",
       "label": "Check the game version",
-      "icon": "`help`",
+      "icon": "`file-search`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label",
       "rules": "Use observed versions from the same environment. Offer only valid choices. Never substitute the newest version silently."
@@ -287,7 +287,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-returned",
       "label": "Returned to Draft – [reason]",
-      "icon": "`assignment_return`",
+      "icon": "`file-arrow-left`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
@@ -295,7 +295,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-possibly-received",
       "label": "Possibly already received – UEX answered with a duplicate",
-      "icon": "`move_to_inbox`",
+      "icon": "`mail-question`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label",
       "rules": "A duplicate may indicate the earlier attempt arrived. Keep that evidence with the earlier request. Require review before a new release."
@@ -304,7 +304,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-offered-for-discard",
       "label": "Review before discarding",
-      "icon": "`auto_delete`",
+      "icon": "`file-text-question`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
@@ -320,7 +320,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-queued",
       "label": "Queued",
-      "icon": "`schedule`",
+      "icon": "`clock`",
       "tokens": "`info-*`",
       "accessible-text": "\"Report queued\"",
       "notes": "Keep this report label while the job is queued, next or sending."
@@ -329,7 +329,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-waiting-cooldown",
       "label": "Waiting for cooldown · [remaining]",
-      "icon": "`hourglass_top`",
+      "icon": "`hourglass-high`",
       "tokens": "`info-*`",
       "accessible-text": "\"Report waiting for cooldown. [remaining] left.\""
     },
@@ -337,7 +337,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-submitted",
       "label": "Submitted",
-      "icon": "`cloud_done`",
+      "icon": "`cloud-check`",
       "tokens": "`success-*`",
       "accessible-text": "same as label"
     },
@@ -345,7 +345,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-partially-accepted",
       "label": "Partially accepted · [resolved] of [total] rows resolved",
-      "icon": "`rule`",
+      "icon": "`progress-check`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label",
       "rules": "Show each outcome and the reason. Never retry the original. Only once all rows are resolved can a new Draft include the rows that were not accepted."
@@ -354,7 +354,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-outcome-unknown",
       "label": "Outcome unknown · Check UEX evidence",
-      "icon": "`question_mark`",
+      "icon": "`question-mark`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label",
       "rules": "Keep the original attempt. Never resend it automatically. Record a user decision separately from verified UEX evidence."
@@ -363,7 +363,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-rejected",
       "label": "Rejected · [reason]",
-      "icon": "`cancel`",
+      "icon": "`circle-x`",
       "tokens": "`critical-*`",
       "accessible-text": "same as label",
       "rules": "Show the technical code and remedy. Offer a separate unreviewed Draft only for an eligible permanent refusal."
@@ -371,7 +371,7 @@
     {
       "group": "Report state (chip + icon + label)",
       "id": "report-rejected-game-version",
-      "icon": "`update_disabled`",
+      "icon": "`tag-x`",
       "tokens": "`critical-*`",
       "label": "Rejected – UEX no longer accepts this game version",
       "accessible-text": "same as label",
@@ -380,7 +380,7 @@
     {
       "group": "Report state (chip + icon + label)",
       "id": "report-rejected-client-version",
-      "icon": "`bug_report`",
+      "icon": "`bug`",
       "tokens": "`critical-*`",
       "label": "Rejected – client version missing",
       "accessible-text": "same as label",
@@ -390,7 +390,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-withdrawn",
       "label": "Withdrawn",
-      "icon": "`settings_backup_restore`",
+      "icon": "`file-minus`",
       "tokens": "`neutral-*`",
       "accessible-text": "same as label"
     },
@@ -398,7 +398,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-partly-withdrawn",
       "label": "[withdrawn] of [accepted] accepted rows withdrawn",
-      "icon": "`playlist_remove`",
+      "icon": "`playlist-x`",
       "tokens": "`neutral-*`",
       "accessible-text": "same as label",
       "rules": "Keep the report state until every accepted row has been withdrawn."
@@ -407,7 +407,7 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-split",
       "label": "Part [part] of [total] · one report per capture",
-      "icon": "`call_split`",
+      "icon": "`arrows-split`",
       "tokens": "`info-*`",
       "accessible-text": "same as label",
       "rules": "Link reports in the same capture session. Container sizes belong to each row."
@@ -416,14 +416,14 @@
       "group": "Report state (chip + icon + label)",
       "id": "report-discarded",
       "label": "Discarded",
-      "icon": "`delete_forever`",
+      "icon": "`trash-x`",
       "tokens": "`neutral-*`",
       "accessible-text": "same as label"
     },
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-queued",
-      "icon": "`schedule`",
+      "icon": "`clock`",
       "label": "Queued",
       "tokens": "`info-*`",
       "accessible-text": "\"Submission queued\""
@@ -440,7 +440,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-cooldown",
-      "icon": "`hourglass_top`",
+      "icon": "`hourglass-high`",
       "label": "Waiting for cooldown until [time]",
       "tokens": "`info-*`",
       "accessible-text": "same as label"
@@ -448,7 +448,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-split-cooldown",
-      "icon": "`call_split`",
+      "icon": "`arrows-split`",
       "tokens": "`info-*`",
       "label": "Split into two released reports",
       "accessible-text": "same as label",
@@ -457,7 +457,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-retrying",
-      "icon": "`autorenew`",
+      "icon": "`repeat`",
       "label": "Retrying · next check [time]",
       "tokens": "`info-*`",
       "accessible-text": "same as label",
@@ -466,7 +466,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-held",
-      "icon": "`pause_circle`",
+      "icon": "`circle-pause`",
       "label": "Held – UEX acceptance closed · next check [time]",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
@@ -474,7 +474,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-checking-receipt",
-      "icon": "`manage_search`",
+      "icon": "`report-search`",
       "tokens": "`caution-*`",
       "label": "Held – waiting for a receipt check",
       "accessible-text": "same as label",
@@ -483,7 +483,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-waiting-quota-reset",
-      "icon": "`timer_off`",
+      "icon": "`clock-pause`",
       "tokens": "`caution-*`",
       "label": "Daily app token quota reached · Reset check [time UTC]",
       "accessible-text": "same as label",
@@ -492,7 +492,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-held-retries",
-      "icon": "`sync_disabled`",
+      "icon": "`repeat-off`",
       "label": "Automatic retries used up · Retry now",
       "tokens": "`caution-*`",
       "accessible-text": "same as label",
@@ -501,7 +501,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-paused",
-      "icon": "`lock_reset`",
+      "icon": "`lock-cog`",
       "label": "Paused – validate the account in Settings",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
@@ -509,7 +509,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-succeeded",
-      "icon": "`cloud_done`",
+      "icon": "`cloud-check`",
       "tokens": "`success-*`",
       "label": "Submission succeeded",
       "accessible-text": "same as label",
@@ -518,7 +518,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-partially-accepted",
-      "icon": "`rule`",
+      "icon": "`progress-check`",
       "tokens": "`caution-*`",
       "label": "Partially accepted · Review each row",
       "accessible-text": "same as label"
@@ -526,7 +526,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-outcome-unknown",
-      "icon": "`question_mark`",
+      "icon": "`question-mark`",
       "tokens": "`caution-*`",
       "label": "Outcome unknown · Check UEX evidence",
       "accessible-text": "same as label",
@@ -535,7 +535,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-rejected",
-      "icon": "`cancel`",
+      "icon": "`circle-x`",
       "tokens": "`critical-*`",
       "label": "Submission rejected – [reason]",
       "accessible-text": "same as label"
@@ -543,7 +543,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-returned",
-      "icon": "`assignment_return`",
+      "icon": "`file-arrow-left`",
       "tokens": "`caution-*`",
       "label": "Returned to Draft – [reason]",
       "accessible-text": "same as label"
@@ -551,7 +551,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Job",
       "id": "job-cancelled",
-      "icon": "`stop_circle`",
+      "icon": "`circle-stop`",
       "tokens": "`neutral-*`",
       "label": "Submission cancelled",
       "accessible-text": "same as label"
@@ -567,7 +567,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Capture",
       "id": "capture-environment-pending",
-      "icon": "`public`",
+      "icon": "`world-question`",
       "tokens": "`caution-*`",
       "label": "Choose the capture environment",
       "accessible-text": "same as label"
@@ -575,7 +575,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Capture",
       "id": "capture-scanned",
-      "icon": "`document_scanner`",
+      "icon": "`scan`",
       "tokens": "`info-*`",
       "label": "Scan complete",
       "accessible-text": "same as label"
@@ -584,14 +584,14 @@
       "group": "Submission job, capture, folder, game, AI, connection / Capture",
       "id": "capture-failed",
       "label": "Scan failed – [reason] · Retry",
-      "icon": "`broken_image`",
+      "icon": "`photo-x`",
       "tokens": "`critical-*`",
       "accessible-text": "same as label"
     },
     {
       "group": "Submission job, capture, folder, game, AI, connection / Capture",
       "id": "capture-panel-not-found",
-      "icon": "`crop_square`",
+      "icon": "`crop`",
       "tokens": "`caution-*`",
       "label": "Shop panel not found · Crop manually",
       "accessible-text": "same as label",
@@ -600,7 +600,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Capture",
       "id": "capture-labels-not-recognised",
-      "icon": "`help_center`",
+      "icon": "`language-off`",
       "tokens": "`caution-*`",
       "label": "Layout labels not recognised · Check the game language",
       "accessible-text": "same as label",
@@ -609,7 +609,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Capture",
       "id": "capture-not-terminal",
-      "icon": "`hide_image`",
+      "icon": "`photo-off`",
       "tokens": "`neutral-*`",
       "label": "No commodity terminal detected",
       "accessible-text": "same as label",
@@ -626,7 +626,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Folder",
       "id": "folder-disabled",
-      "icon": "`folder_off`",
+      "icon": "`folder-off`",
       "tokens": "`neutral-*`",
       "label": "Import disabled",
       "accessible-text": "same as label"
@@ -634,7 +634,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Folder",
       "id": "folder-watched",
-      "icon": "`visibility`",
+      "icon": "`eye`",
       "tokens": "`info-*`",
       "label": "Watching for new files",
       "accessible-text": "same as label"
@@ -642,7 +642,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Folder",
       "id": "folder-not-watched",
-      "icon": "`visibility_off`",
+      "icon": "`eye-off`",
       "tokens": "`neutral-*`",
       "label": "Automatic import off",
       "accessible-text": "same as label",
@@ -651,7 +651,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Folder",
       "id": "folder-missing",
-      "icon": "`location_off`",
+      "icon": "`folder-question`",
       "tokens": "`caution-*`",
       "label": "Folder missing · Check the path",
       "accessible-text": "same as label"
@@ -660,14 +660,14 @@
       "group": "Submission job, capture, folder, game, AI, connection / Folder",
       "id": "folder-low-disk",
       "label": "Import paused · Free up disk space",
-      "icon": "`storage`",
+      "icon": "`device-sd-card`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
     {
       "group": "Submission job, capture, folder, game, AI, connection / Game",
       "id": "game-running",
-      "icon": "`sports_esports`",
+      "icon": "`device-gamepad-2`",
       "tokens": "`info-*`",
       "label": "Game running",
       "accessible-text": "same as label"
@@ -675,7 +675,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Game",
       "id": "game-closed",
-      "icon": "`videogame_asset_off`",
+      "icon": "`gamepad-off`",
       "tokens": "`neutral-*`",
       "label": "Game closed",
       "accessible-text": "same as label"
@@ -684,7 +684,7 @@
       "group": "Submission job, capture, folder, game, AI, connection / Game",
       "id": "game-unknown",
       "label": "Game state unknown – treated as running",
-      "icon": "`question_mark`",
+      "icon": "`question-mark`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label",
       "notes": "Suspend automatic AI recognition and suppress operating-system notifications."
@@ -692,7 +692,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / AI",
       "id": "ai-off",
-      "icon": "`toggle_off`",
+      "icon": "`toggle-left`",
       "tokens": "`neutral-*`",
       "label": "Local AI off",
       "accessible-text": "same as label",
@@ -701,7 +701,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / AI",
       "id": "ai-automatic",
-      "icon": "`schedule`",
+      "icon": "`automation`",
       "tokens": "`info-*`",
       "label": "Automatic – only when the game is closed",
       "accessible-text": "same as label"
@@ -709,7 +709,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / AI",
       "id": "ai-always",
-      "icon": "`warning`",
+      "icon": "`alert-triangle`",
       "tokens": "`caution-*`",
       "label": "Always – may reduce game performance",
       "accessible-text": "same as label",
@@ -718,7 +718,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / AI",
       "id": "ai-not-installed",
-      "icon": "`extension_off`",
+      "icon": "`cpu-off`",
       "tokens": "`caution-*`",
       "label": "Local AI unavailable · Check Settings",
       "accessible-text": "same as label"
@@ -726,7 +726,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / AI",
       "id": "ai-not-running",
-      "icon": "`pause_circle`",
+      "icon": "`player-stop`",
       "tokens": "`caution-*`",
       "label": "Local AI stopped · Check Settings",
       "accessible-text": "same as label"
@@ -734,7 +734,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / AI",
       "id": "ai-too-old",
-      "icon": "`update`",
+      "icon": "`device-desktop-up`",
       "tokens": "`caution-*`",
       "label": "Incompatible AI version · Check Settings",
       "accessible-text": "same as label"
@@ -751,7 +751,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / AI",
       "id": "ai-ready",
-      "icon": "`check_circle`",
+      "icon": "`device-desktop-check`",
       "tokens": "`success-*`",
       "label": "Local AI ready",
       "accessible-text": "same as label"
@@ -759,7 +759,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / AI",
       "id": "ai-consent-pending",
-      "icon": "`block`",
+      "icon": "`ban`",
       "tokens": "`neutral-*`",
       "label": "Remote AI unavailable",
       "accessible-text": "same as label",
@@ -770,7 +770,7 @@
       "group": "Submission job, capture, folder, game, AI, connection / AI",
       "id": "ai-running",
       "label": "Local AI running",
-      "icon": "`memory`",
+      "icon": "`cpu`",
       "tokens": "`info-*`",
       "accessible-text": "same as label",
       "notes": "Static text with a progress count when available."
@@ -778,7 +778,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / AI",
       "id": "ai-model-not-evaluated",
-      "icon": "`help`",
+      "icon": "`zoom-question`",
       "tokens": "`caution-*`",
       "label": "Model not evaluated · Confirm readings",
       "accessible-text": "same as label",
@@ -787,7 +787,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / AI",
       "id": "ai-profile-changed",
-      "icon": "`sync_problem`",
+      "icon": "`refresh-alert`",
       "tokens": "`caution-*`",
       "label": "Local AI files changed · Check Settings",
       "accessible-text": "same as label",
@@ -796,7 +796,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / AI",
       "id": "ai-locality-unverified",
-      "icon": "`gpp_bad`",
+      "icon": "`shield-question`",
       "tokens": "`critical-*`",
       "label": "Cannot verify local AI processing · Check Settings",
       "accessible-text": "same as label",
@@ -813,7 +813,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Connection",
       "id": "offline",
-      "icon": "`cloud_off`",
+      "icon": "`cloud-off`",
       "tokens": "`caution-*`",
       "label": "Offline · Sending waits for a connection",
       "accessible-text": "same as label"
@@ -821,7 +821,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Connection",
       "id": "refreshing",
-      "icon": "`sync`",
+      "icon": "`refresh`",
       "tokens": "`info-*`",
       "label": "Refreshing reference data",
       "accessible-text": "same as label",
@@ -830,7 +830,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Connection",
       "id": "no-reference-data",
-      "icon": "`database`",
+      "icon": "`database-off`",
       "tokens": "`caution-*`",
       "label": "No reference data yet · Refresh when online",
       "accessible-text": "same as label"
@@ -846,7 +846,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Connection",
       "id": "uex-not-accepting",
-      "icon": "`pause_circle`",
+      "icon": "`circle-pause`",
       "tokens": "`caution-*`",
       "label": "UEX is not accepting reports for [environment]",
       "accessible-text": "same as label"
@@ -854,7 +854,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Connection",
       "id": "key-valid",
-      "icon": "`check_circle`",
+      "icon": "`lock-check`",
       "tokens": "`success-*`",
       "label": "Secret key validated",
       "accessible-text": "same as label"
@@ -862,7 +862,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Connection",
       "id": "key-invalid",
-      "icon": "`vpn_key_off`",
+      "icon": "`lock-x`",
       "tokens": "`critical-*`",
       "label": "Invalid secret key · Check Settings",
       "accessible-text": "same as label"
@@ -870,7 +870,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Connection",
       "id": "key-not-allowed",
-      "icon": "`block`",
+      "icon": "`ban`",
       "tokens": "`critical-*`",
       "label": "Account not allowed to submit",
       "accessible-text": "same as label"
@@ -878,7 +878,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Connection",
       "id": "key-disabled",
-      "icon": "`person_off`",
+      "icon": "`user-off`",
       "tokens": "`critical-*`",
       "label": "Account disabled",
       "accessible-text": "same as label"
@@ -886,7 +886,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Connection",
       "id": "key-banned",
-      "icon": "`gpp_bad`",
+      "icon": "`shield-x`",
       "tokens": "`critical-*`",
       "label": "Account banned",
       "accessible-text": "same as label"
@@ -894,7 +894,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Mode",
       "id": "env-test",
-      "icon": "`science`",
+      "icon": "`flask`",
       "label": "TEST",
       "tokens": "`env-test-*`",
       "accessible-text": "\"Test mode. UEX checks the submission without storing it.\""
@@ -902,7 +902,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Mode",
       "id": "env-production",
-      "icon": "`public`",
+      "icon": "`world`",
       "label": "PRODUCTION",
       "tokens": "`env-production-*`",
       "accessible-text": "\"Production mode. A successful submission is stored by UEX.\""
@@ -910,7 +910,7 @@
     {
       "group": "Submission job, capture, folder, game, AI, connection / Mode",
       "id": "env-other-channel",
-      "icon": "`sync_problem`",
+      "icon": "`world-exclamation`",
       "label": "Game running on [channel] · Confirm the target at release",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
@@ -919,7 +919,7 @@
       "group": "UEX row lifecycle (per sent row; History, HistoryRow detail, Queue)",
       "id": "uex-pending",
       "label": "UEX: pending",
-      "icon": "`hourglass_empty`",
+      "icon": "`hourglass-empty`",
       "tokens": "`info-*`",
       "accessible-text": "\"UEX status: pending\""
     },
@@ -927,7 +927,7 @@
       "group": "UEX row lifecycle (per sent row; History, HistoryRow detail, Queue)",
       "id": "uex-under-review",
       "label": "UEX: under review",
-      "icon": "`rate_review`",
+      "icon": "`file-text-search`",
       "tokens": "`info-*`",
       "accessible-text": "\"UEX status: under review\""
     },
@@ -935,7 +935,7 @@
       "group": "UEX row lifecycle (per sent row; History, HistoryRow detail, Queue)",
       "id": "uex-queued",
       "label": "UEX: queued (waits until that version goes live)",
-      "icon": "`pending_actions`",
+      "icon": "`file-time`",
       "tokens": "`info-*`",
       "accessible-text": "\"UEX status: queued until the version goes live\""
     },
@@ -943,7 +943,7 @@
       "group": "UEX row lifecycle (per sent row; History, HistoryRow detail, Queue)",
       "id": "uex-approved",
       "label": "UEX: approved",
-      "icon": "`verified`",
+      "icon": "`rosette-discount-check`",
       "tokens": "`success-*`",
       "accessible-text": "\"UEX status approved. Still checked for changes.\""
     },
@@ -951,7 +951,7 @@
       "group": "UEX row lifecycle (per sent row; History, HistoryRow detail, Queue)",
       "id": "uex-consolidated",
       "label": "UEX: consolidated · final",
-      "icon": "`merge`",
+      "icon": "`arrows-join`",
       "tokens": "`neutral-*`",
       "accessible-text": "\"UEX status: consolidated, final\""
     },
@@ -959,7 +959,7 @@
       "group": "UEX row lifecycle (per sent row; History, HistoryRow detail, Queue)",
       "id": "uex-declined",
       "label": "UEX: declined · final – no longer used as reference",
-      "icon": "`thumb_down`",
+      "icon": "`thumb-down`",
       "tokens": "`caution-*`",
       "accessible-text": "\"UEX status declined, final. Your values are unchanged. This value is no longer used as a reference.\""
     },
@@ -967,7 +967,7 @@
       "group": "UEX row lifecycle (per sent row; History, HistoryRow detail, Queue)",
       "id": "uex-expired",
       "label": "UEX: expired · final – no longer used as reference",
-      "icon": "`timer_off`",
+      "icon": "`calendar-off`",
       "tokens": "`neutral-*`",
       "accessible-text": "\"UEX status expired, final. This value is no longer used as a reference.\""
     },
@@ -975,7 +975,7 @@
       "group": "UEX row lifecycle (per sent row; History, HistoryRow detail, Queue)",
       "id": "uex-no-longer-updated",
       "label": "No longer updated (14 days)",
-      "icon": "`update_disabled`",
+      "icon": "`refresh-off`",
       "tokens": "`text-secondary`",
       "accessible-text": "\"Status no longer updated after 14 days\""
     },
@@ -983,7 +983,7 @@
       "group": "UEX row lifecycle (per sent row; History, HistoryRow detail, Queue)",
       "id": "uex-status-unavailable",
       "label": "UEX status unavailable",
-      "icon": "`question_mark`",
+      "icon": "`question-mark`",
       "tokens": "`text-secondary`",
       "accessible-text": "\"UEX row status unavailable\"",
       "rules": "Keep the last known status and check time. A missing row is not evidence of rejection or expiry."
@@ -991,7 +991,7 @@
     {
       "group": "UEX row lifecycle (per sent row; History, HistoryRow detail, Queue)",
       "id": "uex-test-not-stored",
-      "icon": "`science`",
+      "icon": "`flask-off`",
       "tokens": "`env-test-*`",
       "label": "Test only – no UEX record",
       "accessible-text": "same as label",
@@ -1001,7 +1001,7 @@
       "group": "UEX row lifecycle (per sent row; History, HistoryRow detail, Queue)",
       "id": "uex-refresh-limited",
       "label": "Refresh available in [remaining]",
-      "icon": "`refresh`",
+      "icon": "`clock-off`",
       "tokens": "`text-muted`",
       "accessible-text": "\"Refresh status unavailable for [remaining]. At most once a minute.\"",
       "rules": "Show the time remaining beside the disabled account refresh control."
@@ -1010,7 +1010,7 @@
       "group": "Report ID mapping and per-row withdrawal (History detail)",
       "id": "mapping-verified",
       "label": "ID verified",
-      "icon": "`link`",
+      "icon": "`link-check`",
       "tokens": "`success-fg`",
       "accessible-text": "\"Report ID verified\"",
       "rules": "Require a verified UEX report ID and date for the exact row. Show withdrawal only if the latest UEX check also reports that the row is editable."
@@ -1019,7 +1019,7 @@
       "group": "Report ID mapping and per-row withdrawal (History detail)",
       "id": "mapping-unverified",
       "label": "ID not verified",
-      "icon": "`pending`",
+      "icon": "`link-question`",
       "tokens": "`caution-fg`",
       "accessible-text": "\"Report ID not verified. Withdrawal unavailable.\""
     },
@@ -1027,7 +1027,7 @@
       "group": "Report ID mapping and per-row withdrawal (History detail)",
       "id": "mapping-not-accepted",
       "label": "Not accepted",
-      "icon": "`remove_done`",
+      "icon": "`link-x`",
       "tokens": "`text-secondary`",
       "accessible-text": "\"Row not accepted by UEX\""
     },
@@ -1035,7 +1035,7 @@
       "group": "Report ID mapping and per-row withdrawal (History detail)",
       "id": "mapping-unmapped",
       "label": "No ID mapped",
-      "icon": "`link_off`",
+      "icon": "`link-off`",
       "tokens": "`text-secondary`",
       "accessible-text": "\"No report ID mapped. Withdrawal unavailable.\""
     },
@@ -1043,7 +1043,7 @@
       "group": "Report ID mapping and per-row withdrawal (History detail)",
       "id": "row-withdrawing",
       "label": "Withdrawing…",
-      "icon": "`hourglass_top`",
+      "icon": "`clock-down`",
       "tokens": "`info-fg`",
       "accessible-text": "\"Withdrawing this row\""
     },
@@ -1051,7 +1051,7 @@
       "group": "Report ID mapping and per-row withdrawal (History detail)",
       "id": "row-withdrawn",
       "label": "Withdrawn",
-      "icon": "`settings_backup_restore`",
+      "icon": "`file-minus`",
       "tokens": "`neutral-fg`",
       "accessible-text": "\"Row withdrawn\""
     },
@@ -1059,7 +1059,7 @@
       "group": "Report ID mapping and per-row withdrawal (History detail)",
       "id": "row-withdraw-failed",
       "label": "Withdrawal failed – [reason] · Retry",
-      "icon": "`error`",
+      "icon": "`alert-circle`",
       "tokens": "`critical-fg`",
       "accessible-text": "\"Withdrawal failed: [reason]. Retry available\"",
       "rules": "Offer Retry only on explicit request for a verified editable row."
@@ -1068,7 +1068,7 @@
       "group": "Report ID mapping and per-row withdrawal (History detail)",
       "id": "row-already-consolidated",
       "label": "Already consolidated – no longer eligible for withdrawal",
-      "icon": "`merge`",
+      "icon": "`arrows-join`",
       "tokens": "`text-secondary`",
       "accessible-text": "same as label"
     },
@@ -1076,7 +1076,7 @@
       "group": "Report ID mapping and per-row withdrawal (History detail)",
       "id": "row-withdraw-unknown",
       "label": "Withdrawal outcome unknown",
-      "icon": "`question_mark`",
+      "icon": "`question-mark`",
       "tokens": "`caution-fg`",
       "accessible-text": "\"Withdrawal outcome unknown\"",
       "rules": "Keep the outcome unresolved. Never retry automatically or infer success from a missing row."
@@ -1085,14 +1085,14 @@
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "queue-paused-app-token",
       "label": "Queue paused – app token missing or invalid · Check Settings",
-      "icon": "`no_encryption`",
+      "icon": "`lock-off`",
       "tokens": "`critical-*`",
       "accessible-text": "same as label"
     },
     {
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "queue-paused-upgrade-required",
-      "icon": "`update_disabled`",
+      "icon": "`device-desktop-up`",
       "tokens": "`caution-*`",
       "label": "UEX does not accept this Tallyline version – update the app",
       "accessible-text": "same as label",
@@ -1101,7 +1101,7 @@
     {
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "queue-paused-key-check",
-      "icon": "`manage_accounts`",
+      "icon": "`lock-search`",
       "tokens": "`caution-*`",
       "label": "Queue paused – checking the secret key",
       "accessible-text": "same as label",
@@ -1110,7 +1110,7 @@
     {
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "queue-held-quota-time-unknown",
-      "icon": "`hourglass_empty`",
+      "icon": "`clock-question`",
       "tokens": "`caution-*`",
       "label": "Daily quota reached · Reset time unavailable",
       "accessible-text": "same as label",
@@ -1120,7 +1120,7 @@
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "queue-paused-key-unconfirmed",
       "label": "Queue paused – the key passed the repeat check · Retry now",
-      "icon": "`vpn_key_alert`",
+      "icon": "`lock-exclamation`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label",
       "notes": "Explain the original UEX key error. Do not request a new secret key after a successful read-only check."
@@ -1138,7 +1138,7 @@
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "queue-held-stale-acceptance",
       "label": "Held – current UEX acceptance status unavailable",
-      "icon": "`update`",
+      "icon": "`cloud-question`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label",
       "rules": "Keep the job held if the status is missing or more than 15 minutes old."
@@ -1147,7 +1147,7 @@
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "queue-held-not-accepting",
       "label": "Held – UEX is not accepting reports · [reason]",
-      "icon": "`pause_circle`",
+      "icon": "`circle-pause`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
@@ -1155,7 +1155,7 @@
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "job-waiting-row-budget",
       "label": "Waiting for the row budget · [remaining]",
-      "icon": "`hourglass_bottom`",
+      "icon": "`hourglass-low`",
       "tokens": "`info-*`",
       "accessible-text": "same as label",
       "summary-group": "Submission job, capture, folder, game, AI, connection / Job",
@@ -1165,7 +1165,7 @@
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "job-waiting-retry-time",
       "label": "Waiting to retry · next check [time]",
-      "icon": "`timer`",
+      "icon": "`stopwatch`",
       "tokens": "`info-*`",
       "accessible-text": "same as label",
       "summary-group": "Submission job, capture, folder, game, AI, connection / Job",
@@ -1175,7 +1175,7 @@
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "job-next",
       "label": "Next to send",
-      "icon": "`next_plan`",
+      "icon": "`arrow-right-circle`",
       "tokens": "`info-*`",
       "accessible-text": "same as label",
       "summary-group": "Submission job, capture, folder, game, AI, connection / Job"
@@ -1184,7 +1184,7 @@
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "account-key-missing",
       "label": "Secret key missing",
-      "icon": "`key_off`",
+      "icon": "`key-off`",
       "tokens": "`critical-*`",
       "accessible-text": "\"Secret key missing\""
     },
@@ -1192,7 +1192,7 @@
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "account-key-invalid",
       "label": "Key invalid",
-      "icon": "`vpn_key_off`",
+      "icon": "`lock-x`",
       "tokens": "`critical-*`",
       "accessible-text": "\"Key invalid\""
     },
@@ -1200,7 +1200,7 @@
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "account-not-allowed",
       "label": "Not allowed",
-      "icon": "`block`",
+      "icon": "`ban`",
       "tokens": "`critical-*`",
       "accessible-text": "\"Account not allowed to submit\""
     },
@@ -1208,7 +1208,7 @@
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "account-disabled",
       "label": "Account disabled",
-      "icon": "`person_off`",
+      "icon": "`user-off`",
       "tokens": "`critical-*`",
       "accessible-text": "\"Account disabled\""
     },
@@ -1216,7 +1216,7 @@
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "account-banned",
       "label": "Account banned",
-      "icon": "`gpp_bad`",
+      "icon": "`shield-x`",
       "tokens": "`critical-*`",
       "accessible-text": "\"Account banned\""
     },
@@ -1224,7 +1224,7 @@
       "group": "Queue, account and sending (StatusBar, TopBar, Banner, Queue, Settings, Onboarding)",
       "id": "account-not-verified",
       "label": "Not verified with RSI",
-      "icon": "`how_to_reg`",
+      "icon": "`user-question`",
       "tokens": "`caution-*`",
       "accessible-text": "\"Account not verified with RSI\""
     },
@@ -1232,7 +1232,7 @@
       "group": "Release split and returns",
       "id": "release-split",
       "label": "Will be sent as [count] reports · one per source capture",
-      "icon": "`call_split`",
+      "icon": "`arrows-split`",
       "tokens": "`info-*`",
       "accessible-text": "same as label",
       "rules": "Group sent rows by source capture at release under R-SUB-7. Give each row its own eligible container sizes. A manual report stays together."
@@ -1241,7 +1241,7 @@
       "group": "Release split and returns",
       "id": "returned-date-rejected",
       "label": "Returned – check the observation time and system clock",
-      "icon": "`event_busy`",
+      "icon": "`calendar-x`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label",
       "rules": "Explain that UEX refused the observation time. Return to Draft for review. Never move an observation later."
@@ -1249,7 +1249,7 @@
     {
       "group": "Release split and returns",
       "id": "observation-time-adjusted",
-      "icon": "`history`",
+      "icon": "`clock-edit`",
       "tokens": "`info-*`",
       "label": "Observation time adjusted to UEX server time",
       "accessible-text": "same as label",
@@ -1258,7 +1258,7 @@
     {
       "group": "Release split and returns",
       "id": "returned-age-unconfirmed",
-      "icon": "`more_time`",
+      "icon": "`clock-question`",
       "tokens": "`caution-*`",
       "label": "Returned – confirm the observation age",
       "accessible-text": "same as label",
@@ -1267,7 +1267,7 @@
     {
       "group": "Release split and returns",
       "id": "returned-too-old",
-      "icon": "`timer_off`",
+      "icon": "`hourglass-off`",
       "tokens": "`caution-*`",
       "label": "Returned – observation too old to release",
       "accessible-text": "same as label",
@@ -1276,7 +1276,7 @@
     {
       "group": "Release split and returns",
       "id": "returned-version-changed",
-      "icon": "`update`",
+      "icon": "`tag-exclamation`",
       "tokens": "`caution-*`",
       "label": "Returned – check the captured game version",
       "accessible-text": "same as label",
@@ -1286,14 +1286,14 @@
       "group": "Release split and returns",
       "id": "returned-screenshot-too-large",
       "label": "Returned – choose a smaller private screenshot",
-      "icon": "`photo_size_select_large`",
+      "icon": "`photo-exclamation`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
     {
       "group": "Release split and returns",
       "id": "returned-screenshot-required",
-      "icon": "`attach_file`",
+      "icon": "`paperclip`",
       "tokens": "`caution-*`",
       "label": "Returned – attach a private screenshot",
       "accessible-text": "same as label",
@@ -1302,7 +1302,7 @@
     {
       "group": "Release split and returns",
       "id": "returned-invalid-screenshot",
-      "icon": "`broken_image`",
+      "icon": "`photo-x`",
       "tokens": "`caution-*`",
       "label": "Returned – UEX rejected the screenshot",
       "accessible-text": "same as label",
@@ -1312,7 +1312,7 @@
       "group": "Release split and returns",
       "id": "returned-too-many-rows",
       "label": "Returned – split the report into smaller groups of rows",
-      "icon": "`format_list_numbered`",
+      "icon": "`list-numbers`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
@@ -1320,7 +1320,7 @@
       "group": "Release split and returns",
       "id": "returned-terminal-not-found",
       "label": "Returned – refresh reference data and select the terminal again",
-      "icon": "`wrong_location`",
+      "icon": "`map-pin-x`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
@@ -1328,7 +1328,7 @@
       "group": "Release split and returns",
       "id": "returned-restart",
       "label": "Returned after restart · Review and release again",
-      "icon": "`power_settings_new`",
+      "icon": "`power`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label",
       "rules": "Use only for an ordinary unfinished job. Interrupted sending has an unknown outcome and pending receipt checks stay held."
@@ -1337,7 +1337,7 @@
       "group": "Capture states before and after the scan",
       "id": "capture-waiting-version-data",
       "label": "Waiting for the first UEX version data",
-      "icon": "`cloud_sync`",
+      "icon": "`cloud-download`",
       "tokens": "`neutral-*`",
       "accessible-text": "\"Capture imported, waiting for the first UEX version data\"",
       "summary-group": "Submission job, capture, folder, game, AI, connection / Capture"
@@ -1355,7 +1355,7 @@
       "group": "Capture states before and after the scan",
       "id": "capture-refinery",
       "label": "Refinery terminal – not supported",
-      "icon": "`factory`",
+      "icon": "`building-factory`",
       "tokens": "`neutral-*`",
       "accessible-text": "\"Scan result: refinery terminal, not supported\"",
       "summary-group": "Submission job, capture, folder, game, AI, connection / Capture"
@@ -1364,7 +1364,7 @@
       "group": "Capture states before and after the scan",
       "id": "folder-polling",
       "label": "Polling active",
-      "icon": "`manage_search`",
+      "icon": "`folder-search`",
       "tokens": "`neutral-*`",
       "accessible-text": "\"Folder checked periodically for new files. File watching unavailable.\"",
       "summary-group": "Submission job, capture, folder, game, AI, connection / Folder"
@@ -1373,7 +1373,7 @@
       "group": "Capture intake (files set aside; not captures)",
       "id": "intake-hdr",
       "label": "HDR or unsupported colour encoding – use an SDR copy",
-      "icon": "`hdr_on`",
+      "icon": "`hdr`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
@@ -1381,7 +1381,7 @@
       "group": "Capture intake (files set aside; not captures)",
       "id": "intake-hdr-container",
       "label": "HDR screenshot format (JPEG XR/AVIF/EXR) – not supported · Import the SDR copy",
-      "icon": "`hdr_off`",
+      "icon": "`file-off`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
@@ -1389,7 +1389,7 @@
       "group": "Capture intake (files set aside; not captures)",
       "id": "intake-sdr-copy-used",
       "label": "HDR original – SDR copy used",
-      "icon": "`published_with_changes`",
+      "icon": "`photo-check`",
       "tokens": "`neutral-*`",
       "accessible-text": "same as label"
     },
@@ -1397,7 +1397,7 @@
       "group": "Capture intake (files set aside; not captures)",
       "id": "intake-decode-failed",
       "label": "Decode failed after retries",
-      "icon": "`broken_image`",
+      "icon": "`photo-x`",
       "tokens": "`critical-*`",
       "accessible-text": "same as label"
     },
@@ -1405,7 +1405,7 @@
       "group": "Capture intake (files set aside; not captures)",
       "id": "intake-file-too-large",
       "label": "File too large",
-      "icon": "`storage`",
+      "icon": "`file-alert`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
@@ -1413,7 +1413,7 @@
       "group": "Capture intake (files set aside; not captures)",
       "id": "intake-too-many-pixels",
       "label": "Too many pixels",
-      "icon": "`aspect_ratio`",
+      "icon": "`aspect-ratio`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
@@ -1429,7 +1429,7 @@
       "group": "Capture intake (files set aside; not captures)",
       "id": "intake-skipped-after-crash",
       "label": "Skipped after a crash – Re-import",
-      "icon": "`restart_alt`",
+      "icon": "`restore`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
@@ -1437,7 +1437,7 @@
       "group": "Game version, game log, faction affinity, staff notice",
       "id": "game-version-certain",
       "label": "Certain",
-      "icon": "`task_alt`",
+      "icon": "`tag-check`",
       "tokens": "`text-secondary`",
       "accessible-text": "\"Game version certain\""
     },
@@ -1445,7 +1445,7 @@
       "group": "Game version, game log, faction affinity, staff notice",
       "id": "game-version-provisional",
       "label": "Provisional",
-      "icon": "`pending`",
+      "icon": "`tag`",
       "tokens": "`info-fg`",
       "accessible-text": "\"Game version provisional\""
     },
@@ -1453,7 +1453,7 @@
       "group": "Game version, game log, faction affinity, staff notice",
       "id": "game-version-uncertain",
       "label": "Uncertain – to be checked",
-      "icon": "`help`",
+      "icon": "`tag-question`",
       "tokens": "`caution-fg`",
       "accessible-text": "\"Game version uncertain, to be checked\""
     },
@@ -1461,7 +1461,7 @@
       "group": "Game version, game log, faction affinity, staff notice",
       "id": "game-version-unknown",
       "label": "Unknown – blocks release",
-      "icon": "`question_mark`",
+      "icon": "`tag-off`",
       "tokens": "`critical-fg`",
       "accessible-text": "\"Game version unknown. Release blocked.\""
     },
@@ -1469,7 +1469,7 @@
       "group": "Game version, game log, faction affinity, staff notice",
       "id": "gamelog-off",
       "label": "Game log witness off",
-      "icon": "`toggle_off`",
+      "icon": "`toggle-left`",
       "tokens": "`text-secondary`",
       "accessible-text": "same as label"
     },
@@ -1477,7 +1477,7 @@
       "group": "Game version, game log, faction affinity, staff notice",
       "id": "gamelog-on",
       "label": "Game log witness on",
-      "icon": "`receipt_long`",
+      "icon": "`file-text`",
       "tokens": "`success-fg`",
       "accessible-text": "same as label"
     },
@@ -1485,7 +1485,7 @@
       "group": "Game version, game log, faction affinity, staff notice",
       "id": "gamelog-not-available",
       "label": "Not available for this game version (format not validated yet)",
-      "icon": "`history_toggle_off`",
+      "icon": "`history-off`",
       "tokens": "`text-secondary`",
       "accessible-text": "same as label"
     },
@@ -1493,7 +1493,7 @@
       "group": "Game version, game log, faction affinity, staff notice",
       "id": "gamelog-terminal-disagrees",
       "label": "Terminal ambiguous – game log disagrees",
-      "icon": "`sync_problem`",
+      "icon": "`map-pin-question`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
@@ -1501,7 +1501,7 @@
       "group": "Game version, game log, faction affinity, staff notice",
       "id": "gamelog-sizes-confirmed",
       "label": "Game log agrees with the container sizes",
-      "icon": "`fact_check`",
+      "icon": "`clipboard-check`",
       "tokens": "`success-fg`",
       "accessible-text": "same as label"
     },
@@ -1509,7 +1509,7 @@
       "group": "Game version, game log, faction affinity, staff notice",
       "id": "gamelog-sizes-inconsistent",
       "label": "Container sizes ambiguous – game log disagrees · not sent",
-      "icon": "`cancel_schedule_send`",
+      "icon": "`send-off`",
       "tokens": "`neutral-*`",
       "accessible-text": "same as label",
       "rules": "Apply field-not-sent. An omitted optional set does not block release."
@@ -1526,7 +1526,7 @@
       "group": "Game version, game log, faction affinity, staff notice",
       "id": "affinity-invalid",
       "label": "Enter a whole number from −100 to 100",
-      "icon": "`error`",
+      "icon": "`alert-circle`",
       "tokens": "`critical-*`",
       "accessible-text": "same as label"
     },
@@ -1534,7 +1534,7 @@
       "group": "Game version, game log, faction affinity, staff notice",
       "id": "staff-notice",
       "label": "UEX notice · [text]",
-      "icon": "`campaign`",
+      "icon": "`speakerphone`",
       "tokens": "`info-*`",
       "accessible-text": "\"Notice from UEX staff. [text]\"",
       "rules": "Limit untrusted plain text to 280 characters everywhere, including accessible text. Display a short global form and a banner in manual capture and the report editor. Never activate links or markup."
@@ -1543,7 +1543,7 @@
       "group": "AI jobs",
       "id": "ai-job-pending",
       "label": "Waiting for local AI",
-      "icon": "`pause_circle`",
+      "icon": "`hourglass`",
       "tokens": "`neutral-*`",
       "accessible-text": "same as label",
       "notes": "In Automatic mode, explain when a game start interrupted the job. Keep it pending until the game is closed."
@@ -1552,7 +1552,7 @@
       "group": "AI jobs",
       "id": "ai-job-running",
       "label": "Reading image [current] of [total] locally",
-      "icon": "`memory`",
+      "icon": "`cpu`",
       "tokens": "`info-*`",
       "accessible-text": "same as label",
       "notes": "Show determinate progress and a cancel action. Avoid continuous animation."
@@ -1561,7 +1561,7 @@
       "group": "AI jobs",
       "id": "ai-job-done",
       "label": "AI check complete",
-      "icon": "`task_alt`",
+      "icon": "`circle-check`",
       "tokens": "`success-*`",
       "accessible-text": "same as label"
     },
@@ -1569,7 +1569,7 @@
       "group": "AI jobs",
       "id": "ai-job-failed",
       "label": "Local AI could not read the image · OCR result kept",
-      "icon": "`report_off`",
+      "icon": "`report-off`",
       "tokens": "`info-*`",
       "accessible-text": "same as label",
       "rules": "Show the actual reason, such as a truncated answer or missing crop. Offer Retry when the source is available."
@@ -1578,7 +1578,7 @@
       "group": "AI jobs",
       "id": "ai-job-obsolete",
       "label": "AI check skipped – report no longer a Draft",
-      "icon": "`history_toggle_off`",
+      "icon": "`clock-cancel`",
       "tokens": "`neutral-*`",
       "accessible-text": "same as label"
     },
@@ -1586,7 +1586,7 @@
       "group": "AI jobs",
       "id": "ai-job-cancelled",
       "label": "Cancelled",
-      "icon": "`cancel`",
+      "icon": "`circle-stop`",
       "tokens": "`neutral-*`",
       "accessible-text": "same as label"
     },
@@ -1594,7 +1594,7 @@
       "group": "AI jobs",
       "id": "ai-queue-paused",
       "label": "AI queue paused – [reason]",
-      "icon": "`pause`",
+      "icon": "`player-pause`",
       "tokens": "`caution-*`",
       "accessible-text": "same as label"
     },
@@ -1602,7 +1602,7 @@
       "group": "AI jobs",
       "id": "ai-remote-host",
       "label": "Remote AI blocked · Check Settings",
-      "icon": "`wifi_tethering_error`",
+      "icon": "`network-off`",
       "tokens": "`critical-*`",
       "accessible-text": "same as label",
       "rules": "Reject a remote host or model before inference. Discard any answer reporting remote execution and pause AI. Do not offer a consent override."
@@ -1619,7 +1619,7 @@
     {
       "group": "Generic feedback",
       "id": "feedback-success",
-      "icon": "`task_alt`",
+      "icon": "`circle-check`",
       "tokens": "`success-*`",
       "label": "Completed · [result]",
       "accessible-text": "same as label"
@@ -1627,7 +1627,7 @@
     {
       "group": "Generic feedback",
       "id": "feedback-info",
-      "icon": "`info`",
+      "icon": "`info-circle`",
       "tokens": "`info-*`",
       "label": "Information · [message]",
       "accessible-text": "same as label"
@@ -1635,7 +1635,7 @@
     {
       "group": "Generic feedback",
       "id": "feedback-warning",
-      "icon": "`warning`",
+      "icon": "`alert-triangle`",
       "tokens": "`caution-*`",
       "label": "Check [item] · [reason]",
       "accessible-text": "same as label"
@@ -1643,7 +1643,7 @@
     {
       "group": "Generic feedback",
       "id": "feedback-danger",
-      "icon": "`error`",
+      "icon": "`alert-circle`",
       "tokens": "`critical-*`",
       "label": "[action] failed · [reason]",
       "accessible-text": "same as label",
@@ -1652,7 +1652,7 @@
     {
       "group": "Generic feedback",
       "id": "feedback-neutral",
-      "icon": "`circle`",
+      "icon": "`circle-dotted`",
       "tokens": "`neutral-*`",
       "label": "[status]",
       "accessible-text": "same as label"
@@ -1660,7 +1660,7 @@
     {
       "group": "Generic feedback",
       "id": "feedback-update",
-      "icon": "`update`",
+      "icon": "`circle-arrow-up`",
       "tokens": "`info-*`",
       "label": "Update available · Open release notes",
       "accessible-text": "same as label",

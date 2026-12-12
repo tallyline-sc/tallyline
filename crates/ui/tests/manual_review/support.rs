@@ -100,26 +100,9 @@ pub fn review_prices(
     ))
 }
 
-pub fn fonts() -> Result<tallyline_ui::api::model::FontFiles, &'static str> {
-    Ok(tallyline_ui::api::model::FontFiles {
-        material_symbols: include_bytes!(
-            "../../assets/fonts/material-symbols/MaterialSymbolsRounded-Tallyline.ttf"
-        )
-        .to_vec()
-        .try_into()?,
-        plex_regular: include_bytes!("../../assets/fonts/ibm-plex/IBMPlexSans-Regular.ttf")
-            .to_vec(),
-        plex_semibold: include_bytes!("../../assets/fonts/ibm-plex/IBMPlexSans-SemiBold.ttf")
-            .to_vec(),
-        plex_bold: include_bytes!("../../assets/fonts/ibm-plex/IBMPlexSans-Bold.ttf").to_vec(),
-        mono_regular: include_bytes!(
-            "../../assets/fonts/jetbrains-mono/JetBrainsMonoNL-Regular.ttf"
-        )
-        .to_vec(),
-        mono_bold: include_bytes!("../../assets/fonts/jetbrains-mono/JetBrainsMonoNL-Bold.ttf")
-            .to_vec(),
-    })
-}
+#[path = "../resources/fonts.rs"]
+mod font_fixture;
+pub use font_fixture::font_files as fonts;
 
 pub fn without_prior() -> Result<(ManualReview, ReferenceSnapshot), Box<dyn std::error::Error>> {
     let (review, _) = review()?;

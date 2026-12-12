@@ -6,5 +6,8 @@ The unmodified upstream OFL texts retain their original line endings and
 trailing space. Their narrowly scoped Git whitespace attributes preserve
 these legal source bytes; application source formatting is unchanged.
 
-
-The fonts/material-symbols/ directory additionally holds the exact historically approved modified Material Symbols Rounded subset, its upstream Apache licence and explicit modification notice. This font is the O-112 exception to the unmodified text-font rule. Startup checks its fixed hash before registration; NOTICE §2.13 records its source and derivation limits.
+The application embeds the Tabler Icons sprite and the original Tallyline
+gamepad drawing from `crates/egui/assets/`. The upstream MIT licence ships
+in `legal/tabler/LICENSE`. See `NOTICE` §2.13 for attribution and hashes.
+The Material Symbols comparison fixture lives in the design-system example
+and stays outside the desktop image.

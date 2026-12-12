@@ -47,4 +47,6 @@ supply-chain/wix/tool-manifest.json -text whitespace=blank-at-eol,blank-at-eof,s
 
 supply-chain/wix/wix7-self-compiled.patch whitespace=-blank-at-eol
 
-crates/ui/assets/fonts/material-symbols/LICENSE -text
+crates/egui/assets/LICENSE -text
+crates/ui/examples/design_system/material-symbols/LICENSE -text
+crates/ui/examples/design_system/material-symbols/NOTICE -text

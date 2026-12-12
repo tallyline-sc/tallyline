@@ -618,6 +618,13 @@
       },
       "$description": "Borders that carry a state (confidence borders, test indicator)."
     },
+    "width-icon": {
+      "$value": {
+        "value": 1.5,
+        "unit": "px"
+      },
+      "$description": "Constant outline width at every icon size."
+    },
     "width-focus-ring": {
       "$value": {
         "value": 2,
@@ -697,6 +704,13 @@
         "unit": "px"
       },
       "$description": "Icons in buttons, the top bar and navigation."
+    },
+    "size-icon-lg": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$description": "Large cues and empty states."
     },
     "size-rail": {
       "$value": {

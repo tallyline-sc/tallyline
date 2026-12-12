@@ -3,7 +3,7 @@
 
 //! Visual and keyboard contracts for comparing a manual value with its reference.
 
-use super::{paint_text, support};
+use super::{paint_text, support, symbol_paint};
 use egui::{Context, FullOutput, Key, Pos2, RawInput, Rect, Shape};
 use tallyline_egui::{Density, Motion, Theme, symbols};
 use tallyline_reporting::api::model::ReviewField;
@@ -13,7 +13,7 @@ use tallyline_ui::api::{Catalogue, DialogPresenter};
 
 const THEMES: [Theme; 3] = [Theme::Dark, Theme::Light, Theme::HighContrast];
 
-fn context(theme: Theme) -> Result<Context, &'static str> {
+fn context(theme: Theme) -> std::io::Result<Context> {
     let context = Context::default();
     api::configure_fonts(&context, support::fonts()?);
     tallyline_egui::apply_theme(&context, theme, Density::Comfortable, Motion::Reduced);
@@ -25,23 +25,26 @@ fn deviations_and_missing_references_have_distinct_marks_in_every_theme() {
     let catalogue = Catalogue::english().expect("English messages");
     for theme in THEMES {
         let context = context(theme).expect("bundled fonts");
-        for (fixture, label, icon, fill) in [
+        for (fixture, label, icon, stroke, fill) in [
             (
                 support::review(),
                 "review.major",
-                symbols::CRISIS_ALERT,
+                symbols::ALERT_OCTAGON,
+                "deviation-major-fg",
                 "deviation-major-badge-bg",
             ),
             (
                 support::review_prices("100.01", "100"),
                 "review.minor",
-                symbols::COMPARE_ARROWS,
+                symbols::ARROWS_RIGHT_LEFT,
+                "deviation-minor-fg",
                 "deviation-minor-bg",
             ),
             (
                 support::without_prior(),
                 "manual.no_reference",
-                symbols::FIBER_NEW,
+                symbols::DATABASE_QUESTION,
+                "no-reference-fg",
                 "no-reference-bg",
             ),
         ] {
@@ -60,15 +63,16 @@ fn deviations_and_missing_references_have_distinct_marks_in_every_theme() {
                     .any(|text| text.galley.job.text == label)
             };
             assert!(drawn(catalogue.text(label)), "{theme:?} {label}");
-            assert!(drawn(icon), "Missing {label} icon in {theme:?}");
-            assert!(!drawn(symbols::HELP), "Confidence icon used for deviation");
+            let (_, colour) = symbol_paint::find(&output, icon).expect("deviation mark");
+            assert_eq!(colour, theme.palette().color(stroke).expect("foreground"));
+            assert!(symbol_paint::find(&output, symbols::EYE_QUESTION).is_none());
             let background = theme.palette().color(fill).expect("deviation colour");
             assert!(
                 output.shapes.iter().any(|shape| matches!(&shape.shape,
                 Shape::Rect(frame) if frame.fill == background)),
                 "{theme:?} {fill}"
             );
-            if icon == symbols::FIBER_NEW {
+            if icon == symbols::DATABASE_QUESTION {
                 let border = theme
                     .palette()
                     .color("no-reference-border")
@@ -151,12 +155,18 @@ fn averages_and_expired_references_keep_major_warnings_without_inventing_a_termi
         assert_eq!(drawn("Commodity average: 100"), average);
         assert_eq!(drawn("age at review"), !average);
         assert_eq!(drawn("16 days"), !average);
-        assert_eq!(drawn(symbols::HISTORY), !average);
+        assert_eq!(
+            symbol_paint::find(&output, symbols::HISTORY).is_some(),
+            !average
+        );
         assert_eq!(drawn("No terminal reference"), average && !major);
         assert_eq!(drawn("Difference:"), !average || major);
-        assert_eq!(drawn(symbols::CRISIS_ALERT), major);
+        assert_eq!(
+            symbol_paint::find(&output, symbols::ALERT_OCTAGON).is_some(),
+            major
+        );
         assert_eq!(drawn("Confirmation required"), major);
-        assert!(!drawn(symbols::COMPARE_ARROWS));
+        assert!(symbol_paint::find(&output, symbols::ARROWS_RIGHT_LEFT).is_none());
     }
 }
 

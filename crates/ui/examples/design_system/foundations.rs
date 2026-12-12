@@ -211,11 +211,11 @@ impl Base {
                 }
                 let value = entry
                     .pointer("/$value/value")
-                    .and_then(Value::as_u64)
+                    .and_then(Value::as_f64)
                     .ok_or("Missing dimension")?;
                 dimensions.push((value, name));
             }
-            dimensions.sort();
+            dimensions.sort_by(|(a, _), (b, _)| a.total_cmp(b));
             for (value, name) in dimensions {
                 write!(css, "--{name}:{value}px;")?;
                 let property = if family == "radius" {

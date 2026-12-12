@@ -25,6 +25,14 @@ The 18 additional pairs cover the hover mark on the hovered row, minor, major an
 
 Ratios in this table are rounded to the nearest hundredth. High contrast retains its existing hover bar at 10.78:1. No colours are sampled from a screenshot in these calculations.
 
+### Outline icon checks
+
+Corrected 2026-12-12. [ADR-0017](../adr/0017-tabler-outline-icons.md) changes the desktop to 197 Tabler outlines and Tallyline’s `gamepad-off`. The earlier Material Symbols atlas checks and geometric measurements below remain historical. They provide no pass result for the new renderer.
+
+The [catalogue checks](../../crates/egui/tests/symbols.rs) exercise every mark at 16, 20 and 24 logical px in all three themes at 100, 125, 150, 175 and 200%. They check vector positions, foreground, line width and dot radii. A local headless egui/WGPU inspection on Windows also rendered the reference-data view and sheets of all 198 symbols at 100% in Light, 125% in Dark and 150% in High contrast. The small link modifiers and HDR letters benefit from their visible labels. These sheets do not cover every background or a physical monitor.
+
+Compare 16, 20 and 24 logical px at the same 1.5 logical px stroke. Check that the question marks in `eye-question` and `database-question` retain their dots, the warning in `alert-octagon` remains distinct and the diagonal in `gamepad-off` survives scaling. Compare all three themes on plain, hovered, selected and marked backgrounds. Verify 3:1 for meaningful marks, 24 × 24 minimum targets, a visible focus ring and a label that conveys the task without the symbol. Record the native display scale separately from the app setting. See the [rendered checks](tokens.md#rendered-checks).
+
 ### Evidence boundary
 
 - Drawn egui controls and keyboard tests cover the paths listed in [components.md](components.md). [Settings tests](../../crates/ui/tests/shell_layout/settings.rs) exercise changing the saved size, a failed save, a reload and keyboard return to 100%. The [storage test](../../crates/app/tests/storage_bootstrap.rs) checks that the choice survives reopening with the coordinated backup. At 800 × 640 the 2× zoom tests exercise a 400 × 320 logical layout. This cannot establish independent text resizing or physical hit areas at every OS scale.

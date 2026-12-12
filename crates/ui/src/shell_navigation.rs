@@ -6,7 +6,7 @@
 use crate::api::model::View;
 use crate::api::{Catalogue, ShellState};
 use crate::shell_metrics as metrics;
-use tallyline_egui::symbols;
+use tallyline_egui::symbols::{self, Symbol};
 
 pub(crate) fn show(
     ui: &mut egui::Ui,
@@ -23,16 +23,17 @@ pub(crate) fn show(
     egui::ScrollArea::vertical()
         .id_salt("navigation-scroll")
         .show(ui, |ui| {
-            for (view, key, glyph) in [
-                (View::Home, "menu.home", symbols::INBOX),
-                (View::Reference, "reference.title", symbols::VIEW_LIST),
-                (View::Manual, "manual.title", symbols::EDIT_NOTE),
-                (View::Queue, "menu.queue", symbols::HISTORY),
+            for (view, key, symbol) in [
+                (View::Home, "menu.home", symbols::HOME),
+                (View::Reference, "reference.title", symbols::LIST_DETAILS),
+                (View::Manual, "manual.title", symbols::FORMS),
+                (View::Queue, "menu.queue", symbols::HISTORY_TOGGLE),
                 (View::Settings, "menu.settings", symbols::SETTINGS),
             ] {
                 let enabled = view != View::Home || state.settings().onboarding_complete();
                 let label = catalogue.text(key);
-                let mut control = button(ui, glyph, label, expanded).selected(state.view() == view);
+                let mut control =
+                    button(ui, symbol, label, expanded).selected(state.view() == view);
                 if state.view() == view {
                     control = control.fill(selected_fill);
                 }
@@ -60,7 +61,7 @@ pub(crate) fn show(
                 let label = catalogue.text("release.back_setup");
                 let response = ui
                     .push_id("nav-setup", |ui| {
-                        ui.add(button(ui, symbols::UNDO, label, expanded))
+                        ui.add(button(ui, symbols::ARROW_LEFT, label, expanded))
                     })
                     .inner;
                 response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
@@ -70,7 +71,7 @@ pub(crate) fn show(
             }
             ui.push_id("nav-help", |ui| {
                 let label = catalogue.text("menu.help");
-                let response = ui.add(button(ui, symbols::HELP, label, expanded));
+                let response = ui.add(button(ui, symbols::HELP_CIRCLE, label, expanded));
                 let menu = egui::Popup::menu(&response);
                 let restore_focus =
                     menu.is_open() && ui.input(|input| input.key_pressed(egui::Key::Escape));
@@ -92,16 +93,8 @@ pub(crate) fn show(
         });
 }
 
-fn button<'a>(
-    ui: &egui::Ui,
-    glyph: &'static str,
-    label: &'a str,
-    expanded: bool,
-) -> egui::Button<'a> {
-    let icon = egui::RichText::new(glyph).font(egui::FontId::new(
-        metrics::ICON,
-        egui::FontFamily::Name(symbols::FAMILY.into()),
-    ));
+fn button<'a>(ui: &egui::Ui, symbol: Symbol, label: &'a str, expanded: bool) -> egui::Button<'a> {
+    let icon = symbol.atom(metrics::ICON);
     let button = if expanded {
         egui::Button::new((icon, tallyline_egui::button_text(label))).wrap()
     } else {

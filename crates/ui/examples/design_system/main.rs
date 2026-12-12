@@ -4,6 +4,7 @@
 //! Writes the offline design reference using the desktop palette and symbol catalogue.
 
 mod catalogue;
+mod comparison;
 mod foundations;
 mod review;
 mod style;
@@ -22,6 +23,7 @@ fn main() -> Result<()> {
     let page = render()?;
     fs::create_dir_all(&output)?;
     fs::write(output.join("index.html"), page)?;
+    comparison::write(&output.join("tabler"))?;
     Ok(())
 }
 
@@ -58,7 +60,7 @@ fn render() -> Result<String> {
         &mut html,
         "icons",
         "Icons",
-        "Material Symbols Rounded · 156 local glyphs. Pair each state icon with text.",
+        "Tabler Outline 3.57.0 · 197 symbols and a custom gamepad. Each group shows 16, 20 and 24 px. Pair each state icon with text.",
         &catalogue::icons()?,
     )?;
     section(
@@ -90,7 +92,7 @@ fn render() -> Result<String> {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tallyline · Design system</title>
 <link rel="icon" href="../branding/tallyline-avatar-dark.svg">
-<style>{css}{styles}</style></head>
+<style>{fonts}{css}{styles}</style></head>
 <body>{skip_links}
 <div class="shell">{nav}<div class="workspace">
 <header><span>Design system</span>
@@ -102,6 +104,7 @@ fn render() -> Result<String> {
 </fieldset></header>
 <main>{html}</main>
 </div></div></body></html>"##,
+        fonts = style::FONTS,
         styles = style::CSS
     ))
 }
@@ -112,14 +115,19 @@ fn navigation(css: &mut String, skip_links: &mut String) -> Result<String> {
 <div class="brand"><img src="../branding/tallyline-avatar-dark.svg" width="40" height="40" alt="">Tallyline</div>"#,
     );
     for (group, id, label, glyph) in [
-        ("Explore", "overview", "Overview", symbols::VIEW_LIST),
-        ("Foundations", "colour", "Colour", symbols::PALETTE),
-        ("", "type", "Typography", symbols::DESCRIPTION),
-        ("", "layout", "Layout &amp; motion", symbols::ASPECT_RATIO),
-        ("", "icons", "Icons", symbols::INVENTORY_2),
-        ("Patterns", "controls", "Controls", symbols::TUNE),
-        ("", "states", "State library", symbols::FACT_CHECK),
-        ("", "checks", "Accessibility", symbols::VISIBILITY),
+        ("Explore", "overview", "Overview", symbols::LAYOUT_DASHBOARD),
+        ("Foundations", "colour", "Colour", symbols::COLOR_SWATCH),
+        ("", "type", "Typography", symbols::TYPOGRAPHY),
+        ("", "layout", "Layout &amp; motion", symbols::LAYOUT),
+        ("", "icons", "Icons", symbols::ICONS),
+        (
+            "Patterns",
+            "controls",
+            "Controls",
+            symbols::ADJUSTMENTS_HORIZONTAL,
+        ),
+        ("", "states", "State library", symbols::LIBRARY),
+        ("", "checks", "Accessibility", symbols::ACCESSIBLE),
     ] {
         if !group.is_empty() {
             write!(nav, "<strong class=eyebrow>{group}</strong>")?;
@@ -167,6 +175,16 @@ fn escape(text: &str) -> String {
         .replace('"', "&quot;")
 }
 
-fn icon(glyph: &str) -> String {
-    format!(r#"<i aria-hidden="true">{glyph}</i>"#)
+fn icon(symbol: symbols::Symbol) -> String {
+    sized_icon(symbol, 20)
+}
+
+fn sized_icon(symbol: symbols::Symbol, size: u8) -> String {
+    let stroke = 24.0 * symbols::STROKE / f32::from(size);
+    let Some(paths) = symbol.svg_paths() else {
+        return escape(symbol.name());
+    };
+    format!(
+        r#"<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round">{paths}</svg>"#
+    )
 }

@@ -17,7 +17,12 @@ fn the_specimen_is_local_and_complete() -> super::Result<()> {
     assert_eq!(html.matches("<div class=\"colour\">").count(), 99);
     assert_eq!(html.matches("<code class=\"hex ").count(), 297);
     assert_eq!(html.matches("<div class=\"specimen\">").count(), 20);
-    for &(name, _) in symbols::ALL {
+    assert!(html.contains("Tabler Outline 3.57.0"));
+    assert!(!html.contains("MaterialSymbolsRounded"));
+    assert!(html.contains("width-icon:1.5px"));
+    for &(name, symbol) in symbols::ALL {
+        let paths = symbol.svg_paths().ok_or("Missing paths")?;
+        assert!(html.matches(paths).count() >= 3, "{name}");
         assert!(html.contains(&format!("<code>{name}</code>")), "{name}");
     }
     for value in html.split("href=\"#").skip(1) {

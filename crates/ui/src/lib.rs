@@ -11,7 +11,6 @@ mod state;
 mod catalogue;
 mod fan_kit;
 mod fonts;
-mod material_symbols_font;
 
 mod control_focus;
 mod shell;

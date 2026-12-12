@@ -14,7 +14,7 @@ struct Sample {
     age: &'static str,
     change: &'static str,
     difference: &'static str,
-    glyph: &'static str,
+    glyph: symbols::Symbol,
     status: &'static str,
     action: &'static str,
 }
@@ -40,7 +40,7 @@ const EXAMPLES: [Sample; 5] = [
         age: "2 days ago",
         change: "Δ +1.2%",
         difference: "+28",
-        glyph: symbols::COMPARE_ARROWS,
+        glyph: symbols::ARROWS_RIGHT_LEFT,
         status: "Minor deviation",
         action: "Cross-check the price. This small change alone does not block release.",
     },
@@ -52,7 +52,7 @@ const EXAMPLES: [Sample; 5] = [
         age: "3 days ago",
         change: "Δ +26.2%",
         difference: "+273",
-        glyph: symbols::CRISIS_ALERT,
+        glyph: symbols::ALERT_OCTAGON,
         status: "Major deviation",
         action: "The reading is clear, but the price is outside tolerance. Check it against the terminal before confirming.",
     },
@@ -64,7 +64,7 @@ const EXAMPLES: [Sample; 5] = [
         age: "No terminal price",
         change: "No reference",
         difference: "—",
-        glyph: symbols::FIBER_NEW,
+        glyph: symbols::DATABASE_QUESTION,
         status: "No reference",
         action: "No previous price at this terminal. Compare with the commodity average of 3,120 aUEC. It is a separate reference.",
     },
@@ -76,7 +76,7 @@ const EXAMPLES: [Sample; 5] = [
         age: "5 hours ago",
         change: "Correct",
         difference: "—",
-        glyph: symbols::EDIT_SQUARE,
+        glyph: symbols::EDIT,
         status: "Unreadable price",
         action: "Enter the price shown at the terminal. The previous UEX price is a reference only.",
     },
@@ -105,7 +105,7 @@ pub(super) fn show(html: &mut String, css: &mut String) -> super::Result<()> {
         } else {
             ""
         };
-        let glyph = super::icon(glyph);
+        let glyph = super::sized_icon(glyph, 16);
         let cells = match id {
             "correct" => format!(r#"<span class="change">{glyph}{change}</span><span>—</span>"#),
             "equal" => format!(r#"<b>{price}</b><span class="change">{change}</span>"#),
@@ -153,13 +153,13 @@ pub(super) fn show(html: &mut String, css: &mut String) -> super::Result<()> {
       <a href="#type"><div class="letters">Aa <b>1,315</b></div>Typography <span>→</span></a>
       <a href="#icons"><div class="samples">{samples}</div>Icons <span>→</span></a>
     </div></section>"##,
-        science = super::icon(symbols::SCIENCE),
+        science = super::sized_icon(symbols::FLASK, 16),
         key = super::icon(symbols::KEYBOARD),
         samples = [
-            symbols::DOCUMENT_SCANNER,
-            symbols::EDIT_NOTE,
-            symbols::CHECK_CIRCLE,
-            symbols::CLOUD_DONE
+            symbols::SCAN,
+            symbols::FILE_PENCIL,
+            symbols::CIRCLE_CHECK,
+            symbols::CLOUD_CHECK
         ]
         .map(super::icon)
         .join("")

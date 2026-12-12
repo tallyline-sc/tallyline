@@ -150,7 +150,7 @@ fn terminal_reference(
     )));
     if outdated {
         ui.horizontal(|ui| {
-            let colour = state_icon(ui, Icon::History, theme, "reference-outdated-fg");
+            let colour = state_icon(ui, Icon::OutdatedReference, theme, "reference-outdated-fg");
             ui.colored_label(colour, catalogue.text("review.outdated"));
         });
     }
@@ -184,8 +184,8 @@ fn state_icon(ui: &mut Ui, icon: Icon, theme: Theme, token: &str) -> Color32 {
 
 fn marking(ui: &mut Ui, deviation: Option<Deviation>, catalogue: &Catalogue, theme: Theme) {
     let (icon, token, label) = match deviation {
-        Some(Deviation::Major) => (Icon::CrisisAlert, "deviation-major-fg", "review.major"),
-        Some(Deviation::Minor) => (Icon::CompareArrows, "deviation-minor-fg", "review.minor"),
+        Some(Deviation::Major) => (Icon::MajorDeviation, "deviation-major-fg", "review.major"),
+        Some(Deviation::Minor) => (Icon::MinorDeviation, "deviation-minor-fg", "review.minor"),
         Some(Deviation::Equal | Deviation::NoReference) => return,
         None => {
             ui.label(catalogue.text("review.precision_unavailable"));
@@ -204,7 +204,7 @@ fn marking(ui: &mut Ui, deviation: Option<Deviation>, catalogue: &Catalogue, the
 
 pub(crate) fn no_reference(ui: &mut Ui, text: &str, theme: Theme) {
     ui.horizontal(|ui| {
-        let foreground = state_icon(ui, Icon::FiberNew, theme, "no-reference-fg");
+        let foreground = state_icon(ui, Icon::NoReference, theme, "no-reference-fg");
         let palette = theme.palette();
         let rect = ui
             .add(Chip {

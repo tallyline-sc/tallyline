@@ -3,7 +3,7 @@
 
 //! Typed account and operational credential feedback.
 
-use tallyline_egui::symbols;
+use tallyline_egui::symbols::{self, Symbol};
 use tallyline_submission::api::model::{AccountState, CredentialFailure, Persistence};
 
 const ICON_SIZE: f32 = 20.0;
@@ -32,7 +32,7 @@ pub(super) fn show(
             self::line(
                 ui,
                 &format!("{}: {username}", catalogue.text("credentials.validated")),
-                symbols::CHECK_CIRCLE,
+                symbols::LOCK_CHECK,
                 "success-fg",
                 theme,
             );
@@ -53,31 +53,31 @@ fn failure(
     catalogue: &crate::api::Catalogue,
     theme: tallyline_egui::Theme,
 ) {
-    let (glyph, tone) = match failure {
-        CredentialFailure::InvalidKey => (symbols::VPN_KEY_OFF, "critical-fg"),
-        CredentialFailure::NotAllowed => (symbols::BLOCK, "critical-fg"),
-        CredentialFailure::InvalidInput => (symbols::EDIT_SQUARE, "critical-fg"),
+    let (symbol, tone) = match failure {
+        CredentialFailure::InvalidKey => (symbols::LOCK_X, "critical-fg"),
+        CredentialFailure::NotAllowed => (symbols::BAN, "critical-fg"),
+        CredentialFailure::InvalidInput => (symbols::EDIT, "critical-fg"),
         CredentialFailure::InvalidToken | CredentialFailure::MissingToken => {
-            (symbols::VPN_KEY_ALERT, "critical-fg")
+            (symbols::LOCK_OFF, "critical-fg")
         }
         CredentialFailure::UpdateRequired | CredentialFailure::ClientVersionMissing => {
-            (symbols::UPDATE, "caution-fg")
+            (symbols::CIRCLE_ARROW_UP, "caution-fg")
         }
         CredentialFailure::Unavailable | CredentialFailure::Superseded => {
             (symbols::CLOUD_OFF, "caution-fg")
         }
-        CredentialFailure::Storage(_) => (symbols::LOCK_RESET, "caution-fg"),
+        CredentialFailure::Storage(_) => (symbols::LOCK_COG, "caution-fg"),
     };
     self::line(
         ui,
         catalogue.text(self::failure_key(failure)),
-        glyph,
+        symbol,
         tone,
         theme,
     );
 }
 
-fn line(ui: &mut egui::Ui, text: &str, glyph: &str, tone: &str, theme: tallyline_egui::Theme) {
+fn line(ui: &mut egui::Ui, text: &str, symbol: Symbol, tone: &str, theme: tallyline_egui::Theme) {
     let colour = theme
         .palette()
         .color(tone)
@@ -85,13 +85,7 @@ fn line(ui: &mut egui::Ui, text: &str, glyph: &str, tone: &str, theme: tallyline
     ui.horizontal_top(|ui| {
         let (rect, _) =
             ui.allocate_exact_size(egui::vec2(ICON_SIZE, ICON_SIZE), egui::Sense::hover());
-        ui.painter().text(
-            rect.center(),
-            egui::Align2::CENTER_CENTER,
-            glyph,
-            egui::FontId::new(ICON_SIZE, egui::FontFamily::Name(symbols::FAMILY.into())),
-            colour,
-        );
+        symbol.paint(ui.painter(), rect, colour);
         ui.add(egui::Label::new(tallyline_egui::TypeStyle::BODY.text(text).color(colour)).wrap());
     });
 }

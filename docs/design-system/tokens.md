@@ -4,17 +4,19 @@
 
 Corrected 2026-12-12. [ADR-0005](../adr/0005-rust-and-egui.md) and O-112 place native styling in [tallyline-egui](../../crates/egui/). The JavaFX mapping is historical. The source and resolved values are checked in Rust. O-73 fixes the minimum viewport. The hover mark and light minor outline meet the contrast floor against their actual backgrounds. The egui crate reconciles its committed snapshot against the DTCG sources. See [component adoption](components.md) and the [measurements](accessibility-report.md).
 
-The design tokens of the app's design system, Tallyline, live in [`ui/design-tokens/`](../../ui/design-tokens/). They were converted from the Claude Design system Tallyline, version `1791542897-a5d3` (2026-10-09), by `ConvertTokens.java` (removed 2026-10-12, see "Regenerating" below). The token files are the repository's source of truth; the Claude Design artifact is a reference and is never read at build or run time. Why this schema and these rules: [ADR-0004](../adr/0004-design-system.md).
+[`ui/design-tokens/`](../../ui/design-tokens/) holds the maintained sources. The original DTCG conversion used Claude Design system Tallyline version `1791542897-a5d3` (2026-10-09). The archive is a reference only and the converter was removed on 2026-10-12. [ADR-0004](../adr/0004-design-system.md) records the schema and [ADR-0017](../adr/0017-tabler-outline-icons.md) governs the current icon assignments.
 
 ## Files
 
 | File | Contents |
 |---|---|
 | `tokens.resolver.json` | The [DTCG Resolver Module 2025.10](https://www.designtokens.org/TR/2025.10/resolver/) document: one set `base` and one modifier `theme` with the contexts `dark` (default), `light` and `high-contrast` |
-| `base.tokens.json` | Theme-independent tokens in the [DTCG Format Module 2025.10](https://www.designtokens.org/TR/2025.10/format/): `font-face`, `font-family`, `typography` (20 styles), `spacing` (10), `radius` (3), `width` (6), `size` (16, two of them deprecated), `motion` (2 durations, 1 easing) |
+| `base.tokens.json` | Theme-independent tokens in the [DTCG Format Module 2025.10](https://www.designtokens.org/TR/2025.10/format/): `font-face`, `font-family`, `typography` (20 styles), `spacing` (10), `radius` (3), `width` (7), `size` (17, two of them deprecated), `motion` (2 durations, 1 easing) |
 | `theme-<id>.tokens.json` | Per theme: `color` (99 tokens, [DTCG Color Module 2025.10](https://www.designtokens.org/TR/2025.10/color/), sRGB with `hex`) and `shadow` (3) |
 | `pairings.json` | The declared foreground/ground pairs with their required ratio per theme (593 overall, including native review and selection surfaces) and the co-occurrence list |
-| `states.json` | The state ids with label, icon, tokens and accessible text (195 active, one retired); their mapping is [states.md](states.md) |
+| `states.json` | The state ids with label, icon, tokens and accessible text (195 active, one retired). See [states.md](states.md). |
+| `navigation.csv` | Icon choices by desktop and gallery action |
+| `icon-mapping.csv` | Migration reference for the 156 former Material names |
 
 The three DTCG modules are Final Community Group Reports of 28 October 2025 (checked on designtokens.org on 2026-10-09). Our own data sits under the `$extensions` key `tallyline` (the product name, O-8).
 
@@ -73,10 +75,25 @@ Root font size = max(`Font.getDefault().getSize()`, 14 px) × the user's text-si
 
 **Spacing:** 2, 4, 6, 8, 12, 16, 24, 32 px; cell padding 8 px (compact) and 12 px (comfortable). **Radius:** 0, 2, 4 px. **Width:** hairline 1, state 2, focus ring 2, focus gap 1, frame accent 2, selection mark 4 px.
 
-**Size.** Comfortable rows start at 36 px and compact rows at 28 px. Standard controls start at 32 px and small and in-cell controls at 24 px. Icons measure 16 or 20 px within their targets. Keep the 48 px rail, 232 px sidebar, 40 px minimum top bar, 28 px minimum status bar and 96 px Fan Kit logo frame. The 1280 × 720 design reference is historical. The desktop minimum is 800 × 640 logical pixels before zoom. O-73 sets a 24 × 24 px minimum target at 100% in both densities. The 20 and 28 px `size-crop-thumb-*` tokens are deprecated with CropThumbnail. No view shows a fixed-height crop column.
+**Size.** Comfortable rows start at 36 px and compact rows at 28 px. Standard controls start at 32 px and small and in-cell controls at 24 px. Icons measure 16, 20 or 24 px within their targets. Keep the 48 px rail, 232 px sidebar, 40 px minimum top bar, 28 px minimum status bar and 96 px Fan Kit logo frame. The 1280 × 720 design reference is historical. The desktop minimum is 800 × 640 logical pixels before zoom. O-73 sets a 24 × 24 px minimum target at 100% in both densities. The 20 and 28 px `size-crop-thumb-*` tokens are deprecated with CropThumbnail. No view shows a fixed-height crop column.
+
+## Interface icons
+
+Corrected 2026-12-12. [ADR-0017](../adr/0017-tabler-outline-icons.md) and O-151 adopt [Tabler Icons 3.57.0](https://github.com/tabler/tabler-icons/tree/v3.57.0/icons/outline) and one Tallyline outline. The [sprite](../../crates/egui/assets/tabler.svg) contains 197 symbols. [Gamepad off](../../crates/egui/assets/gamepad-off.svg) represents a closed game. The text fonts, product artwork and Fan Kit unit are independent of this catalogue.
+
+| Size token | At 100% | Typical placement |
+|---|---|---|
+| `size-icon-sm` | 16 logical px | Inline states, dense rows and small controls |
+| `size-icon-md` | 20 logical px | Navigation, buttons and standard controls |
+| `size-icon-lg` | 24 logical px | Large cues, empty states and gallery comparison |
+
+Draw on a 24-unit grid in the current foreground colour. Keep `width-icon` at 1.5 logical px across all three sizes. Centre the mark in the target. At 100% even a 16 px mark needs a 24 × 24 px target if interactive. A visible label and its icon share one hit area and focus stop. In the narrow rail supply the name in the tooltip and accessible label. Keep state text visible. Never rely on colour or a shape alone.
+
+Choose the symbol by context. [State IDs](../../ui/design-tokens/states.json) and [navigation actions](../../ui/design-tokens/navigation.csv) take precedence over the [156 legacy name mappings](../../ui/design-tokens/icon-mapping.csv). For example, use `eye-question` for a reading check and `help-circle` for Help. Keep label, state ID and accessible text stable when artwork changes.
 
 ## Rendered checks
 
+- **Icons.** Compare all sizes across the three themes in the [offline specimen](README.md#explore-locally). Examine the native render separately at 100, 125 and 150%, including small gaps and adjacent marks. Inspect the label, focus ring and clipping in both densities. Check a long sidebar label, narrow rail, ageing reference and selected row.
 - **Readable crop (R-UI-3/11).** Measure the rendered body cap height and source digit cap height in consistent pixel units. Use the smallest positive integer magnification that makes digits at least twice the body cap height, with nearest-neighbour sampling. At the 14 px base, IBM Plex Sans has a nominal cap height of 0.698 em, about 9.8 px. With source digits of 7 px the factor is 3. No fixed 32–96 px crop height applies. Apply this in both the DetailStrip and the confirmation dialog. Grow the strip and provide keyboard scrolling for overflow. Missing measurements require explicit guidance and an inspectable crop. Test fractional display scaling, changing displays and a skewed source against known synthetic pixel boundaries.
 - **Combined states.** Render dark, light and high contrast with the actual fonts, icons, alpha and backgrounds. Measure the final foreground and adjacent composites for text, focus, selection, confidence, deviation and borders in the gallery combinations. Require text contrast of at least 4.5:1 and non-text indicators of at least 3:1. Preserve the higher declared pairing targets, including 7:1 for high-contrast text. Test greyscale legibility, selection plus focus on a marked field and focus against the dialog scrim. Token comparisons alone leave rendered acceptance open.
 - **Display matrix.** At the 800 × 640 logical minimum and larger windows, exercise keyboard-only flows at 100, 125, 150, 175, 200 and 250% display scale and move between displays of different scales. Test the actual 200% text setting separately from the existing 2× zoom tests. Require complete, reachable controls, unclipped units, visible focus and readable notices through reflow. Check Windows and Linux X11 and native Wayland on x64 and repeat on planned ARM64 targets before claiming support.

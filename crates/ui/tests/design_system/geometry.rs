@@ -31,6 +31,14 @@ fn minimum_window_and_control_sizes_agree_with_the_desktop() -> Result<()> {
     assert_eq!(size("window-min-height")?, 640);
     assert_eq!(size("row-compact")?, 28);
     assert_eq!(size("row-comfortable")?, 36);
+    assert_eq!(size("icon-sm")?, 16);
+    assert_eq!(size("icon-md")?, 20);
+    assert_eq!(size("icon-lg")?, 24);
+    assert_eq!(
+        base.pointer("/width/width-icon/$value/value")
+            .and_then(Value::as_f64),
+        Some(f64::from(tallyline_egui::symbols::STROKE))
+    );
     let minimum = size("in-cell-control")?;
     assert!(minimum >= 24 && minimum <= size("row-compact")?);
     assert!(size("control-small")? >= 24);

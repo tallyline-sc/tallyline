@@ -15,29 +15,40 @@ fn icon_and_label_share_one_button_target() {
     let context = egui::Context::default();
     tallyline_ui::api::configure_fonts(&context, resources::font_files().expect("bundled fonts"));
     tallyline_egui::apply_theme(&context, Theme::Dark, Density::Compact, Motion::Reduced);
-    let mut target = Rect::NOTHING;
-    let mut output = context.run_ui(RawInput::default(), |ui| {
-        target = ui
-            .add(IconButton {
-                icon: Icon::Edit,
-                label: "Edit price",
-            })
-            .interact_rect;
-    });
-    output.textures_delta.clear();
-    assert!(target.width() >= 24.0 && target.height() >= 24.0);
-    for label in [symbols::EDIT, "Edit price"] {
+    for enabled in [true, false] {
+        let mut target = Rect::NOTHING;
+        let mut output = context.run_ui(RawInput::default(), |ui| {
+            target = ui
+                .add_enabled(
+                    enabled,
+                    IconButton {
+                        icon: Icon::CorrectValue,
+                        label: "Edit price",
+                    },
+                )
+                .interact_rect;
+        });
+        output.textures_delta.clear();
+        assert!(target.width() >= 24.0 && target.height() >= 24.0);
         let text = output
             .shapes
             .iter()
             .filter_map(super::paint_text::shape)
-            .find(|text| text.galley.job.text == label)
-            .expect("painted button content");
+            .find(|text| text.galley.job.text == "Edit price")
+            .expect("painted button label");
         let bounds = text.galley.rect.translate(text.pos.to_vec2());
-        assert!(
-            target.contains_rect(bounds),
-            "Inactive {label} at {bounds:?} outside {target:?}"
-        );
+        let (icon, colour) =
+            crate::symbol_paint::find(&output, symbols::EDIT).expect("painted edit icon");
+        assert!(target.contains_rect(bounds) && target.contains_rect(icon));
+        assert!(icon.right() <= bounds.left());
+        let visuals = &context.global_style().visuals;
+        let foreground = visuals.widgets.inactive.text_color();
+        let expected = if enabled {
+            foreground
+        } else {
+            visuals.disable(foreground)
+        };
+        assert_eq!(colour, expected);
     }
 }
 
@@ -54,7 +65,7 @@ fn keyboard_activation_of_an_icon_button_uses_only_the_readable_name() {
             }
             if ui
                 .add(IconButton {
-                    icon: Icon::Edit,
+                    icon: Icon::CorrectValue,
                     label: "Edit price",
                 })
                 .clicked()

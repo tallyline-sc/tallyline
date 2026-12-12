@@ -9,7 +9,8 @@ use tallyline_ui::api::model::{BackgroundEvent, SettingsCommand};
 use tallyline_ui::api::{Catalogue, ShellState, show_submission_settings};
 use tallyline_workflows::api::model::AppSettings;
 
-mod submission_support;
+#[path = "resources/fonts.rs"]
+mod fonts;
 
 #[test]
 #[expect(
@@ -21,7 +22,7 @@ fn r_sub_8_r_sub_9_r_nf_5__drawn_mode_and_age_changes_wait_for_persistence_and_k
     let catalogue = Catalogue::english().unwrap();
     let mut shell = ShellState::default();
     shell.receive(BackgroundEvent::SettingsLoaded(AppSettings::default()));
-    let mut fonts = Some(submission_support::font_files().unwrap());
+    let mut fonts = Some(fonts::font_files().unwrap());
     let mut harness = Harness::builder()
         .with_size(egui::vec2(900.0, 900.0))
         .build_ui_state(

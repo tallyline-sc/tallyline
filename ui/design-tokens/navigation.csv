@@ -1,0 +1,16 @@
+token,label,material,icon
+nav.desktop.home,Home,inbox,home
+nav.desktop.reference,Reference data,view_list,list-details
+nav.desktop.manual,Manual Report,edit_note,forms
+nav.desktop.queue,Queue and history,history,history-toggle
+nav.desktop.settings,Settings,settings,settings
+nav.desktop.setup,Back to setup,undo,arrow-left
+nav.desktop.help,Help,help,help-circle
+nav.gallery.overview,Overview,view_list,layout-dashboard
+nav.gallery.colour,Colour,palette,color-swatch
+nav.gallery.typography,Typography,description,typography
+nav.gallery.layout,Layout & motion,aspect_ratio,layout
+nav.gallery.icons,Icons,inventory_2,icons
+nav.gallery.controls,Controls,tune,adjustments-horizontal
+nav.gallery.states,State library,fact_check,library
+nav.gallery.accessibility,Accessibility,visibility,accessible

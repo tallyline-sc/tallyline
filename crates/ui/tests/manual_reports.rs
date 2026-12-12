@@ -3,10 +3,14 @@
 
 //! Keyboard-driven manual Report entry contracts.
 
+#[path = "resources/fonts.rs"]
+mod fonts;
+
 use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
 };
+use fonts::font_files;
 use tallyline_game::api::model::GameEnvironment;
 use tallyline_reporting::api::model::{Report, ReportId, ReportKey};
 use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp, TradeSide};
@@ -222,23 +226,6 @@ fn r_man_3_r_ui_2__resumed_draft_keeps_empty_inputs_until_keyboard_entry_and_que
         harness.state_mut().manual_mut().take_command(),
         Some(ManualCommand::Edit { edits, .. }) if matches!(edits.as_slice(), [tallyline_reporting::api::ManualEdit::TakeOver(_)])
     ));
-}
-
-fn font_files() -> Result<tallyline_ui::api::model::FontFiles, &'static str> {
-    Ok(tallyline_ui::api::model::FontFiles {
-        material_symbols: include_bytes!(
-            "../assets/fonts/material-symbols/MaterialSymbolsRounded-Tallyline.ttf"
-        )
-        .to_vec()
-        .try_into()?,
-        plex_regular: include_bytes!("../assets/fonts/ibm-plex/IBMPlexSans-Regular.ttf").to_vec(),
-        plex_semibold: include_bytes!("../assets/fonts/ibm-plex/IBMPlexSans-SemiBold.ttf").to_vec(),
-        plex_bold: include_bytes!("../assets/fonts/ibm-plex/IBMPlexSans-Bold.ttf").to_vec(),
-        mono_regular: include_bytes!("../assets/fonts/jetbrains-mono/JetBrainsMonoNL-Regular.ttf")
-            .to_vec(),
-        mono_bold: include_bytes!("../assets/fonts/jetbrains-mono/JetBrainsMonoNL-Bold.ttf")
-            .to_vec(),
-    })
 }
 
 #[test]

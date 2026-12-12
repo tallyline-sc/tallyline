@@ -1,87 +1,84 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! State icons from the approved Material Symbols Rounded subset.
+//! Semantic review icons and themed button artwork.
 
-use egui::{Align2, Color32, FontFamily, FontId, Painter, Rect};
+use crate::symbols::{self, Symbol};
+use egui::{Atom, Color32, Painter, Rect, Vec2};
 
-use crate::symbols;
-
-/// A state icon used by Tallyline widgets.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Icon {
-    /// Help or confirmation needed.
-    Help,
-    /// Choose between alternatives.
-    AltRoute,
-    /// Correct a value.
-    EditSquare,
-    /// User-entered value.
-    Edit,
-    /// Confirmed value.
-    CheckCircle,
-    /// Double confirmation.
-    DoneAll,
-    /// Compare values.
-    CompareArrows,
-    /// Critical warning.
-    CrisisAlert,
-    /// New item without a reference.
-    FiberNew,
-    /// Outdated reference modifier.
-    History,
+impl Symbol {
+    /// Reserves a square in a widget and draws the symbol in its foreground colour.
+    #[must_use]
+    pub fn atom(self, size: f32) -> Atom<'static> {
+        Atom::paint(Vec2::splat(size), move |ui, args| {
+            self.paint(ui.painter(), args.rect, args.fallback_text_color);
+        })
+    }
 }
 
-/// A drawable glyph and its accessible name.
+/// A confidence, review or reference state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct IconGlyph {
-    /// The icon kind.
-    pub icon: Icon,
-    /// Localized or user-facing accessible label.
-    pub label: &'static str,
+pub enum Icon {
+    /// The reading needs confirmation.
+    ConfirmReading,
+    /// The user must choose among readings.
+    SelectReading,
+    /// The value needs correction.
+    CorrectValue,
+    /// The user entered the value.
+    UserEntered,
+    /// The user confirmed the value.
+    Confirmed,
+    /// OCR and AI agree.
+    DoubleConfirmed,
+    /// The row still needs review.
+    Unreviewed,
+    /// The value differs within tolerance.
+    MinorDeviation,
+    /// The value differs beyond tolerance.
+    MajorDeviation,
+    /// No reference is available.
+    NoReference,
+    /// The reference has expired.
+    OutdatedReference,
 }
 
 impl Icon {
-    /// The nine icons used for confidence and deviation states.
-    pub const STATE_ICONS: [Self; 9] = [
-        Self::Help,
-        Self::AltRoute,
-        Self::EditSquare,
-        Self::Edit,
-        Self::CheckCircle,
-        Self::DoneAll,
-        Self::CompareArrows,
-        Self::CrisisAlert,
-        Self::FiberNew,
+    /// All marked review states.
+    pub const STATE_ICONS: [Self; 11] = [
+        Self::ConfirmReading,
+        Self::SelectReading,
+        Self::CorrectValue,
+        Self::UserEntered,
+        Self::Confirmed,
+        Self::DoubleConfirmed,
+        Self::Unreviewed,
+        Self::MinorDeviation,
+        Self::MajorDeviation,
+        Self::NoReference,
+        Self::OutdatedReference,
     ];
 
-    pub(crate) const fn glyph(self) -> &'static str {
+    /// Returns the Tabler outline assigned to this state.
+    #[must_use]
+    pub const fn symbol(self) -> Symbol {
         match self {
-            Self::Help => symbols::HELP,
-            Self::AltRoute => symbols::ALT_ROUTE,
-            Self::EditSquare => symbols::EDIT_SQUARE,
-            Self::Edit => symbols::EDIT,
-            Self::CheckCircle => symbols::CHECK_CIRCLE,
-            Self::DoneAll => symbols::DONE_ALL,
-            Self::CompareArrows => symbols::COMPARE_ARROWS,
-            Self::CrisisAlert => symbols::CRISIS_ALERT,
-            Self::FiberNew => symbols::FIBER_NEW,
-            Self::History => symbols::HISTORY,
+            Self::ConfirmReading => symbols::EYE_QUESTION,
+            Self::SelectReading => symbols::ARROW_FORK,
+            Self::CorrectValue => symbols::EDIT,
+            Self::UserEntered => symbols::PENCIL,
+            Self::Confirmed => symbols::CIRCLE_CHECK,
+            Self::DoubleConfirmed => symbols::CHECKS,
+            Self::Unreviewed => symbols::CIRCLE,
+            Self::MinorDeviation => symbols::ARROWS_RIGHT_LEFT,
+            Self::MajorDeviation => symbols::ALERT_OCTAGON,
+            Self::NoReference => symbols::DATABASE_QUESTION,
+            Self::OutdatedReference => symbols::HISTORY,
         }
     }
 
-    pub(crate) fn font(size: f32) -> FontId {
-        FontId::new(size, FontFamily::Name(symbols::FAMILY.into()))
-    }
-
-    /// Draws this icon centred in `rect`.
-    pub fn paint(self, painter: &Painter, rect: Rect, color: Color32) {
-        painter.text(
-            rect.center(),
-            Align2::CENTER_CENTER,
-            self.glyph(),
-            Self::font(rect.width().min(rect.height())),
-            color,
-        );
+    /// Draws this icon centred in the supplied rectangle.
+    pub fn paint(self, painter: &Painter, rect: Rect, colour: Color32) {
+        self.symbol().paint(painter, rect, colour);
     }
 }

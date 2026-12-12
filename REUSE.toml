@@ -26,7 +26,10 @@ path = [
   "crates/adapter-storage/tests/fixtures/schema-thirteen.json",
   "crates/adapter-uex/contracts/*.json",
   "crates/egui/design/tokens.json",
+  "crates/ui/examples/design_system/comparison/legacy-states.csv",
   "ui/design-tokens/*.json",
+  "ui/design-tokens/icon-mapping.csv",
+  "ui/design-tokens/navigation.csv",
   "**/Cargo.toml",
   "Cargo.lock",
   "rust-toolchain.toml",
@@ -183,8 +186,14 @@ SPDX-FileCopyrightText = "2026 Lucas Greuloch"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
 [[annotations]]
-path = "crates/ui/assets/fonts/material-symbols/**"
-precedence = "closest"
+path = "crates/egui/assets/LICENSE"
+precedence = "override"
+SPDX-FileCopyrightText = "2020-2026 Paweł Kuna"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "crates/ui/examples/design_system/material-symbols/**"
+precedence = "override"
 SPDX-FileCopyrightText = "2026 Google LLC"
 SPDX-License-Identifier = "Apache-2.0"
 
