@@ -1,225 +1,84 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Small scalable state icons drawn with egui primitives.
+//! Semantic review icons and themed button artwork.
 
-use egui::{Color32, Painter, Pos2, Rect, Stroke, StrokeKind};
+use crate::symbols::{self, Symbol};
+use egui::{Atom, Color32, Painter, Rect, Vec2};
 
-/// A state icon used by Tallyline widgets.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Icon {
-    /// Help or confirmation needed.
-    Help,
-    /// Choose between alternatives.
-    AltRoute,
-    /// Correct a value.
-    EditSquare,
-    /// User-entered value.
-    Edit,
-    /// Confirmed value.
-    CheckCircle,
-    /// Double confirmation.
-    DoneAll,
-    /// Compare values.
-    CompareArrows,
-    /// Critical warning.
-    CrisisAlert,
-    /// New item without a reference.
-    FiberNew,
+impl Symbol {
+    /// Reserves a square in a widget and draws the symbol in its foreground colour.
+    #[must_use]
+    pub fn atom(self, size: f32) -> Atom<'static> {
+        Atom::paint(Vec2::splat(size), move |ui, args| {
+            self.paint(ui.painter(), args.rect, args.fallback_text_color);
+        })
+    }
 }
 
-/// A drawable glyph and its accessible name.
+/// A confidence, review or reference state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct IconGlyph {
-    /// The icon kind.
-    pub icon: Icon,
-    /// Localized or user-facing accessible label.
-    pub label: &'static str,
+pub enum Icon {
+    /// The reading needs confirmation.
+    ConfirmReading,
+    /// The user must choose among readings.
+    SelectReading,
+    /// The value needs correction.
+    CorrectValue,
+    /// The user entered the value.
+    UserEntered,
+    /// The user confirmed the value.
+    Confirmed,
+    /// OCR and AI agree.
+    DoubleConfirmed,
+    /// The row still needs review.
+    Unreviewed,
+    /// The value differs within tolerance.
+    MinorDeviation,
+    /// The value differs beyond tolerance.
+    MajorDeviation,
+    /// No reference is available.
+    NoReference,
+    /// The reference has expired.
+    OutdatedReference,
 }
 
 impl Icon {
-    /// The nine icons used for confidence and deviation states.
-    pub const STATE_ICONS: [Self; 9] = [
-        Self::Help,
-        Self::AltRoute,
-        Self::EditSquare,
-        Self::Edit,
-        Self::CheckCircle,
-        Self::DoneAll,
-        Self::CompareArrows,
-        Self::CrisisAlert,
-        Self::FiberNew,
+    /// All marked review states.
+    pub const STATE_ICONS: [Self; 11] = [
+        Self::ConfirmReading,
+        Self::SelectReading,
+        Self::CorrectValue,
+        Self::UserEntered,
+        Self::Confirmed,
+        Self::DoubleConfirmed,
+        Self::Unreviewed,
+        Self::MinorDeviation,
+        Self::MajorDeviation,
+        Self::NoReference,
+        Self::OutdatedReference,
     ];
 
-    /// Draw this icon centered in `rect`.
-    pub fn paint(self, painter: &Painter, rect: Rect, color: Color32) {
-        let stroke = Stroke::new((rect.width() / 12.0).clamp(1.0, 2.0), color);
-        let c = rect.center();
-        let r = rect.width().min(rect.height()) * 0.36;
+    /// Returns the Tabler outline assigned to this state.
+    #[must_use]
+    pub const fn symbol(self) -> Symbol {
         match self {
-            Self::Help => {
-                painter.circle_stroke(c, r, stroke);
-                painter.add(egui::Shape::line(
-                    vec![
-                        Pos2::new(c.x - r * 0.24, c.y - r * 0.12),
-                        Pos2::new(c.x - r * 0.12, c.y - r * 0.35),
-                        Pos2::new(c.x + r * 0.2, c.y - r * 0.32),
-                        Pos2::new(c.x + r * 0.24, c.y - r * 0.06),
-                        Pos2::new(c.x, c.y + r * 0.12),
-                        Pos2::new(c.x, c.y + r * 0.28),
-                    ],
-                    stroke,
-                ));
-                painter.circle_filled(Pos2::new(c.x, c.y + r * 0.58), stroke.width * 0.7, color);
-            }
-            Self::AltRoute => {
-                painter.line_segment(
-                    [
-                        Pos2::new(rect.left() + r * 0.2, c.y),
-                        Pos2::new(rect.right() - r * 0.2, c.y),
-                    ],
-                    stroke,
-                );
-                painter.line_segment(
-                    [Pos2::new(c.x, c.y), Pos2::new(c.x + r * 0.6, c.y - r * 0.6)],
-                    stroke,
-                );
-                painter.line_segment(
-                    [Pos2::new(c.x, c.y), Pos2::new(c.x + r * 0.6, c.y + r * 0.6)],
-                    stroke,
-                );
-            }
-            Self::EditSquare => {
-                painter.rect_stroke(rect.shrink(r * 0.2), 2, stroke, StrokeKind::Inside);
-                painter.line_segment(
-                    [
-                        Pos2::new(c.x - r * 0.4, c.y + r * 0.4),
-                        Pos2::new(c.x + r * 0.45, c.y - r * 0.45),
-                    ],
-                    stroke,
-                );
-            }
-            Self::Edit => {
-                painter.line_segment(
-                    [
-                        Pos2::new(c.x - r * 0.6, c.y + r * 0.6),
-                        Pos2::new(c.x + r * 0.55, c.y - r * 0.55),
-                    ],
-                    stroke,
-                );
-            }
-            Self::CheckCircle => {
-                painter.circle_stroke(c, r, stroke);
-                painter.line_segment(
-                    [
-                        Pos2::new(c.x - r * 0.5, c.y),
-                        Pos2::new(c.x - r * 0.1, c.y + r * 0.4),
-                    ],
-                    stroke,
-                );
-                painter.line_segment(
-                    [
-                        Pos2::new(c.x - r * 0.1, c.y + r * 0.4),
-                        Pos2::new(c.x + r * 0.55, c.y - r * 0.45),
-                    ],
-                    stroke,
-                );
-            }
-            Self::DoneAll => {
-                painter.line_segment(
-                    [
-                        Pos2::new(c.x - r * 0.8, c.y),
-                        Pos2::new(c.x - r * 0.2, c.y + r * 0.45),
-                    ],
-                    stroke,
-                );
-                painter.line_segment(
-                    [
-                        Pos2::new(c.x - r * 0.2, c.y + r * 0.45),
-                        Pos2::new(c.x + r * 0.7, c.y - r * 0.5),
-                    ],
-                    stroke,
-                );
-                painter.line_segment(
-                    [
-                        Pos2::new(c.x - r * 0.1, c.y),
-                        Pos2::new(c.x + r * 0.5, c.y + r * 0.45),
-                    ],
-                    stroke,
-                );
-            }
-            Self::CompareArrows => {
-                painter.line_segment(
-                    [
-                        Pos2::new(c.x - r, c.y - r * 0.35),
-                        Pos2::new(c.x + r, c.y - r * 0.35),
-                    ],
-                    stroke,
-                );
-                painter.line_segment(
-                    [
-                        Pos2::new(c.x + r, c.y - r * 0.35),
-                        Pos2::new(c.x + r * 0.55, c.y - r * 0.75),
-                    ],
-                    stroke,
-                );
-                painter.line_segment(
-                    [
-                        Pos2::new(c.x + r, c.y - r * 0.35),
-                        Pos2::new(c.x + r * 0.55, c.y + r * 0.05),
-                    ],
-                    stroke,
-                );
-                painter.line_segment(
-                    [
-                        Pos2::new(c.x + r, c.y + r * 0.35),
-                        Pos2::new(c.x - r, c.y + r * 0.35),
-                    ],
-                    stroke,
-                );
-                painter.line_segment(
-                    [
-                        Pos2::new(c.x - r, c.y + r * 0.35),
-                        Pos2::new(c.x - r * 0.55, c.y - r * 0.05),
-                    ],
-                    stroke,
-                );
-                painter.line_segment(
-                    [
-                        Pos2::new(c.x - r, c.y + r * 0.35),
-                        Pos2::new(c.x - r * 0.55, c.y + r * 0.75),
-                    ],
-                    stroke,
-                );
-            }
-            Self::CrisisAlert => {
-                let points = [
-                    Pos2::new(c.x, c.y - r),
-                    Pos2::new(c.x + r, c.y + r * 0.8),
-                    Pos2::new(c.x - r, c.y + r * 0.8),
-                ];
-                painter.add(egui::Shape::closed_line(points.to_vec(), stroke));
-                painter.line_segment(
-                    [
-                        Pos2::new(c.x, c.y - r * 0.35),
-                        Pos2::new(c.x, c.y + r * 0.25),
-                    ],
-                    stroke,
-                );
-                painter.circle_filled(Pos2::new(c.x, c.y + r * 0.55), 1.0, color);
-            }
-            Self::FiberNew => {
-                painter.circle_filled(c, r, color);
-                let plus = Stroke::new(stroke.width, Color32::BLACK);
-                painter.line_segment(
-                    [Pos2::new(c.x - r * 0.5, c.y), Pos2::new(c.x + r * 0.5, c.y)],
-                    plus,
-                );
-                painter.line_segment(
-                    [Pos2::new(c.x, c.y - r * 0.5), Pos2::new(c.x, c.y + r * 0.5)],
-                    plus,
-                );
-            }
+            Self::ConfirmReading => symbols::EYE_QUESTION,
+            Self::SelectReading => symbols::ARROW_FORK,
+            Self::CorrectValue => symbols::EDIT,
+            Self::UserEntered => symbols::PENCIL,
+            Self::Confirmed => symbols::CIRCLE_CHECK,
+            Self::DoubleConfirmed => symbols::CHECKS,
+            Self::Unreviewed => symbols::CIRCLE,
+            Self::MinorDeviation => symbols::ARROWS_RIGHT_LEFT,
+            Self::MajorDeviation => symbols::ALERT_OCTAGON,
+            Self::NoReference => symbols::DATABASE_QUESTION,
+            Self::OutdatedReference => symbols::HISTORY,
         }
+    }
+
+    /// Draws this icon centred in the supplied rectangle.
+    pub fn paint(self, painter: &Painter, rect: Rect, colour: Color32) {
+        self.symbol().paint(painter, rect, colour);
     }
 }

@@ -1,0 +1,339 @@
+// SPDX-FileCopyrightText: 2026 Lucas Greuloch
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Application preferences shared across public boundaries.
+
+/// A supported Tallyline colour theme.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Theme {
+    /// Follow the operating system light or dark preference.
+    #[default]
+    System,
+    /// Dark slate surfaces.
+    Dark,
+    /// Light surfaces.
+    Light,
+    /// High contrast surfaces.
+    HighContrast,
+}
+
+/// The desktop language preference, independent of the game's language.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum UiLanguage {
+    /// Use a supported system preference, falling back to British English.
+    #[default]
+    System,
+    /// Use British English.
+    English,
+    /// Use German as spoken in Germany.
+    German,
+}
+
+impl UiLanguage {
+    /// Supported settings in display order.
+    pub const ALL: [Self; 3] = [Self::System, Self::English, Self::German];
+}
+
+/// Application zoom relative to the operating system's display scale.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum UiScale {
+    /// Four fifths of the original size.
+    Percent80,
+    /// Original size.
+    #[default]
+    Percent100,
+    /// One and a quarter times the original size.
+    Percent125,
+    /// One and a half times the original size.
+    Percent150,
+    /// One and three quarters times the original size.
+    Percent175,
+    /// Twice the original size.
+    Percent200,
+}
+
+impl UiScale {
+    /// Supported settings in ascending display order.
+    pub const ALL: [Self; 6] = [
+        Self::Percent80,
+        Self::Percent100,
+        Self::Percent125,
+        Self::Percent150,
+        Self::Percent175,
+        Self::Percent200,
+    ];
+
+    /// Returns the whole percentage used by the interface and stored preferences.
+    #[must_use]
+    pub const fn percent(self) -> u16 {
+        match self {
+            Self::Percent80 => 80,
+            Self::Percent100 => 100,
+            Self::Percent125 => 125,
+            Self::Percent150 => 150,
+            Self::Percent175 => 175,
+            Self::Percent200 => 200,
+        }
+    }
+}
+
+/// User-owned application preferences.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AppSettings {
+    theme: Theme,
+    ui_language: UiLanguage,
+    ui_scale: UiScale,
+    stock_settings: tallyline_reporting::api::model::StockSettings,
+    submission_mode: Option<tallyline_shared_kernel::api::model::SubmissionMode>,
+    observation_age: tallyline_shared_kernel::api::model::ObservationAgeSettings,
+    onboarding_complete: bool,
+    update_checks: UpdateChecks,
+    available_release: Option<ReleaseVersion>,
+    dismissed_release: Option<ReleaseVersion>,
+    last_update_attempt: Option<tallyline_shared_kernel::api::model::Timestamp>,
+}
+
+impl AppSettings {
+    /// Reconstructs persisted application preferences.
+    #[must_use]
+    pub const fn from_persisted(theme: Theme, onboarding_complete: bool) -> Self {
+        Self {
+            theme,
+            ui_language: UiLanguage::System,
+            ui_scale: UiScale::Percent100,
+            stock_settings: tallyline_reporting::api::model::StockSettings::baseline(),
+            submission_mode: None,
+            observation_age: tallyline_shared_kernel::api::model::ObservationAgeSettings::baseline(
+            ),
+            onboarding_complete,
+            update_checks: UpdateChecks::Disabled,
+            available_release: None,
+            dismissed_release: None,
+            last_update_attempt: None,
+        }
+    }
+
+    /// Returns whether the start screen has been acknowledged.
+    #[must_use]
+    pub const fn onboarding_complete(&self) -> bool {
+        self.onboarding_complete
+    }
+    /// Returns the selected colour theme.
+    #[must_use]
+    pub const fn theme(&self) -> Theme {
+        self.theme
+    }
+
+    /// Returns the saved language choice before system preference resolution.
+    #[must_use]
+    pub const fn ui_language(&self) -> UiLanguage {
+        self.ui_language
+    }
+
+    /// Selects the desktop language without changing other preferences.
+    #[must_use]
+    pub const fn with_ui_language(mut self, language: UiLanguage) -> Self {
+        self.ui_language = language;
+        self
+    }
+
+    /// Returns the selected application zoom.
+    #[must_use]
+    pub const fn ui_scale(&self) -> UiScale {
+        self.ui_scale
+    }
+
+    /// Restores a validated zoom level without changing other preferences.
+    #[must_use]
+    pub const fn with_ui_scale(mut self, scale: UiScale) -> Self {
+        self.ui_scale = scale;
+        self
+    }
+}
+
+/// Permission to check the public release endpoint.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum UpdateChecks {
+    /// No release requests are made.
+    #[default]
+    Disabled,
+    /// At most one release request per 24 hours.
+    Enabled,
+}
+
+impl AppSettings {
+    /// Returns the persisted release-check permission.
+    #[must_use]
+    pub const fn update_checks(&self) -> UpdateChecks {
+        self.update_checks
+    }
+
+    /// Returns the last reserved release request time, including failed requests.
+    #[must_use]
+    pub const fn last_update_attempt(
+        &self,
+    ) -> Option<tallyline_shared_kernel::api::model::Timestamp> {
+        self.last_update_attempt
+    }
+
+    /// Reconstructs release-check preferences without changing other settings.
+    #[must_use]
+    pub const fn with_update_state(
+        mut self,
+        checks: UpdateChecks,
+        attempt: Option<tallyline_shared_kernel::api::model::Timestamp>,
+    ) -> Self {
+        self.update_checks = checks;
+        self.last_update_attempt = attempt;
+        self
+    }
+}
+
+pub use tallyline_shared_kernel::api::model::ReleaseVersion;
+
+/// The passive result of a release check.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum UpdateStatus {
+    /// No check has completed in this session.
+    #[default]
+    NotChecked,
+    /// The installed version is at least the latest standard release.
+    Current,
+    /// A newer standard release has an actionable release page.
+    Available(ReleaseVersion),
+    /// The known available release was explicitly dismissed.
+    Dismissed,
+    /// No answer could be validated; core work remains available.
+    Unavailable,
+}
+
+/// A release request could not be completed or validated.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UpdateFailure;
+
+impl AppSettings {
+    /// Returns the last validated available release.
+    #[must_use]
+    pub const fn available_release(&self) -> Option<ReleaseVersion> {
+        self.available_release
+    }
+
+    /// Returns the release whose notice was explicitly dismissed.
+    #[must_use]
+    pub const fn dismissed_release(&self) -> Option<ReleaseVersion> {
+        self.dismissed_release
+    }
+
+    /// Restores only validated release identities and their dismissal choice.
+    #[must_use]
+    pub const fn with_release_notice(
+        mut self,
+        available: Option<ReleaseVersion>,
+        dismissed: Option<ReleaseVersion>,
+    ) -> Self {
+        self.available_release = available;
+        self.dismissed_release = dismissed;
+        self
+    }
+
+    /// Restores passive notice state against the immutable installed version.
+    #[must_use]
+    pub fn cached_update(&self, installed: ReleaseVersion) -> UpdateStatus {
+        if self.update_checks == UpdateChecks::Disabled {
+            return UpdateStatus::NotChecked;
+        }
+        match self.available_release {
+            Some(version) if version <= installed => UpdateStatus::Current,
+            Some(version) if self.dismissed_release == Some(version) => UpdateStatus::Dismissed,
+            Some(version) => UpdateStatus::Available(version),
+            None => UpdateStatus::NotChecked,
+        }
+    }
+}
+
+impl AppSettings {
+    /// Retains a validated available notice when a later check is unavailable.
+    #[must_use]
+    pub fn resolve_update(&self, installed: ReleaseVersion, result: UpdateStatus) -> UpdateStatus {
+        match self.cached_update(installed) {
+            UpdateStatus::NotChecked => result,
+            cached @ (UpdateStatus::Available(_)
+            | UpdateStatus::Dismissed
+            | UpdateStatus::Current
+            | UpdateStatus::Unavailable) => cached,
+        }
+    }
+}
+
+impl AppSettings {
+    /// Returns independently validated SCU review bands.
+    #[must_use]
+    pub const fn stock_settings(&self) -> tallyline_reporting::api::model::StockSettings {
+        self.stock_settings
+    }
+    /// Reconstructs preferences with validated SCU review bands.
+    #[must_use]
+    pub const fn with_stock_settings(
+        mut self,
+        settings: tallyline_reporting::api::model::StockSettings,
+    ) -> Self {
+        self.stock_settings = settings;
+        self
+    }
+}
+
+impl AppSettings {
+    /// Returns the explicit global mode, or absence for the caller's checked build default.
+    #[must_use]
+    pub const fn submission_mode_override(
+        &self,
+    ) -> Option<tallyline_shared_kernel::api::model::SubmissionMode> {
+        self.submission_mode
+    }
+    /// Resolves the explicit preference against a build/onboarding default supplied by the app.
+    #[must_use]
+    pub const fn submission_mode(
+        &self,
+        fallback: tallyline_shared_kernel::api::model::SubmissionMode,
+    ) -> tallyline_shared_kernel::api::model::SubmissionMode {
+        match self.submission_mode {
+            Some(mode) => mode,
+            None => fallback,
+        }
+    }
+    /// Returns the validated tighten-only observation-age and confirmation lifetime.
+    #[must_use]
+    pub const fn observation_age(
+        &self,
+    ) -> tallyline_shared_kernel::api::model::ObservationAgeSettings {
+        self.observation_age
+    }
+    /// Selects a global mode for future releases without changing already queued snapshots.
+    #[must_use]
+    pub fn with_submission_mode(
+        mut self,
+        mode: Option<tallyline_shared_kernel::api::model::SubmissionMode>,
+    ) -> Self {
+        self.submission_mode = mode;
+        self
+    }
+    /// Replaces the observation-age limit with an independently validated tightening.
+    #[must_use]
+    pub fn with_observation_age(
+        mut self,
+        age: tallyline_shared_kernel::api::model::ObservationAgeSettings,
+    ) -> Self {
+        self.observation_age = age;
+        self
+    }
+}
+impl AppSettings {
+    pub(crate) fn with_theme(mut self, theme: Theme) -> Self {
+        self.theme = theme;
+        self
+    }
+    pub(crate) fn with_completed_onboarding(mut self) -> Self {
+        self.onboarding_complete = true;
+        self
+    }
+}

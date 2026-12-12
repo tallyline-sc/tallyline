@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "reviewed": "2026-12-12",
+  "version": "1.32.0",
+  "decision": "ADR-0007 dynamic CPU loading with the existing API 31 binding. Native acceptance is pending.",
+  "source_commit": "fab30a46491a40f5e4c968b80e8a59acbbb91b53",
+  "archives": [
+    {
+      "platform": "windows-x64",
+      "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-win-x64-1.32.0.zip",
+      "sha256": "aaa1d04fcf86bd31e84b90bc0cbde80e632bd0720dcc5d8ba05c4fe45c09d127"
+    },
+    {
+      "platform": "linux-x64",
+      "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-linux-x64-1.32.0.tgz",
+      "sha256": "bb169b7e374731730d2ae406fb39de7be4b315f413a9132efe896261c31bb503"
+    }
+  ],
+  "extracted_regular_files": [
+    {
+      "path": "supply-chain/notices/onnxruntime-windows/ThirdPartyNotices.txt",
+      "bytes": 341120,
+      "sha256": "bf8073fd6a112ac2a656bb60799652127e881689e51d37ad20df446cd5188b2d"
+    },
+    {
+      "path": "supply-chain/notices/onnxruntime-windows/LICENSE",
+      "bytes": 1094,
+      "sha256": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
+    },
+    {
+      "path": "crates/adapter-ocr/assets/runtime/windows/onnxruntime.dll",
+      "bytes": 20602168,
+      "sha256": "348c3d29d6995eee37e3451825eaddb7ea7400be3afda6ca2286b12bc775f042"
+    },
+    {
+      "path": "supply-chain/notices/onnxruntime-linux/LICENSE",
+      "bytes": 1073,
+      "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+    },
+    {
+      "path": "crates/adapter-ocr/assets/runtime/linux/libonnxruntime.so.1.32.0",
+      "bytes": 34824680,
+      "sha256": "4213d6d8c42ac4754865849cb139d31fc39127db6a326babf90bbc81a6eb52fc"
+    },
+    {
+      "path": "supply-chain/notices/onnxruntime-linux/ThirdPartyNotices.txt",
+      "bytes": 334795,
+      "sha256": "d8696258afcf9df7827a5e01d6b6d55ee9b461b4e82020f5f48242deb9cc2270"
+    },
+    {
+      "path": "supply-chain/notices/onnxruntime-windows/Privacy.md",
+      "bytes": 6635,
+      "sha256": "8c26e1fc8581d9553e475250fe014e3d1e5ea4ae9f1cb084a068ff8601703dc9"
+    },
+    {
+      "path": "supply-chain/notices/onnxruntime-linux/Privacy.md",
+      "bytes": 6571,
+      "sha256": "ea592b16d154ff2de759ba5210350c64593c378c1bbd0a2aa4ddef777edbf358"
+    }
+  ],
+  "extraction_executed_native_code": false,
+  "packaged_clean_os_acceptance_completed": false,
+  "licence": "MIT project. Retain the complete distribution notices for each platform.",
+  "scope": "Both archives match the release digests and tag. Both libraries match the signed NuGet package. Windows Authenticode, developer-host loading and synthetic Small checks passed. Linux loading, clean installation checks and both telemetry measurements remain open before the first release."
+}

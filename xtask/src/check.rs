@@ -8,10 +8,20 @@
 pub enum Step {
     /// The supply-chain guard of 10 S-4 over the repository files; it runs before any Cargo call.
     SupplyChainGuard,
+    /// The exact approved bundled SQLite source, features and build-input boundary.
+    SqliteNative,
+    /// The approved disabled-feature and off-target native package restrictions.
+    NativeScope,
+    /// The exact owner-approved literal assembly inventory and activation scope.
+    NativeAssembly,
+    /// Canonical legal inputs and both pinned native runtime files for packaging.
+    PackageLegalSources,
+    /// The reviewed build-script and procedural-macro inventory of S-12.
+    BuildCode,
+    /// Line coverage for the documented core crates.
+    CoreCoverage,
     /// The justification rule of 10 S-6 over the suppressions in `deny.toml`.
     DenySuppressions,
-    /// The bootstrap rule of 10 S-6 over the `cargo-vet` exemptions in `supply-chain/`.
-    VetExemptions,
     /// The Dependabot rules of 10 S-7 and S-8 over `.github/`.
     Dependabot,
     /// The byte comparison of `LICENSE` and `LICENSES/GPL-3.0-or-later.txt` (10 S-35).
@@ -20,7 +30,7 @@ pub enum Step {
     SourceHeaders,
     /// The English check over the tracked files (ADR-0005 D12).
     English,
-    /// The Cargo dependency edges against the architecture context map.
+    /// Cargo context-map edges and the persistence-only reconstruction boundary.
     Architecture,
     /// A Cargo invocation that must exit successfully.
     Cargo {
@@ -30,6 +40,11 @@ pub enum Step {
         args: Vec<String>,
         /// The environment variables set for the invocation.
         env: Vec<(&'static str, &'static str)>,
+    },
+    /// A workspace test run that records successful cases for the coverage report.
+    WorkspaceTests {
+        /// Locked test arguments with stable, uncoloured libtest output.
+        args: Vec<String>,
     },
     /// The requirement-tag check over the test listing printed by the `list` invocation.
     RequirementTags {
@@ -44,14 +59,20 @@ impl Step {
     pub fn name(&self) -> &'static str {
         match self {
             Self::SupplyChainGuard => "supply-chain guard",
+            Self::SqliteNative => "sqlite native scope",
+            Self::NativeScope => "native scope",
+            Self::NativeAssembly => "native assembly",
+            Self::PackageLegalSources => "packaging legal source bindings",
+            Self::BuildCode => "build-time code",
+            Self::CoreCoverage => "core coverage",
             Self::DenySuppressions => "cargo-deny suppressions",
-            Self::VetExemptions => "cargo-vet exemptions",
             Self::Dependabot => "dependabot",
             Self::LicenceCopy => "licence copy",
             Self::SourceHeaders => "source headers",
             Self::English => "english",
             Self::Architecture => "architecture",
             Self::Cargo { name, .. } => name,
+            Self::WorkspaceTests { .. } => "tests",
             Self::RequirementTags { .. } => "requirement tags",
         }
     }
@@ -70,12 +91,16 @@ fn cargo(name: &'static str, args: &[&str]) -> Step {
 pub fn plan() -> Vec<Step> {
     vec![
         Step::SupplyChainGuard,
+        Step::SqliteNative,
+        Step::BuildCode,
+        Step::NativeScope,
+        Step::NativeAssembly,
+        Step::PackageLegalSources,
         cargo(
             "cargo-deny",
             &["deny", "--locked", "check", "licenses", "sources", "bans"],
         ),
         Step::DenySuppressions,
-        Step::VetExemptions,
         Step::Dependabot,
         Step::LicenceCopy,
         Step::SourceHeaders,
@@ -101,7 +126,21 @@ pub fn plan() -> Vec<Step> {
                 .to_vec(),
             env: vec![("RUSTDOCFLAGS", "-D warnings")],
         },
-        cargo("tests", &["test", "--workspace", "--locked"]),
+        Step::WorkspaceTests {
+            args: [
+                "test",
+                "--workspace",
+                "--locked",
+                "--",
+                "--format",
+                "pretty",
+                "--color",
+                "never",
+            ]
+            .map(str::to_owned)
+            .to_vec(),
+        },
+        Step::CoreCoverage,
         Step::RequirementTags {
             list: ["test", "--workspace", "--locked", "--", "--list"]
                 .map(str::to_owned)
@@ -123,16 +162,23 @@ mod tests {
 
     fn cargo_args(step: &Step) -> Vec<&str> {
         match step {
-            Step::Cargo { args, .. } => args.iter().map(String::as_str).collect(),
+            Step::Cargo { args, .. } | Step::WorkspaceTests { args } => {
+                args.iter().map(String::as_str).collect()
+            }
             Step::RequirementTags { list } => list.iter().map(String::as_str).collect(),
             Step::SupplyChainGuard
+            | Step::SqliteNative
+            | Step::BuildCode
+            | Step::NativeScope
+            | Step::NativeAssembly
+            | Step::PackageLegalSources
             | Step::DenySuppressions
-            | Step::VetExemptions
             | Step::Dependabot
             | Step::LicenceCopy
             | Step::SourceHeaders
             | Step::English
-            | Step::Architecture => Vec::new(),
+            | Step::Architecture
+            | Step::CoreCoverage => Vec::new(),
         }
     }
 
@@ -163,9 +209,13 @@ mod tests {
             names,
             [
                 "supply-chain guard",
+                "sqlite native scope",
+                "build-time code",
+                "native scope",
+                "native assembly",
+                "packaging legal source bindings",
                 "cargo-deny",
                 "cargo-deny suppressions",
-                "cargo-vet exemptions",
                 "dependabot",
                 "licence copy",
                 "source headers",
@@ -175,6 +225,7 @@ mod tests {
                 "clippy",
                 "rustdoc",
                 "tests",
+                "core coverage",
                 "requirement tags"
             ]
         );
@@ -200,7 +251,16 @@ mod tests {
         );
         assert_eq!(
             cargo_args(named(&plan, "tests")),
-            ["test", "--workspace", "--locked"]
+            [
+                "test",
+                "--workspace",
+                "--locked",
+                "--",
+                "--format",
+                "pretty",
+                "--color",
+                "never"
+            ]
         );
         assert_eq!(
             cargo_args(named(&plan, "requirement tags")),

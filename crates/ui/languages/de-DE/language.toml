@@ -1,0 +1,10 @@
+schema_version = 1
+version = "1.0.0"
+tag = "de-DE"
+native_name = "Deutsch"
+english_name = "German (Germany)"
+parents = []
+number_locale = "de-DE"
+date_locale = "de-DE"
+time_locale = "de-DE"
+licence = "GPL-3.0-or-later"

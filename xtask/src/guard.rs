@@ -769,7 +769,7 @@ mod tests {
     #[test]
     fn r_sec_3__a_toolchain_with_an_exact_version_passes() {
         assert_eq!(
-            check_toolchain("[toolchain]\nchannel = \"1.99.0\"\n"),
+            check_toolchain("[toolchain]\nchannel = \"1.100.1\"\n"),
             Vec::new()
         );
     }
@@ -780,11 +780,11 @@ mod tests {
             "stable",
             "beta",
             "nightly",
-            "1.99",
+            "1.100",
             "1",
-            "1.99.x",
-            "nightly-2026-10-01",
-            "1.99.0-beta.1",
+            "1.100.x",
+            "nightly-2026-11-27",
+            "1.100.1-beta.1",
         ] {
             let text = format!("[toolchain]\nchannel = \"{channel}\"\n");
             assert_eq!(
@@ -1009,7 +1009,10 @@ mod tests {
                  checksum = \"abc\"\n",
             ),
             file("Cargo.toml", "[workspace]\nmembers = [\"xtask\"]\n"),
-            file("rust-toolchain.toml", "[toolchain]\nchannel = \"1.99.0\"\n"),
+            file(
+                "rust-toolchain.toml",
+                "[toolchain]\nchannel = \"1.100.1\"\n",
+            ),
         ];
         assert_eq!(scan(&files), Vec::<Finding>::new());
     }

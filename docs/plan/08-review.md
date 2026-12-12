@@ -1,6 +1,6 @@
 # Review of the plan (2026-10-08)
 
-> **Doc type:** Historical record — corrections are new dated sections. Last reviewed: 2026-11-01.
+> **Doc type:** Historical record — corrections are new dated sections. Last reviewed: 2026-12-12.
 
 All documents under `docs/plan/` were reviewed, plus `CLAUDE.md` and `README.md`. The criteria were completeness, factual errors, logic gaps and contradictions between the documents. The findings have been corrected directly in the documents. This list records **what** was wrong or incomplete, so that the changes remain traceable.
 
@@ -471,7 +471,7 @@ Reading guide for the findings above:
 
 - Findings about the domain, the UEX API, recognition, validation, the submission lifecycle and the corpus are unaffected.
 - Findings about the Java toolchain, packaging and licence duties (JDK 27 versus 25, the jlink image and the ONNX Runtime merge, JavaFX natives, WiX through jpackage, OpenJDK and OpenJFX source archives, the Licensee gate, Gradle dependency verification) are overtaken. The matching open points are marked moot or amended in the [register](../adr/0000-open-points.md) (O-9, O-11, O-12, O-14 to O-16, O-25, O-35, O-66, O-67), and O-108 to O-124 record the new decisions.
-- The accessibility question O-73 is narrowed: R-UI-17 no longer contains the screen-reader requirement, which became R-UI-17a (Could).
+- The accessibility question O-73 is narrowed: R-UI-17 no longer contains the screen-reader requirement, which became R-UI-17a (Could). [ADR-0016](../adr/0016-language-and-accessibility.md) supersedes this historical priority.
 - Section K question 20 (JDK security-release rhythm) and question 21 (WiX) are moot; the Rust toolchain rhythm is O-119 and the installer decision is O-116.
 
 ## R. UEX answers and owner decisions (2026-10-26)
@@ -503,3 +503,16 @@ UEX answered the eight follow-up questions of 2026-10-26 (06 open points 30 to 3
 ## T. Release token delivery (2026-11-01)
 
 @greluc decided O-139: secret-free build jobs produce binaries and separate protected packaging jobs add the token as a data file without running project build code. A PATCH release delivers a replacement; an invalid token pauses the queue, and the user-token override remains available. [ADR-0010](../adr/0010-release-token-delivery.md) records the decision and the M1 verification; app creation and protected-secret setup remain owner actions.
+
+## 2026-12-12 — Plan, reference projects and safety
+
+Reviewed the numbered plan against the implementation at `ab7b8e09`, the decision register and open issues #80–150. [04](04-roadmap.md) owns milestone evidence and qualified requirements. [The issue comparison](../plan-issue-alignment.md) records where older acceptance text diverges. [The reference review](../plan-reference-review.md) identifies source-backed practices from P4KX and Spurwerk and distinguishes implemented safeguards from design proposals. ADR-0001 remains a historical record.
+
+- **O-146** requires proof of zero writes and no unresolved prior attempt before an automatic duplicate retry. Review partial rows individually. A bounded receipt window cannot establish absence. Timers must stop on cancellation, return to Draft or exhaustion.
+- **O-147** requires bounded in-memory screening before any automatic clipboard persistence. Deliberate paste and drop retain manual correction. Test offline first start with unrelated images, unavailable detection and ambiguous geometry.
+- **O-148** records [explicit TLS per client](../adr/0014-explicit-tls-provider.md). Check every constructor, verifier and destination separately. Review the resolved graph after removing expired OSV exceptions. Secret scans must cover every push and pull request.
+- **O-149** limits the native plan to Windows and Linux with AMD64 and ARM64. Each requires independent packaging, trust, OCR, UI and resource evidence. Current AMD64 checks cannot establish ARM64 readiness.
+- **O-59** separates profile admission from accuracy. Require a fresh request and confirmation of each reading for admitted profiles without accuracy evidence. Unknown or changed profiles remain blocked.
+- **O-150** places individual selection of non-accepted rows after withdrawal. The existing whole-set copy needs a separate migration and acceptance before it can support individual selection.
+
+Keep pending acceptance visible. Include restored storage, exact row-copy selection, private evidence handling, native installs, hosted security scans, display-server behaviour, verified corpus coverage and reproducible local-model evaluation. No release or milestone follows from a document review.

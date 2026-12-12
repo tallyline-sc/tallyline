@@ -1,0 +1,77 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Lucas Greuloch -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; font-src 'self' file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Icon review · Tallyline</title>
+<link rel="icon" href="../../branding/tallyline-avatar-dark.svg">
+<style>{{fonts}}
+{{palette}}
+{{style}}</style></head>
+<body>
+<a class="skip go-compare" href="#compare">Skip to content</a><a class="skip go-symbols" href="#symbols">Skip to content</a><a class="skip go-states" href="#states">Skip to content</a><a class="skip go-navigation" href="#navigation">Skip to content</a><a class="skip go-notes" href="#notes">Skip to content</a>
+<header><div class="wrap top">
+<div class="brand"><img width="40" height="40" alt="" src="../../branding/tallyline-avatar-dark.svg">Tallyline<span aria-hidden="true">/</span><h1>Icon review</h1></div>
+<a class="back" href="../index.html">Design system</a>
+<fieldset><legend>Colour theme</legend>
+<label><input name="theme" type="radio" id="dark" checked>Dark</label>
+<label><input name="theme" type="radio" id="light">Light</label>
+<label><input name="theme" type="radio" id="high-contrast">High contrast</label>
+</fieldset></div>
+<nav class="wrap" aria-label="Icon review">
+<a href="#compare">In context</a><a href="#symbols">Symbols <small>156</small></a><a href="#states">States <small>195</small></a><a href="#navigation">Navigation <small>15</small></a><a href="#notes">Review notes</a>
+</nav></header>
+<main id="content" class="wrap" tabindex="-1">
+<section id="compare" tabindex="-1">
+<div class="intro">
+<div><h2>Review a capture</h2><p>Compare the same five prices with each icon set. Only the symbols change.</p></div>
+<fieldset><legend>Example row density</legend><label><input name="rows" type="radio" checked>Comfortable</label><label><input name="rows" type="radio" id="compact">Compact</label></fieldset>
+</div>
+<div class="twins">{{samples}}</div>
+<div class="intro"><div><h2>Common actions</h2><p>Material on the left, Tabler 3.57.0 on the right.</p></div>
+<fieldset><legend>Action icon size in pixels</legend><label><input type="radio" id="small" name="size">16 px</label><label><input type="radio" name="size" checked>20 px</label><label><input type="radio" id="large" name="size">24 px</label></fieldset>
+</div>
+<div class="tools">{{tools}}</div>
+<div class="feature"><div><h2>One custom icon</h2>
+<p>Tabler has a gamepad for “Game running”. A diagonal stroke marks “Game closed” without suggesting a stop button or a particular console.</p>
+<a href="gamepad-off.svg">Open the SVG drawing</a></div>
+<div class="games">{{game}}</div></div>
+<div class="next"><a href="#symbols">Compare all 156 symbols</a><a href="#states">Check the state labels</a></div>
+</section>
+<section id="symbols" tabindex="-1">
+<div class="intro"><div><h2>Symbol register</h2><p>155 Tabler 3.57.0 outlines and one custom drawing. Each set shows 16, 20 and 24 px.</p></div><a class="download" href="mapping.csv" download>Download mapping CSV</a></div>
+<p class="hint">Open rows marked with a plus to compare their other meanings. Use Ctrl+F to find a name.</p>
+<div class="register">{{titles}}{{icons}}</div>
+</section>
+<section id="states" tabindex="-1">
+<div class="intro"><div><h2>State meanings</h2><p>195 active states, including three intentionally unmarked cases. Each pair shows 16, 20 and 24 px.</p></div><a class="download" href="states.csv" download>Download states CSV</a></div>
+<p class="hint">“Context” marks a more specific choice than the base mapping. The label carries the meaning at every size.</p>
+<div class="register">{{context_titles}}{{states}}</div>
+</section>
+<section id="navigation" tabindex="-1">
+<div class="intro"><div><h2>Navigation</h2><p>Seven desktop destinations and eight sections in the design system. Each pair shows 16, 20 and 24 px.</p></div><a class="download" href="navigation.csv" download>Download navigation CSV</a></div>
+<p class="hint">For example, “Home” gets a house. An inbox still means an imported capture.</p>
+<div class="register">{{context_titles}}{{nav}}</div>
+</section>
+<section id="notes" tabindex="-1">
+<div class="intro"><div><h2>Review notes</h2><p>The desktop uses Tabler Outline. Material Symbols appear only in this comparison.</p></div></div>
+<div class="reading">
+<h3>Choose by meaning</h3>
+<p>Start with the <a href="#symbols">156 previous symbols</a>. Then use the <a href="#states">state</a> and <a href="#navigation">navigation</a> mappings for individual meanings. Across the three lists, the desktop catalogue contains 197 distinct Tabler outlines and one custom drawing. The CSV files list the state and navigation identifiers.</p>
+<ul><li>Keep the question mark in a circle for Help. Use an eye with a question mark for a reading that needs confirmation and a tag with a question mark for an uncertain game version.</li>
+<li>Show “No reference” with a dashed neutral border. Keep “Reference outdated” distinct and leave a matching cell unmarked.</li>
+<li>Use a left arrow for returning to setup. Reserve the curved arrow for Undo.</li></ul>
+<h3>What to inspect first</h3>
+<p>Try Compact in <a href="#compare">the example</a>, then switch between all three themes. In the state list, inspect the hourglass levels, small link badges and the HDR letters at 16 px. At this size, their fine details can be hard to distinguish. Always show the status text. Give icon-only actions a name and a tooltip with the shortcut, where one exists.</p>
+<p>The comparison uses a 24-unit grid, a source stroke of 2 units, round ends and joins, and a rendered stroke of 1.5 logical pixels at all three sizes. Use 16 px in rows, 20 px in controls and 24 px for larger cues. Keep interactive targets at least 24 × 24. A browser comparison cannot establish native rendering quality in egui.</p>
+<h3>Keep the typefaces</h3>
+<p>IBM Plex Sans stays on labels and JetBrains Mono NL on values. In an egui layout check of 481 English messages at size 14, Noto Sans Regular needed 4.73% more total width than Plex. At a width of 304 logical pixels it added 14 lines. Noto Sans Mono and JetBrains Mono NL produced the same measured text widths to two decimal places. The comparison loads only the existing typefaces.</p>
+<h3>Sources and licensing</h3>
+<p>Local inputs include the <a href="../../ui/design-tokens/icon-mapping.csv">migration table</a>, <a href="../../ui/design-tokens/states.json">state register</a>, <a href="../../crates/ui/src/shell_navigation.rs">desktop navigation</a> and <a href="../../crates/ui/examples/design_system/main.rs">design system index</a>. See the <a href="../../crates/ui/examples/design_system/material-symbols/NOTICE">Material modification notice</a>, <a href="../../crates/ui/examples/design_system/material-symbols/LICENSE">Apache licence</a> and <a href="../../NOTICE">project notices</a> for font attribution. The <a href="gamepad-off.svg">custom gamepad</a> uses GPL-3.0-or-later.</p>
+<p>External references include <a href="https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/design/system/09-iconography.md">Spurwerk iconography</a> and <a href="https://github.com/tabler/tabler-icons/releases/tag/v3.57.0">Tabler Icons 3.57.0</a>. The selected outline paths are identical to those in Spurwerk’s reference release, 3.56.0.</p>
+<details><summary>Tabler Icons · MIT licence</summary><pre>{{licence}}</pre></details>
+</div></section>
+</main>
+<footer><div class="wrap"><span>Local preview · Tabler Icons 3.57.0 · Desktop comparison</span><a class="go-compare" href="#compare">Back to top</a><a class="go-symbols" href="#symbols">Back to top</a><a class="go-states" href="#states">Back to top</a><a class="go-navigation" href="#navigation">Back to top</a><a class="go-notes" href="#notes">Back to top</a></div></footer>
+</body></html>

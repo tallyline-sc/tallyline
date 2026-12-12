@@ -1,0 +1,10 @@
+update-title = Programmupdates
+update-explanation = Auf Wunsch prüft Tallyline täglich auf GitHub, ob eine neue reguläre Version verfügbar ist. Nur der Programmname und die Version werden übermittelt. In den Versionshinweisen entscheidest du selbst, ob du das Update herunterlädst.
+update-enable = Täglich nach Updates suchen
+update-available = Eine neue Version von Tallyline ist verfügbar:
+update-open = Versionshinweise öffnen
+update-dismiss = Updatehinweis ausblenden
+update-current = Es ist keine neuere reguläre Version verfügbar.
+update-not_checked = Es liegen noch keine Informationen zu Updates vor.
+update-unavailable = Updates können derzeit nicht abgerufen werden. Du kannst weiterarbeiten. Die Prüfung wird nach Ablauf der Tagesfrist wiederholt. Du kannst sie in den Einstellungen ausschalten.
+update-dismissed = Der Hinweis auf die verfügbare Version wurde ausgeblendet.

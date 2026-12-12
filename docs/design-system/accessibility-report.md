@@ -1,18 +1,101 @@
 # Accessibility report
 
-> **Doc type:** Living reference — draft (JavaFX handoff stage 2; contrast and icon feature width so far). Last reviewed: 2026-10-12.
+> **Doc type:** Living reference — acceptance protocol, current checks and historical measurements. Last reviewed: 2026-12-12.
 
-> **Note 2026-10-12:** [ADR-0005](../adr/0005-rust-and-egui.md) replaces JavaFX with egui. The contrast results below are computed on the token values and stand unchanged; the egui rendition replaces the mechanism the "rendered JavaFX sheets" row and the JavaFX rendering of icon strokes refer to (Modena, mechanism A, `SVGPath`), so those checks are re-aimed at the egui rendition once open point O-112 adopts it. The crate's own `tests/contrast.rs` checks text, focus ring and control borders against the same floors. The screen-reader part of the manual protocol is now `R-UI-17a`, a Could without a gate, spike or milestone (ADR-0005 D5, O-111); contrast, keyboard operation, text size and "colour is never the only signal" remain binding (R-UI-17). The generator named below (`Contrast.java`) is replaced by an `xtask` task once O-112 is settled; until then it stays the way to regenerate the generated section.
+**Status on 2026-12-12.** Both R-UI-17 and R-UI-17a are mandatory under [ADR-0016](../adr/0016-language-and-accessibility.md). No Windows or Linux release result or manual tester availability is recorded here. [ADR-0005](../adr/0005-rust-and-egui.md) replaced JavaFX with egui. Keep historical token calculations and headless checks separate from installed application and screen-reader evidence.
 
-This report records the authoritative accessibility checks of the design system on the repository's token values, replacing the indicative figures Claude Design computed in its web previews. It covers the floors of R-UI-17: text at least 4.5:1 (7:1 in high contrast), state indicators, focus rings and other marks at least 3:1, in every theme.
+## Current desktop checks
+
+Corrected 2026-12-12. The Tallyline floors are 4.5:1 for text, 7:1 for High contrast text and 3:1 for state indicators, focus rings and other meaningful non-text marks. Preserve higher declared ratios wherever they apply. Thresholds use the full ratio before rounding. See the [interaction review](review.md) for the application of these criteria to desktop software.
+
+Run `cargo test --locked -p tallyline-ui --test design_system`. The [Rust checks](../../crates/ui/tests/design_system.rs) use [resolved egui colours](../../crates/egui/src/tokens.rs) and the [declared matrix](../../ui/design-tokens/pairings.json). They compare the DTCG source against 99 colours in each theme and evaluate sRGB relative luminance, with the specified backdrop for translucent scrims.
+
+| Declared pairings | Dark | Light | High contrast | Total |
+|---|---:|---:|---:|---:|
+| Tested | 196 | 196 | 201 | 593 |
+| Below floor | 0 | 0 | 0 | 0 |
+
+The 18 additional pairs cover the hover mark on the hovered row, minor, major and missing-reference outlines on their fills, selected text and focus on a pressed accent. [Derived checks](../../crates/ui/tests/design_system/contrast.rs) also exercise intersecting states, focus, semantic tones, body text and links. These overlap the declared matrix and are counted separately.
+
+| Mark against its background | Theme | Before | Current | Action |
+|---|---|---:|---:|---|
+| Hover bar on hovered row | Dark | 2.54 | 3.94 | Use `border-strong` |
+| Hover bar on hovered row | Light | 2.31 | 3.83 | Use `border-strong` |
+| Minor deviation outline on its fill | Light | 2.95 | 5.79 | Use `deviation-minor-fg` |
+| Same outline on selection | Light | 2.73 | 5.35 | Retain the outline while selected |
+| Same outline on hover | Light | 2.93 | 5.74 | Retain the outline while hovering |
+
+Ratios in this table are rounded to the nearest hundredth. High contrast retains its existing hover bar at 10.78:1. No colours are sampled from a screenshot in these calculations.
+
+### Outline icon checks
+
+Corrected 2026-12-12. [ADR-0017](../adr/0017-tabler-outline-icons.md) changes the desktop to 197 Tabler outlines and Tallyline’s `gamepad-off`. The earlier Material Symbols atlas checks and geometric measurements below remain historical. They provide no pass result for the new renderer.
+
+The [catalogue checks](../../crates/egui/tests/symbols.rs) exercise every mark at 16, 20 and 24 logical px in all three themes at 80, 100, 125, 150, 175 and 200%. They check vector positions, foreground, line width and dot radii. The 2026-12-12 Windows headless egui/WGPU inspection rendered the reference-data view and sheets of all 198 symbols at 100% in Light, 125% in Dark and 150% in High contrast. The small link modifiers and HDR letters benefit from their visible labels. These sheets do not cover every background or a physical monitor.
+
+Compare 16, 20 and 24 logical px at the same 1.5 logical px stroke. Check that the question marks in `eye-question` and `database-question` retain their dots, the warning in `alert-octagon` remains distinct and the diagonal in `gamepad-off` survives scaling. Compare all three themes on plain, hovered, selected and marked backgrounds. Verify 3:1 for meaningful marks, 24 × 24 minimum targets, a visible focus ring and a label that conveys the task without the symbol. Record the native display scale separately from the app setting. See the [rendered checks](tokens.md#rendered-checks).
+
+### Evidence boundary
+
+- **Language checkpoint, 2026-12-12.** The [two bundled Fluent packs](../../crates/ui/languages/) each have a manifest and 21 area files. Both sets of 479 message IDs match the [typed catalogue](../../crates/ui/src/catalogue/message.rs). The [catalogue tests](../../crates/ui/src/catalogue/tests.rs) cover source comments, protected labels, missing messages and plural forms. Check [editable decimals](../../crates/ui/src/number_text.rs), [UTC dates](../../crates/ui/src/attachment_views.rs), [background notices](../../crates/ui/src/background_failure.rs) and the queue’s independent row and attempt plurals in both languages during native acceptance.
+- **Size checkpoint, 2026-12-12.** The [configuration tests](../../crates/adapter-files/tests/config/ui_scale.rs) cover saving and reading all six sizes. The [Settings tests](../../crates/ui/tests/shell_layout/settings.rs) check for every label and exercise a change to 200%, a failed save, a reload and keyboard return to 100%. The [storage test](../../crates/app/tests/storage_bootstrap.rs) checks that the choice survives reopening with the coordinated backup. At 800 × 640 the 2× zoom tests exercise a 400 × 320 logical layout. Independent text resizing and physical hit areas still need native checks.
+- The 2026-12-12 Windows spot check used the English interface and exposed a clipped queue label. The corrected label has headless sidebar and rail checks. Repeat the walkthrough in both languages at each size, including 80%.
+- [Manual acceptance](review.md#acceptance-walkthrough) still includes OS high contrast, 200% text, mixed displays, Linux, reduced motion, rendered pixels and greyscale. Colour-vision simulation and a magnified check of thin features (O-107) are outstanding. ADR-0016 supersedes O-111. Screen-reader verification is mandatory under R-UI-17a. No complete conformance claim follows from these checks.
 
 | Check | Status |
 |---|---|
-| Contrast of every declared pairing and the derived checks of the JavaFX handoff §7 | run 2026-10-09: no failure (results below) |
-| Icon feature width at 16 px (SP-5) | run 2026-10-09: below the brief's 1.5 px for most glyphs; replaced by a rendering check in the manual protocol (results below, O-107) |
-| Colour-vision deficiency (Machado 2009 with a Brettel/Viénot/Mollon cross-check, CIEDE2000) | not run – stage 4 of the JavaFX handoff |
-| Contrast on the rendered JavaFX sheets | not run – superseded 2026-10-12: there are no JavaFX sheets under ADR-0005; the check is re-aimed at the rendered egui rendition (O-112) |
-| Manual protocol (keyboard, focus, 200 % text, scales, reduced motion, high contrast, screen reader, glyphs, greyscale) | not run – stage 4; the screen-reader step is `R-UI-17a` (Could) since 2026-10-12 |
+| Colour-vision deficiency simulation and independent cross-check | No result recorded for the current egui rendition |
+| Rendered contrast | Native egui pixel measurements outstanding on Windows and Linux |
+| Manual keyboard, scaling, motion, contrast, glyph and screen-reader protocol | No completed platform matrix recorded |
+| Language and accessibility | The two bundled languages and six combined sizes are available. User pack tools, live reload, independent text scaling, complete AccessKit semantics, the native bridge and workflow checks on both systems remain open. |
+
+## Acceptance protocol
+
+Apply [ADR-0016](../adr/0016-language-and-accessibility.md) to R-UI-17, R-UI-17a and R-L10N-1. Assess WCAG 2.2 level AA using WCAG2ICT for software. Map each applicable EN 301 549 V4.1.1 provision to evidence, including clauses 5 and 11 for the app, 12 for documentation and support, 10 for documents and 9 for web content. Record the reason when a precondition does not apply. This is the project target. Neither the automated checks above nor the historical measurements below establish release conformance.
+
+### Known gap in the secondary window
+
+On 12 December 2026 the Windows AMD64 development build (Windows 10.0.26300, egui and eframe 0.38.0, wgpu, executable SHA-256 `71600101840dff7c5c1239aeb600f981970f087663dcddba8d8a50a489a1a773`) showed the English [already-running notice](../../crates/ui/src/activation.rs). An isolated profile held the instance lock without an activation listener. This path starts no account worker. The two-line message and **Close** button were visible. Clicking the button closed the window with exit status zero.
+
+Two Windows UI Automation observations exposed only window chrome. Neither contained the message or the in-app button. This observation covers no screen reader, installed package or Linux session.
+
+The [desktop configuration](../../Cargo.toml) omits `eframe/accesskit` for both windows. The egui tests can inspect widget semantics without a native bridge. Integration with Windows UI Automation and Linux AT-SPI remains open under R-UI-17a. Test both windows after integration. The [standalone notice](../../crates/app/src/main.rs) uses a fixed 420 × 140 logical viewport and the system language. Repeat with English and German system preferences, each time selecting the other language in the main window. Check for clipping at enlarged text sizes and verify that users can read the message and invoke **Close** by keyboard and assistive technology.
+
+### Evidence for each candidate
+
+1. **Identify the build.** Record the release, commit, artefact digest, format, architecture, OS and desktop versions, display backend, theme, density, UI language, game language, font and scale settings. Use synthetic Reports, isolated fixtures and dummy credentials. Keep screenshots, logs and transcripts free of personal data.
+2. **Check the catalogues.** Verify that every typed message ID exists, is used and has a translator comment in `en-GB`. Parse both complete bundled packs and compare variables, plural behaviour and protected notices. Check **Follow system**, both explicit choices and English fallback. Record the separate user pack cases as open until available. These include regional overrides, long translations, invalid files, missing fonts, reload and removal while editing. Verify keyboard focus and the exact unsaved value survive. Check the visible label, accessible name, errors and announcements after switching. Reject a raw ID or a change to stored values, approval, game anchors or outbound payload.
+3. **Inspect the accessibility tree.** For every gallery state and workflow, check the actual name, role, language, value, units, state, actions, relations and reading order. Test keyboard and assistive actions, focus after reflow, dialog containment and return, disabled controls and live updates. Compare state before and after each command. A tree snapshot alone cannot establish what a reader announces.
+4. **Inspect the rendered app.** Use the [display matrix](tokens.md#rendered-checks) in both languages and densities across Dark, Light and High contrast. Measure composited text and indicators, target geometry, clipping, greyscale legibility and the O-107 thin features in the current outlines at 100, 125 and 150%. Verify the 80–200% UI scale, text and display scale independently and together. Measure the final hit areas after app scaling, including at 80%. Adjacent targets must remain separate and each must span at least 24 × 24 logical pixels. Switch contrast and reduced motion while busy.
+5. **Operate the installed app.** Complete each applicable workflow below with the keyboard alone. For every release record tester availability by platform and reader. When testers are available, repeat with Narrator and NVDA through Windows UI Automation and with Orca through AT-SPI on Linux, separately on X11 and native Wayland. Record reader and bridge versions, expected and observed speech, missing actions and recovery. Record unavailable combinations as untested with a reason. Keep the screen-reader requirement open for those combinations.
+6. **Check help and support.** Verify heading order, meaningful links, image alternatives and instructions that work without colour. Test context help with the app, HTML as web content and any PDF as a document. Verify the [Accessibility](../user/languages-and-accessibility.md#accessibility) and [Adding a language](../user/languages-and-accessibility.md#adding-a-language) chapters, support route and offline availability. Before 1.0, record usability sessions covering critical workflows with users, including assistive technology users. Track findings as issues and record retests.
+
+### Critical workflows
+
+| Task | Observable outcome |
+|---|---|
+| Start, onboarding and settings | Reach the Fan Kit unit, change language and display preferences, enter masked test credentials and recover from a refused save. Labels, units, errors and focus stay associated. |
+| Find reference data and create a manual Report | Search repeated names, distinguish the environment and stale data, enter an exact price and correct a validation error. Read back the unchanged value and unit in each locale. |
+| Import and review, when shipped | Import without dragging. Navigate a long table with F8 and Shift+F8. Locate the field, source, confidence and deviation through the structured alternative. Inspect the redacted preview, decline or confirm explicitly and return to the same decision. |
+| Release and follow a queue | Use local fixtures only. Distinguish release from sending. Hear offline, blocked, partial, unknown and final outcomes once without losing the edit. Recover without duplicate sends and exercise withdrawal when shipped. |
+| Help, errors and recovery | Find support, notices and accessible instructions offline. Check pack validation and safe fallback, dismiss a dialog, and resume the original task. |
+
+### Release statement template
+
+Publish a completed statement with each release. Repeat the evidence row for every relevant combination, including workflows unavailable for manual reader testing. Use **passed**, **failed**, **untested** or **inapplicable** and explain gaps. Unavailable testers do not establish a pass. A missing feature in a release has different scope from a shipped feature that was never tested.
+
+- **Release and scope** — version, date, tag, build and artefact identifiers, included workflows, languages, formats and supported platforms.
+- **Assessment** — standards, applicable clauses and criteria, methods, dates and links to automated, visual, keyboard and user evidence. Limit any conformance claim to verified scope.
+- **Manual coverage** — available testers by reader and platform, completed workflows and every untested reader, platform and workflow with its reason.
+- **Known barriers and support** — user impact, accessible alternatives, open issues, retest plans and an accessible feedback or assistance route. Exclude tester identities and private data.
+
+| Platform, architecture and session | Language and display settings | Reader and version or keyboard only | Workflow and criterion | Result and reason | Evidence, barrier and follow-up |
+|---|---|---|---|---|---|
+| _Host and build_ | _Pack, theme, scale_ | _Method_ | _Task and step_ | _Outcome_ | _Link or action_ |
+
+## Historical measurements from 2026-10-09
+
+The 794 results below describe the earlier export and its 575 declared pairs. Keep them for comparison only. The Java tools were removed under ADR-0005. The recreated crate has no standalone `tests/contrast.rs`. Use the Rust tests above for current values. The [egui checkpoint](#drawn-egui-foundation-checkpoint-2026-11-03) records the scope of the earlier headless tests.
 
 **Scope of the contrast run.** Every pairing the system declares (575), plus derived checks:
 - the focus ring on every surface, deviation background, selection tint and hover tint;
@@ -21,10 +104,6 @@ This report records the authoritative accessibility checks of the design system 
 - the focus ring on the primary and the danger fill;
 - the three text colours on every surface and state ground;
 - the dark theme's luminance band.
-
-The script that wrote the section below (`Contrast.java`) was removed on 2026-10-12 (ADR-0005 D12); its replacement is an `xtask` task, and the Tallyline egui crate carries its own contrast tests (`tests/contrast.rs`, passed on 2026-10-12 in a build outside the repository). The section below is the last generated result and stays valid for the token values it names.
-
-## Results
 
 ### Contrast (generated)
 
@@ -872,3 +951,11 @@ Thinnest ink: `hdr_off` and `hdr_on` 0.73 px, `rule_settings` 0.79 px, `fiber_ne
 **Decision (O-107, @greluc, 2026-10-09):** the icons stay at wght 400. Instead of the fixed 1.5 px floor, the manual protocol checks the anti-aliased JavaFX rendering at 100, 125 and 150 %, and a glyph that is not legible there is replaced through Claude Design; the first candidates are `point_of_sale`, `hdr_on`, `hdr_off`, `fiber_new` and `rule_settings`. Not yet checked: how JavaFX's anti-aliased `SVGPath` renders these widths at 100 %, 125 % and 150 % (stage 4, manual protocol).
 
 **Note 2026-10-12:** under ADR-0005 the icons are glyphs of a font rendered by egui, not JavaFX `SVGPath`, so the rendering check at 100, 125 and 150 % is repeated on the egui rendition; the measured geometric widths above stand. The delivered crate's icon font is modified and subset (open condition of O-112).
+
+## Drawn egui foundation checkpoint (2026-11-03)
+
+Corrected 2026-11-03: the recreated crate had no `tests/contrast.rs` despite the earlier note. Drawn contracts observe token colours, custom widget geometry, keyboard button focus, muted text, selection and dialog surfaces across three themes and two densities. Actual installed/shaped faces are checked against the DTCG ramp. A public confirmation-dialog contract observes its scrim; exact-decimal review contracts inspect Mono text. These are egui paint contracts, not measured pixel contrast or native/manual acceptance. Historical token contrast results stand; the native scale/text-size protocol and independent TextEdit focus remain open. See [component adoption](components.md).
+
+## Restored font contract coverage — 2026-11-03
+
+Corrected 2026-11-03: the exact historically approved Material Symbols subset is restored; it is no longer unavailable. Headless egui contracts draw the nine semantic state icons as their named glyphs across Dark, Light and High contrast at 100, 125 and 150 percent, and compare actual atlas areas of all 156 named symbols with the missing-glyph box. A successful glyph lookup alone is not the oracle. This checks resource loading and absence of missing boxes; it does not establish O-107 manual magnified legibility or native/wgpu acceptance. Those checks remain open, including the named thin-feature candidates above.

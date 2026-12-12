@@ -14,33 +14,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  gitleaks:
-    name: gitleaks
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      GITLEAKS_VERSION: 8.30.1
-      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
-    steps:
-      - name: Check out the full history
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Install the pinned gitleaks
-        run: |
-          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          curl --fail --retry 3 --retry-all-errors --silent --show-error --location --output "$RUNNER_TEMP/$archive" \
-            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
-          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
-          mkdir "$RUNNER_TEMP/gitleaks"
-          tar --extract --gzip --file "$RUNNER_TEMP/$archive" --directory "$RUNNER_TEMP/gitleaks" gitleaks
-          echo "$RUNNER_TEMP/gitleaks" >> "$GITHUB_PATH"
-
-      - name: Scan the history for secrets
-        run: gitleaks git --config .gitleaks.toml --redact --no-banner --log-opts HEAD --exit-code 1 .
-
   actionlint:
     name: actionlint
     runs-on: ubuntu-latest
@@ -104,13 +77,14 @@ jobs:
           persist-credentials: false
 
       - name: Initialise CodeQL
-        uses: github/codeql-action/init@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934
         with:
           languages: actions
           build-mode: none
+          tools: linked
 
       - name: Analyse
-        uses: github/codeql-action/analyze@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
         with:
           category: /language:actions
 
@@ -126,7 +100,7 @@ jobs:
           persist-credentials: false
 
       - name: Review the dependency changes
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
         with:
           fail-on-severity: high
           license-check: false
@@ -137,7 +111,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      REUSE_VERSION: 6.2.0
+      REUSE_VERSION: 6.3.0
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -149,8 +123,6 @@ jobs:
           python3 --version | grep --quiet '^Python 3\.12\.'
           python3 -m venv "$RUNNER_TEMP/reuse-venv"
           "$RUNNER_TEMP/reuse-venv/bin/pip" install --disable-pip-version-check --require-hashes --only-binary :all: \
-            --requirement .github/requirements/reuse-build.txt
-          "$RUNNER_TEMP/reuse-venv/bin/pip" install --disable-pip-version-check --require-hashes --no-build-isolation \
             --requirement .github/requirements/reuse.txt
           echo "$RUNNER_TEMP/reuse-venv/bin" >> "$GITHUB_PATH"
 

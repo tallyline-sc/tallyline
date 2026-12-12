@@ -1,14 +1,15 @@
 # supply-chain
 
-Committed records of the supply-chain measures of `docs/plan/10-supply-chain-security.md`. The CODEOWNERS file requires the maintainer's review of every change here (10 S-5).
+These records support the [supply-chain checks](../docs/plan/10-supply-chain-security.md). The normal CODEOWNERS rules apply. [ADR-0015](../docs/adr/0015-dependency-updates.md) retired the mandatory `cargo-vet` workflow on 2026-12-12. Its audits, publisher bindings and exemptions belong to the historical record. The dated adoption files describe the graph at adoption. Use [Cargo.lock](../Cargo.lock) and the current inventories for the selected versions.
 
 | File | What it is |
 |---|---|
+| `latest-stable-adoption.json`, `desktop-adoption.json` | Historical release, checksum, licence and upstream constraint evidence |
+| `credential-adoption.json`, `image-intake-adoption.json`, `ocr-runtime-adoption.json` | Original adoption decisions and their limits |
+| `build-code.json` | Build scripts, procedural macros and generator consumer restrictions checked by `cargo xtask build-code` and `cargo xtask check` (S-12) |
 | `vendor-hashes.txt` | The per-package hash list of the vendored dependency tree (10 S-4, O-120). The tree itself is never committed; CI regenerates it and compares it with this list |
-| `config.toml` | The `cargo-vet` configuration: the audit sources we import from and the exemptions (10 S-6) |
-| `audits.toml` | Trusted publisher records and audits we certify ourselves with `cargo vet certify` |
-| `imports.lock` | The audits imported from the sources of `config.toml`, as fetched when `cargo vet regenerate imports` last ran |
-| `bootstrap-exemptions.txt` | The crates that the bootstrap exemptions of `config.toml` cover; the set only shrinks (10 S-6) |
+| `native-assembly.json`, `sqlite-native.json`, `owned-process-windows.json` | Native files, features, permitted declarations and target boundaries |
+| `copyright-absence.toml` | Exact-version source evidence for a shipped crate whose reviewed upstream material names no copyright holder; the generated catalogue distinguishes this from provided attribution |
 | `notices.toml` | The reviewed list of 10 S-34: the shipped components whose licence texts `cargo-deny` cannot see, read by `cargo xtask notices` (R-DOC-3) |
 | `notices/<directory>/` | Licence and notice files omitted from a published crate, copied unmodified from upstream and shipped when the related crate is in the dependency graph: aws-lc bundled texts (NOTICE §2.19, O-134) and the egui/AccessKit/profiling texts (NOTICE §2.17) |
 
@@ -29,7 +30,7 @@ files = [{ repository = "supply-chain/notices/jitterentropy/LICENSE" }]
 - `files` are copied unmodified under their file names. A `toolchain` path is relative to the sysroot of the pinned toolchain (`rustc --print sysroot`), a `repository` path to the workspace root. A repository file is third-party text: it is committed unmodified under `notices/<directory>/`, and its origin and SHA-256 go into `NOTICE`. REUSE does not read files named `LICENSE`, `COPYING` and the like; a file with any other name gets an override in `REUSE.toml` with its own licence and copyright.
 - A reviewed entry for a crate may supply its missing licence text when the published crate contains no licence or notice file. The notices check accepts that reviewed text as the crate's legal material and still fails if a listed source file is missing.
 
-`cargo xtask notices` fails when a file of a shipped entry is missing or an entry names a crate outside `Cargo.lock`.
+`cargo xtask notices` fails when a file of a shipped entry is missing or an entry names a crate outside `Cargo.lock`. It also generates `legal/catalogue.json` for the offline About view (schema version 1): name, version, declared/elected SPDX expression, source URL, a typed provided/not-stated-by-upstream copyright record and complete unmodified notice texts. A not-stated record requires exact-version evidence in `copyright-absence.toml`; an unreviewed extraction gap fails generation. Cargo component metadata comes from the locked shipped graph and vendor manifests; reviewed non-Cargo components carry a `[component.catalogue]` table with non-empty `version`, `licence`, `source` and `copyright` fields. The generator rejects missing reviewed metadata instead of inventing attribution. A missing or unreadable runtime catalogue produces the R-UI-18 message and does not fail app startup. The network-dependent assembly stays CI-only per O-135; fake-filesystem tests run in the aggregate check.
 
 ## `vendor-hashes.txt`
 
@@ -43,31 +44,112 @@ name version archive-sha256 tree-sha256
 
 `cargo xtask vendor-hashes verify` vendors the locked dependencies into `target/xtask-vendor` with an empty Cargo home and fails when a package is missing from the list, is not in the lockfile, has another archive checksum or has other files.
 
-## `cargo-vet`
-
-`cargo-vet` 0.10.2 (`docs/dependency-pins.md`) checks that every crate of the dependency graph is audited by us, covered by an audit we import, or exempted. CI runs `cargo vet --locked`, which neither fetches nor rewrites anything and fails on a crate that none of the three covers.
-
-- **`config.toml`** holds `[imports.<name>]` sections (the sources we trust) and `[[exemptions.<crate>]]` entries. The sources are named here and in the pull request that adds them: `bytecode-alliance`, `embark-studios`, `google` and `mozilla` from the start, and `isrg` and `zcash` since the first runtime dependencies (issue #24), whose audits reduce several crates to small deltas; each by the URL that the `cargo-vet` registry lists. An import widens whom we trust, so a new one is a deliberate, reviewed change.
-- **Trusted publishers** (10 S-6). `audits.toml` holds `[[trusted.<crate>]]` entries: the crate is covered for versions that a named crates.io account, or a GitHub trusted-publishing repository, published between `start` and `end` (one year after the entry was written). A publisher is trusted only when an imported source already trusts it, or when it maintains the crate's own project. The first set (2026-10-14): imported trust (Mozilla, Bytecode Alliance) for `alexcrichton`, `BurntSushi`, `cuviper`, `Darksonn`, `dtolnay`, `epage`, `kennykerr`, `Manishearth`, `robertbastian`, `rust-lang-owner`, `seanmonstar` and `Thomasdezeeuw`; project maintainers `ctz`, `djc`, `cpu` and `complexspaces` (`rustls`), `taiki-e` and `github:taiki-e/pin-project-lite` (`futures`, `pin-project-lite`), `sffc` (ICU4X), `KodrAus` (`log`, `bitflags`), `hds` (`tracing`), `LucioFranco` (`tower`), `briansmith` (`untrusted`, `ring`), `justsmth` (`aws-lc-rs`), `newpavlov` and `github:rust-random/getrandom` (`getrandom`), `github:rust-lang/cc-rs` (`cc`, `find-msvc-tools`) and `github:RustCrypto/utils` (`zeroize`). Added 2026-10-26 with the dependency update of that day, as project maintainers: `cpu` for `webpki-root-certs` (`rustls`), `jdm` for `smallvec` (Servo), `epage` for `toml`, and the trusted-publishing repositories `github:rust-lang/libc` (`libc`) and `github:RustCrypto/hashes` (`sha2`); the last three replaced bootstrap exemptions. Added 2026-11-01 for the egui graph: `DataTriny`, `tkaitchuck`, `bluss`, `cuviper`, `Lokathor`, `rerunio`, `tomcur`, `LaurenzV`, `dfrg`, `nical`, `behdad`, `jswrenn`, `DJMcNab`, `Amanieu`, `waywardmonkeys`, `jneem`, `aclysma`, `4lDO2`, `Voultapher`, `wezm`, `KodrAus`, `SergioBenitez` and the trusted-publishing repository `github:google/zerocopy`. A trust entry that runs out is renewed or replaced by an audit in its own pull request.
-- **Own audits** are in `audits.toml` with `notes` that say what was read. The first ones (2026-10-14) were read by an AI agent and say so in `who` and `notes`; the owner reviews them in the pull request.
-- **Bootstrap exemptions.** The crates that no import covered when the store was created (2026-10-14) are exempt with the shared `notes` text `initial adoption, not yet audited` and one shared row in the suppression register (`docs/plan/09-engineering-principles.md` §3a) with the revisit date 2027-04-13, before release 1.0. The set only shrinks: `bootstrap-exemptions.txt` names exactly the crates the exemptions cover, `cargo xtask check` fails when `config.toml` and the file differ, and a pull request that adds a line to the file violates 10 S-6. Auditing a crate removes its exemption and its line in the same commit; when the last one goes, the register row goes too.
-- **Other exemptions** are for a crate that cannot be audited. Such an exemption carries its own `notes` that say why, and has its own register row that names `supply-chain/config.toml` and the crate in backticks and ends with a revisit date. They are never a way to skip the audit of a crate that can be read.
-- **Tool-written comments.** `cargo vet` writes a one-line header comment into `config.toml`, `audits.toml` and `imports.lock`, and a trailing `# <name> (<login>)` after the `user-id` of every trusted entry and imported audit; its `--locked` format check rejects a store without them, so these files keep those comments although configuration files carry none otherwise. They are the only comments of this directory.
-- **Exemptions besides the bootstrap set** (2026-10-14): `aws-lc-sys`, whose AWS-LC sources cannot be audited by reading (ADR-0006), and 19 crates that are never compiled for x86_64-pc-windows-msvc or x86_64-unknown-linux-gnu (Android, macOS, WebAssembly, UEFI, Hermit and SChannel crates); `cargo-vet` checks every platform. Each group has its register row in `docs/plan/09-engineering-principles.md` §3a.
-- **Updating the store.** Run `cargo vet` without `--locked` only to change the store on purpose (`cargo vet certify`, `cargo vet regenerate imports`, `cargo vet regenerate exemptions`); it fetches the imported audit files and rewrites `imports.lock`. Review the diff of `imports.lock` like a lockfile.
-
 ## Adding or updating a dependency
 
-The steps below apply to every pull request that adds a crate or moves a version, by hand or through Dependabot (10 S-5, S-8, S-9). A new dependency is audited or imported, never added to the bootstrap exemptions.
+Manual and Dependabot updates follow the same rules. A version change alone requires no manual package source review, publisher check or renewed owner approval.
 
-1. **Justify it** in the pull request (the section "Dependencies and keys" of the template): purpose, SPDX licence and where you read it, crates.io owners and last release, the repository the crate links to, whether it has a `build.rs`, a procedural macro, `unsafe` or native code (10 S-29, 09 §3b), and its `cargo-vet` status. Check the version against the 7-day cooldown of 10 S-7.
-2. **Commit the change:** `Cargo.toml` (once in `[workspace.dependencies]`) and `Cargo.lock` as one commit, then `cargo xtask vendor-hashes write` and the changed `supply-chain/vendor-hashes.txt` as the next commit. Read the vendor diff, the new transitive crates, and every new `build.rs` and procedural macro.
-3. **Run `cargo vet`.** It lists the crates and versions that are not covered. For each one, in this order:
-   1. **Import.** `cargo vet suggest` shows which unaudited crates an imported source could cover. If one of the four sources already audited the crate or a version it can be reached from by a delta, nothing is needed.
-   2. **Another source.** If a source we do not import audited it, add its `[imports.<name>]` section to `config.toml` (the URL from the `cargo-vet` registry or the source's own repository), name it in the pull request and run `cargo vet regenerate imports`.
-   3. **Audit it yourself.** Read the crate with `cargo vet inspect <crate> <version>` and record the result with `cargo vet certify <crate> <version>` (or `cargo vet certify <crate> <from> <to>` for a delta between two versions you have audited), criteria `safe-to-deploy`, with `notes` that say what you read. The entry lands in `audits.toml`.
-   4. **A crate that cannot be audited** gets a justified exemption (see above) with its register row, and the pull request names the reason.
-4. **Run `cargo xtask check`** (it checks the exemption rule without network) and **`cargo vet --locked`** with the `cargo-vet` version of `docs/dependency-pins.md`. CI runs both, plus `cargo audit` and the OSV scan, and the licence gate (`cargo-deny`) for the new licences.
-5. **Name the result in the pull request:** which crates were imported, audited or exempted, and which sources. Commit the store files in the same pull request as the dependency change (10 S-5).
+1. Select the newest non-yanked stable release published at least seven days ago (S-7). Security fixes bypass the delay. Include major upgrades and explain any remaining parent constraints. Give the purpose of a new direct dependency.
+2. Commit the manifest and lockfile changes together. Run `cargo xtask vendor-hashes write` against that lockfile and commit the generated list separately in the same pull request (S-3 to S-5).
+3. Keep affected build-time and native inventories, licences, notices and tool pins in sync. A new or expanded native capability requires owner approval under [09 §3b](../docs/plan/09-engineering-principles.md). Refreshing an identity or hash cannot extend that scope.
+4. Run `cargo xtask check`. Require the separate vendor, advisory and licence checks to pass. CI also checks source restrictions and pinned workflow inputs. Keep each action pinned to its full commit SHA and update [the pin register](../docs/dependency-pins.md) with the workflow. No automatic merging.
 
-A version bump of a crate that is in `bootstrap-exemptions.txt` may move its exemption to the new version: `cargo vet regenerate exemptions` writes the entry without `notes`, so add the shared text again by hand. The crate stays in the baseline and nothing new enters it; an audit or an import of the new version is better and shrinks the baseline.
+## `build-code.json`
+
+The S-12 inventory includes all `custom-build` and `proc-macro` targets in full locked offline metadata, including inactive packages. Each entry binds the package name, version, target kind, entrypoint SHA-256 and behaviour. Registry entries also require the archive SHA-256. Workspace scripts use the `workspace` object with exact relative `manifest_path` and `source_path`, genuine workspace membership and a lock entry without a source or checksum. They must omit `archive_sha256`.
+
+Missing, stale, duplicate or malformed entries fail. The guard rejects symlinks, Windows reparse points, non-regular files and paths that escape the package. Update the inventory with the graph. Retain the limits of any dated assessment. A hash identifies the bytes and cannot establish the safety of build-time behaviour. Keep build scripts offline. CI runs `cargo fetch --locked` before the offline metadata checks.
+
+The `contexts` entry for `gl_generator` 0.14.0 binds the complete set of consumers and each consumer's version, archive and build-script hashes. They select `StructGenerator`, `StaticGenerator` or `StaticStructGenerator`. Keep `GlobalGenerator` excluded because its mutable global loaders can race. `DebugStructGenerator` logs arguments and is also excluded.
+
+## Licence attribution
+
+The offline catalogue recognises explicit year-bearing copyright notices,
+marked `(c)`/© notices and SPDX copyright statements. Apache grant prose and
+unfilled templates remain in the full legal texts but never become holder
+metadata. The AccessKit source-header attribution and referenced Chromium BSD
+licence are preserved in its reviewed notice directory (NOTICE §10).
+
+## Exact licence elections
+
+`licence-elections.toml` binds each documented choice to an exact crate,
+version and unmodified upstream SPDX declaration, with its source and reason.
+The generated catalogue retains `declared_licence` separately from the
+`licence` used by its component row. Undecided components retain their original
+declaration; every original legal text is kept in either case. Non-Cargo
+resources have no manifest declaration and retain their reviewed resource
+expression (including jitterentropy BSD-3-Clause and s2n-bignum Apache-2.0).
+
+The bounded parser handles AND, OR, parentheses and WITH as a qualified atomic
+term. Every permitted elected alternative must contain all terms required by
+at least one offered alternative, and cannot introduce unavailable terms.
+Missing metadata, stale versions/declarations, duplicate records, malformed
+expressions or incompatible elections fail generation. SPDX identifier/policy
+validation remains the separate cargo-deny gate; this Boolean checker does not
+claim to implement the SPDX licence catalogue or exception equivalence rules.
+The MIT elections follow the explicit choices in [09](../docs/plan/09-engineering-principles.md) and [NOTICE](../NOTICE). Preserve the remaining compound AWS-LC alternatives as declared.
+
+## SQLite adoption (issue #81)
+
+The 2026-11-01 adoption covered `rusqlite` 0.41.1, `libsqlite3-sys` 0.39.1 and bundled SQLite 3.54.1. The updated [SQLite inventory](sqlite-native.json) binds `rusqlite` 0.43.0 and `libsqlite3-sys` 0.40.0 to SQLite 3.54.1, its build script, C and header hashes and the full and target feature sets. The hardware timer assembly stays inactive. Compiler and native overrides fail the check before workspace builds and tests. Optional omission flags, SQLCipher, bindgen and extension features remain disabled. Preserve the `blessing` text and the SQLite public-domain statement.
+
+## Decimal and system-proxy selection — 2026-11-01
+
+The adopted `rust_decimal` runtime disables all optional and default features. Its script transforms the packaged README into documentation in `OUT_DIR`. The `serde_json` feature `arbitrary_precision` preserves decimal spelling before money conversion. Prices never pass through `f64`.
+
+The 2026-11-01 Windows registry assessment identified races in registry size and type reads, possible allocation or iteration panics and reliance on OS ABI and raw-caller contracts. The [proxy consumer](https://github.com/hyperium/hyper-util/tree/v0.1.21/src/client/proxy) reads current-user Internet Settings with environment overrides preferred. That path excludes PAC, autodiscovery and protocol-specific `ProxyServer` syntax. The local CONNECT fixture tested environment routing. Full R-API-3 acceptance remains open.
+
+The native scope guard excludes `system-configuration` and `system-configuration-sys` on both supported targets, including renamed dependencies. The former has a callback-context lifetime limitation. The latter has a framework link script bound by S-12. `send_wrapper` remains excluded at every version due to its optional pinning and drop behaviour. Preserve the [AWS-LC boundary](../docs/adr/0006-tls-provider-aws-lc-rs.md) and the [assembly selectors](native-assembly.json).
+
+The 2026-11-01 graph required a separate `windows-sys` 0.59.0 because the `rustix` 0.38 requirement and the 0.61 consumers had disjoint ranges. Keep duplicate-version reasons in [deny.toml](../deny.toml) and the expiry or revisit date in [09 §3a](../docs/plan/09-engineering-principles.md).
+
+## Shared image intake adoption (2026-11-01, issue #103)
+
+[The adoption record](image-intake-adoption.json) covers the original `moxcms` 0.9.1 and test-only `jpeg-encoder` 0.7.1. The direct ICC dependency is now `moxcms` 0.9.2. The `image` 0.25.10 constraint still requires the separate 0.8.1 version. The duplicate-version entry grants no source or advisory exception. Keep complete upstream decoder notices in the offline catalogue and the decoder spike's origin in NOTICE.
+
+## OCR data and build identity
+
+The 2026-11-02 OCR data change used the workspace identity for `adapter-ocr/build.rs`. The script originally hashed three local data files and emitted public Cargo file, hash and size metadata. It ran no compiler, converter, native runtime or network operation. The original data licences and source evidence accompany the assets. The multilingual dictionary has an exact-path language exception. This evidence covers data integrity only.
+
+## Credential dependency foundation
+
+The [2026-11-02 adoption record](credential-adoption.json) preserves the initial 45 registry identities, legal evidence and six native boundaries. On 2026-12-12 the Linux adapter moved to `secret-service` 6.0.0 and `zbus` 6.6.0. The earlier parent required `zbus` 5. The lockfile no longer includes `zvariant`, `zvariant_derive` or `zbus_names`. The three temporary OSV exceptions expired and were removed. The [advisory rules](../docs/plan/10-supply-chain-security.md) still apply in full.
+
+- Use only the validated same-user Unix socket, EXTERNAL authentication, expected GUID and encrypted session. Keep `zruntime` within the event and broadcast scope in [09 §3b](../docs/plan/09-engineering-principles.md).
+- The source inventory binds archive and file hashes, full and target metadata and independent resolved trees. Keep `memoffset`, `uds_windows`, `event-listener` and `signal-hook-registry` out of both resolved trees. The Windows tree must also exclude `cmov`.
+- The optional Windows dependency of `zbus` cannot activate `Win32_NetworkManagement`, `Win32_NetworkManagement_IpHelper` or `Win32_Security_Authorization` on either target. Renamed edges face the same checks.
+- S-12 records build-time targets. Tracing instrumentation can format arguments and errors. The `enumflags2_derive` macro can emit an unsafe `RawBitFlags` implementation. Generated API support grants no server, blocking or process-launching capability to the client.
+- The native inventory binds the five Rust sources of the native credential store, including `src/cred.rs` and `src/store.rs`. Keep the fixed-entry Local binary read, write and delete operations. `zeroize` guards temporary credential bundles and invalid byte payloads. Isolated tests leave real provider acceptance open.
+
+## Approved runtime binding adoption (2026-11-02, issue #104)
+
+[The exact adoption record](ocr-runtime-adoption.json) covers all eight new registry identities. `adapter-ocr` alone inherits `ort =2.0.0-rc.14`, defaults off, with only `load-dynamic` and `api-31`; its matching `ort-sys` pin is exact. The rooted pre-build scope gate binds both resolved feature closures and their private consumer edges. The official Microsoft 1.31.0 runtime bytes are not loaded or executed by this dependency checkpoint.
+
+With `disable-linking`, `ort-sys` returns after its `check-cfg` directives. It must never link, download or copy a native library in this configuration. The supported normal and build trees exclude `ndarray` and its numerical chain. The inactive `matrixmultiply` compiler probe remains hash-bound under S-12.
+
+The binding requires `libloading` 0.9. Existing ash and wgpu parents require 0.8. The 0.8.9 duplicate entry carries a reason and a 2027-04-13 revisit date in 09 §3a. Preserve all original licence texts. Runtime load verification, mapped module and CRT evidence, telemetry positive control, model shape, inference pool lifecycle and clean-OS acceptance remain separate checks.
+
+`adapter-ocr/build.rs` hashes five fixed local files, including both [1.32.0 native libraries](../docs/dependency-pins.md#onnx-runtime-1320), before compilation. The workspace record pins the entrypoint hash. Extraction checked each official archive before copying only its fixed regular library and full unchanged licence/notices; no symlink, provider/CRT file, installer, download or native build is added. Both libraries use LFS. The broad upstream third-party notice text is equal across platforms apart from original line endings and includes optional components; preserving it does not assert every option is linked or resolve existing corresponding-source/release obligations. Primary project licence metadata is MIT, with complete upstream terms supplied separately.
+
+Runtime verification is owned by the deep adapter, with explicitly injected app-owned host checks and a non-clone attempt token; no mutable global is introduced. Windows module references/resources have narrow registered contracts. Model snapshots retain exactly the bytes that were hashed and are passed directly to ORT from memory. The diagnostic sessions explicitly request bounded conservative options and expose only numeric evidence; no production pool/resource, Linux telemetry, corpus or clean-OS acceptance claim follows from compilation or a developer-host probe.
+
+## Source and legal profiles
+
+The source-only archive pins in `source-archives.json` support corresponding-source duties for already approved shipped components. Each record distinguishes a newly computed archive digest from upstream metadata and preserves the exact upstream revision/tree/licence evidence. These records authorise no new dependency version, feature, target or native build. Source preparation occurs before protected token insertion. No source archive is fetched or compiled afterwards.
+
+`package-legal-profiles.json` pins the exact current Windows/Linux legal catalogues to canonical project source inputs. Only project input line endings are canonicalised for these input identities. Third-party notice text and its original encoding remain byte-bound by the target catalogue. Profiles are compiled into the prebuilt helper, so a supplied stage cannot approve its own different legal graph. These inventories are preparation evidence, with complete corresponding-source and protected package acceptance still open.
+
+## Numeric property profile (2026-11-03)
+
+The owner approved the testing profile and the `getrandom` 0.4.3 feature change from `std` to `std,sys_rng`. `property-testing.json` records the decision and proposal digest. The only workspace introduction is recognition's development dependency on proptest 1.12.0 with defaults off and std enabled. Seven exact archives, source trees, feature sets and both x64 targets are bound until 2027-04-13 or a scope change.
+
+The original selection elected six MIT grants. `unarray` uses Apache-2.0 because its MIT text has unfilled placeholders. The upstream README explains the dual licensing of `core_detect`. Keep every original licence file unchanged. Cargo authors alone cannot establish copyright attribution.
+
+ChaCha/core_detect remain compiled test dependencies even though the properties use literal-seeded XorShift. No new C, C++, literal assembly, own unsafe or FFI is introduced. Existing getrandom backend selection and assembly/build-script hashes remain unchanged. Full and target test graphs are conservative evidence; independently collected normal/build trees exclude the seven testing packages. Matching-host Linux compilation/runtime and final release/SBOM acceptance remain CI/release work.
+
+The three public numeric properties each require 256 cases, no persistence, a literal sixteen-byte XorShift seed and explicit effective runner fields. A separate process contract compares neutral and hostile PROPTEST settings, checks effective bounds and observes actual case execution. Config's default construction can read the environment; all effective fields are overridden. Shrinking is bounded to 1,024 iterations and 1,000 ms, so time-limited counterexample minimisation is not claimed deterministic.
+
+The [source record](property-testing-sources.json) and [vendor reconciliation](property-testing-vendor-reconciliation.json) document the original profile with `rand` 0.10.3. Registry extraction added `.cargo-ok` and Cargo omitted only the recorded `.gitignore` files from the vendor tree. The active [property inventory](property-testing.json) now pins `rand` 0.10.4 under [ADR-0015](../docs/adr/0015-dependency-updates.md). Its `alloc`, `std` and `sys_rng` features, dependency edges and test-only scope stay unchanged. Verify the current vendor hashes independently under S-4.
+
+## Owned-process Windows packet (2026-11-07)
+
+[The Windows inventory](owned-process-windows.json) covers the first twenty approved Win32 APIs. The platform adapter declares Security, JobObjects, Pipes and IO through `windows-sys` and `windows-link` 0.101.0 only on `x86_64-pc-windows-msvc`. The compatibility profile binds windows-sys 0.61.2 to windows-link 0.2.1 for transitive consumers. The guard checks each SDK’s complete resolved feature set and the source, workspace membership, target, defaults, rename, kind, optionality and declared features of every owner requesting any of those four features. An additional Pipes-only or IO-only edge must fail even when the resolved union is unchanged. The excluded `zbus` helpers and TCP diagnostics stay outside this scope. The [source contract](../docs/owned-process-contract.md) and [unsafe-site register](../docs/plan/09-engineering-principles.md) describe lifetimes, bounds and remaining acceptance checks.

@@ -1,0 +1,45 @@
+# Languages and accessibility
+
+> **Doc type:** User guide — current limits and planned workflows. Last reviewed: 2026-12-12.
+
+## Choose the interface language
+
+Open **Settings → Language**. In German, use **Einstellungen → Sprache**. The language options are at the top of Settings.
+
+- **Follow system** (default) selects the first supported language in your system preferences at startup. If none matches, Tallyline uses British English.
+- **English (UK)** selects British English.
+- **Deutsch** selects German.
+
+Tallyline remembers the choice after saving. To return to English, select **English (UK)** even when the menus are in German. Choosing a language leaves the game language and UEX destination unchanged.
+
+### Reading and entering values
+
+The same price appears as `1,234.56` in English and `1.234,56` in German. In a price or SCU field, leave out thousands separators. Enter `1234.56` in English or `1234,56` in German. If you switch languages during an edit, finish it with the decimal separator you started with.
+
+A queue timestamp such as `2026-12-12 14:30:00 UTC` appears as `12.12.2026 14:30:00 UTC` in German. The time stays in UTC. The Star Citizen Fan Kit notices stay in English.
+
+**Current limits.** Both languages are bundled and work offline. Installing, editing and reloading additional packs in the app are planned. The app lacks the native screen-reader connection on Windows and Linux. Keyboard, scaling and screen-reader checks remain open on both systems.
+
+## Adding a language
+
+The following workflow is planned. It will work offline with a text editor, without a compiler, translation service or account. A language pack changes the interface. It cannot change the game language, OCR anchors, UEX destinations or permission to send a Report.
+
+1. **Start from the template.** Export the British English (`en-GB`) source, translator comments, manifest template and `GPL-3.0-or-later` licence text to a new folder. Use a BCP 47 language tag for its name. For example, a regional `de-AT` pack can inherit `de-DE` and supply just the terms that differ.
+2. **Describe your pack.** In `language.toml`, keep the template’s schema version, match the folder tag and give the language’s native and English names, pack version, fallback languages, number, date and time conventions, and optional licence information and credits. Avoid circular fallbacks. If a script needs another font, name a local system font or choose a supported font file for the pack.
+3. **Translate by area.** Edit the UTF-8 Fluent Syntax 1.0 `.ftl` files. Keep message IDs and named variables intact. Translate each sentence as a whole, including plurals, controls, errors and accessible descriptions. Leave the Star Citizen Fan Kit unit and third-party notices untouched. Use invented examples without credentials, screenshots or personal data.
+4. **Check the pack.** Use the planned validator to find syntax errors, missing or obsolete messages and variable mismatches by file and line. Check text direction, glyphs and numbers in context. A warning about right-to-left text means that layout and editing are unverified. A valid file alone cannot prove readability.
+5. **Install and try it.** Choose the local folder or ZIP. The app will check it before installing a user copy under `languages/<BCP47-tag>/` in your data folder. Keep the bundled files intact. Select the language, check its coverage before fallback, then try a long label and an unsaved decimal edit. Reload an edited pack without restarting. Updates use the same local checks and leave the previous copy in place on failure.
+6. **Recover or remove.** Each missing message falls back through the bundled copy for that tag, declared parents and finally British English. Removing an override restores the underlying text. If a translation makes the interface hard to use, return to bundled English with user overrides disabled.
+7. **Share only the pack.** Leave out settings, logs and other app data. For [contributions to Tallyline](../../CONTRIBUTING.md#translations), keep the `GPL-3.0-or-later` identifier and licence text for the translation. Include only approved redistributable font files with their own SPDX identifiers and licence texts.
+
+## Accessibility
+
+Open **Settings → Text and controls** to choose 80%, 100% (default), 125%, 150%, 175% or 200%. This resizes the whole interface. To increase contrast, choose **High contrast** under **Theme**. An explicit theme stays selected when the operating system changes appearance. **Follow OS** responds to light and dark theme changes.
+
+Independent text scaling, full support for system text and motion preferences and configurable shortcuts remain open. See the [desktop guide](desktop.md) for temporary zoom and saved preferences.
+
+The intended keyboard workflow uses Tab and Shift+Tab to move between controls and arrows within a group. Escape cancels the innermost edit or dialog. In review, F8 and Shift+F8 move between required decisions. Moving focus never confirms a reading or releases a Report. The planned structured alternative to images exposes the source, value and warning, with controls for inspecting or rejecting a reading without dragging.
+
+The [release statement](../design-system/accessibility-report.md#release-statement-template) will identify which tasks were tested with Narrator or NVDA on Windows and Orca on Linux. An untested combination remains an open question. The [current report](../design-system/accessibility-report.md) records the available design evidence.
+
+For assistance, [ask a question](../../CONTRIBUTING.md#asking-questions) or [report an accessibility barrier](../../CONTRIBUTING.md#reporting-bugs-misreads-and-ideas). Describe the task, app and OS versions, display settings, language, keyboard sequence and reader version if relevant. Explain what you expected and what was visible or announced. A short example with invented values is enough. Never post credentials or private capture data.
