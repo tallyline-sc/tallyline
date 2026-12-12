@@ -207,7 +207,7 @@ Good to know:
 - Branch from `main` and open the pull request against `main`. Fill in the [pull-request template](.github/PULL_REQUEST_TEMPLATE.md); one concern per pull request.
 - CI must be green before a merge (once CI exists, from M0).
 - Review is requested automatically through [`.github/CODEOWNERS`](.github/CODEOWNERS). That file is review routing, not access control. It names @greluc for everything and lists the governance, licence and supply-chain paths explicitly, because those get the closest review.
-- Branch protection for `main` (S-28) requires a pull request and green checks; @greluc may bypass it for his own pull requests.
+- Use a pull request for `main` and wait for every [required check](docs/plan/10-supply-chain-security.md) to pass. The [Main ruleset](https://github.com/tallyline-sc/tallyline/rules/24745535) lists no bypass actors.
 - **No squash merges.** Use a merge commit or rebase merge to retain every commit on `main`, including the separate vendor hash commit (S-3, S-5). Each commit requires a Conventional Commits message, a sign-off and a green `cargo xtask check`.
 - Do not force-push a branch once review has started, unless the reviewer asks for it. Never force-push `main`.
 - Every user-visible change updates `README.md`, the user guide under `docs/user/` (from M1) and the `[Unreleased]` section of `CHANGELOG.md` (Keep a Changelog) in the same commit. `CHANGELOG.md` does not exist yet; the first user-visible change creates it. An entry is one to three sentences on what changed and why it matters to users, plus the requirement ID.
