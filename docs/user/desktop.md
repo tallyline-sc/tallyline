@@ -1,6 +1,6 @@
 # Desktop shell
 
-> **Doc type:** Living reference — M1 foundation. Last reviewed: 2026-11-07.
+> **Doc type:** Living reference — M1 foundation. Last reviewed: 2026-12-12.
 
 Tallyline starts with the onboarding welcome screen and its coupled Star Citizen Fan Kit unit. Choose **Continue** to acknowledge it and open the workspace. The workspace shows its empty capture state and keeps Settings and Help available. That acknowledgement and the selected theme survive a restart; subsequent starts open the workspace. **Done** or **Home** leaves Settings. If Settings was opened before the start-screen acknowledgement, Done returns to onboarding. The shell includes reviewed manual submission; capture and OCR workflows remain in progress. Account setup is available below the welcome acknowledgement and in Settings.
 
@@ -237,7 +237,9 @@ Manual price/SCU and stock-tolerance inputs use right-aligned JetBrains Mono val
 
 ## Recover a held or paused submission
 
-Corrected 2026-11-03: the queue shows the refusal reason, original fixed account/mode and the next retry/check time when one is scheduled. Proven unprocessed failures retry at most three times, after 5 and 10 seconds; the send timeout is 90 seconds. **Retry now** is an explicit exact-version action and repeats all current send checks. It never retries an uncertain or partially accepted request. Acceptance is checked again after 15 minutes; a first-row duplicate waits five minutes. A duplicate following a recent uncertain attempt returns for review with a link to that earlier submission.
+The queue shows the reason for a hold, the original account and mode, and any scheduled retry time. There are at most three automatic attempts in total. For temporary failures known to precede processing, delays start at 5 and 10 seconds. Each send has a 90-second timeout. An acceptance hold waits 15 minutes. A duplicate waits five minutes only if UEX identified the first row and there is no unresolved earlier send for the same key. Cancelling a job or returning it to Draft stops its timer.
+
+If UEX may have stored any row, inspect the original attempt and resolve the rows before making a new Draft. A recent uncertain attempt may be linked for review. Older unresolved attempts still prevent an automatic duplicate retry. **Retry now** repeats the send checks and cannot replay a partial or uncertain request. An empty or damaged 404 response stays uncertain. A recognisable HTML 404 puts the queue on hold for an API change.
 
 A key error first triggers a read-only account check. A passing check keeps the queue paused and offers Retry now; otherwise follow the shown re-authentication or availability action. App-token errors stop the whole queue; a version lockout requires a strictly newer stable app release, followed by explicit Retry now. Development builds, unknown originating versions and downgrades cannot clear it; startup never resumes it automatically. An API-changed hold requires an update or explicit retry. Fix a screenshot, time, row-limit or terminal refusal in the returned Draft and release it again. Rejected technical codes remain visible with an update/report recommendation; a rejected captured game version cannot be retried with the same version.
 
@@ -276,6 +278,8 @@ Verified production rows become local accepted priors. An explicit statement cre
 ## Planned optional AI setup
 
 Corrected 2026-11-04: optional AI remains planned work, with no engine or setup route selected. Tallyline prefers supplying the runtime and models. If custom integration becomes excessive, local Ollama and requested model downloads may be used; installation by the user is permitted only if bundled delivery cannot be implemented acceptably. This policy adds no current onboarding or Settings control.
+
+AI will be off by default. If a local profile has passed security checks but its accuracy is still unproven, you must request each run and confirm each AI reading, including suggested corrections. Automatic and Always cannot start it. Unknown or changed files stay blocked even if you request a run.
 
 Before any future model acquisition, the selected flow must explain the source/licence, bandwidth and permanent/temporary disk needs, metadata disclosed to the download source, progress, cancellation and supported resume. A first model download means AI is unavailable until verification completes and cannot work offline before then. Inference itself stays on this computer, without per-use inference fees. Missing or changed AI pauses AI with actionable Settings guidance; startup, manual entry and classic OCR remain available. Tallyline must use its own private child/configuration/model store and must never reuse or stop your existing Ollama service. The separate Windows OCR runtime prerequisite remains unresolved by this policy ([ADR-0013](../adr/0013-conditional-ollama-delivery.md)).
 

@@ -4,6 +4,9 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Keep ambiguous production duplicates in row review and prevent automatic duplicate retries across unresolved attempts. Stop retry timers at the attempt limit, on cancellation and on return to Draft. Treat inconsistent success responses, unrecognised server errors and non-HTML 404 failures as uncertain (R-SUB-2, R-SUB-9, R-SUB-11).
+- Record the Windows and Linux native targets, clipboard screening before storage and explicit TLS configuration per client. Extend secret scanning to every push and remove the expired OSV exceptions.
+
 - Show saved lifecycle status, editability and check time for verified production rows, with automatic checks and account-throttled manual refresh. Positive decline or expiry atomically revokes only the matching accepted local prior; failed local saves retry without another HTTP read. Database schema17 requires a coordinated backup; settings remain schema6. Withdrawal and full native/real-service acceptance remain open (R-SUB-4, R-VAL-7).
 
 - Explicitly send the ready rows of a mixed-cooldown Report as a separate released Report while preserving confirmations, observation time, screenshot evidence and optional affinity. Both replacements repeat normal send checks; original history remains intact (R-SUB-4). Database schema 15 requires a coordinated backup.

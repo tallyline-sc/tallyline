@@ -1,21 +1,30 @@
 # States: from the domain to the screen
 
-> **Doc type:** Living spec — draft (JavaFX handoff stage 2; ADR-0004 partly superseded by ADR-0005). Last reviewed: 2026-11-03.
+> **Doc type:** Living spec — egui state contracts with historical JavaFX mappings. Last reviewed: 2026-12-12.
 
-> **Note 2026-10-12:** [ADR-0005](../adr/0005-rust-and-egui.md) replaces JavaFX with egui. The state ids, their meaning and their plan sources stand. The JavaFX column below (pseudo-classes such as `:confidence-confirm`, `:row-selected`, and the style classes `tl-state-<id>`) names a CSS mechanism that no longer exists: in the egui rendition each state is a variant or flag on the widget (for example `Confidence`, `Deviation`, `ChipTone` of the Tallyline crate), keyed by the same state id, and the "Selection and focus in the review table (SP-9)" paragraph is a JavaFX finding (egui has no CSS pseudo-classes; the review table is our own work, ADR-0005 D3). Open point O-112 decides what of the crate is adopted; see [README.md](README.md), "egui rendition (ADR-0005)".
+Corrected 2026-12-12: [ADR-0005](../adr/0005-rust-and-egui.md) and O-112 retain the state vocabulary for egui. The JavaFX columns and SP-9 findings record historical mechanisms. Apply current requirements and accepted ADRs where an exported state has since been retired.
 
-This document maps every user-visible state of the plan to the Tallyline state ids, and each id to what the JavaFX theme uses: a pseudo-class or a style class. The id list with labels, icons, tokens and accessible texts is generated into [`ui/design-tokens/states.json`](../../ui/design-tokens/states.json) from the system's "State language" section (Claude Design system Tallyline, version `1791542897-a5d3`, 179 ids). The domain terms are those of [11](../plan/11-ddd-and-tdd.md) §A1.
+[`ui/design-tokens/states.json`](../../ui/design-tokens/states.json) preserves the supplied state catalogue from Tallyline version `1791542897-a5d3`. Use the domain terms in [11 §A1](../plan/11-ddd-and-tdd.md) and the [component acceptance checks](components.md#review-workflow-acceptance).
 
 ## Rules
 
-- Every state is shown by colour, icon and text together (R-UI-4, R-UI-11, R-UI-17). Colour comes only from the tokens; the ViewModel sets pseudo-classes and style classes and holds no colours or thresholds (02 §7, 09 §7).
-- A state id is the stable key. The label and the accessible text come from bundle keys `state.<id>.label` and `state.<id>.accessible` (R-L10N-1); the icon is fixed per id.
+- Present each state with colour, icon and text together. Resolve colours through theme tokens. The domain supplies decisions and thresholds. The egui view maps the resulting states to controls.
+- Use stable state identities and localised labels and accessible descriptions from the message catalogue (R-L10N-1).
 - **Reference outdated** is a modifier, not a level: with it, a minor deviation is shown like equal, a major deviation is never lowered and still needs a confirmation, and "no reference" stays ([07](../plan/07-ocr-concept.md) §2.6). The default staleness limit is UEX's `commodity.ttl` (15 days today) with a 15-day fallback (R-UI-11).
 - **Unreviewed** follows its definition in 11 §A1: a counter and a row marker (`radio_button_unchecked`), never a gate; F8 does not jump to it. The system files it under "Row markers and counters".
 - **Needs confirmation** marks every case that blocks release and drives the row marker, the F8 targets and the counters. An optional value that fails its checks is `field-not-sent` and never sets it; that includes container sizes the game log contradicts (`gamelog-sizes-inconsistent`).
 - UEX's own per-row statuses always carry the prefix "UEX:", so they never read as a report or job state. Only consolidated, declined and expired are final; whether a row can be withdrawn comes from UEX's `is_editable`, never from the status.
 - Glyphs are distinct within each group, including the 17 block reasons; the action "Withdraw row" keeps `undo`, its result uses `settings_backup_restore`.
 - Test and production are shown in the shell of every view and on report and history rows; their tokens (`env-test-*`, `env-production-*`) stay outside the critical family.
+
+## Action and privacy rules
+
+- **Field decisions.** Keep recognition confidence on the icon and field outline, deviation on the fill and Δ badge, and keyboard focus on a separate visible ring. Use minor yellow, major orange and the neutral dashed no-reference treatment (O-83 D7). The current manual chip has the neutral fill and text only. Keep the dashed border in the remaining work. Selection uses a tint and leading bar. None of these layers may hide another.
+- **Bulk actions.** “Accept all confident” covers only OK fields with equal or minor deviation and no required decision. “Release all ready” uses the full domain gate and lists every reason for skipping a report. A missing preview confirmation on any required crop blocks release with that evidence. Changed source or geometry invalidates the preview. Neither bulk action supplies missing approvals.
+- **Passive changes.** Announce a changed state once in persistent text with its affected item, reason and action. Expose a matching accessible description where supported. Coalesce repeated progress updates. Never move focus, open dialogs, expand panels, restore a window or scroll the editor in response to a background result. Test an update while typing and while a confirmation is open. R-UI-17a remains optional under O-111.
+- **Staff notices.** The current shell presents capped plain text once in the notice area. O-100 still requires a short global form on every page and a separate banner in Manual capture and the Report editor. Keep every rendering within 280 Unicode characters and treat markup and URLs as inert text.
+- **Clipboard.** The opt-in monitor screens images in bounded memory. Only positive terminal identification permits intake. A rejected or uncertain image contributes at most a count. Never display or retain its content, identity or recovery action. Explicit paste and drop retain manual recovery under R-OCR-16.
+- **Local AI.** Retire the exported `ai-consent-pending` state for remote inference. Refuse remote or unproved execution before sharing a crop. Use `ai-remote-host` only for refusal or discarded responses. Pause AI with a safe Settings action on missing or changed profiles. For security-admitted profiles without accuracy evidence, label the missing evaluation, offer a one-off request and require confirmation for each AI reading or repair. Explain why automatic rechecks and Always are unavailable (O-59). Keep optional model acquisition distinct from inference under ADR-0013. Show sources, disclosed metadata, storage and transfer estimates before an explicit request, then progress, cancellation and supported resume. Never surface prompts, answers, raw logs or secrets in queue notices.
 
 ## Field level: the pseudo-class set of 02 §7
 
@@ -82,7 +91,7 @@ Report, job, capture, intake, folder, game, game version, game log, faction affi
 | Release split and returns | `release-split`, `returned-*` (5: date rejected, screenshot too large, too many rows, terminal not found, interrupted – restart) | 02 §3, R-SUB-11 |
 | Game, game version, game log | `game-*` (3), `game-version-*` (4), `gamelog-*` (6) | 02 §4b, R-CAP-3b, R-OCR-20 |
 | Faction affinity, staff notice | `affinity-*` (2), `staff-notice` | R-SUB-13, R-UI-8 |
-| AI and AI jobs | `ai-*` (11), `ai-job-*` (6), `ai-queue-paused`, `ai-remote-host`, `ai-pull-progress` | R-VLM-1…8, 02 §4b |
+| AI and AI jobs | Local AI modes, `ai-job-*`, `ai-queue-paused`, `ai-remote-host`, conditional `ai-pull-progress` | R-VLM-1…12, 02 §4b, ADR-0012/0013 |
 | Connection and mode | 11 connection ids, `env-test`, `env-production`, `env-other-channel` | R-UI-8, R-SUB-8, R-CAP-10 |
 | Generic feedback | `feedback-*` (6) | — |
 

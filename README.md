@@ -149,6 +149,8 @@ The source foundation also contains a versioned local-VLM transcription parser a
 
 Corrected 2026-11-03: [manual submission recovery](docs/submission-queue.md) adds bounded retries only for proven unprocessed requests, persistent account and API-change pauses, explicit Retry now and actionable returned/rejected outcomes. A production refusal that still needs its receipt safety check remains held across restart and performs only read-only checks. Database schema 10 supersedes schema 9 after the coordinated database/settings backup; settings remain schema 6. Partial-row resolution, daily-quota reset scheduling, native acceptance and an approved real-service dry run remain separate gates (R-SUB-2, R-SUB-6, R-SUB-9, R-SUB-11).
 
+A duplicate can wait for automatic retry only when the first row is known to have failed before storage and no earlier same-key send is unresolved. Otherwise inspect the [original submission and row evidence](docs/user/desktop.md#resolve-a-partially-accepted-submission). Cancellation, return to Draft and the attempt limit stop the retry timer.
+
 Held recovery work preserves safe unknown UEX identifiers and durable account pauses even when receipt evidence is unavailable or partial. Queue acknowledgement does not replay the uncertain Report; detailed resolution, quota reset and new-Draft duplication retain their separate implementation gates (R-SUB-6, R-SUB-9, R-SUB-11).
 
 </details>

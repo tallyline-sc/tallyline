@@ -1,15 +1,15 @@
 # Design system
 
-> **Doc type:** Living reference — draft (JavaFX handoff stage 2; JavaFX mechanism superseded by ADR-0005). Last reviewed: 2026-11-03.
+> **Doc type:** Living reference — partial egui adoption. Last reviewed: 2026-12-12.
 
-> **Note 2026-10-12, updated 2026-11-01:** [ADR-0005](../adr/0005-rust-and-egui.md) replaces JavaFX with egui. Tallyline continues as the design system; its egui rendition (the crate `tallyline-egui`) replaces the JavaFX CSS handoff described below. The token values, state names and contrast results in this directory stay; the JavaFX-specific parts are marked where they occur. The crate was recreated for issue #32; remaining work is listed in "egui rendition (ADR-0005)" below.
+Corrected 2026-12-12: [ADR-0005](../adr/0005-rust-and-egui.md) and O-112 retain the owner’s Tallyline decisions in egui. Start with [component acceptance](components.md#review-workflow-acceptance), [state and action rules](states.md#action-and-privacy-rules) and [rendered checks](tokens.md#rendered-checks). The earlier JavaFX mapping is historical. Each implementation checkpoint covers only the behaviours it measured.
 
-The app's design system is **Tallyline** (D1; since 2026-10-12 also the name of the product, O-8; trademark search open). It was designed in Claude Design from the brief [`docs/prompts/design-system.md`](../prompts/design-system.md) its update [`design-system-update-2026-10.md`](../prompts/design-system-update-2026-10.md) and the correction brief [`design-system-update-2-2026-10.md`](../prompts/design-system-update-2-2026-10.md); the repository follows Design System version `1791542897-a5d3` and screens canvas `1791541917-46e6`. It is translated into the repository by the JavaFX handoff [`design-system-javafx-handoff.md`](../prompts/design-system-javafx-handoff.md). The decisions behind it are [ADR-0004](../adr/0004-design-system.md) (partly superseded by [ADR-0005](../adr/0005-rust-and-egui.md) on 2026-10-12: §3, §4, §6, §7 and the JavaFX spikes) and register point O-83.
+The design system and product share the name **Tallyline** (D1, O-8). The trademark search remains open. The repository follows Claude Design system version `1791542897-a5d3` and screens canvas `1791541917-46e6`. See the [original brief](../prompts/design-system.md), [update](../prompts/design-system-update-2026-10.md), [correction](../prompts/design-system-update-2-2026-10.md) and [historical JavaFX handoff](../prompts/design-system-javafx-handoff.md). [ADR-0004](../adr/0004-design-system.md) records the design choices under O-83. [ADR-0005](../adr/0005-rust-and-egui.md) supersedes the toolkit-specific parts.
 
 | File | What belongs there |
 |---|---|
-| [`tokens.md`](tokens.md) | The token files, their schema, the conversion and validation rules and the JavaFX mapping |
-| [`states.md`](states.md) | Every user-visible state, its state id and its pseudo-class or style class; open design defects |
+| [`tokens.md`](tokens.md) | DTCG sources, validation, sizing and rendered checks |
+| [`states.md`](states.md) | Stable state identities, user actions, privacy boundaries and historical mapping |
 | [`accessibility-report.md`](accessibility-report.md) | Contrast results on the token values; later the colour-vision, rendered-sheet and manual checks |
 | [`components.md`](components.md) | Hash-bound supplied references, accepted overrides, component inventory and partial adoption status |
 

@@ -60,6 +60,12 @@ fn rejected_data(value: Value, code: &str) -> RejectedData {
             observed_at: None,
         };
     }
+    if value.get("row").is_some() && value.get("report").is_some()
+        || value.get("ids_reports").is_some()
+        || code == "duplicated_report" && value.get("row").and_then(Value::as_u64) == Some(0)
+    {
+        return RejectedData::AmbiguousPosition;
+    }
     if let Some(row) = value.get("row").and_then(Value::as_u64)
         && let Ok(row) = usize::try_from(row)
     {

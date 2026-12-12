@@ -1,6 +1,6 @@
 # Supplied design references and component adoption
 
-> **Doc type:** Living reference — partial egui adoption. Last reviewed: 2026-11-04.
+> **Doc type:** Living reference — partial egui adoption. Last reviewed: 2026-12-12.
 
 The owner-supplied archives guide the Tallyline rendition. Accepted requirements, ADRs and owner decisions remain normative. This checkpoint adopts typography, existing widget geometry and theme states, and exact manual-review number presentation. The shell composition is adopted; the review table, specialised screens and M1–M5 remain incomplete.
 
@@ -19,6 +19,25 @@ Corrected 2026-11-03: both archives are available as references; earlier absence
 - Preserve the Fan Kit unit, exact notice bytes, placements, original files and pinning tests.
 - The five archive TTFs match existing approved hashes in NOTICE §2.12. Reuse the repository's unchanged font files and source-specific OFL texts; the differing archive JetBrains licence file is not adopted.
 - O-112 already approves the modified Material Symbols approach. Corrected 2026-11-03: the supplied binary matches its exact historical approved hash and is restored without rebuilding. Its upstream comparison, modification notice, exact name/codepoint checks and package pins are recorded in NOTICE §2.13. Reproducible derivation, geometry equivalence and native/magnified acceptance remain unproved.
+
+## Review workflow acceptance
+
+Corrected 2026-12-12: these are planned egui acceptance checks under R-UI-1…8, R-UI-10…17 and O-83. The inventory below separates existing source coverage from unfinished components. A headless shell test, the review-table prototype and an installed application each need their own evidence.
+
+### Edit and review
+
+1. Keep screen order and stable identities for each Report, row and field across re-stitching, scrolling and passive updates. Test at least the 200-row prototype workload, with repeated names, unresolved identities, omitted sizes and an off-screen problem. Show the terminal, side, environment, observation time, version and attachment states with their sources and outstanding decisions.
+2. Use Tab and Shift+Tab for the edit sequence. Enter accepts an explicit choice or commits an edit. Escape closes the active suggestion list or cancels an uncommitted edit. Scope status shortcuts 1–7 to the status control. Test keyboard operation through the search results, including ties and empty results. Keep ambiguous choices unselected. Show the distinguishing token and full name on focus when a name uses a middle ellipsis.
+3. Preserve exact typed strings, caret, units and errors until the matching save succeeds or the user cancels. Separate a reference takeover from confirmation and release. A stale response cannot clear newer edits. Keep the affected input reachable after invalid data, a failed save or a concurrent change. Exercise both keyboard and pointer interactions.
+4. F8 and Shift+F8 reveal the next or previous required decision in screen order. Scroll the whole focused control and its label clear of fixed bars. Keep the active field visible through reflow. Returning from a user-opened dialog restores its invoking control or the next available decision if that control disappeared. Navigation alone grants no approval.
+5. Tie the screenshot highlight and DetailStrip to the focused field’s supplying capture, including after merges. Use the retained transform into the redacted crop and [readable crop rule](tokens.md#rendered-checks). Keep the table free of crop columns. Show the current value, reference and age, absolute and percentage differences where defined, confidence reason and deviation independently. Manual fields without a crop remain editable. If evidence is missing, explain which evidence-dependent actions are unavailable.
+6. Before release show the count of major and minor deviations, required decisions and capture parts. Apply [the action rules](states.md#action-and-privacy-rules) to each row and each part. Test an edited value, a worsened assessment, a key change, missing evidence and a late recognition result while the user is confirming.
+
+### Queue and offline use
+
+- In a mixed queue show the Report state separately from job progress and per-row UEX outcomes. Pair each block with its reason and permitted next action. After restart show the return of unsent work to Draft, interrupted sends as unknown, pending receipt checks as held and any account pause. Show the next check time where known. A partial result identifies exactly which rows still need proof. Unknown outcomes offer receipt checks and explicit resolution without automatic replay. For duplicate errors follow [A3](../plan/11-ddd-and-tdd.md). Distinguish a proven safe retry from a blocked original and require explicit selection of eligible rows for any new Draft. Withdrawal requires a verified editable row and deliberate user action.
+- Exercise a cold offline start, cached offline review, service closure and reconnection. Indicate the source and age of reference data. Explain why new captures wait for initial version data. Keep manual and classic OCR paths independent of optional AI. Allow offline release under the ordinary gate and keep sending pending until the normal checks pass.
+- In the planned interactive gallery use the production widgets and deterministic synthetic examples with no network, OS credentials, user files or running models. Include a selected, focused, edited row with a major deviation and a recognition conflict, a pending save, a stale minor, an omitted optional field and the queue cases above. Verify state, emitted command, accessible name, focus, clipping and rendered contrast separately in the [display matrix](tokens.md#rendered-checks). Keep legal artwork in its authorised placements only.
 
 ## Delivered and remaining components
 

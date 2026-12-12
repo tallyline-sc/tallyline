@@ -286,6 +286,6 @@ pub enum SubmissionHoldReason {
     AcceptanceClosed,
     /// The first row met an existing same-account commodity cooldown.
     Cooldown,
-    /// The write endpoint returned a non-JSON 404.
+    /// The write endpoint returned an HTML 404.
     ApiChanged,
 }

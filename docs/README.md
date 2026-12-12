@@ -1,6 +1,6 @@
 # Documentation
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-11-06.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-12.
 
 `docs/` is the project's single source of truth ([`CLAUDE.md`](../CLAUDE.md), "The documentation is the project"). This file says what belongs where. A new directory or top-level file under `docs/` gets its row here in the same commit.
 
@@ -37,6 +37,9 @@
 | [`local-vision-ministral3b-experiment.md`](local-vision-ministral3b-experiment.md) | Completed author-bound Ministral 3 3B development smoke: fixed-parser field concordance, paired 2B comparison, shared tab error, geometry and independent cleanup evidence |
 | [`adr/0012-strictly-local-recognition-delivery.md`](adr/0012-strictly-local-recognition-delivery.md) | Owner-required local-only inference and recognition evaluation; its complete-initial-profile delivery promise is qualified by ADR-0013; engine choice and the separate Windows OCR prerequisite remain open |
 | [`adr/0013-conditional-ollama-delivery.md`](adr/0013-conditional-ollama-delivery.md) | Conditional local Ollama and explicitly requested first/additional model downloads if custom integration becomes excessive; user installation only if bundled delivery cannot be implemented acceptably; no engine or payload selected |
+| [ADR-0014](adr/0014-explicit-tls-provider.md) | Explicit TLS provider and platform verifier for each application client, with common acceptance checks. |
+| [Plan review](plan-reference-review.md) | Source comparison with p4kx and Spurwerk, decisions and limits of the evidence. |
+| [Issue alignment](plan-issue-alignment.md) | Differences between open tracker acceptance criteria, revised requirements and implementation evidence. |
 | [`cla-signatures.md`](cla-signatures.md) | The public roster of CLA signatures |
 
 Diagrams are Mermaid or plain-text trees, never binary files. Images in `docs/` are only redacted user-guide screenshots and the Fan Kit logo files.

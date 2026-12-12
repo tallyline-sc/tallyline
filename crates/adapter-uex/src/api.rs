@@ -306,13 +306,15 @@ pub enum RejectedData {
     },
     /// Zero-based index of the `prices[]` row that failed validation.
     Row(usize),
-    /// Report identity attached to `duplicated_report`.
+    /// Report identity attached to a row refusal.
     Report {
         /// UEX terminal ID.
         id_terminal: u64,
         /// UEX commodity ID.
         id_commodity: u64,
     },
+    /// Conflicting row or receipt fields prevent a unique failure position.
+    AmbiguousPosition,
     /// UEX returned structured data outside the shapes currently modelled here.
     Other,
 }

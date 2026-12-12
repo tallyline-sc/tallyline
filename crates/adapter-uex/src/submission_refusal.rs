@@ -58,19 +58,25 @@ impl UexReader {
             return None;
         }
         let token = credentials.own_token().or(release_token)?;
-        let outcome = self
-            .classify_refusal(
-                *http_status,
-                None,
-                RejectionContext {
-                    request: job.request(),
-                    date_added: job.attempts().last()?.date_added(),
-                    credentials,
-                    token,
-                },
-                code.clone(),
-            )
-            .await;
+        let context = RejectionContext {
+            request: job.request(),
+            date_added: job.attempts().last()?.date_added(),
+            credentials,
+            token,
+        };
+        let outcome = if code.row_failure() == RowFailureKind::Duplicate
+            || unclassified_server_error(*http_status, code.as_str())
+        {
+            SubmissionResult::PartialError {
+                code: code.clone(),
+                row: None,
+                source: RowFailureSource::Unmapped,
+                receipts: self.check_refusal_receipt(&context).await?,
+            }
+        } else {
+            self.classify_refusal(*http_status, None, context, code.clone())
+                .await
+        };
         if matches!(
             outcome.final_result(),
             SubmissionResult::NeedsOutcomeCheck { .. }
@@ -192,7 +198,7 @@ impl UexReader {
         context: RejectionContext<'_>,
         code: UexErrorCode,
     ) -> SubmissionResult {
-        if code.as_str() == "error" && http_status >= 500 {
+        if unclassified_server_error(http_status, code.as_str()) {
             return SubmissionResult::Unknown;
         }
         if http_status == 429 && !known_code(code.as_str()) {
@@ -225,7 +231,9 @@ impl UexReader {
                 }
                 _ => (None, RowFailureSource::Unmapped),
             };
-            if row.is_some_and(|row| row > 0)
+            if matches!(data, Some(RejectedData::AmbiguousPosition))
+                || row.is_some_and(|row| row > 0)
+                || (row.is_none() && code.as_str() == "duplicated_report")
                 || matches!(
                     code.as_str(),
                     "database_error" | "invalid_prices_array_format" | "reference_key_not_supplied"
@@ -377,6 +385,10 @@ fn before_storage(code: &str) -> bool {
             | "image_upload_error"
             | "image_storage_error"
     )
+}
+
+fn unclassified_server_error(http_status: u16, code: &str) -> bool {
+    (500..600).contains(&http_status) && !known_code(code)
 }
 
 fn known_code(code: &str) -> bool {

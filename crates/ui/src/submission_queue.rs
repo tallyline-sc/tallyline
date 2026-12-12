@@ -484,7 +484,7 @@ pub fn show_submission_queue(
                 {
                     ui.label(catalogue.text("queue.quota_attempts_exhausted"));
                 }
-                if let Some(at) = retry_policy.automatic_retry_at(job) {
+                if let Some(at) = retry_policy.automatic_retry_at(job, &state.jobs) {
                     ui.label(format!(
                         "{} {}",
                         catalogue.text("queue.next_retry"),

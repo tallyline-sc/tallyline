@@ -2,7 +2,7 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-10-14.
 
-- **Status:** Accepted (2026-10-14)
+- **Status:** Accepted (2026-10-14). The process-wide installation clause alone is superseded by [ADR-0014](0014-explicit-tls-provider.md) (2026-12-12).
 - **Decider:** @greluc, in chat on 2026-10-14, after the M0 TLS provider check that [ADR-0005](0005-rust-and-egui.md) D2 and D4 and O-110 call for. The check first recommended `ring`; @greluc objected to its release gap on a security-critical component, and the recommendation was changed to `aws-lc-rs`.
 - **Related:** O-110 and O-126 in [the register](0000-open-points.md), [09](../plan/09-engineering-principles.md) §3b, [10](../plan/10-supply-chain-security.md) S-6, S-26, S-34, [02](../plan/02-architecture.md) §8 and §9, [01](../plan/01-requirements.md) R-API-3
 
