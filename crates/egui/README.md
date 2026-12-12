@@ -3,7 +3,7 @@
 
 # `tallyline-egui`
 
-Tallyline theme tokens and reusable widgets for egui 0.37.0.
+Tallyline theme tokens and reusable widgets for egui 0.38.0.
 
 The crate provides dark, light and high-contrast palettes, two densities, reduced motion,
 20 named type styles and a shared [outline catalogue](src/symbols.rs). The widgets include

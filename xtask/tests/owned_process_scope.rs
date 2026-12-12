@@ -22,15 +22,19 @@ fn registry_declaration(owner: &str, version: &str, requirement: &str, features:
     })
 }
 
+fn pipe_declaration() -> Value {
+    registry_declaration(
+        "os_pipe",
+        "1.2.4",
+        ">=0.42, <=0.101",
+        &["Win32_Foundation", "Win32_System_Pipes", "Win32_Security"],
+    )
+}
+
 #[test]
 fn existing_security_pipe_and_io_declarations_remain_permitted() {
     for input in [
-        registry_declaration(
-            "os_pipe",
-            "1.2.3",
-            ">=0.28, <=0.61",
-            &["Win32_Foundation", "Win32_System_Pipes", "Win32_Security"],
-        ),
+        pipe_declaration(),
         registry_declaration(
             "socket2",
             "0.6.7",
@@ -96,12 +100,7 @@ fn existing_older_sdk_security_declaration_remains_permitted() {
 
 #[test]
 fn an_existing_owner_cannot_change_its_pipe_declaration() {
-    let input = registry_declaration(
-        "os_pipe",
-        "1.2.3",
-        ">=0.28, <=0.61",
-        &["Win32_Foundation", "Win32_System_Pipes", "Win32_Security"],
-    );
+    let input = pipe_declaration();
     for (field, bad) in [
         ("target", json!("x86_64-pc-windows-msvc")),
         ("req", json!("=0.61.2")),
@@ -123,7 +122,7 @@ fn an_existing_owner_cannot_change_its_pipe_declaration() {
     }
     for (field, bad) in [
         ("name", json!("foreign-owner")),
-        ("version", json!("1.2.4")),
+        ("version", json!("99.0.0")),
         ("source", Value::Null),
     ] {
         let mut changed = input.clone();

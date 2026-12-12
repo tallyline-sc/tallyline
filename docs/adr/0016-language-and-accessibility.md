@@ -14,7 +14,9 @@ Apply regional conventions to presentation of quantities, decimal separators, da
 
 ## Local language packs
 
-A language lives in `languages/<BCP47-tag>/` with a `language.toml` manifest and one `.ftl` file per area. Record schema and pack versions, matching tag, native and English names, parents, number and date/time conventions, licence, optional credits and optional font. Honour the project’s licence and font rules. A named local system font or a bounded, redistributable pack font can cover missing glyphs. Document script coverage. Test shaping and fallback with the actual renderer. Warn on right-to-left content until bidirectional layout and editing work. Withhold official support for unverified scripts.
+A language lives in `languages/<BCP47-tag>/` with a `language.toml` manifest and one UTF-8 Fluent Syntax 1.0 file (`.ftl`) per area. Record schema and pack versions, matching tag, native and English names, parents, number and date/time conventions, optional licence information and credits, and any font selection. A named local system font or a size-limited pack font can cover missing glyphs. Document script coverage. Test shaping and fallback with the actual renderer. Warn on right-to-left content until bidirectional layout and editing work. Withhold official support for unverified scripts.
+
+The exported project template includes the `GPL-3.0-or-later` SPDX expression and licence text. For bundled packs and contributions to Tallyline, record the project licence for translations in the manifest and retain each supplied font’s own SPDX expression and licence text. Apply the project’s font and redistribution rules before accepting font files. Keep these contribution checks separate from local pack validation.
 
 Users can export the commented source, manifest skeleton and licence, validate edits with file and line diagnostics, install or update from a chosen directory or ZIP, explicitly reload and remove a user pack. Keep the bundled copy read-only. Work offline without a compiler, account or translation service. The [guide](../user/languages-and-accessibility.md) covers sharing and contribution. Only packs, localised help and designated fixtures have language-specific exceptions to the repository English check.
 
@@ -32,7 +34,7 @@ Offer configurable shortcuts and an 80–200% UI scale. Respect platform text sc
 
 ## Acceptance and current gaps
 
-M1 requires complete catalogues, pack operations, typed-ID checks, keyboard operation and automated accessibility-tree tests from the first UI. Check syntax, duplicate, missing, obsolete and unused IDs, comments, variables, formatting and fallback. Test each language, including deliberately long strings, missing fonts, zoom, focus restoration and offline failure. Exercise safe local fixtures and never send a live report in these tests.
+M1 requires complete catalogues, pack operations, typed-ID checks, keyboard operation and automated accessibility-tree tests from the first UI. From M1, `cargo xtask check` must parse both bundled packs, reject duplicate, missing, obsolete and unused IDs, verify typed references against `en-GB`, check source comments and matching variables, and enforce the protected Fan Kit text. Test regional formatting and fallback separately. Test each language, including deliberately long strings, missing fonts, zoom, focus restoration and offline failure. Exercise safe local fixtures and never send a live report in these tests.
 
 For each release follow the [accessibility protocol](../design-system/accessibility-report.md). Publish a statement covering tested and untested combinations. Run Narrator and NVDA on Windows and Orca on Linux with available testers. Absence of testers leaves a named gap. Before 1.0 require usability tests with users including people who rely on assistive technology. A passing tree test alone cannot establish native usability.
 

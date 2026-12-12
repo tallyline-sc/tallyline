@@ -39,8 +39,15 @@ pub fn workspace_violations(
         let resolved = crate::target_graph::resolved_metadata(&metadata, &test_tree)
             .map_err(io::Error::other)?;
         findings.extend(
-            property_scope::violations(&resolved, &lock, profile.as_deref(), target, &sources)
-                .map_err(io::Error::other)?,
+            property_scope::check(
+                &resolved,
+                &lock,
+                profile.as_deref(),
+                target,
+                &sources,
+                property_scope::Graph::TestTree,
+            )
+            .map_err(io::Error::other)?,
         );
         let release_tree = cargo(&tree_arguments(target, "normal,build"))?;
         findings.extend(

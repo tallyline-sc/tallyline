@@ -71,6 +71,12 @@ Adopted 2026-11-01: unmodified static IBM Plex Sans 3.005 files from IBM/plex co
 
 Updated 2026-12-12. [IBM Plex Sans 1.3.6](https://github.com/IBM/plex/releases/tag/%40ibm/plex-sans%401.3.6) was published on 2026-11-18 and meets S-7. The unmodified static Regular, SemiBold and Bold TTFs report version 3.006. Use [commit `2e90fe366fdc27c12682db13e5aa20ded3d90908`](https://github.com/IBM/plex/tree/2e90fe366fdc27c12682db13e5aa20ded3d90908/packages/plex-sans) and the same paths as above. The source-specific OFL file is byte-identical. [NOTICE §2.12](../NOTICE) and the [package check](../xtask/src/package/payload.rs) list the new hashes. Each Windows Unicode BMP character map retains all 895 previous mappings by code point and advance width and adds 56. This check covers character widths only. Verify rendered controls and clipping separately.
 
+## Desktop dependency selection
+
+The December update pins egui, eframe, egui-wgpu and egui_kittest to 0.38.0. The renderer uses wgpu 30.0.2 within the supported major line. The selected reqwest release requires tower-http 0.6. The image decoder still needs moxcms 0.8 alongside the direct 0.9 dependency. See [Cargo.lock](../Cargo.lock) for the selected versions and [deny.toml](../deny.toml) for the exact duplicate allowances.
+
+The ahash 0.8.16 update removes getrandom 0.3.4. The getrandom 0.4.3 metadata union includes `wasm_js` for wasm32 only. The AMD64 release graphs allow at most `std`. The Windows build of jobserver requires it. Unix builds can omit it. Their test graphs require exactly `std,sys_rng`. The polling 3.12.0 Windows dependency adds windows-sys and windows-link 0.101.0 to the lockfile. Neither may occur in a desktop build. The os_pipe 1.2.4 range still resolves to windows-sys 0.61.2. Validate both target trees and the [Windows declaration register](../supply-chain/owned-process-windows.json) before changing any of these constraints.
+
 ## Registry security review
 
 The cutoff for ordinary releases was 2026-12-05 07:46 UTC. Security updates qualify immediately under S-7. The [build-code register](../supply-chain/build-code.json) identifies build scripts and procedural macros.

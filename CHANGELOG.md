@@ -9,6 +9,8 @@ All notable changes are recorded here.
 - Start locally with optional account and test setup, follow the suggested Home action and see which submissions need attention. Queue navigation fits the sidebar and UEX row statuses have an explicit prefix (R-UI-1, R-UI-8, R-API-4, R-SUB-8).
 - Check the trade side and channel before release, distinguish large changes from missing references and read confirmation details at double zoom. Search results explain empty matches and the icon and label share a single action (R-MAN-1, R-MAN-6, R-UI-2, R-UI-10…12, R-UI-17).
 
+- Update the desktop to egui 0.38 and wgpu 30.0.2. Preserve preview dimensions, text alternatives and the pixel checks for Fan Kit artwork (R-UI-7, R-UI-17a, R-UI-19).
+
 - Update the Linux Secret Service client and exclude its background runtime from credential logging. Keep uncertain writes visible for review (R-NF-4).
 - Switch between British English and German or follow the system language, independently of the game. Both bundled Fluent catalogues include plural forms. German uses decimal commas and day-first dates. User-installed packs, live reload and native screen-reader acceptance remain open (R-L10N-1, R-UI-17, R-UI-17a).
 - Update the bundled IBM Plex Sans fonts, TLS libraries and SQLite bindings. Retain the bundled SQLite engine and the existing per-client certificate policy (R-API-3, R-UI-7).

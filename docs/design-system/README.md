@@ -18,7 +18,7 @@ The [Rust example](../../crates/ui/examples/design_system/main.rs) reads the rep
 
 ## Language and accessibility
 
-[ADR-0016](../adr/0016-language-and-accessibility.md) makes R-UI-17 and R-UI-17a mandatory. Apply them together with R-L10N-1 to every view, including setup, errors, dialogs, offline help and the gallery. The desktop [catalogue](../../crates/ui/src/catalogue.rs) embeds [British English and German Fluent packs](../../crates/ui/languages/). Use [Settings → Language](../user/languages-and-accessibility.md#choose-the-interface-language) to compare the two. The offline design specimen uses English examples. Check translations and keyboard behaviour in the app.
+[ADR-0016](../adr/0016-language-and-accessibility.md) makes R-UI-17 and R-UI-17a mandatory. Apply them together with R-L10N-1 to every view, including setup, errors, dialogs, offline help and the gallery. The desktop [catalogue](../../crates/ui/src/catalogue.rs) embeds [British English and German Fluent packs](../../crates/ui/languages/). Use [Settings → Language](../user/languages-and-accessibility.md#choose-the-interface-language) to compare the two. In the offline specimen, open **Controls** to switch the welcome example between both languages. The surrounding guidance uses English. Check translations and keyboard behaviour in the app.
 
 - Define the [component contract](components.md#component-contract) before implementing a new control. Use one set of production widgets for the app, gallery and test fixtures.
 - Write complete Fluent messages for `en-GB` and `de-DE` together. Use [the same words and state changes](states.md#language-and-announcements) on screen and through assistive technology. Keep the game language independent of the UI.

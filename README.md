@@ -47,7 +47,7 @@ The current Windows OCR runtime still requires the separately installed Visual C
 
 ## Run from source
 
-Tallyline uses the pinned Rust toolchain in [rust-toolchain.toml](rust-toolchain.toml) and egui/eframe 0.37.0. Native code is limited to the registered exceptions in [ADR-0005](docs/adr/0005-rust-and-egui.md).
+Tallyline uses the pinned Rust toolchain in [rust-toolchain.toml](rust-toolchain.toml) and egui/eframe 0.38.0. Native code is limited to the registered exceptions in [ADR-0005](docs/adr/0005-rust-and-egui.md).
 
 ```powershell
 cargo run --locked -p tallyline-app -- --assets crates/ui/assets
@@ -96,7 +96,7 @@ Settings also offers optional **daily release updates**, off by default. A newer
 
 Starting Tallyline again activates the existing installed or portable instance. If activation fails, an already-running notice appears and no second writer starts (R-NF-10).
 
-The offline licence browser has a bounded component list with keyboard selection, documented licence choices, upstream SPDX declarations and every bundled licence/notice file. Its wrapped, read-only document supports keyboard scrolling, selection and copying; the full GPL uses the same viewer. The current source graph uses egui/eframe 0.37.0; [the adoption record](supply-chain/latest-stable-adoption.json) lists eligible releases, upstream constraints and the approved native limits. The [image intake record](supply-chain/image-intake-adoption.json) records decoder selection and the test-only encoder scope.
+The offline licence browser has a bounded component list with keyboard selection, documented licence choices, upstream SPDX declarations and every bundled licence/notice file. Its wrapped, read-only document supports keyboard scrolling, selection and copying; the full GPL uses the same viewer. The current source graph uses egui/eframe 0.38.0. The [November adoption record](supply-chain/latest-stable-adoption.json) lists the versions, upstream constraints and native limits at that point. The [image intake record](supply-chain/image-intake-adoption.json) records decoder selection and the test-only encoder scope.
 
 The shared image intake decodes SDR PNG (including full-precision 16-bit samples), JPEG and BMP into sRGB. It identifies HDR containers and unsupported colour encodings by content, gives SDR-copy advice and bounds file, header, pixel, profile and codec memory before decoding. Large supported inputs receive integer box reduction with their original dimensions recorded (R-CAP-8, R-OCR-17). Capture import controls and the recognition pipeline remain in progress. The headless OCR diagnostic now starts through an app-owned worker that verifies below-normal OS priority before running; production OCR scheduling remains open (R-NF-3).
 

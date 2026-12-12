@@ -99,7 +99,7 @@ pub fn apply_theme(ctx: &Context, theme: Theme, density: Density, motion: Motion
     visuals.extreme_bg_color = sunken;
     visuals.text_edit_bg_color = Some(sunken);
     visuals.faint_bg_color = color(palette, "surface-0", visuals.faint_bg_color);
-    visuals.code_bg_color = color(palette, "surface-2", sunken);
+    visuals.code.bg_color = color(palette, "surface-2", sunken);
     visuals.selection.bg_fill = color(palette, "selection-text-bg", visuals.selection.bg_fill);
     visuals.selection.stroke = Stroke::new(1.0, primary);
     visuals.text_cursor.stroke = Stroke::new(2.0, primary);

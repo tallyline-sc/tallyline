@@ -28,4 +28,4 @@ These contracts establish the measured harmless Windows cases. They do not estab
 
 The Windows AMD64 inventory includes the SDK requests of `mio` 1.2.6 and `socket2` 0.6.7. The optional `zbus` 6.6.0 declaration stays inactive on Windows. The Linux credential update confers no Windows API access.
 
-The selected source packages and legal component identities remain unchanged. Only the changed canonical manifest input hash is refreshed in the existing legal profile; no regenerated catalogue/notices or matching-host Linux run is implied. Windows SDK binding bytes remain governed by Cargo's exact source identity and the sealed source review. Hardware/native/whole-milestone completion is not claimed.
+Cargo’s locked sources, the Windows declaration register and the resolved SDK checks bind the selected packages. The regenerated AMD64 legal catalogues cover 220 Windows components and 260 Linux components. Catalogue verification alone does not establish a matching-host build, hardware acceptance or milestone completion.

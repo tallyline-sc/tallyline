@@ -148,7 +148,7 @@ ChaCha/core_detect remain compiled test dependencies even though the properties 
 
 The three public numeric properties each require 256 cases, no persistence, a literal sixteen-byte XorShift seed and explicit effective runner fields. A separate process contract compares neutral and hostile PROPTEST settings, checks effective bounds and observes actual case execution. Config's default construction can read the environment; all effective fields are overridden. Shrinking is bounded to 1,024 iterations and 1,000 ms, so time-limited counterexample minimisation is not claimed deterministic.
 
-The genuine vendor reconciliation records all eight archive/registry/vendor identities in property-testing-vendor-reconciliation.json. Cargo removes only the explicitly recorded .gitignore files from archive contents; registry extraction adds only .cargo-ok. Every retained vendor file matches its approved archive byte-for-byte. The enforced registry hashes remain unchanged; supplemental vendor identities do not authorise source rewriting or a silent source replacement.
+The [source record](property-testing-sources.json) and [vendor reconciliation](property-testing-vendor-reconciliation.json) document the original profile with `rand` 0.10.3. Registry extraction added `.cargo-ok` and Cargo omitted only the recorded `.gitignore` files from the vendor tree. The active [property inventory](property-testing.json) now pins `rand` 0.10.4 under [ADR-0015](../docs/adr/0015-dependency-updates.md). Its `alloc`, `std` and `sys_rng` features, dependency edges and test-only scope stay unchanged. Verify the current vendor hashes independently under S-4.
 
 ## Owned-process Windows packet (2026-11-07)
 

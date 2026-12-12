@@ -74,7 +74,7 @@ If something could not be tested, say so explicitly. "Tests pass" is not a descr
 - [ ] The code sits in the right crate and module; no new crate dependency outside the context map (02 §2); no technology types cross a crate boundary.
 - [ ] No new Clippy, rustdoc, `cargo-deny` or architecture-test finding; a lint suppression is `#[expect(lint, reason = "…")]` (or `allow`) with one short sentence, has its row in the suppression register (09 §3a) and its longer reasoning in the commit message and this pull request.
 - [ ] No `unsafe` outside the platform adapter; every `unsafe` site is registered in 09 §3a; no native code in a new dependency unless it has a row in the native-code exception register (09 §3b) and @greluc approved it.
-- [ ] No comments besides rustdoc, also none in configuration files; rustdoc describes the actual contract.
+- [ ] Code and configuration follow the rustdoc-only rule. Rustdoc describes the actual contract. Translator comments belong in Fluent `.ftl` catalogues.
 - [ ] No magic numbers, boolean control parameters, `unwrap`/`expect`/`panic!` in non-test code or swallowed errors; error cases and cancellation are handled and tested.
 
 ### Recognition (if affected)

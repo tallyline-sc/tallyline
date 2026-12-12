@@ -72,6 +72,15 @@ fn check(metadata: &str, resolved: bool) -> Result<Vec<String>, String> {
         {
             findings.push(format!("{name} {version} must be absent from the supported target graph; new owner approval is required"));
         }
+        if resolved
+            && match name {
+                "windows-sys" => !matches!(version, "0.52.0" | "0.59.0" | "0.61.2"),
+                "windows-link" => version != "0.2.1",
+                _ => false,
+            }
+        {
+            findings.push(format!("{name} {version}: unexpected resolved Windows SDK"));
+        }
         if name == "rust_decimal" && !features.is_empty() {
             findings.push(format!(
                 "{name} {version} must keep all default and optional features disabled"

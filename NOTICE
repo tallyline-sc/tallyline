@@ -423,26 +423,25 @@ Source code
                 own.
 
 2.17 egui and eframe
-  Version       egui and eframe 0.37.0 with the wgpu backend (ADR-0005 D3)
+  Version       egui and eframe 0.38.0 with the wgpu backend (ADR-0005 D3)
                 [crate licences and notices are collected from their
                 manifests and vendored sources]
   Text          legal/crates/, with the other crates
-  Added texts   the published sources omit the licence files for accesskit,
-                ecolor, egui, emath, epaint and profiling. Added 2026-11-01:
-                eframe, egui-wgpu and egui-winit 0.37.0 omit the same files
-                and use the existing emilk/egui texts below, reverified at the
-                official release tag. Their MIT and
-                Apache-2.0 texts are copied unmodified from upstream:
-    legal/accesskit/ (with accesskit 0.25.1)
-      AccessKit/accesskit main at ce8164ba92995cfa86005b6259115e08c8244253
+  Added texts   The published sources of accesskit, ecolor, egui, emath,
+                epaint, eframe, egui-wgpu, egui-winit and profiling omit
+                their licence files. The following directories contain
+                unmodified copies of the upstream MIT and Apache-2.0 texts.
+    legal/accesskit/ (with accesskit 0.25.2)
+      AccessKit/accesskit tag accesskit-v0.25.2, commit
+      f3026222559c7f5f46d8f25cb7404de68eb149f0
       LICENSE-APACHE SHA-256
       62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a
       LICENSE-MIT SHA-256
       23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3
     legal/ecolor/, legal/egui/, legal/emath/, legal/epaint/,
     legal/eframe/, legal/egui-wgpu/ and legal/egui-winit/
-      emilk/egui tag 0.37.0, commit
-      841a328ba2dd8f6996beb7189ebb7fc00e668a2a
+      emilk/egui tag 0.38.0, commit
+      41b4e10d14ab9f0ca6cf19c0074a9c1f13813f9e
       LICENSE-APACHE SHA-256
       8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90
       LICENSE-MIT SHA-256
@@ -454,13 +453,10 @@ Source code
       LICENSE-MIT SHA-256
       e64891b51361725890d69bafa508ad013bc92aeef99054caecb6f5ce5f7dfd51
 
-  Corrected 2026-11-01: egui 0.37.0 licence texts were retrieved at the
-  separately verified official release tag above and are byte-identical to
-  the retained texts. The published VCS pointer
-  7c0b40402271e8d40cda69f87cf3c2617c2e4382 is distinct and the official
-  commit API returns no such commit. All 279 packaged Rust files across
-  the nine 0.37.0 crates match the release tag. This comparison does not
-  assert that the published VCS pointer and tag are the same commit.
+  The nine published egui 0.38.0 packages identify revision
+  21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67. The MIT and Apache-2.0
+  texts at that revision and at the release tag above match the retained
+  copies byte for byte. Verified 2026-12-12.
 
 2.18 keyring
   Version       keyring 4.2.0, the OS credential store access for the UEX
@@ -759,10 +755,11 @@ new owner approval; the restrictions and source evidence are in 09 section 3b.
 8. Additional omitted crate licence files adopted with the desktop shell
 -----------------------------------------------------------------------
 
-clipboard-win 5.4.3 declares BSL-1.0, but omits its licence file from the
-published archive. The unmodified LICENSE from DoumanAsh/clipboard-win commit
-ed27008ae5d1f10cfbb266de039f0fb35fd05a56 (the published .cargo_vcs_info.json)
-ships as legal/clipboard-win/LICENSE; SHA-256
+The clipboard-win 5.5.0 archive declares BSL-1.0 and omits the licence
+file. The retained legal/clipboard-win/LICENSE matches the upstream
+LICENSE at DoumanAsh/clipboard-win revision
+a71229f8eab05000491982a0e6b4b3e66b3e0c6c from .cargo_vcs_info.json.
+The SHA-256 digest verified on 2026-12-12 is
 c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566.
 
 spirv 0.4.0+sdk-1.4.341.0 declares Apache-2.0, but omits its licence file from
@@ -771,34 +768,32 @@ the published archive. The unmodified LICENSE from gfx-rs/rspirv commit
 ships as legal/spirv/LICENSE; SHA-256
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.
 
-Both entries are in the reviewed list of S-34 and were read on 2026-11-01.
+Both entries are listed in supply-chain/notices.toml under S-34.
 
 9. Copyright information not stated by upstream
 ------------------------------------------------
 
-Reviewed 2026-11-01: the exact versions in
-supply-chain/copyright-absence.toml provide their licence terms but no named holder in
-the published source and licence material. The exact-version source evidence
-is recorded in supply-chain/copyright-absence.toml. Their catalogue entries
-explicitly say that upstream does not state a holder, and retain the actual
-source link, SPDX expression and full unmodified legal texts. Authors are
-not presented as copyright holders without a statement from upstream.
+The file supply-chain/copyright-absence.toml records the exact versions
+for which the published materials name no copyright holder. When those
+versions ship, the catalogue records that omission and retains each
+source link, SPDX expression and complete, unmodified licence text.
+A package author is listed as a holder only when upstream says so.
 
 10. AccessKit source copyright and Chromium notice
 -------------------------------------------------
 
-The AccessKit 0.25.1 licence files do not name holders. Its published
-src/lib.rs header does: Copyright 2021 The AccessKit Authors and
+The AccessKit 0.25.2 licence files do not name holders. Its published
+src/lib.rs header credits Copyright 2021 The AccessKit Authors and
 Copyright 2018 The Chromium Authors. The exact initial comment block is
 preserved as legal/accesskit/NOTICE (SHA-256
 468e37a93c8dd8e5458b325dcc7ccf348bfd176dcc07e79cdcc023e53041c456).
-The header references LICENSE.chromium, omitted from the published archive;
-the unmodified file from AccessKit/accesskit commit
-ce8164ba92995cfa86005b6259115e08c8244253 is included alongside it
+The header references LICENSE.chromium, omitted from the published archive.
+The unmodified file from AccessKit/accesskit commit
+f3026222559c7f5f46d8f25cb7404de68eb149f0 is included alongside it
 (SHA-256 845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308).
-Source: https://github.com/AccessKit/accesskit/tree/ce8164ba92995cfa86005b6259115e08c8244253
-Reviewed 2026-11-01. These notices preserve upstream attribution; generic
-Apache grant/template prose is not treated as a copyright-holder statement.
+Source: https://github.com/AccessKit/accesskit/tree/f3026222559c7f5f46d8f25cb7404de68eb149f0
+Verified 2026-12-12. These notices preserve upstream attribution. Generic
+Apache grant and template prose does not identify copyright holders.
 
 
 11. Scoped Rust inline assembly
@@ -815,7 +810,7 @@ additional target, optional native activation or custom selector override.
 Active literal assembly is limited to libm 0.2.16 x86 maths, Linux raw syscall
 and vDSO paths in rustix 0.38.44/1.1.6, and instruction-free compiler/register
 barriers in zeroize 1.9.2 and zmij 1.0.23. cpufeatures 0.3.1, getrandom
-0.3.4/0.4.3, half 2.7.1, parking_lot 0.12.5, sha2 0.11.3 and zlib-rs 0.6.8
+0.4.3, half 2.7.1, parking_lot 0.12.5, sha2 0.11.3 and zlib-rs 0.6.9
 retain their recorded inactive architecture/feature/backend assembly branches.
 concurrent-queue 2.5.0, objc2 0.5.3/0.6.5, portable-atomic 1.15.0 and
 redox_syscall 0.4.1/0.5.18/0.9.5 are absent from both supported graphs;

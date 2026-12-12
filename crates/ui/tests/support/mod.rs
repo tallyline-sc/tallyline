@@ -53,16 +53,12 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 /// Lower-case hex SHA-256 of the RGBA bytes of an egui image.
 pub fn pixels_sha256(image: &ColorImage) -> String {
     let bytes: Vec<u8> = image
-        .pixels
+        .pixels()
         .iter()
         .flat_map(|pixel| pixel.to_array())
         .collect();
-    format!(
-        "{}x{}:{}",
-        image.size.first().unwrap_or(&0),
-        image.size.get(1).unwrap_or(&0),
-        sha256_hex(&bytes)
-    )
+    let [width, height] = image.resolution();
+    format!("{width}x{height}:{}", sha256_hex(&bytes))
 }
 
 /// The logo file read from the repository at test time, independent of the embedded constant.
@@ -197,16 +193,23 @@ fn background_behind(
     index: usize,
     area: Rect,
     fallback: Color32,
-) -> Color32 {
+) -> Result<Color32, String> {
     shapes
         .iter()
         .take(index)
         .rev()
         .find_map(|painted| match painted.shape {
-            Shape::Rect(rect) if rect.fill.a() == 255 && rect.rect.contains_rect(area) => {
-                Some(rect.fill)
+            Shape::Rect(rect)
+                if rect.fill.a() == 255
+                    && rect.rect.intersect(painted.clip).contains_rect(area) =>
+            {
+                Some(Ok(rect.fill))
+            }
+            Shape::Clear(rect) if rect.intersect(painted.clip).intersects(area) => {
+                Some(Err("notice background was cleared".to_owned()))
             }
             Shape::Noop
+            | Shape::Clear(_)
             | Shape::Vec(_)
             | Shape::Band(_)
             | Shape::Circle(_)
@@ -220,7 +223,7 @@ fn background_behind(
             | Shape::CubicBezier(_)
             | Shape::Callback(_) => None,
         })
-        .unwrap_or(fallback)
+        .unwrap_or(Ok(fallback))
 }
 
 fn gap(a: Rect, b: Rect) -> f32 {
@@ -330,6 +333,7 @@ pub fn check_fan_kit_unit<State>(
                     Some((index, painted.clip, text_shape))
                 }
                 Shape::Noop
+                | Shape::Clear(_)
                 | Shape::Vec(_)
                 | Shape::Band(_)
                 | Shape::Circle(_)
@@ -371,7 +375,7 @@ pub fn check_fan_kit_unit<State>(
                 ));
             }
         }
-        let background = background_behind(&shapes, *index, bounds, panel_fill);
+        let background = background_behind(&shapes, *index, bounds, panel_fill)?;
         for colour in text_colours(text_shape) {
             let seen = over(colour, text_shape.opacity_factor, background);
             let ratio = contrast(seen, background);
@@ -442,6 +446,7 @@ pub fn check_fan_kit_unit<State>(
                 });
             }
             Shape::Noop
+            | Shape::Clear(_)
             | Shape::Vec(_)
             | Shape::Band(_)
             | Shape::Circle(_)
@@ -480,7 +485,7 @@ pub fn check_fan_kit_unit<State>(
     let Some(uploaded) = textures.get(paint.texture) else {
         return Err("the logo texture was never uploaded in full".to_owned());
     };
-    let (file, expected_sha) = if uploaded.size == [1418, 1418] {
+    let (file, expected_sha) = if uploaded.resolution() == [1418, 1418] {
         (
             std::fs::read(concat!(
                 env!("CARGO_MANIFEST_DIR"),

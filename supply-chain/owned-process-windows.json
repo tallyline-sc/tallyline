@@ -77,13 +77,13 @@
     },
     {
       "owner": "os_pipe",
-      "owner_version": "1.2.3",
+      "owner_version": "1.2.4",
       "owner_source": "registry+https://github.com/rust-lang/crates.io-index",
       "workspace_member": false,
       "dependency": {
         "name": "windows-sys",
         "source": "registry+https://github.com/rust-lang/crates.io-index",
-        "req": ">=0.28, <=0.61",
+        "req": ">=0.42, <=0.101",
         "kind": null,
         "rename": null,
         "optional": false,
@@ -99,13 +99,13 @@
     },
     {
       "owner": "polling",
-      "owner_version": "3.11.0",
+      "owner_version": "3.12.0",
       "owner_source": "registry+https://github.com/rust-lang/crates.io-index",
       "workspace_member": false,
       "dependency": {
         "name": "windows-sys",
         "source": "registry+https://github.com/rust-lang/crates.io-index",
-        "req": "^0.61",
+        "req": "^0.101",
         "kind": null,
         "rename": null,
         "optional": false,

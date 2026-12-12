@@ -107,7 +107,7 @@ impl ShellState {
                             .id_salt("review-private-preview")
                             .show(ui, |ui| {
                                 ui.add(
-                                    egui::Image::new((texture.id(), texture.size_vec2()))
+                                    egui::Image::new((texture.id(), texture.resolution_vec2()))
                                         .alt_text(catalogue.label(Message::AttachmentPreviewAlt)),
                                 );
                             });

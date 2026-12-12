@@ -75,14 +75,15 @@ fn pixel_contrast(first: [u8; 4], second: [u8; 4]) -> f64 {
 
 fn logo_difference(orientation: Orientation) -> Result<(u8, usize), String> {
     let expected = resources::decode_logo(LOGO_FILE).map_err(|error| error.to_string())?;
+    let width = expected.width();
+    if width == 0 {
+        return Err("logo has no width".to_owned());
+    }
     let mut pixels = expected.clone();
     let pixels = match orientation {
         Orientation::Unchanged => pixels,
         Orientation::Mirrored => {
-            for row in pixels
-                .pixels
-                .chunks_exact_mut(pixels.size.first().copied().ok_or("logo has no width")?)
-            {
+            for row in pixels.pixels_mut().chunks_exact_mut(width) {
                 row.reverse();
             }
             pixels
@@ -121,10 +122,9 @@ fn logo_difference(orientation: Orientation) -> Result<(u8, usize), String> {
     if background.get(3).copied() != Some(255) {
         return Err("background sample is not opaque".to_owned());
     }
-    let width = expected.size.first().copied().ok_or("logo has no width")?;
     let mut worst = 0;
     let mut differing = 0;
-    for (index, pixel) in expected.pixels.iter().enumerate() {
+    for (index, pixel) in expected.pixels().iter().enumerate() {
         let [r, g, b, a] = pixel.to_srgba_unmultiplied();
         let alpha = f32::from(a) / 255.0;
         let seen = image

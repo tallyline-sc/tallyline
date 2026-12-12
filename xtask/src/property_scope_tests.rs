@@ -290,8 +290,7 @@ fn workspace_refusal_precedes_further_cargo_collection() {
     assert!(!findings.is_empty());
 }
 
-#[test]
-fn shared_getrandom_sys_rng_cannot_escape_the_exact_profile_record() {
+fn shared_rng_metadata() -> Value {
     let mut input = metadata();
     input["packages"].as_array_mut().expect("packages").push(json!({"id":"entropy","name":"getrandom","version":"0.4.3","source":crate::lockfile::CRATES_IO}));
     input["resolve"]["nodes"][1]["deps"]
@@ -304,6 +303,52 @@ fn shared_getrandom_sys_rng_cannot_escape_the_exact_profile_record() {
         .as_array_mut()
         .expect("nodes")
         .push(json!({"id":"entropy","features":["std","sys_rng"],"deps":[]}));
+    input
+}
+
+#[test]
+fn conservative_rng_features_must_match_the_declared_union() {
+    let mut input = shared_rng_metadata();
+    let mut record = review();
+    let mut rng = record["packages"][0].clone();
+    rng["name"] = json!("getrandom");
+    rng["version"] = json!("0.4.3");
+    rng["features"] = json!(["std", "sys_rng"]);
+    rng["full_features"] = json!(["std", "sys_rng", "wasm_js"]);
+    record["packages"].as_array_mut().unwrap().push(rng);
+    let changed = |input: &Value| {
+        check(input, &record)
+            .unwrap()
+            .iter()
+            .any(|finding| finding.contains("getrandom 0.4.3: property features changed"))
+    };
+    assert!(changed(&input));
+    input["resolve"]["nodes"][2]["features"] = json!(["std", "sys_rng", "wasm_js"]);
+    assert!(!changed(&input));
+}
+
+#[test]
+fn desktop_release_tree_excludes_browser_and_test_entropy_features() {
+    let mut input = shared_rng_metadata();
+    input["resolve"]["nodes"][0]["deps"] =
+        json!([{"name":"getrandom", "pkg":"entropy", "dep_kinds":[{"kind":null,"target":null}]}]);
+    input["resolve"]["nodes"][2]["features"] = json!(["std", "sys_rng", "wasm_js"]);
+    for (features, allowed) in [
+        ("", true),
+        ("std", true),
+        ("std,wasm_js", false),
+        ("std,sys_rng", false),
+    ] {
+        let tree = format!("0tallyline-recognition v0.0.0|\n1getrandom v0.4.3|{features}\n");
+        let findings =
+            property_scope::release_violations(&input.to_string(), &tree, TARGET).unwrap();
+        assert_eq!(findings.is_empty(), allowed, "{features}");
+    }
+}
+
+#[test]
+fn shared_getrandom_sys_rng_cannot_escape_the_exact_profile_record() {
+    let input = shared_rng_metadata();
     assert!(
         check(&input, &review())
             .expect("complete graph")
