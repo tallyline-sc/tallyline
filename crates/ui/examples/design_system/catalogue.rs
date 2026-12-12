@@ -124,6 +124,33 @@ pub(super) fn states() -> super::Result<String> {
     Ok(html)
 }
 
+fn language_sample(html: &mut String) -> super::Result<()> {
+    use tallyline_ui::api::Catalogue;
+    let english = Catalogue::english()?;
+    let german = Catalogue::german()?;
+    write!(
+        html,
+        r#"<div class="language-sample">
+        <h3>Welcome message</h3>
+        <fieldset class="switch"><legend class="sr">Interface language</legend>
+        <label><input type="radio" name="language" id="lang-en" checked>{}</label>
+        <label lang="de-DE"><input type="radio" name="language" id="lang-de">{}</label>
+        </fieldset><div aria-live="polite">"#,
+        escape(english.text("settings.language_english")),
+        escape(german.text("settings.language_german"))
+    )?;
+    for (tag, catalogue) in [("en-GB", english), ("de-DE", german)] {
+        write!(
+            html,
+            r#"<div lang="{tag}"><strong>{}</strong><p>{}</p></div>"#,
+            escape(catalogue.text("onboarding.title")),
+            escape(catalogue.text("onboarding.introduction"))
+        )?;
+    }
+    html.push_str("</div></div>");
+    Ok(())
+}
+
 pub(super) fn controls(css: &mut String) -> super::Result<String> {
     let mut html = String::from(
         r#"<div class="box scale">
@@ -151,8 +178,11 @@ pub(super) fn controls(css: &mut String) -> super::Result<String> {
         r#"</fieldset><div class="sample">
         <strong>Carbon-Silk</strong>
         <b>1,315 aUEC / SCU</b>
-        <label><input type="checkbox">Include stock</label></div></div>
-        <div class="box below">
+        <label><input type="checkbox">Include stock</label></div>"#,
+    );
+    language_sample(&mut html)?;
+    html.push_str(
+        r#"</div><div class="box below">
     <h2>Manual entry</h2><p>Enter an observed value. The UEX reference stays separate.</p>
     <div class="form-wrap"><form method="dialog"><label for="price">Price per SCU · aUEC</label>
     <input id="price" type="text" inputmode="decimal" autocomplete="off" aria-describedby="prior">

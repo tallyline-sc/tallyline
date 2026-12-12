@@ -7,10 +7,9 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::PathBuf;
 use tallyline_workflows::api::AppSettingsStore;
-use tallyline_workflows::api::model::{AppSettings, Theme, UiScale, UpdateChecks};
+use tallyline_workflows::api::model::{AppSettings, Theme, UpdateChecks};
 
-const UI_SCALE_SCHEMA: u64 = 7;
-const CURRENT_SCHEMA: u64 = UI_SCALE_SCHEMA;
+const CURRENT_SCHEMA: u64 = crate::ui_config::INTRODUCED_IN;
 
 fn schema_version(document: &serde_json::Value) -> io::Result<u64> {
     document
@@ -181,9 +180,11 @@ impl ConfigFile {
         let (checks, attempt) = crate::update_config::load(&document, version, &mut errors);
         let (available, dismissed) = crate::update_config::notice(&document, version, &mut errors);
         let (mode, age) = crate::submission_config::load(&document, version, &mut errors);
+        let (language, scale) = crate::ui_config::load(&document, version, &mut errors);
         Ok(LoadedSettings {
             settings: AppSettings::from_persisted(theme, onboarding)
-                .with_ui_scale(load_ui_scale(&document, version, &mut errors))
+                .with_ui_language(language)
+                .with_ui_scale(scale)
                 .with_update_state(checks, attempt)
                 .with_release_notice(available, dismissed)
                 .with_stock_settings(crate::stock_config::load(&document, version, &mut errors)?)
@@ -265,36 +266,6 @@ impl ConfigFile {
     }
 }
 
-fn load_ui_scale(
-    document: &serde_json::Value,
-    version: u64,
-    errors: &mut Vec<SettingsIssue>,
-) -> UiScale {
-    if version < UI_SCALE_SCHEMA {
-        return UiScale::default();
-    }
-    let value = document
-        .get("app")
-        .and_then(|app| app.get("ui_scale_percent"));
-    if let Some(percent) = value.and_then(serde_json::Value::as_u64)
-        && let Some(scale) = UiScale::ALL
-            .into_iter()
-            .find(|scale| u64::from(scale.percent()) == percent)
-    {
-        return scale;
-    }
-    errors.push(SettingsIssue {
-        key: "settings.ui_scale_percent",
-        rejected: match value {
-            None => "missing".to_owned(),
-            Some(serde_json::Value::Number(number)) => number.to_string(),
-            Some(_) => "invalid percentage".to_owned(),
-        },
-        default: "100",
-    });
-    UiScale::default()
-}
-
 fn app_document(settings: &AppSettings) -> io::Result<serde_json::Value> {
     let attempt = settings
         .last_update_attempt()
@@ -322,6 +293,7 @@ fn app_document(settings: &AppSettings) -> io::Result<serde_json::Value> {
         "stock_percent": settings.stock_settings().tolerance().percent().get(),
         "stock_minimum": settings.stock_settings().tolerance().minimum().to_string(),
         "theme": theme,
+        "ui_language": crate::ui_config::language_key(settings.ui_language()),
         "ui_scale_percent": settings.ui_scale().percent(),
         "onboarding_complete": settings.onboarding_complete(),
         "update_checks": settings.update_checks() == UpdateChecks::Enabled,
@@ -352,14 +324,7 @@ fn migrate_application(document: &mut serde_json::Value, version: u64) {
     if version < crate::submission_config::INTRODUCED_IN {
         crate::submission_config::migrate(document);
     }
-    if version < UI_SCALE_SCHEMA
-        && let Some(app) = document
-            .get_mut("app")
-            .and_then(serde_json::Value::as_object_mut)
-    {
-        app.insert(
-            "ui_scale_percent".to_owned(),
-            serde_json::json!(UiScale::default().percent()),
-        );
+    if version < crate::ui_config::INTRODUCED_IN {
+        crate::ui_config::migrate(document);
     }
 }

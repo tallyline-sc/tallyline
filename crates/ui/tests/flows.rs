@@ -4,7 +4,7 @@
 //! Critical shell flows through the drawn UI.
 
 use egui_kittest::{Harness, kittest::Queryable};
-use tallyline_ui::api::model::{BackgroundEvent, SettingsCommand};
+use tallyline_ui::api::model::{BackgroundEvent, BackgroundFailure, SettingsCommand};
 use tallyline_ui::api::{Catalogue, FanKitUnit, ShellState, configure_fonts, show_shell};
 use tallyline_workflows::api::model::AppSettings;
 
@@ -109,12 +109,12 @@ fn r_ui_16__background_failure_while_unfocused_and_minimised_creates_no_viewport
         viewport.focused = Some(false);
     }
     harness.state_mut().shell.receive(BackgroundEvent::Failure(
-        "Background storage failure".to_owned(),
+        BackgroundFailure::StorageUnavailable,
     ));
     harness.step();
     assert_eq!(
         harness.state().shell.notice(),
-        Some("Background storage failure")
+        Some(&BackgroundFailure::StorageUnavailable)
     );
     assert!(!harness.state().shell.dialogs().about_open());
     assert!(

@@ -17,9 +17,28 @@ pub enum Theme {
     HighContrast,
 }
 
+/// The desktop language preference, independent of the game's language.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum UiLanguage {
+    /// Use a supported system preference, falling back to British English.
+    #[default]
+    System,
+    /// Use British English.
+    English,
+    /// Use German as spoken in Germany.
+    German,
+}
+
+impl UiLanguage {
+    /// Supported settings in display order.
+    pub const ALL: [Self; 3] = [Self::System, Self::English, Self::German];
+}
+
 /// Application zoom relative to the operating system's display scale.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum UiScale {
+    /// Four fifths of the original size.
+    Percent80,
     /// Original size.
     #[default]
     Percent100,
@@ -35,7 +54,8 @@ pub enum UiScale {
 
 impl UiScale {
     /// Supported settings in ascending display order.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
+        Self::Percent80,
         Self::Percent100,
         Self::Percent125,
         Self::Percent150,
@@ -47,6 +67,7 @@ impl UiScale {
     #[must_use]
     pub const fn percent(self) -> u16 {
         match self {
+            Self::Percent80 => 80,
             Self::Percent100 => 100,
             Self::Percent125 => 125,
             Self::Percent150 => 150,
@@ -60,6 +81,7 @@ impl UiScale {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AppSettings {
     theme: Theme,
+    ui_language: UiLanguage,
     ui_scale: UiScale,
     stock_settings: tallyline_reporting::api::model::StockSettings,
     submission_mode: Option<tallyline_shared_kernel::api::model::SubmissionMode>,
@@ -77,6 +99,7 @@ impl AppSettings {
     pub const fn from_persisted(theme: Theme, onboarding_complete: bool) -> Self {
         Self {
             theme,
+            ui_language: UiLanguage::System,
             ui_scale: UiScale::Percent100,
             stock_settings: tallyline_reporting::api::model::StockSettings::baseline(),
             submission_mode: None,
@@ -99,6 +122,19 @@ impl AppSettings {
     #[must_use]
     pub const fn theme(&self) -> Theme {
         self.theme
+    }
+
+    /// Returns the saved language choice before system preference resolution.
+    #[must_use]
+    pub const fn ui_language(&self) -> UiLanguage {
+        self.ui_language
+    }
+
+    /// Selects the desktop language without changing other preferences.
+    #[must_use]
+    pub const fn with_ui_language(mut self, language: UiLanguage) -> Self {
+        self.ui_language = language;
+        self
     }
 
     /// Returns the selected application zoom.

@@ -5,6 +5,7 @@
 
 use crate::api::model::{LegalPlacement, UserAction};
 use crate::api::{Catalogue, FanKitUnit, ShellState};
+use crate::catalogue::Message;
 
 /// A direct user request from the About content.
 pub enum AboutAction {
@@ -22,11 +23,11 @@ pub fn show_onboarding_view(
     unit: &FanKitUnit,
 ) -> Option<UserAction> {
     unit.show_placement(ui, LegalPlacement::Onboarding, catalogue);
-    ui.label(catalogue.text("onboarding.introduction"));
+    ui.label(catalogue.label(Message::OnboardingIntroduction));
     ui.add_enabled(
         state.ready() && !state.busy(),
         egui::Button::new(tallyline_egui::button_text(
-            catalogue.text("onboarding.continue"),
+            catalogue.label(Message::OnboardingContinue),
         )),
     )
     .clicked()
@@ -55,16 +56,16 @@ pub(crate) fn show_about_view_with_build(
 ) -> Vec<AboutAction> {
     let mut actions = Vec::new();
     unit.show_placement(ui, LegalPlacement::About, catalogue);
-    ui.label(catalogue.text("about.unofficial"));
-    ui.label(catalogue.text("about.copyright"));
+    ui.label(catalogue.label(Message::AboutUnofficial));
+    ui.label(catalogue.label(Message::AboutCopyright));
     match build {
         crate::api::model::BuildPresentation::Unavailable => {
-            ui.label(catalogue.text("about.build_unavailable"));
+            ui.label(catalogue.label(Message::AboutBuildUnavailable));
         }
         crate::api::model::BuildPresentation::Development { version, platform } => {
             ui.label(format!(
                 "{} {version} · {platform}",
-                catalogue.text("about.development")
+                catalogue.label(Message::AboutDevelopment)
             ));
         }
         crate::api::model::BuildPresentation::Release {
@@ -72,20 +73,22 @@ pub(crate) fn show_about_view_with_build(
         } => {
             ui.label(format!(
                 "{} {version} · {platform}",
-                catalogue.text("about.build_version")
+                catalogue.label(Message::AboutBuildVersion)
             ));
         }
     }
-    ui.label(catalogue.text("about.warranty"));
+    ui.label(catalogue.label(Message::AboutWarranty));
     if ui
-        .button(tallyline_egui::button_text(catalogue.text("about.gpl")))
+        .button(tallyline_egui::button_text(
+            catalogue.label(Message::AboutGpl),
+        ))
         .clicked()
     {
         actions.push(AboutAction::ShowGpl);
     }
     if ui
         .button(tallyline_egui::button_text(
-            catalogue.text("about.licences"),
+            catalogue.label(Message::AboutLicences),
         ))
         .clicked()
     {
@@ -102,7 +105,7 @@ pub(crate) fn show_about_view_with_build(
             "https://github.com/tallyline-sc/tallyline/releases".to_owned(),
         ),
     };
-    ui.hyperlink_to(catalogue.text("about.source"), source);
-    ui.hyperlink_to(catalogue.text("about.release"), release);
+    ui.hyperlink_to(catalogue.label(Message::AboutSource), source);
+    ui.hyperlink_to(catalogue.label(Message::AboutRelease), release);
     actions
 }

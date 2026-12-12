@@ -4,6 +4,7 @@
 //! Explicit unknown-resolution controls and user-decision provenance.
 
 use crate::api::Catalogue;
+use crate::catalogue::Message;
 use crate::resolution_queue_action::ResolutionQueueAction;
 use egui::{Button, Ui};
 use tallyline_submission::api::model::{
@@ -22,35 +23,35 @@ pub(crate) fn show(
     }
     crate::unknown_attempt::show(ui, job, catalogue);
     if let Some(decision) = job.unknown_decision() {
-        ui.label(catalogue.text(match decision {
-            ReceiptDecision::Received => "queue.unknown_received",
-            ReceiptDecision::NotReceived => "queue.unknown_not_received",
+        ui.label(catalogue.label(match decision {
+            ReceiptDecision::Received => Message::QueueUnknownReceived,
+            ReceiptDecision::NotReceived => Message::QueueUnknownNotReceived,
         }));
     }
     let verified = job.verified_row_receipts().count();
     if verified > 0 {
-        ui.label(catalogue.text(if verified == job.request().rows().len() {
-            "queue.unknown_verified_full"
+        ui.label(catalogue.label(if verified == job.request().rows().len() {
+            Message::QueueUnknownVerifiedFull
         } else {
-            "queue.unknown_partial"
+            Message::QueueUnknownPartial
         }));
         for receipt in job.verified_row_receipts() {
             ui.label(format!(
                 "{} {} · {} {} · {}",
-                catalogue.text("queue.verified_row"),
+                catalogue.label(Message::QueueVerifiedRow),
                 receipt.row().0,
-                catalogue.text("queue.uex_report"),
+                catalogue.label(Message::QueueUexReport),
                 receipt.id(),
-                crate::attachment_views::format_time(receipt.date_added())
+                crate::attachment_views::format_time(receipt.date_added(), catalogue)
             ));
         }
     }
-    ui.label(catalogue.text("queue.unknown_withdrawal_unavailable"));
+    ui.label(catalogue.label(Message::QueueUnknownWithdrawalUnavailable));
     for action in job.resolution_actions() {
         if let SubmissionResolutionAction::Duplicated { report, .. } = action {
             ui.label(format!(
                 "{} {}",
-                catalogue.text("queue.unknown_new_draft"),
+                catalogue.label(Message::QueueUnknownNewDraft),
                 report.0
             ));
         }
@@ -60,23 +61,26 @@ pub(crate) fn show(
         {
             ui.label(format!(
                 "{} {}",
-                catalogue.text("queue.unknown_duplicate_evidence"),
+                catalogue.label(Message::QueueUnknownDuplicateEvidence),
                 candidate.id().0
             ));
         }
     }
     for (key, action) in [
         (
-            "queue.mark_received",
+            Message::QueueMarkReceived,
             ResolutionQueueAction::Decide(ReceiptDecision::Received),
         ),
         (
-            "queue.mark_not_received",
+            Message::QueueMarkNotReceived,
             ResolutionQueueAction::Decide(ReceiptDecision::NotReceived),
         ),
-        ("queue.check_unknown", ResolutionQueueAction::CheckReceipt),
         (
-            "queue.duplicate_unknown",
+            Message::QueueCheckUnknown,
+            ResolutionQueueAction::CheckReceipt,
+        ),
+        (
+            Message::QueueDuplicateUnknown,
             ResolutionQueueAction::DuplicateAsDraft,
         ),
     ] {
@@ -86,7 +90,7 @@ pub(crate) fn show(
                     enabled,
                     Button::new(tallyline_egui::button_text(format!(
                         "{} {}",
-                        catalogue.text(key),
+                        catalogue.label(key),
                         job.id().0
                     ))),
                 )

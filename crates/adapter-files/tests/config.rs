@@ -9,6 +9,8 @@ use tallyline_adapter_files::api::ConfigFile;
 use tallyline_workflows::api::AppSettingsStore;
 use tallyline_workflows::api::model::{AppSettings, Theme};
 
+#[path = "config/ui_language.rs"]
+mod ui_language;
 #[path = "config/ui_scale.rs"]
 mod ui_scale;
 

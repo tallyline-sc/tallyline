@@ -3,7 +3,7 @@
 
 //! Application preferences acceptance tests.
 
-use tallyline_workflows::api::model::{AppSettings, Theme, UiScale};
+use tallyline_workflows::api::model::{AppSettings, Theme, UiLanguage, UiScale};
 use tallyline_workflows::api::{AppSettingsStore, SettingsApplication};
 
 #[derive(Default)]
@@ -63,10 +63,50 @@ fn r_nf_5__failed_save_preserves_the_active_theme() {
     non_snake_case,
     reason = "Requirement tags use a double underscore separator."
 )]
+fn r_l10n_1_r_nf_5__language_switches_only_after_save_and_survives_other_commands() {
+    assert_eq!(AppSettings::default().ui_language(), UiLanguage::System);
+    let initial = AppSettings::from_persisted(Theme::Dark, true).with_ui_scale(UiScale::Percent80);
+    assert_eq!(initial.ui_language(), UiLanguage::System);
+    assert_eq!(
+        UiLanguage::ALL,
+        [UiLanguage::System, UiLanguage::English, UiLanguage::German]
+    );
+    let mut application = SettingsApplication::new(initial, MemorySettings::default());
+    for language in [UiLanguage::German, UiLanguage::English, UiLanguage::System] {
+        application
+            .change_ui_language(language)
+            .expect("language save");
+        assert_eq!(application.settings().ui_language(), language);
+        assert_eq!(application.settings().ui_scale(), UiScale::Percent80);
+        assert_eq!(application.settings().theme(), Theme::Dark);
+        assert!(application.settings().onboarding_complete());
+    }
+    application
+        .change_ui_language(UiLanguage::German)
+        .expect("language save");
+    application.change_theme(Theme::Light).expect("theme save");
+    application
+        .change_ui_scale(UiScale::Percent150)
+        .expect("scale save");
+    let saved = application.into_store().0.expect("saved settings");
+    assert_eq!(saved.ui_language(), UiLanguage::German);
+    let mut blocked = SettingsApplication::new(saved.clone(), FailedSettings);
+    assert_eq!(
+        blocked.change_ui_language(UiLanguage::English),
+        Err("directory is read-only")
+    );
+    assert_eq!(blocked.settings(), &saved);
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
 fn r_nf_5__ui_scale_changes_only_after_save_and_survives_other_preferences() {
     assert_eq!(
         UiScale::ALL.map(UiScale::percent),
-        [100, 125, 150, 175, 200]
+        [80, 100, 125, 150, 175, 200]
     );
     assert_eq!(AppSettings::default().ui_scale(), UiScale::Percent100);
     for scale in UiScale::ALL {

@@ -42,6 +42,13 @@ fn a_reading_problem_is_separate_from_a_comparison() -> super::Result<()> {
     assert!(row.contains("Correct</span><span>—</span>"));
     assert!(html.contains("Δ +26.2%"));
     assert!(html.contains("Channel LIVE"));
+    for catalogue in [
+        tallyline_ui::api::Catalogue::english()?,
+        tallyline_ui::api::Catalogue::german()?,
+    ] {
+        assert!(html.contains(&super::escape(catalogue.text("onboarding.introduction"))));
+    }
+    assert!(html.contains("id=\"lang-de\""));
     for scale in tallyline_workflows::api::model::UiScale::ALL {
         let percent = scale.percent();
         assert!(html.contains(&format!("id=\"size-{percent}\"")));

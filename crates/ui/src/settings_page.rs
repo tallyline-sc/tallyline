@@ -5,8 +5,9 @@
 
 use crate::api::model::{SettingsCommand, UserAction};
 use crate::api::{Catalogue, ShellState};
+use crate::catalogue::Message;
 use tallyline_egui::TypeStyle;
-use tallyline_workflows::api::model::{Theme, UiScale};
+use tallyline_workflows::api::model::{Theme, UiLanguage, UiScale};
 
 type Section = fn(&mut egui::Ui, &mut ShellState, &Catalogue) -> Vec<SettingsCommand>;
 
@@ -17,22 +18,29 @@ pub(crate) fn show(
     theme: tallyline_egui::Theme,
 ) -> Vec<SettingsCommand> {
     let mut commands = Vec::new();
-    ui.heading(TypeStyle::HEADING_1.text(catalogue.text("settings.title")));
-    let sections: [(&str, Section); 7] = [
-        ("settings.theme", self::show_theme),
-        ("settings.ui_scale_percent", show_scale),
-        ("settings.stock_title", crate::stock_settings::show),
-        ("settings.submission", crate::api::show_submission_settings),
-        ("update.title", crate::updates::settings),
-        ("reference.mapping", crate::reference_views::show_mapping),
-        ("witness.title", crate::game_witness::show),
+    ui.heading(TypeStyle::HEADING_1.text(catalogue.label(Message::SettingsTitle)));
+    let sections: [(Message, Section); 8] = [
+        (Message::SettingsLanguage, show_language),
+        (Message::SettingsTheme, self::show_theme),
+        (Message::SettingsUiScalePercent, show_scale),
+        (Message::SettingsStockTitle, crate::stock_settings::show),
+        (
+            Message::SettingsSubmission,
+            crate::api::show_submission_settings,
+        ),
+        (Message::UpdateTitle, crate::updates::settings),
+        (
+            Message::ReferenceMapping,
+            crate::reference_views::show_mapping,
+        ),
+        (Message::WitnessTitle, crate::game_witness::show),
     ];
     for (key, show) in sections {
         ui.scope_builder(
             egui::UiBuilder::new()
                 .id_salt(key)
                 .accessibility_role(egui::accesskit::Role::Group)
-                .accessibility_label(catalogue.text(key)),
+                .accessibility_label(catalogue.label(key)),
             |ui| {
                 ui.add(tallyline_egui::Panel {
                     theme,
@@ -45,14 +53,16 @@ pub(crate) fn show(
         );
         ui.add_space(12.0);
     }
-    let done = ui.button(tallyline_egui::button_text(catalogue.text("action.done")));
+    let done = ui.button(tallyline_egui::button_text(
+        catalogue.label(Message::ActionDone),
+    ));
     crate::control_focus::reveal(ui, &done);
     if done.clicked() {
         state.leave_settings();
     }
     crate::credentials::show(
         ui,
-        catalogue.text("credentials.title"),
+        Message::CredentialsTitle,
         state.credentials_mut(),
         catalogue,
         theme,
@@ -64,13 +74,47 @@ pub(crate) fn apply_scale(context: &egui::Context, scale: UiScale) {
     context.set_zoom_factor(f32::from(scale.percent()) / 100.0);
 }
 
+fn show_language(
+    ui: &mut egui::Ui,
+    state: &mut ShellState,
+    catalogue: &Catalogue,
+) -> Vec<SettingsCommand> {
+    ui.heading(TypeStyle::HEADING_2.text(catalogue.label(Message::SettingsLanguage)));
+    ui.label(catalogue.label(Message::SettingsLanguageHint));
+    let mut commands = Vec::new();
+    for language in UiLanguage::ALL {
+        let key = match language {
+            UiLanguage::System => Message::SettingsLanguageSystem,
+            UiLanguage::English => Message::SettingsLanguageEnglish,
+            UiLanguage::German => Message::SettingsLanguageGerman,
+        };
+        let active = state.settings().ui_language() == language;
+        let choice = ui.add_enabled(
+            state.ready() && !state.busy(),
+            egui::RadioButton::new(active, catalogue.label(key)),
+        );
+        if state.language_focus == Some(language) && !state.busy() {
+            state.language_focus = None;
+            if ui.memory(|memory| memory.focused().is_none()) {
+                choice.request_focus();
+            }
+        }
+        crate::control_focus::reveal(ui, &choice);
+        if choice.clicked() && !active {
+            state.language_focus = choice.has_focus().then_some(language);
+            commands.extend(state.act(UserAction::ChooseLanguage(language)));
+        }
+    }
+    commands
+}
+
 fn show_scale(
     ui: &mut egui::Ui,
     state: &mut ShellState,
     catalogue: &Catalogue,
 ) -> Vec<SettingsCommand> {
-    ui.heading(TypeStyle::HEADING_2.text(catalogue.text("settings.ui_scale_percent")));
-    ui.label(catalogue.text("settings.scale_hint"));
+    ui.heading(TypeStyle::HEADING_2.text(catalogue.label(Message::SettingsUiScalePercent)));
+    ui.label(catalogue.label(Message::SettingsScaleHint));
     let saved = state.settings().ui_scale();
     let mut commands = Vec::new();
     ui.horizontal_wrapped(|ui| {
@@ -98,16 +142,16 @@ fn show_theme(
     catalogue: &Catalogue,
 ) -> Vec<SettingsCommand> {
     let mut commands = Vec::new();
-    ui.heading(TypeStyle::HEADING_2.text(catalogue.text("settings.theme")));
+    ui.heading(TypeStyle::HEADING_2.text(catalogue.label(Message::SettingsTheme)));
     for (theme, key) in [
-        (Theme::System, "settings.system"),
-        (Theme::Dark, "settings.dark"),
-        (Theme::Light, "settings.light"),
-        (Theme::HighContrast, "settings.high_contrast"),
+        (Theme::System, Message::SettingsSystem),
+        (Theme::Dark, Message::SettingsDark),
+        (Theme::Light, Message::SettingsLight),
+        (Theme::HighContrast, Message::SettingsHighContrast),
     ] {
         let choice = ui.add_enabled(
             state.ready() && !state.busy(),
-            egui::RadioButton::new(state.settings().theme() == theme, catalogue.text(key)),
+            egui::RadioButton::new(state.settings().theme() == theme, catalogue.label(key)),
         );
         crate::control_focus::reveal(ui, &choice);
         if choice.clicked() {

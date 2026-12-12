@@ -4,6 +4,7 @@
 //! Fixed-mode queue presentation and version-bound cancellation intent.
 
 use crate::api::Catalogue;
+use crate::catalogue::Message;
 use crate::resolution_queue_action::ResolutionQueueAction;
 use tallyline_shared_kernel::api::model::SubmissionMode;
 use tallyline_submission::api::model::{
@@ -341,19 +342,19 @@ pub fn show_submission_queue(
     catalogue: &Catalogue,
     theme: tallyline_egui::Theme,
 ) -> Option<QueueCommand> {
-    ui.heading(catalogue.text("queue.title"));
+    ui.heading(catalogue.label(Message::QueueTitle));
     for fence in &state.service_fences {
-        ui.label(catalogue.text(match fence.cause() {
-            SubmissionServiceCause::DailyQuota => "queue.global_daily_quota",
-            SubmissionServiceCause::AccountPause => "queue.global_account_pause",
-            SubmissionServiceCause::ApiChanged => "queue.global_api_changed",
+        ui.label(catalogue.label(match fence.cause() {
+            SubmissionServiceCause::DailyQuota => Message::QueueGlobalDailyQuota,
+            SubmissionServiceCause::AccountPause => Message::QueueGlobalAccountPause,
+            SubmissionServiceCause::ApiChanged => Message::QueueGlobalApiChanged,
         }));
         if fence.cause() == SubmissionServiceCause::DailyQuota {
             crate::submission_quota::show(ui, fence.quota_reset(), catalogue);
         }
     }
     for observation in &state.authenticated_quotas {
-        ui.label(catalogue.text("queue.global_daily_quota"));
+        ui.label(catalogue.label(Message::QueueGlobalDailyQuota));
         crate::submission_quota::show(
             ui,
             observation
@@ -363,20 +364,20 @@ pub fn show_submission_queue(
         );
     }
     if state.jobs.is_empty() {
-        ui.label(catalogue.text("queue.empty"));
+        ui.label(catalogue.label(Message::QueueEmpty));
     }
     if let Some(failure) = state.failure {
         let key = match failure {
-            SubmissionApplicationError::Missing => "queue.missing",
-            SubmissionApplicationError::Refused(_) => "queue.cannot_cancel",
+            SubmissionApplicationError::Missing => Message::QueueMissing,
+            SubmissionApplicationError::Refused(_) => Message::QueueCannotCancel,
             SubmissionApplicationError::Repository(SubmissionRepositoryError::Conflict) => {
-                "queue.changed"
+                Message::QueueChanged
             }
             SubmissionApplicationError::Repository(
                 SubmissionRepositoryError::Invalid | SubmissionRepositoryError::Unavailable,
-            ) => "queue.unavailable",
+            ) => Message::QueueUnavailable,
         };
-        ui.label(catalogue.text(key));
+        ui.label(catalogue.label(key));
     }
     let mut unknown_action = None;
     let mut cancel = None;
@@ -389,14 +390,14 @@ pub fn show_submission_queue(
             ui.group(|ui| {
                 ui.label(format!(
                     "{} {} · {} {} · {}",
-                    catalogue.text("queue.report"),
+                    catalogue.label(Message::QueueReport),
                     header.report.0,
-                    catalogue.text("queue.submission"),
+                    catalogue.label(Message::QueueSubmission),
                     job.id().0,
                     header.account
                 ));
                 show_submission_mode(ui, header.mode, catalogue, theme);
-                ui.label(catalogue.text(phase_key(job)));
+                ui.label(catalogue.label(phase_key(job)));
                 if let Some(wait) = state.waiting.iter().find(|wait| {
                     wait.job == job.id()
                         && wait.revision == job.revision()
@@ -406,25 +407,13 @@ pub fn show_submission_queue(
                 }
                 let rows = job.request().rows().len();
                 let attempts = job.attempts().len();
-                ui.label(format!(
-                    "{} {} · {} {} · {} {}",
-                    catalogue.text("queue.observed"),
-                    crate::attachment_views::format_time(header.observed_at),
+                ui.label(catalogue.queue_overview(
+                    &crate::attachment_views::format_time(header.observed_at, catalogue),
                     rows,
-                    catalogue.text(if rows == 1 {
-                        "queue.single_row"
-                    } else {
-                        "queue.rows"
-                    }),
                     attempts,
-                    catalogue.text(if attempts == 1 {
-                        "queue.single_attempt"
-                    } else {
-                        "queue.attempts"
-                    })
                 ));
                 if let Some(reason) = job.review_reason() {
-                    ui.label(catalogue.text(review_reason_key(reason)));
+                    ui.label(catalogue.label(review_reason_key(reason)));
                 }
                 show_result(ui, job, state.verified_receipts(job.id()), catalogue);
                 if lifecycle::show(
@@ -468,18 +457,21 @@ pub fn show_submission_queue(
                         .map(|row| row.row().0.to_string())
                         .collect::<Vec<_>>()
                         .join(", ");
-                    ui.label(format!("{} {ready}", catalogue.text("queue.split_ready")));
+                    ui.label(format!(
+                        "{} {ready}",
+                        catalogue.label(Message::QueueSplitReady)
+                    ));
                     ui.label(format!(
                         "{} {cooling}",
-                        catalogue.text("queue.split_cooling")
+                        catalogue.label(Message::QueueSplitCooling)
                     ));
                     for row in partition.cooling_rows() {
                         ui.label(format!(
                             "{} {} · {} {}",
-                            catalogue.text("queue.split_row"),
+                            catalogue.label(Message::QueueSplitRow),
                             row.row().0,
-                            catalogue.text("queue.split_until"),
-                            crate::attachment_views::format_time(row.until())
+                            catalogue.label(Message::QueueSplitUntil),
+                            crate::attachment_views::format_time(row.until(), catalogue)
                         ));
                     }
                     if ui
@@ -487,7 +479,7 @@ pub fn show_submission_queue(
                             state.busy.is_none(),
                             egui::Button::new(tallyline_egui::button_text(format!(
                                 "{} {}",
-                                catalogue.text("queue.split"),
+                                catalogue.label(Message::QueueSplit),
                                 job.id().0
                             ))),
                         )
@@ -498,13 +490,13 @@ pub fn show_submission_queue(
                 }
                 let retry_policy = SubmissionRetrySettings::default();
                 if queue_summary::quota_attempts_exhausted(job, &retry_policy) {
-                    ui.label(catalogue.text("queue.quota_attempts_exhausted"));
+                    ui.label(catalogue.label(Message::QueueQuotaAttemptsExhausted));
                 }
                 if let Some(at) = retry_policy.automatic_retry_at(job, &state.jobs) {
                     ui.label(format!(
                         "{} {}",
-                        catalogue.text("queue.next_retry"),
-                        crate::attachment_views::format_time(at)
+                        catalogue.label(Message::QueueNextRetry),
+                        crate::attachment_views::format_time(at, catalogue)
                     ));
                 } else if job.phase() == JobPhase::Held
                     && job.can_retry()
@@ -516,7 +508,7 @@ pub fn show_submission_queue(
                         )
                     )
                 {
-                    ui.label(catalogue.text("queue.retries_exhausted"));
+                    ui.label(catalogue.label(Message::QueueRetriesExhausted));
                 }
                 if (job.can_retry() || job.can_retry_after_update(state.client_version))
                     && ui
@@ -524,16 +516,16 @@ pub fn show_submission_queue(
                             state.busy.is_none(),
                             egui::Button::new(tallyline_egui::button_text(format!(
                                 "{} {}",
-                                catalogue.text(
+                                catalogue.label(
                                     if job.can_acknowledge_service_pause()
                                         || (matches!(
                                             job.phase(),
                                             JobPhase::Cancelled | JobPhase::Returned
                                         ) && job.can_retry_after_update(state.client_version))
                                     {
-                                        "queue.retry_queue"
+                                        Message::QueueRetryQueue
                                     } else {
-                                        "queue.retry_now"
+                                        Message::QueueRetryNow
                                     }
                                 ),
                                 job.id().0
@@ -551,7 +543,7 @@ pub fn show_submission_queue(
                         state.can_cancel(job.id()),
                         egui::Button::new(tallyline_egui::button_text(format!(
                             "{} {}",
-                            catalogue.text("queue.cancel"),
+                            catalogue.label(Message::QueueCancel),
                             job.id().0
                         ))),
                     )
@@ -593,13 +585,15 @@ pub fn show_submission_mode(
         tallyline_egui::Theme::HighContrast => tallyline_egui::tokens::HIGH_CONTRAST,
     };
     let (key, foreground, background) = match mode {
-        SubmissionMode::DryRun => ("queue.dry_run", "env-test-fg", "env-test-bg"),
-        SubmissionMode::Production => {
-            ("queue.production", "env-production-fg", "env-production-bg")
-        }
+        SubmissionMode::DryRun => (Message::QueueDryRun, "env-test-fg", "env-test-bg"),
+        SubmissionMode::Production => (
+            Message::QueueProduction,
+            "env-production-fg",
+            "env-production-bg",
+        ),
     };
     ui.add(tallyline_egui::Chip {
-        text: catalogue.text(key),
+        text: catalogue.label(key),
         foreground: palette
             .color(foreground)
             .unwrap_or_else(|| ui.visuals().text_color()),
@@ -608,21 +602,21 @@ pub fn show_submission_mode(
             .unwrap_or(egui::Color32::TRANSPARENT),
     });
 }
-fn phase_key(job: &SubmissionJob) -> &'static str {
+fn phase_key(job: &SubmissionJob) -> Message {
     match job.phase() {
-        JobPhase::Queued => "queue.queued",
-        JobPhase::Sending => "queue.sending",
-        JobPhase::Held => "queue.held",
-        JobPhase::Rejected => "queue.rejected",
-        JobPhase::Paused => "queue.paused",
+        JobPhase::Queued => Message::QueueQueued,
+        JobPhase::Sending => Message::QueueSending,
+        JobPhase::Held => Message::QueueHeld,
+        JobPhase::Rejected => Message::QueueRejected,
+        JobPhase::Paused => Message::QueuePaused,
         JobPhase::Succeeded => match job.request().header().mode {
-            SubmissionMode::DryRun => "queue.test_succeeded",
-            SubmissionMode::Production => "queue.submitted",
+            SubmissionMode::DryRun => Message::QueueTestSucceeded,
+            SubmissionMode::Production => Message::QueueSubmitted,
         },
-        JobPhase::PartiallyAccepted => "queue.partial",
-        JobPhase::OutcomeUnknown => "queue.unknown",
-        JobPhase::Returned => "queue.returned",
-        JobPhase::Cancelled => "queue.cancelled",
+        JobPhase::PartiallyAccepted => Message::QueuePartial,
+        JobPhase::OutcomeUnknown => Message::QueueUnknown,
+        JobPhase::Returned => Message::QueueReturned,
+        JobPhase::Cancelled => Message::QueueCancelled,
     }
 }
 fn show_result(
@@ -653,7 +647,7 @@ fn show_closed_result(ui: &mut egui::Ui, result: &SubmissionResult, catalogue: &
                 ui.label(code.as_str());
             }
             if matches!(check, SubmissionAccountCheck::Pending) {
-                ui.label(catalogue.text("queue.account_check_pending"));
+                ui.label(catalogue.label(Message::QueueAccountCheckPending));
             } else {
                 show_closed_result(
                     ui,
@@ -680,35 +674,35 @@ fn show_closed_result(ui: &mut egui::Ui, result: &SubmissionResult, catalogue: &
         SubmissionResult::DuplicateEvidence(previous) => {
             ui.label(format!(
                 "{} {}",
-                catalogue.text("queue.possibly_received"),
+                catalogue.label(Message::QueuePossiblyReceived),
                 previous.0
             ));
         }
         SubmissionResult::Returned(SubmissionReturnReason::PossiblyAlreadyReceived) => {
-            ui.label(catalogue.text("queue.possibly_received"));
+            ui.label(catalogue.label(Message::QueuePossiblyReceived));
         }
         SubmissionResult::RateLimitedCode(code) => {
             ui.label(format!(
                 "{} {}",
-                catalogue.text("queue.rate_limited"),
+                catalogue.label(Message::QueueRateLimited),
                 code.as_str()
             ));
         }
         SubmissionResult::NotProcessed(NotProcessed::RateLimited | NotProcessed::RowBudget) => {
-            ui.label(catalogue.text("queue.rate_limited"));
+            ui.label(catalogue.label(Message::QueueRateLimited));
         }
         SubmissionResult::NotProcessed(NotProcessed::ImageUpload | NotProcessed::ImageStorage) => {
-            ui.label(catalogue.text("queue.image_unavailable"));
+            ui.label(catalogue.label(Message::QueueImageUnavailable));
         }
         SubmissionResult::NotProcessed(
             NotProcessed::DailyQuota | NotProcessed::DailyQuotaUntil(_),
         ) => {
-            ui.label(catalogue.text("queue.daily_quota"));
+            ui.label(catalogue.label(Message::QueueDailyQuota));
         }
         SubmissionResult::Rechecked { code, outcome } => {
             ui.label(format!(
                 "{} {}",
-                catalogue.text("queue.checked_code"),
+                catalogue.label(Message::QueueCheckedCode),
                 code.as_str()
             ));
             show_closed_result(ui, outcome, catalogue);
@@ -716,13 +710,13 @@ fn show_closed_result(ui: &mut egui::Ui, result: &SubmissionResult, catalogue: &
         SubmissionResult::PartialError { code, row, .. } => {
             ui.label(format!(
                 "{} {}",
-                catalogue.text("queue.partial_error"),
+                catalogue.label(Message::QueuePartialError),
                 code.as_str()
             ));
             if let Some(row) = row {
                 ui.label(format!(
                     "{} {}",
-                    catalogue.text("queue.failed_row"),
+                    catalogue.label(Message::QueueFailedRow),
                     row + 1
                 ));
             }
@@ -730,7 +724,7 @@ fn show_closed_result(ui: &mut egui::Ui, result: &SubmissionResult, catalogue: &
         SubmissionResult::NeedsOutcomeCheck { code, .. } => {
             ui.label(format!(
                 "{} {}",
-                catalogue.text("queue.receipt_check_required"),
+                catalogue.label(Message::QueueReceiptCheckRequired),
                 code.as_str()
             ));
         }
@@ -738,33 +732,33 @@ fn show_closed_result(ui: &mut egui::Ui, result: &SubmissionResult, catalogue: &
             let code = refusal.code();
             ui.label(format!(
                 "{} {}",
-                catalogue.text("queue.rejected_code"),
+                catalogue.label(Message::QueueRejectedCode),
                 code.as_str()
             ));
-            ui.label(catalogue.text(
+            ui.label(catalogue.label(
                 if refusal.correction() == SubmissionCorrection::ReviewClient {
-                    "queue.permanent_action"
+                    Message::QueuePermanentAction
                 } else {
-                    "queue.invalid_game_version"
+                    Message::QueueInvalidGameVersion
                 },
             ));
         }
         SubmissionResult::Returned(SubmissionReturnReason::MaxRowsExceeded) => {
-            ui.label(catalogue.text("queue.max_rows_exceeded"));
+            ui.label(catalogue.label(Message::QueueMaxRowsExceeded));
         }
         SubmissionResult::Returned(SubmissionReturnReason::TerminalNotFound) => {
-            ui.label(catalogue.text("queue.terminal_not_found"));
+            ui.label(catalogue.label(Message::QueueTerminalNotFound));
         }
         SubmissionResult::Returned(
             SubmissionReturnReason::InvalidScreenshot | SubmissionReturnReason::ScreenshotTooLarge,
         ) => {
-            ui.label(catalogue.text("queue.invalid_screenshot"));
+            ui.label(catalogue.label(Message::QueueInvalidScreenshot));
         }
         SubmissionResult::Held(reason) => {
-            ui.label(catalogue.text(match reason {
-                SubmissionHoldReason::AcceptanceClosed => "queue.acceptance_closed",
-                SubmissionHoldReason::Cooldown => "queue.duplicate_cooldown",
-                SubmissionHoldReason::ApiChanged => "queue.api_changed",
+            ui.label(catalogue.label(match reason {
+                SubmissionHoldReason::AcceptanceClosed => Message::QueueAcceptanceClosed,
+                SubmissionHoldReason::Cooldown => Message::QueueDuplicateCooldown,
+                SubmissionHoldReason::ApiChanged => Message::QueueApiChanged,
             }));
         }
         SubmissionResult::VersionLockedOut(_) => {
@@ -775,19 +769,19 @@ fn show_closed_result(ui: &mut egui::Ui, result: &SubmissionResult, catalogue: &
             );
         }
         SubmissionResult::Paused(reason) => {
-            ui.label(catalogue.text(match reason {
-                SubmissionPauseReason::AppToken => "queue.app_token",
-                SubmissionPauseReason::UpdateRequired => "queue.update_required",
-                SubmissionPauseReason::KeyChecked => "queue.key_checked",
-                SubmissionPauseReason::Reauthenticate => "queue.reauthenticate",
-                SubmissionPauseReason::KeyCheckUnavailable => "queue.key_check_unavailable",
+            ui.label(catalogue.label(match reason {
+                SubmissionPauseReason::AppToken => Message::QueueAppToken,
+                SubmissionPauseReason::UpdateRequired => Message::QueueUpdateRequired,
+                SubmissionPauseReason::KeyChecked => Message::QueueKeyChecked,
+                SubmissionPauseReason::Reauthenticate => Message::QueueReauthenticate,
+                SubmissionPauseReason::KeyCheckUnavailable => Message::QueueKeyCheckUnavailable,
             }));
         }
         SubmissionResult::NotProcessed(NotProcessed::ServiceUnavailable) => {
-            ui.label(catalogue.text("queue.service_unavailable"));
+            ui.label(catalogue.label(Message::QueueServiceUnavailable));
         }
         SubmissionResult::DryRunSucceeded => {
-            ui.label(catalogue.text("queue.no_uex_ids"));
+            ui.label(catalogue.label(Message::QueueNoUexIds));
         }
         SubmissionResult::ProductionSucceeded(receipts) => {
             show_verified(ui, receipts, catalogue);
@@ -796,26 +790,26 @@ fn show_closed_result(ui: &mut egui::Ui, result: &SubmissionResult, catalogue: &
             for id in ids {
                 ui.label(format!(
                     "{} {} · {}",
-                    catalogue.text("queue.unverified_id"),
+                    catalogue.label(Message::QueueUnverifiedId),
                     id.id(),
-                    crate::attachment_views::format_time(id.date_added())
+                    crate::attachment_views::format_time(id.date_added(), catalogue)
                 ));
             }
         }
         SubmissionResult::Returned(SubmissionReturnReason::PreflightChanged) => {
-            ui.label(catalogue.text("queue.preflight_changed"));
+            ui.label(catalogue.label(Message::QueuePreflightChanged));
         }
         SubmissionResult::Unknown => {
-            ui.label(catalogue.text("queue.no_replay"));
+            ui.label(catalogue.label(Message::QueueNoReplay));
         }
         SubmissionResult::Returned(SubmissionReturnReason::ScreenshotRequired) => {
-            ui.label(catalogue.text("queue.screenshot_required"));
+            ui.label(catalogue.label(Message::QueueScreenshotRequired));
         }
         SubmissionResult::Returned(SubmissionReturnReason::InvalidObservationTime) => {
-            ui.label(catalogue.text("queue.invalid_observation_time"));
+            ui.label(catalogue.label(Message::QueueInvalidObservationTime));
         }
         SubmissionResult::NotProcessed(NotProcessed::ConnectFailure) => {
-            ui.label(catalogue.text("queue.connect_failure"));
+            ui.label(catalogue.label(Message::QueueConnectFailure));
         }
     }
 }
@@ -823,22 +817,22 @@ fn show_verified(ui: &mut egui::Ui, receipts: &[VerifiedUexReport], catalogue: &
     for receipt in receipts {
         ui.label(format!(
             "{} {} · {} {}",
-            catalogue.text("queue.verified_id"),
+            catalogue.label(Message::QueueVerifiedId),
             receipt.id(),
-            catalogue.text("queue.row"),
+            catalogue.label(Message::QueueRow),
             receipt.row().0
         ));
     }
 }
 
-pub(crate) fn review_reason_key(reason: SendReturnReason) -> &'static str {
+pub(crate) fn review_reason_key(reason: SendReturnReason) -> Message {
     use tallyline_submission::api::model::SendReturnReason;
     match reason {
-        SendReturnReason::ReviewRequired => "queue.review_required",
-        SendReturnReason::GameVersionChanged => "queue.version_changed",
-        SendReturnReason::ObservationAgeUnconfirmed => "queue.age_unconfirmed",
-        SendReturnReason::ObservationTooOld => "queue.observation_too_old",
-        SendReturnReason::ObservationInFuture => "queue.observation_in_future",
+        SendReturnReason::ReviewRequired => Message::QueueReviewRequired,
+        SendReturnReason::GameVersionChanged => Message::QueueVersionChanged,
+        SendReturnReason::ObservationAgeUnconfirmed => Message::QueueAgeUnconfirmed,
+        SendReturnReason::ObservationTooOld => Message::QueueObservationTooOld,
+        SendReturnReason::ObservationInFuture => Message::QueueObservationInFuture,
     }
 }
 

@@ -14,18 +14,18 @@ Select an example row and follow its explanation. Change theme or density, confi
 
 The same command writes **`design-previews/tabler/index.html`**. Open it to compare the previous Material Symbols with the adopted outlines. Only this local comparison uses the archived icon font. The reference for the desktop is the main page at `design-previews/index.html`.
 
-The [Rust example](../../crates/ui/examples/design_system/main.rs) reads the repository tokens, palette, symbols and state dictionary. In **Controls**, try the desktop's five sizes without changing your preferences. Output stays in the ignored preview directory. Run the example again after changing the system. Verify the page separately via `cargo test --locked -p tallyline-ui --example design_system`.
+The [Rust example](../../crates/ui/examples/design_system/main.rs) reads the repository tokens, palette, symbols and state dictionary. In **Controls**, try the desktop’s six sizes without changing your preferences. Output stays in the ignored preview directory. Run the example again after changing the system. Verify the page separately via `cargo test --locked -p tallyline-ui --example design_system`.
 
 ## Language and accessibility
 
-[ADR-0016](../adr/0016-language-and-accessibility.md) makes R-UI-17 and R-UI-17a mandatory. Apply them together with R-L10N-1 to every view, including setup, errors, dialogs, offline help and the gallery. The current [catalogue](../../crates/ui/src/catalogue.rs) loads bundled [English JSON](../../crates/ui/messages/en.json). Runtime Fluent packs, full platform accessibility and release conformance remain to be demonstrated.
+[ADR-0016](../adr/0016-language-and-accessibility.md) makes R-UI-17 and R-UI-17a mandatory. Apply them together with R-L10N-1 to every view, including setup, errors, dialogs, offline help and the gallery. The desktop [catalogue](../../crates/ui/src/catalogue.rs) embeds [British English and German Fluent packs](../../crates/ui/languages/). Use [Settings → Language](../user/languages-and-accessibility.md#choose-the-interface-language) to compare the two. The offline design specimen uses English examples. Check translations and keyboard behaviour in the app.
 
 - Define the [component contract](components.md#component-contract) before implementing a new control. Use one set of production widgets for the app, gallery and test fixtures.
 - Write complete Fluent messages for `en-GB` and `de-DE` together. Use [the same words and state changes](states.md#language-and-announcements) on screen and through assistive technology. Keep the game language independent of the UI.
 - Check every state against the [display matrix](tokens.md#rendered-checks) and [acceptance protocol](accessibility-report.md#acceptance-protocol). Keep Dark, Light and High contrast, both densities and the stricter Tallyline thresholds.
 - Record toolkit limitations with the affected versions, observable impact, accessible alternative, outstanding issue and retest condition. An upstream result cannot establish behaviour in Tallyline. Keep open requirements visible in the [release statement](accessibility-report.md#release-statement-template).
 
-ADR-0016 requires an 80–200% UI scale plus platform text scaling. The current **Text and controls** preference offers five combined settings from 100% to 200%. The offline specimen demonstrates those five settings. Installed accessibility and the production widget gallery require the [acceptance protocol](accessibility-report.md#acceptance-protocol).
+**Text and controls** scales the interface from 80% to 200% in six steps, with 100% as the default. Platform text scaling, native accessibility, user-installed packs, live reload and the production widget gallery still need the [acceptance protocol](accessibility-report.md#acceptance-protocol).
 
 ## Where to make changes
 

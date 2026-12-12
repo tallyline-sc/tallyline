@@ -5,6 +5,7 @@
 
 use crate::api::model::SettingsCommand;
 use crate::api::{Catalogue, FanKitUnit, ShellState};
+use crate::catalogue::Message;
 use crate::shell_metrics as metrics;
 use tallyline_egui::TypeStyle;
 
@@ -15,6 +16,7 @@ pub fn show_shell(
     catalogue: &Catalogue,
     unit: &FanKitUnit,
 ) -> Vec<SettingsCommand> {
+    let catalogue = &catalogue.for_language(state.settings().ui_language());
     if let Some(scale) = state.pending_scale.take() {
         crate::settings_page::apply_scale(ui.ctx(), scale);
     }
@@ -39,7 +41,7 @@ pub fn show_shell(
         .frame(frame)
         .show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.label(TypeStyle::HEADING_3.text(catalogue.text("app.name")));
+                ui.label(TypeStyle::HEADING_3.text(catalogue.label(Message::AppName)));
                 ui.separator();
                 crate::api::show_submission_mode(ui, state.submission_mode(), catalogue, theme);
                 let environment = state
@@ -49,7 +51,7 @@ pub fn show_shell(
                     .environment(state.references().channel());
                 ui.label(TypeStyle::UI_SMALL.text(format!(
                     "{} {}",
-                    catalogue.text("reference.environment"),
+                    catalogue.label(Message::ReferenceEnvironment),
                     crate::reference_views::environment_name(environment, catalogue)
                 )));
             });

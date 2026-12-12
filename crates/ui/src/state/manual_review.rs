@@ -6,6 +6,7 @@
 use super::ShellState;
 use crate::api::Catalogue;
 use crate::api::model::{ManualCommand, ManualReviewAction};
+use crate::catalogue::Message;
 impl ShellState {
     pub(crate) fn show_review(&mut self, ui: &mut egui::Ui, catalogue: &Catalogue) {
         let Some(report) = self.manual.selected() else {
@@ -61,7 +62,9 @@ impl ShellState {
         if ui
             .add_enabled(
                 snapshot.is_some() && entered && !self.manual.busy && !self.manual.inputs_pending(),
-                egui::Button::new(tallyline_egui::button_text(catalogue.text("review.retry"))),
+                egui::Button::new(tallyline_egui::button_text(
+                    catalogue.label(Message::ReviewRetry),
+                )),
             )
             .clicked()
             && let Some(snapshot) = snapshot.as_ref()
@@ -99,20 +102,20 @@ impl ShellState {
             |ui| {
                 if preview_valid {
                     if let Some(texture) = texture {
-                        ui.label(catalogue.text("attachment.full_size"));
+                        ui.label(catalogue.label(Message::AttachmentFullSize));
                         egui::ScrollArea::horizontal()
                             .id_salt("review-private-preview")
                             .show(ui, |ui| {
                                 ui.add(
                                     egui::Image::new((texture.id(), texture.size_vec2()))
-                                        .alt_text(catalogue.text("attachment.preview_alt")),
+                                        .alt_text(catalogue.label(Message::AttachmentPreviewAlt)),
                                 );
                             });
                     } else {
-                        ui.label(catalogue.text("review.view_attachment"));
+                        ui.label(catalogue.label(Message::ReviewViewAttachment));
                     }
                 } else {
-                    ui.label(catalogue.text("review.no_preview"));
+                    ui.label(catalogue.label(Message::ReviewNoPreview));
                 }
             },
         ) {

@@ -13,10 +13,47 @@ use tallyline_submission::api::model::{
     SubmissionResolutionAction, SubmissionResult, SubmissionRow, SubmissionServiceCause,
     SubmissionServiceFence, SubmissionWait, SubmissionWaitReason,
 };
-use tallyline_ui::api::model::{BackgroundEvent, SettingsCommand, SubmissionUpdate, View};
-use tallyline_workflows::api::model::{
-    AppSettings, ReleaseVersion, Theme, UpdateChecks, UpdateStatus,
+use tallyline_ui::api::model::{
+    BackgroundEvent, BackgroundFailure, InvalidSetting, SettingsCommand, SubmissionUpdate, View,
 };
+use tallyline_workflows::api::model::{
+    AppSettings, ReleaseVersion, Theme, UiLanguage, UpdateChecks, UpdateStatus,
+};
+
+#[test]
+fn persistent_worker_notices_follow_the_saved_language_without_showing_schema_keys() {
+    let mut harness = super::shell(egui::vec2(1100.0, 800.0)).unwrap();
+    let english = super::Catalogue::english().unwrap();
+    let german = super::Catalogue::german().unwrap();
+    harness.state_mut().shell.receive(BackgroundEvent::Failure(
+        BackgroundFailure::StoragePermissions,
+    ));
+    harness.run();
+    let key = "feedback-storage_permissions";
+    assert!(harness.query_by_label(english.text(key)).is_some());
+    harness
+        .state_mut()
+        .shell
+        .receive(BackgroundEvent::SettingsLoaded(
+            AppSettings::default().with_ui_language(UiLanguage::German),
+        ));
+    harness.run();
+    assert!(harness.query_by_label(english.text(key)).is_none());
+    assert!(harness.query_by_label(german.text(key)).is_some());
+    let setting = "settings.stock_percent";
+    let issue = InvalidSetting::new(setting, Some("31"));
+    let message = german.invalid_setting(&issue);
+    harness.state_mut().shell.receive(BackgroundEvent::Failure(
+        BackgroundFailure::InvalidSettings(vec![issue]),
+    ));
+    harness.run();
+    assert!(message.contains("31\u{a0}%"));
+    assert!(message.contains("20\u{a0}%"));
+    assert!(!message.contains(setting));
+    assert!(harness.query_by_label(&message).is_some());
+    assert_eq!(harness.state().shell.view(), View::Reference);
+    assert!(harness.state().commands.is_empty());
+}
 
 fn queued(id: u64) -> Result<SubmissionJob, InvalidSubmission> {
     SubmissionJob::queued(
@@ -149,7 +186,7 @@ fn concurrent_account_update_and_storage_notices_keep_actions_visible_at_double_
                 ReleaseVersion::parse("v2.0.1").unwrap(),
             )));
         harness.state_mut().shell.receive(BackgroundEvent::Failure(
-            "Storage self-test failed".to_owned(),
+            BackgroundFailure::StorageUnavailable,
         ));
         harness.run();
         assert!(harness.query_by_label("Held: 1").is_some());
@@ -201,7 +238,7 @@ fn concurrent_account_update_and_storage_notices_keep_actions_visible_at_double_
         );
         assert_eq!(
             harness.state().shell.notice(),
-            Some("Storage self-test failed")
+            Some(&BackgroundFailure::StorageUnavailable)
         );
         assert_eq!(harness.state().shell.submission_jobs().len(), 1);
         assert!(!harness.state().shell.dialogs().about_open());

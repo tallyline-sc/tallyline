@@ -4,7 +4,7 @@
 //! Shell state and command acceptance tests.
 
 use tallyline_ui::api::ShellState;
-use tallyline_ui::api::model::{BackgroundEvent, View};
+use tallyline_ui::api::model::{BackgroundEvent, BackgroundFailure, View};
 
 #[test]
 #[expect(
@@ -14,13 +14,13 @@ use tallyline_ui::api::model::{BackgroundEvent, View};
 fn r_ui_8_r_ui_16__background_failures_are_persistent_state_without_dialog_requests() {
     let mut shell = ShellState::default();
     shell.receive(BackgroundEvent::Failure(
-        "Storage self-test failed".to_owned(),
+        BackgroundFailure::StorageUnavailable,
     ));
-    assert_eq!(shell.notice(), Some("Storage self-test failed"));
+    assert_eq!(shell.notice(), Some(&BackgroundFailure::StorageUnavailable));
     assert_eq!(shell.view(), View::Onboarding);
     assert!(!shell.dialogs().about_open());
     shell.show_settings();
-    assert_eq!(shell.notice(), Some("Storage self-test failed"));
+    assert_eq!(shell.notice(), Some(&BackgroundFailure::StorageUnavailable));
 }
 
 #[test]
@@ -96,7 +96,7 @@ fn r_ui_8_r_nf_5__settings_commands_wait_for_successful_background_startup() {
     assert!(!shell.ready());
     assert_eq!(shell.act(UserAction::ContinueOnboarding), None);
     shell.receive(BackgroundEvent::Failure(
-        "Directory self-test failed".to_owned(),
+        BackgroundFailure::StorageUnavailable,
     ));
     assert_eq!(shell.act(UserAction::ContinueOnboarding), None);
     shell.receive(BackgroundEvent::SettingsLoaded(AppSettings::default()));
@@ -303,25 +303,19 @@ fn r_ocr_20__channel_selection_commands_do_not_disclose_the_local_path_in_debug_
 )]
 fn r_nf_5_r_ui_16__directory_permission_warning_survives_settings_load_and_save_feedback() {
     let mut shell = ShellState::default();
-    shell.receive(BackgroundEvent::StorageWarning(
-        "A data directory is accessible to another user".to_owned(),
+    shell.receive(BackgroundEvent::Failure(
+        BackgroundFailure::StoragePermissions,
     ));
     shell.receive(BackgroundEvent::SettingsLoaded(
         tallyline_workflows::api::model::AppSettings::default(),
     ));
-    assert_eq!(
-        shell.notice(),
-        Some("A data directory is accessible to another user")
-    );
+    assert_eq!(shell.notice(), Some(&BackgroundFailure::StoragePermissions));
     shell.show_settings();
-    shell.receive(BackgroundEvent::Failure("Settings save failed".to_owned()));
-    assert_eq!(shell.notice(), Some("Settings save failed"));
+    shell.receive(BackgroundEvent::Failure(BackgroundFailure::SettingsSave));
+    assert_eq!(shell.notice(), Some(&BackgroundFailure::SettingsSave));
     shell.receive(BackgroundEvent::SettingsLoaded(
         tallyline_workflows::api::model::AppSettings::default(),
     ));
-    assert_eq!(
-        shell.notice(),
-        Some("A data directory is accessible to another user")
-    );
+    assert_eq!(shell.notice(), Some(&BackgroundFailure::StoragePermissions));
     assert!(!shell.dialogs().about_open());
 }

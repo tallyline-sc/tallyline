@@ -11,7 +11,7 @@ pub use crate::diagnostics::{
     DiagnosticPrivacy, DiagnosticSection,
 };
 
-use model::{AppSettings, Theme, UiScale};
+use model::{AppSettings, Theme, UiLanguage, UiScale};
 
 /// Persists application preferences as one atomic update.
 pub trait AppSettingsStore {
@@ -50,6 +50,14 @@ impl<S: AppSettingsStore> SettingsApplication<S> {
     /// Returns a storage error and keeps the active preferences unchanged.
     pub fn change_theme(&mut self, theme: Theme) -> Result<(), S::Error> {
         self.save(self.settings.clone().with_theme(theme))
+    }
+
+    /// Persists the desktop language choice before applying it.
+    ///
+    /// # Errors
+    /// Returns a storage error and leaves the active preferences unchanged.
+    pub fn change_ui_language(&mut self, language: UiLanguage) -> Result<(), S::Error> {
+        self.save(self.settings.clone().with_ui_language(language))
     }
 
     /// Persists and applies the selected application zoom.

@@ -4,6 +4,7 @@
 //! The coupled and unmodified Star Citizen Fan Kit unit.
 
 use crate::api::Catalogue;
+use crate::catalogue::Message;
 use egui::{ColorImage, FontId, Label, RichText, TextureHandle, TextureOptions, Ui};
 
 const NOTICE_FONT_SIZE: f32 = 14.0;
@@ -36,8 +37,8 @@ impl FanKitUnit {
     pub fn new(context: &egui::Context, catalogue: &Catalogue, pixels: ColorImage) -> Self {
         Self {
             logo: context.load_texture(FAN_KIT_LOGO_TEXTURE_NAME, pixels, TextureOptions::LINEAR),
-            trademark: catalogue.text("fan_kit.trademark").to_owned(),
-            agreement: catalogue.text("fan_kit.agreement").to_owned(),
+            trademark: catalogue.label(Message::FanKitTrademark).to_owned(),
+            agreement: catalogue.label(Message::FanKitAgreement).to_owned(),
         }
     }
     /// Draws the entire legal unit as the only three children of one group.
@@ -64,9 +65,9 @@ impl FanKitUnit {
 
     /// Draws a required placement without separating or hiding the legal unit.
     pub fn show_placement(&self, ui: &mut Ui, placement: LegalPlacement, catalogue: &Catalogue) {
-        ui.heading(catalogue.text(match placement {
-            LegalPlacement::About => "about.title",
-            LegalPlacement::Onboarding => "onboarding.title",
+        ui.heading(catalogue.label(match placement {
+            LegalPlacement::About => Message::AboutTitle,
+            LegalPlacement::Onboarding => Message::OnboardingTitle,
         }));
         self.show(ui);
     }

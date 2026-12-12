@@ -36,7 +36,7 @@ fn every_outline_paints_at_all_sizes_and_scales_in_the_text_colour() {
     for theme in [Theme::Dark, Theme::Light, Theme::HighContrast] {
         tallyline_egui::apply_theme(&ctx, theme, Density::Comfortable, Motion::Reduced);
         let ink = theme.palette().color("text-primary").unwrap();
-        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+        for scale in [0.8, 1.0, 1.25, 1.5, 1.75, 2.0] {
             ctx.set_pixels_per_point(scale);
             for size in [16.0, 20.0, 24.0] {
                 let mut output = ctx.run_ui(RawInput::default(), |ui| {

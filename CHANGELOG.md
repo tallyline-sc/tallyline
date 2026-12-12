@@ -4,13 +4,13 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
-- Choose a size for text and controls from 100% to 200% and keep it across restarts. Settings schema 7 uses the coordinated pre-upgrade backup. Explore the updated design system in the offline preview (R-UI-7, R-UI-17, R-NF-5, R-NF-11).
+- Choose from six sizes for text and controls, from 80% to 200% with 100% as the default. Settings schema 7 saves the size and language across restarts and uses the coordinated pre-upgrade backup. Explore the updated design system in the offline preview (R-UI-7, R-UI-17, R-NF-5, R-NF-11).
 
 - Start locally with optional account and test setup, follow the suggested Home action and see which submissions need attention. Queue navigation fits the sidebar and UEX row statuses have an explicit prefix (R-UI-1, R-UI-8, R-API-4, R-SUB-8).
 - Check the trade side and channel before release, distinguish large changes from missing references and read confirmation details at double zoom. Search results explain empty matches and the icon and label share a single action (R-MAN-1, R-MAN-6, R-UI-2, R-UI-10…12, R-UI-17).
 
 - Update the Linux Secret Service client and exclude its background runtime from credential logging. Keep uncertain writes visible for review (R-NF-4).
-- Require British English and German language packs, keyboard alternatives and screen-reader checks in the desktop plan. The language switcher and native reader checks remain outstanding (R-L10N-1, R-UI-17, R-UI-17a).
+- Switch between British English and German or follow the system language, independently of the game. Both bundled Fluent catalogues include plural forms. German uses decimal commas and day-first dates. User-installed packs, live reload and native screen-reader acceptance remain open (R-L10N-1, R-UI-17, R-UI-17a).
 - Update the bundled IBM Plex Sans fonts, TLS libraries and SQLite bindings. Retain the bundled SQLite engine and the existing per-client certificate policy (R-API-3, R-UI-7).
 
 - Keep ambiguous production duplicates in row review and prevent automatic duplicate retries across unresolved attempts. Stop retry timers at the attempt limit, on cancellation and on return to Draft. Treat inconsistent success responses, unrecognised server errors and non-HTML 404 failures as uncertain (R-SUB-2, R-SUB-9, R-SUB-11).

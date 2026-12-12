@@ -4,6 +4,7 @@
 //! Explicit account-switch choice over immutable committed queued jobs.
 
 use crate::api::{Catalogue, ShellState};
+use crate::catalogue::Message;
 use tallyline_submission::api::model::{AccountState, JobPhase, SubmissionJob};
 
 #[derive(Default)]
@@ -59,11 +60,11 @@ pub fn show_submission_account_choice(
     if state.submission.accounts.prompt.is_none() {
         return;
     }
-    ui.label(catalogue.text("queue.account_choice"));
+    ui.label(catalogue.label(Message::QueueAccountChoice));
     ui.horizontal_wrapped(|ui| {
         if ui
             .button(tallyline_egui::button_text(
-                catalogue.text("queue.review_accounts"),
+                catalogue.label(Message::QueueReviewAccounts),
             ))
             .clicked()
         {
@@ -71,7 +72,7 @@ pub fn show_submission_account_choice(
         }
         if ui
             .button(tallyline_egui::button_text(
-                catalogue.text("queue.keep_accounts"),
+                catalogue.label(Message::QueueKeepAccounts),
             ))
             .clicked()
         {

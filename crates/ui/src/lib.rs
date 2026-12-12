@@ -5,6 +5,7 @@
 
 #![forbid(unsafe_code)]
 
+mod background_failure;
 mod dialog_presenter;
 mod state;
 

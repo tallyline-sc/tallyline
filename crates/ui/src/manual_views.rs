@@ -4,6 +4,7 @@
 //! Manual Report entry and keyboard commands.
 
 use crate::api::{Catalogue, ShellState};
+use crate::catalogue::Message;
 use crate::manual_editor::ManualCommand;
 use tallyline_game::api::model::GameEnvironment;
 use tallyline_reference_data::api::model::{Endpoint, ReferenceSnapshot};
@@ -19,32 +20,32 @@ pub fn show_manual_editor(ui: &mut egui::Ui, state: &mut ShellState, catalogue: 
     crate::api::show_submission_controls(ui, state, catalogue);
 }
 fn show_contents(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
-    ui.heading(catalogue.text("manual.title"));
-    ui.label(catalogue.text(if state.manual().selected().is_some() {
-        "manual.edit_help"
+    ui.heading(catalogue.label(Message::ManualTitle));
+    ui.label(catalogue.label(if state.manual().selected().is_some() {
+        Message::ManualEditHelp
     } else {
-        "manual.instructions"
+        Message::ManualInstructions
     }));
     if let Some(review) = state.manual().review() {
         let summary = review.summary();
         ui.label(format!(
             "{} {} {} · {} {} · {} {} · {} {}",
-            catalogue.text("review.summary_prefix"),
+            catalogue.label(Message::ReviewSummaryPrefix),
             summary.major,
-            catalogue.text("review.major_count"),
+            catalogue.label(Message::ReviewMajorCount),
             summary.minor,
-            catalogue.text("review.minor_count"),
+            catalogue.label(Message::ReviewMinorCount),
             summary.needs_confirmation,
-            catalogue.text("review.required_count"),
+            catalogue.label(Message::ReviewRequiredCount),
             summary.unreviewed,
-            catalogue.text("review.unreviewed_count")
+            catalogue.label(Message::ReviewUnreviewedCount)
         ));
     }
-    if let Some(notice) = &state.manual().notice {
-        ui.label(notice);
+    if let Some(notice) = state.manual().notice {
+        ui.label(catalogue.label(notice));
     }
     if state.manual().busy {
-        ui.label(catalogue.text("manual.working"));
+        ui.label(catalogue.label(Message::ManualWorking));
     }
     drafts(ui, state, catalogue);
     let editor = ui.make_persistent_id(("manual-editor", state.manual().selected.map(|id| id.0)));
@@ -59,7 +60,8 @@ fn show_contents(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogu
             content: &mut |ui| {
                 ui.set_width(ui.available_width());
                 ui.heading(
-                    tallyline_egui::TypeStyle::HEADING_3.text(catalogue.text("manual.context")),
+                    tallyline_egui::TypeStyle::HEADING_3
+                        .text(catalogue.label(Message::ManualContext)),
                 );
                 context(ui, state, catalogue, &mut actions);
             },
@@ -77,9 +79,9 @@ fn show_contents(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogu
                 create(ui, state, catalogue, &snapshot);
             }
         } else if state.manual().environment.is_none() {
-            ui.label(catalogue.text("manual.choose_environment"));
+            ui.label(catalogue.label(Message::ManualChooseEnvironment));
         } else if state.manual().selected().is_none() {
-            ui.label(catalogue.text("reference.no_data"));
+            ui.label(catalogue.label(Message::ReferenceNoData));
         }
     });
     state.show_review(ui, catalogue);
@@ -88,13 +90,13 @@ fn show_contents(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogu
 }
 pub(crate) fn context_label(key: ReportKey, catalogue: &Catalogue) -> String {
     let channel = crate::reference_views::channel_name(key.environment(), catalogue);
-    let side = catalogue.text(match key.side() {
-        TradeSide::Buy => "manual.buy",
-        TradeSide::Sell => "manual.sell",
+    let side = catalogue.label(match key.side() {
+        TradeSide::Buy => Message::ManualBuy,
+        TradeSide::Sell => Message::ManualSell,
     });
     format!(
         "{channel} · {side} · {} {}",
-        catalogue.text("reference.id"),
+        catalogue.label(Message::ReferenceId),
         key.terminal().0
     )
 }
@@ -105,7 +107,9 @@ fn drafts(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
     }
     ui.horizontal_wrapped(|ui| {
         if ui
-            .button(tallyline_egui::button_text(catalogue.text("manual.new")))
+            .button(tallyline_egui::button_text(
+                catalogue.label(Message::ManualNew),
+            ))
             .clicked()
         {
             state.manual_mut().new_draft();
@@ -114,7 +118,7 @@ fn drafts(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
         for report in &state.manual().reports {
             let label = format!(
                 "{} {} · {}",
-                catalogue.text("manual.resume"),
+                catalogue.label(Message::ManualResume),
                 report.id().0,
                 context_label(report.key(), catalogue)
             );
@@ -167,7 +171,7 @@ fn context(
     let mut environment = state.manual().environment;
     let mut side = state.manual().side;
     let mut missing = false;
-    ui.label(catalogue.text("manual.environment"));
+    ui.label(catalogue.label(Message::ManualEnvironment));
     ui.horizontal_wrapped(|ui| {
         for channel in crate::reference_views::CHANNELS {
             let enabled = can_choose(channel);
@@ -178,16 +182,16 @@ fn context(
     });
     let side_enabled = old.is_none() || environment.is_some_and(can_choose);
     ui.horizontal_wrapped(|ui| {
-        ui.label(catalogue.text("manual.side"));
+        ui.label(catalogue.label(Message::ManualSide));
         for (choice, key) in [
-            (TradeSide::Buy, "manual.buy"),
-            (TradeSide::Sell, "manual.sell"),
+            (TradeSide::Buy, Message::ManualBuy),
+            (TradeSide::Sell, Message::ManualSell),
         ] {
-            context_choice(ui, side_enabled, &mut side, choice, catalogue.text(key));
+            context_choice(ui, side_enabled, &mut side, choice, catalogue.label(key));
         }
     });
     if missing {
-        ui.label(catalogue.text("manual.context_requires_references"));
+        ui.label(catalogue.label(Message::ManualContextRequiresReferences));
     }
     if environment == state.manual().environment && side == state.manual().side {
         return;
@@ -211,13 +215,13 @@ fn terminals(
     snapshot: &ReferenceSnapshot,
     actions: &mut Vec<ManualEdit>,
 ) {
-    ui.label(catalogue.text("manual.terminal"));
+    ui.label(catalogue.label(Message::ManualTerminal));
     let manual = state.manual_mut();
     for (query, key) in [
-        (&mut manual.terminal_query, "reference.terminal_search"),
-        (&mut manual.location_query, "manual.location_filter"),
+        (&mut manual.terminal_query, Message::ReferenceTerminalSearch),
+        (&mut manual.location_query, Message::ManualLocationFilter),
     ] {
-        let label = ui.label(catalogue.text(key));
+        let label = ui.label(catalogue.label(key));
         let response = ui
             .add(egui::TextEdit::singleline(query).id_salt(key))
             .labelled_by(label.id);
@@ -239,11 +243,11 @@ fn terminals(
     let location = state.manual().location_query.to_lowercase();
     terminals.retain(|terminal| terminal.text().location.to_lowercase().contains(&location));
     if terminals.is_empty() {
-        ui.label(catalogue.text(
+        ui.label(catalogue.label(
             if location.is_empty() && state.manual().terminal_query.is_empty() {
-                "reference.no_terminals"
+                Message::ReferenceNoTerminals
             } else {
-                "manual.no_matches"
+                Message::ManualNoMatches
             },
         ));
     }
@@ -262,7 +266,7 @@ fn terminals(
                     "{} · {} · {} {}",
                     terminal.text().name,
                     terminal.text().location,
-                    catalogue.text("reference.id"),
+                    catalogue.label(Message::ReferenceId),
                     terminal.id().0
                 );
                 let response =
@@ -304,7 +308,9 @@ fn create(
     if ui
         .add_enabled(
             key.is_some(),
-            egui::Button::new(tallyline_egui::button_text(catalogue.text("manual.create"))),
+            egui::Button::new(tallyline_egui::button_text(
+                catalogue.label(Message::ManualCreate),
+            )),
         )
         .clicked()
         && let Some(key) = key

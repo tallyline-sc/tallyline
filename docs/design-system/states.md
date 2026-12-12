@@ -7,7 +7,7 @@ Corrected 2026-12-12. The [state dictionary](../../ui/design-tokens/states.json)
 ## Rules
 
 - Mark meaningful changes with an icon and text as well as a token colour. Keep `confidence-ok`, `deviation-equal` and `affinity-empty` visually quiet. UI code receives the domain decision and never invents thresholds.
-- Use the stable ID, contextual label and accessible wording. The dictionary describes the template. Resolve ‘same as label’ to the actual label and substitute values. The current [English JSON catalogue](../../crates/ui/messages/en.json) uses contextual keys. The required Fluent contract under R-L10N-1 remains open. Domain state IDs remain stable across translations.
+- Use the stable ID, contextual label and accessible wording. The dictionary describes the template. Resolve ‘same as label’ to the actual label and substitute values. Keep domain state IDs stable across translations. Use the [typed message ID](../../crates/ui/src/catalogue/message.rs) for each contextual label in [both Fluent packs](../../crates/ui/languages/).
 - **Reference outdated** is a modifier, not a level: with it, a minor deviation is shown like equal, a major deviation is never lowered and still needs a confirmation, and "no reference" stays ([07](../plan/07-ocr-concept.md) §2.6). The default staleness limit is UEX's `commodity.ttl` (15 days at the 2026-10-09 verification) with a 15-day fallback (R-UI-11).
 - **Unreviewed** follows its definition in 11 §A1: a counter and a row marker (`circle`), never a gate; F8 does not jump to it. The system files it under "Row markers and counters".
 - **Needs confirmation** marks every case that blocks release and drives the row marker, the F8 targets and the counters. An optional value that fails its checks is `field-not-sent` and never sets it; that includes container sizes the game log contradicts (`gamelog-sizes-inconsistent`).
@@ -18,6 +18,10 @@ Corrected 2026-12-12. The [state dictionary](../../ui/design-tokens/states.json)
 ## Language and announcements
 
 [ADR-0016](../adr/0016-language-and-accessibility.md) applies to all visible and spoken UI text. Use stable typed Fluent IDs, a complete `en-GB` source with translator comments on context and variables, and complete `de-DE` translations. A change of meaning gets a new ID. Keep each sentence and its plural variants together. Use sentence case in British English, active verbs and the same domain terms across views. Other languages follow their own orthography.
+
+For the queue summary, [`queue-overview`](../../crates/ui/languages/en-GB/queue.ftl) chooses singular and plural for `$rows` and `$attempts` independently and places the formatted `$time` in context. [`review-elapsed`](../../crates/ui/languages/en-GB/review.ftl) uses `$unit` and `$count` for elapsed time.
+
+The [settings messages](../../crates/ui/languages/en-GB/settings.ftl) name the affected `$setting` and its `$default`. For scale, SCU thresholds and maximum observation age, `settings-invalid_number` also shows the rejected decimal `$rejected` with its unit. Only [bounded numeric values](../../crates/ui/src/catalogue/invalid_setting.rs) from these fields reach the display. Use `settings-invalid_value` for all other cases. Keep internal keys, paths, arbitrary text and credentials out of the message.
 
 - Name the action and its object, especially what will be removed. Use an ellipsis only when another input is required. Labels remain visible beside examples. Links identify their destination. Describe errors beside the affected item with the cause when known and a way to recover.
 - Derive the accessible name and visible label from the same message. Give the consequence in both a confirmation and its action. Expose a distinct role, icon, environment and position for consequential controls. Translation cannot change the command, enablement, recipient, mode or approval.

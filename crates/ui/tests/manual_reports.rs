@@ -236,6 +236,7 @@ fn r_man_3_r_ui_2__resumed_draft_keeps_empty_inputs_until_keyboard_entry_and_que
 fn r_man_2_r_ui_16__repository_failures_render_actionable_passive_notices_without_losing_the_draft()
 {
     use tallyline_reporting::api::RepositoryError;
+    use tallyline_workflows::api::model::{AppSettings, UiLanguage};
     let mut report = Report::manual(
         ReportId(1),
         ReportKey::new(TerminalId(11), TradeSide::Buy, GameEnvironment::Live).unwrap(),
@@ -257,30 +258,52 @@ fn r_man_2_r_ui_16__repository_failures_render_actionable_passive_notices_withou
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1200.0, 900.0))
         .build_ui_state(
-            move |ui, state| {
+            move |ui, state: &mut ShellState| {
                 if let Some(fonts) = fonts.take() {
                     tallyline_ui::api::configure_fonts(ui.ctx(), fonts);
                 }
+                let catalogue = catalogue.for_language(state.settings().ui_language());
                 show_manual_editor(ui, state, &catalogue);
             },
             shell,
         );
-    for (error, notice) in [
+    let german = Catalogue::german().unwrap();
+    for (error, notice, key) in [
         (
             RepositoryError::Conflict,
             "Draft changed; reopen it before editing",
+            "feedback-draft_changed",
         ),
         (
             RepositoryError::Invalid,
             "Draft value, context or stored state is invalid",
+            "feedback-draft_invalid",
         ),
-        (RepositoryError::Unavailable, "Draft storage is unavailable"),
+        (
+            RepositoryError::AssessmentUnavailable,
+            "Exact price comparison unavailable; cross-check the entered value and reference",
+            "feedback-comparison_unavailable",
+        ),
+        (
+            RepositoryError::Unavailable,
+            "Draft storage is unavailable",
+            "feedback-draft_unavailable",
+        ),
     ] {
+        harness.state_mut().receive(BackgroundEvent::SettingsLoaded(
+            AppSettings::default().with_ui_language(UiLanguage::English),
+        ));
         harness
             .state_mut()
             .receive(BackgroundEvent::ReportFailed(error));
         harness.run();
         assert!(harness.query_by_label(notice).is_some());
+        harness.state_mut().receive(BackgroundEvent::SettingsLoaded(
+            AppSettings::default().with_ui_language(UiLanguage::German),
+        ));
+        harness.run();
+        assert!(harness.query_by_label(notice).is_none());
+        assert!(harness.query_by_label(german.text(key)).is_some());
         assert_eq!(harness.state().manual().selected(), Some(&report));
         assert!(harness.state_mut().manual_mut().take_command().is_none());
     }

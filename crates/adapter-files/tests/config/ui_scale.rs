@@ -6,7 +6,7 @@
 use super::{AppSettings, AppSettingsStore, ConfigFile, TestDirectory, Theme, backed_store};
 use serde_json::{Value, json};
 use std::fs;
-use tallyline_workflows::api::model::{UiScale, UpdateChecks};
+use tallyline_workflows::api::model::{UiLanguage, UiScale, UpdateChecks};
 
 #[test]
 #[expect(
@@ -41,10 +41,12 @@ fn r_nf_5__missing_or_unsupported_ui_scale_only_resets_scale() {
     let directory = TestDirectory::new().unwrap();
     let path = directory.0.join("settings.json");
     let mut store = ConfigFile::new(path.clone());
-    let expected = AppSettings::from_persisted(Theme::Dark, true);
+    let expected =
+        AppSettings::from_persisted(Theme::Dark, true).with_ui_language(UiLanguage::German);
     store.save(&expected).unwrap();
     let mut document: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
     for (value, rejected) in [
+        (Some(json!(79)), "79"),
         (Some(json!(99)), "99"),
         (Some(json!(130)), "130"),
         (Some(json!(201)), "201"),
@@ -86,7 +88,8 @@ fn r_nf_11_r_nf_5__schema_six_requires_exact_backup_and_preserves_every_existing
         "app":{"theme":"light","onboarding_complete":true,"stock_percent":10,
                "stock_minimum":"8","update_checks":true,"last_update_attempt_ms":123000,
                "available_release":"v9.8.7","dismissed_release":"v8.7.6",
-               "submission_mode":"production","observation_age_ms":30000,"ui_scale_percent":200},
+               "submission_mode":"production","observation_age_ms":30000,
+               "ui_scale_percent":200,"ui_language":"de-DE"},
         "game":{"environment_mapping":{"hotfix":"ptu"}}
     }"#;
     fs::write(&path, previous).unwrap();
@@ -94,6 +97,7 @@ fn r_nf_11_r_nf_5__schema_six_requires_exact_backup_and_preserves_every_existing
     let old = store.load().unwrap();
     assert!(old.errors.is_empty());
     assert_eq!(old.settings.ui_scale(), UiScale::Percent100);
+    assert_eq!(old.settings.ui_language(), UiLanguage::System);
     assert!(store.migrate().is_err());
     let mut blocked = ConfigFile::new(path.clone()).with_migration_backup(|schema, _| {
         assert_eq!(schema, 6);
@@ -109,6 +113,7 @@ fn r_nf_11_r_nf_5__schema_six_requires_exact_backup_and_preserves_every_existing
     let mut expected: Value = serde_json::from_slice(previous).unwrap();
     expected["schema_version"] = json!(7);
     expected["app"]["ui_scale_percent"] = json!(100);
+    expected["app"]["ui_language"] = json!("system");
     let current: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
     assert_eq!(current, expected);
     let loaded = store.load().unwrap();

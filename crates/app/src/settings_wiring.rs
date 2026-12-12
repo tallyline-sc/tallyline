@@ -6,8 +6,11 @@
 use std::io;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, SyncSender};
+use tallyline_adapter_files::api::model::DirectoryIssueKind;
 use tallyline_adapter_files::api::{ConfigFile, StorageLayout};
-use tallyline_ui::api::model::{BackgroundEvent, ReferenceCommand, SettingsCommand};
+use tallyline_ui::api::model::{
+    BackgroundEvent, BackgroundFailure, InvalidSetting, ReferenceCommand, SettingsCommand,
+};
 use tallyline_ui::api::wake_up;
 use tallyline_workflows::api::SettingsApplication;
 
@@ -59,8 +62,12 @@ pub(crate) fn start(
             client,
         );
         if let Err(error) = result {
-            let _sent = outgoing.try_send(BackgroundEvent::Failure(error.to_string()));
-            wake_up(&context);
+            let failure = storage_failure(error.kind(), BackgroundFailure::StorageUnavailable);
+            if outgoing.try_send(failure).is_ok() {
+                wake_up(&context);
+            } else {
+                tracing::warn!("Settings worker failure could not be displayed");
+            }
         }
     })?;
     Ok((
@@ -73,6 +80,14 @@ pub(crate) fn start(
         worker,
         credential_worker,
     ))
+}
+
+fn storage_failure(kind: io::ErrorKind, fallback: BackgroundFailure) -> BackgroundEvent {
+    BackgroundEvent::Failure(if kind == io::ErrorKind::InvalidData {
+        BackgroundFailure::StorageInvalid
+    } else {
+        fallback
+    })
 }
 
 fn deliver(
@@ -115,31 +130,22 @@ fn run(
         Err(_) => BackgroundEvent::LicencesUnavailable,
     };
     deliver(outgoing, context, legal_event)?;
-    let (warnings, issues): (Vec<_>, Vec<_>) = layout.self_test().into_iter().partition(|issue| {
-        issue.kind == tallyline_adapter_files::api::model::DirectoryIssueKind::PermissionsWarning
-    });
-    if !warnings.is_empty() {
+    let issues = layout.self_test();
+    if issues
+        .iter()
+        .any(|issue| issue.kind == DirectoryIssueKind::PermissionsWarning)
+    {
         deliver(
             outgoing,
             context,
-            BackgroundEvent::StorageWarning(
-                warnings
-                    .iter()
-                    .map(|issue| format!("{}: {}", issue.path.display(), issue.error))
-                    .collect::<Vec<_>>()
-                    .join("\n"),
-            ),
+            BackgroundEvent::Failure(BackgroundFailure::StoragePermissions),
         )?;
     }
-    if !issues.is_empty() {
-        return Err(io::Error::new(
-            io::ErrorKind::PermissionDenied,
-            issues
-                .iter()
-                .map(|issue| format!("{}: {}", issue.path.display(), issue.error))
-                .collect::<Vec<_>>()
-                .join("\n"),
-        ));
+    if let Some(issue) = issues
+        .into_iter()
+        .find(|issue| issue.kind == DirectoryIssueKind::IoFailure)
+    {
+        return Err(issue.error);
     }
     let settings_path = layout.config().join("settings.json");
     let tallyline_app::api::model::PreparedStorage {
@@ -156,14 +162,13 @@ fn run(
         deliver(
             outgoing,
             context,
-            BackgroundEvent::Failure(
+            BackgroundEvent::Failure(BackgroundFailure::InvalidSettings(
                 loaded
                     .errors
                     .iter()
-                    .map(|issue| format!("{}: {} → {}", issue.key, issue.rejected, issue.default))
-                    .collect::<Vec<_>>()
-                    .join("\n"),
-            ),
+                    .map(|issue| InvalidSetting::new(issue.key, Some(&issue.rejected)))
+                    .collect(),
+            )),
         )?;
     }
     let (release_refresh, release_owner) = tallyline_app::api::ReleaseReferenceClient::channel();
@@ -277,6 +282,7 @@ fn run(
                 SettingsCommand::ChangeSubmissionMode(_)
                 | SettingsCommand::ChangeObservationAge(_)
                 | SettingsCommand::ChangeStockSettings(_)
+                | SettingsCommand::ChangeUiLanguage(_)
                 | SettingsCommand::ChangeUiScale(_)
                 | SettingsCommand::ChangeTheme(_)
                 | SettingsCommand::CompleteOnboarding
@@ -305,6 +311,9 @@ fn run(
                 }
                 SettingsCommand::ChangeStockSettings(value) => {
                     settings.change_stock_settings(value)
+                }
+                SettingsCommand::ChangeUiLanguage(language) => {
+                    settings.change_ui_language(language)
                 }
                 SettingsCommand::ChangeUiScale(scale) => settings.change_ui_scale(scale),
                 SettingsCommand::ChangeTheme(theme) => settings.change_theme(theme),
@@ -341,7 +350,7 @@ fn run(
                 Err(error) => deliver(
                     outgoing,
                     context,
-                    BackgroundEvent::Failure(error.to_string()),
+                    storage_failure(error.kind(), BackgroundFailure::SettingsSave),
                 )?,
             }
         }
@@ -409,7 +418,11 @@ fn deliver_game(
     let (view, issues) = crate::game_wiring::view(&ConfigFile::new(path.to_owned()))?;
     deliver(sender, context, BackgroundEvent::GameWitnessLoaded(view))?;
     if !issues.is_empty() {
-        deliver(sender, context, BackgroundEvent::Failure(issues.join("\n")))?;
+        deliver(
+            sender,
+            context,
+            BackgroundEvent::Failure(BackgroundFailure::InvalidSettings(issues)),
+        )?;
     }
     Ok(())
 }

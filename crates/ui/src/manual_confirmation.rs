@@ -5,6 +5,7 @@
 
 use crate::api::model::{ManualReviewAction, ManualReviewCommand, ManualReviewState};
 use crate::api::{Catalogue, DialogPresenter};
+use crate::catalogue::Message;
 use crate::manual_review_details;
 use egui::{Context, Frame, Id, Key, Modal, Modifiers, ScrollArea, Ui};
 use tallyline_egui::{Theme, TypeStyle};
@@ -60,8 +61,12 @@ impl DialogPresenter {
             .show(context, |ui| {
                 ui.set_width(bounds.width().min(MAX_WIDTH));
                 ui.set_max_height(bounds.height());
-                ui.heading(TypeStyle::HEADING_2.text(catalogue.text("review.confirm_title")));
-                ui.label(format!("{} {}", catalogue.text(subject), row.commodity().0));
+                ui.heading(TypeStyle::HEADING_2.text(catalogue.label(Message::ReviewConfirmTitle)));
+                ui.label(format!(
+                    "{} {}",
+                    catalogue.label(subject),
+                    row.commodity().0
+                ));
                 ui.label(TypeStyle::NUMERALS_LARGE.text(value));
                 let footer = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
                 ScrollArea::vertical()
@@ -72,7 +77,8 @@ impl DialogPresenter {
                     .animated(false)
                     .show_viewport(ui, |ui, viewport| {
                         ui.label(
-                            TypeStyle::BODY_STRONG.text(catalogue.text("review.approval_scope")),
+                            TypeStyle::BODY_STRONG
+                                .text(catalogue.label(Message::ReviewApprovalScope)),
                         );
                         comparison(ui, review, field, catalogue, theme);
                         evidence(ui);
@@ -81,11 +87,13 @@ impl DialogPresenter {
                 ui.horizontal_wrapped(|ui| {
                     let approved = ui
                         .button(tallyline_egui::button_text(
-                            catalogue.text("review.approve"),
+                            catalogue.label(Message::ReviewApprove),
                         ))
                         .clicked();
                     if ui
-                        .button(tallyline_egui::button_text(catalogue.text("review.cancel")))
+                        .button(tallyline_egui::button_text(
+                            catalogue.label(Message::ReviewCancel),
+                        ))
                         .clicked()
                     {
                         ui.close();
@@ -109,29 +117,29 @@ fn exact_value(
     row: &ReportRow,
     field: ReviewField,
     catalogue: &Catalogue,
-) -> Option<(&'static str, String)> {
+) -> Option<(Message, String)> {
     Some(match field {
         ReviewField::Price(_) => (
-            "review.price",
+            Message::ReviewPrice,
             format!(
                 "{} {}",
-                crate::number_text::price(row.price()?),
-                catalogue.text("review.per_scu")
+                crate::number_text::price(row.price()?, catalogue),
+                catalogue.label(Message::ReviewPerScu)
             ),
         ),
         ReviewField::Stock(_) => (
-            "review.stock",
+            Message::ReviewStock,
             format!(
                 "{} {}",
-                crate::number_text::quantity(row.stock()?),
-                catalogue.text("review.scu")
+                crate::number_text::quantity(row.stock()?, catalogue),
+                catalogue.label(Message::ReviewScu)
             ),
         ),
         ReviewField::Status(_) => (
-            "review.status",
+            Message::ReviewStatus,
             format!(
                 "{} {}",
-                catalogue.text("review.status_value"),
+                catalogue.label(Message::ReviewStatusValue),
                 row.status()?
             ),
         ),

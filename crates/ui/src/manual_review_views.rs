@@ -7,6 +7,7 @@ use crate::api::Catalogue;
 use crate::api::model::{
     ManualReviewAction, ManualReviewCommand, ManualReviewState, ReviewDirection,
 };
+use crate::catalogue::Message;
 use crate::manual_review_details::{price_details, status_details};
 use tallyline_egui::TypeStyle;
 use tallyline_reporting::api::model::ReviewField;
@@ -19,27 +20,27 @@ pub fn show_manual_review(
     catalogue: &Catalogue,
     theme: tallyline_egui::Theme,
 ) -> Option<ManualReviewCommand> {
-    ui.heading(TypeStyle::HEADING_2.text(catalogue.text("review.title")));
+    ui.heading(TypeStyle::HEADING_2.text(catalogue.label(Message::ReviewTitle)));
     if state.updating() {
-        ui.label(catalogue.text("review.updating"));
+        ui.label(catalogue.label(Message::ReviewUpdating));
     }
     let Some(review) = state.review().cloned() else {
-        ui.label(catalogue.text("review.pending"));
+        ui.label(catalogue.label(Message::ReviewPending));
         return None;
     };
     let summary = review.summary();
     ui.label(format!(
         "{} {} · {} {} · {} {} · {} {}",
         summary.major,
-        catalogue.text("review.major_count"),
+        catalogue.label(Message::ReviewMajorCount),
         summary.minor,
-        catalogue.text("review.minor_count"),
+        catalogue.label(Message::ReviewMinorCount),
         summary.needs_confirmation,
-        catalogue.text("review.required_count"),
+        catalogue.label(Message::ReviewRequiredCount),
         summary.unreviewed,
-        catalogue.text("review.unreviewed_count")
+        catalogue.label(Message::ReviewUnreviewedCount)
     ));
-    ui.label(catalogue.text("review.scope"));
+    ui.label(catalogue.label(Message::ReviewScope));
     let active = ui.is_enabled() && ui.memory(|memory| memory.allows_interaction(ui.layer_id()));
     let mut direction = ui.input(|input| {
         (active && input.key_pressed(egui::Key::F8)).then_some(if input.modifiers.shift {
@@ -53,7 +54,7 @@ pub fn show_manual_review(
             .add_enabled(
                 summary.needs_confirmation > 0,
                 egui::Button::new(tallyline_egui::button_text(
-                    catalogue.text("review.previous"),
+                    catalogue.label(Message::ReviewPrevious),
                 )),
             )
             .clicked()
@@ -63,7 +64,9 @@ pub fn show_manual_review(
         if ui
             .add_enabled(
                 summary.needs_confirmation > 0,
-                egui::Button::new(tallyline_egui::button_text(catalogue.text("review.next"))),
+                egui::Button::new(tallyline_egui::button_text(
+                    catalogue.label(Message::ReviewNext),
+                )),
             )
             .clicked()
         {
@@ -85,10 +88,10 @@ pub fn show_manual_review(
                 ui.separator();
                 ui.label(TypeStyle::NUMERALS_STRONG.text(format!(
                     "{} {}: {}",
-                    catalogue.text("review.price"),
+                    catalogue.label(Message::ReviewPrice),
                     row.commodity().0,
                     row.price()
-                        .map(crate::number_text::price)
+                        .map(|value| crate::number_text::price(value, catalogue))
                         .unwrap_or_default()
                 )));
                 price_details(ui, *assessment, catalogue, theme);
@@ -117,12 +120,12 @@ pub fn show_manual_review(
                 ui.separator();
                 ui.label(TypeStyle::NUMERALS_STRONG.text(format!(
                     "{} {}: {} {}",
-                    catalogue.text("review.stock"),
+                    catalogue.label(Message::ReviewStock),
                     row.commodity().0,
                     row.stock()
-                        .map(crate::number_text::quantity)
+                        .map(|value| crate::number_text::quantity(value, catalogue))
                         .unwrap_or_default(),
-                    catalogue.text("review.scu")
+                    catalogue.label(Message::ReviewScu)
                 )));
                 crate::manual_review_details::stock_details(ui, *assessment, catalogue, theme);
                 decision(
@@ -150,7 +153,7 @@ pub fn show_manual_review(
                 ui.separator();
                 ui.label(format!(
                     "{} {}: {}",
-                    catalogue.text("review.status"),
+                    catalogue.label(Message::ReviewStatus),
                     row.commodity().0,
                     row.status()
                         .map(|status| status.to_string())
@@ -207,21 +210,21 @@ fn decision(
                 egui::Rect::from_center_size(rect.center(), egui::Vec2::splat(16.0)),
                 ui.visuals().text_color(),
             );
-            ui.label(catalogue.text("review.unreviewed"));
+            ui.label(catalogue.label(Message::ReviewUnreviewed));
         });
     }
     if revoked {
-        ui.label(catalogue.text("review.revoked"));
+        ui.label(catalogue.label(Message::ReviewRevoked));
     }
     if approved {
-        ui.label(catalogue.text("review.confirmed"));
+        ui.label(catalogue.label(Message::ReviewConfirmed));
     }
     if state.needs_confirmation(field) {
-        ui.label(TypeStyle::BODY_STRONG.text(catalogue.text("review.required")));
+        ui.label(TypeStyle::BODY_STRONG.text(catalogue.label(Message::ReviewRequired)));
         let key = match field {
-            ReviewField::Price(_) => "review.confirm_price",
-            ReviewField::Status(_) => "review.confirm_status",
-            ReviewField::Stock(_) => "review.confirm_stock",
+            ReviewField::Price(_) => Message::ReviewConfirmPrice,
+            ReviewField::Status(_) => Message::ReviewConfirmStatus,
+            ReviewField::Stock(_) => Message::ReviewConfirmStock,
         };
         let Some(report) = state.review().map(|review| review.report().id()) else {
             return;
@@ -242,7 +245,7 @@ fn decision(
                 |ui| {
                     ui.button(tallyline_egui::button_text(format!(
                         "{} {commodity}",
-                        catalogue.text(key)
+                        catalogue.label(key)
                     )))
                 },
             )

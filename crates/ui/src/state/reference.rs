@@ -4,6 +4,7 @@
 //! Reference browsing transitions through the shell application boundary.
 
 use super::{ShellState, View};
+use crate::background_failure::BackgroundFailure;
 
 impl ShellState {
     /// Returns user-owned reference browsing state.
@@ -68,8 +69,8 @@ impl ShellState {
     }
 
     /// Retains cached browsing data and displays a failed command delivery.
-    pub fn reference_command_failed(&mut self, notice: String) {
+    pub fn reference_command_failed(&mut self) {
         self.references.unavailable();
-        self.reference_notice = Some(notice);
+        self.reference_notice = Some(BackgroundFailure::ReferenceUnavailable);
     }
 }

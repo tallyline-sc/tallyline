@@ -6,6 +6,7 @@
 use super::feedback;
 use super::secret_field;
 use super::secret_field::{SecretKind, Visibility};
+use crate::catalogue::Message;
 
 use tallyline_submission::api::model::{
     AccountState, CredentialCandidate, CredentialFailure, CredentialValues, Persistence,
@@ -112,14 +113,16 @@ impl CredentialSetup {
 
 pub(crate) fn show(
     ui: &mut egui::Ui,
-    title: &str,
+    title: Message,
     setup: &mut CredentialSetup,
     catalogue: &crate::api::Catalogue,
     theme: tallyline_egui::Theme,
 ) {
-    let account = egui::CollapsingHeader::new(title).show(ui, |ui| {
-        fields(ui, setup, catalogue, theme);
-    });
+    let account = egui::CollapsingHeader::new(catalogue.label(title))
+        .id_salt(title)
+        .show(ui, |ui| {
+            fields(ui, setup, catalogue, theme);
+        });
     crate::control_focus::reveal(ui, &account.header_response);
     if account.body_returned.is_none() {
         setup.mask();
@@ -132,14 +135,14 @@ fn fields(
     catalogue: &crate::api::Catalogue,
     theme: tallyline_egui::Theme,
 ) {
-    ui.label(catalogue.text("credentials.local_use"));
+    ui.label(catalogue.label(Message::CredentialsLocalUse));
     feedback::show(ui, &setup.account, setup.failure, catalogue, theme);
     if setup.fallback_available {
-        ui.label(catalogue.text("credentials.fallback_warning"));
+        ui.label(catalogue.label(Message::CredentialsFallbackWarning));
         let response = ui.add_enabled(
             !setup.busy(),
             egui::Button::new(tallyline_egui::button_text(
-                catalogue.text("credentials.fallback_confirm"),
+                catalogue.label(Message::CredentialsFallbackConfirm),
             ))
             .wrap(),
         );
@@ -161,14 +164,16 @@ fn fields(
                     SecretKind::Key,
                 );
                 if setup.available_token {
-                    let response =
-                        ui.checkbox(&mut setup.own_token, catalogue.text("credentials.expert"));
+                    let response = ui.checkbox(
+                        &mut setup.own_token,
+                        catalogue.label(Message::CredentialsExpert),
+                    );
                     crate::control_focus::reveal(ui, &response);
                     if response.changed() {
                         setup.token_visibility = Visibility::Masked;
                     }
                 } else {
-                    ui.label(catalogue.text("credentials.token_missing"));
+                    ui.label(catalogue.label(Message::CredentialsTokenMissing));
                 }
                 if setup.own_token || !setup.available_token {
                     secret_field::show(
@@ -180,8 +185,10 @@ fn fields(
                     );
                 }
                 let mut session = setup.persistence == Some(Persistence::Session);
-                let response =
-                    ui.checkbox(&mut session, catalogue.text("credentials.session_choice"));
+                let response = ui.checkbox(
+                    &mut session,
+                    catalogue.label(Message::CredentialsSessionChoice),
+                );
                 crate::control_focus::reveal(ui, &response);
                 if response.changed() {
                     setup.persistence = Some(if session {
@@ -191,7 +198,7 @@ fn fields(
                     });
                 }
                 let response = ui.button(tallyline_egui::button_text(
-                    catalogue.text("credentials.validate"),
+                    catalogue.label(Message::CredentialsValidate),
                 ));
                 crate::control_focus::reveal(ui, &response);
                 if response.clicked() {
@@ -201,7 +208,7 @@ fn fields(
         },
     );
     if setup.busy() {
-        ui.label(catalogue.text("credentials.checking"));
+        ui.label(catalogue.label(Message::CredentialsChecking));
     }
 }
 #[derive(Default, PartialEq, Eq)]

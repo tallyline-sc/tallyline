@@ -10,17 +10,19 @@ const HOUR: u128 = 60 * MINUTE;
 const DAY: u128 = 24 * HOUR;
 
 pub(crate) fn format(seconds: u128, catalogue: &Catalogue) -> String {
-    let pluralise = |amount, one, many| (amount, if amount == 1 { one } else { many });
-    let (amount, unit) = if seconds >= DAY {
-        pluralise(seconds / DAY, "review.day", "review.days")
+    if seconds >= DAY {
+        catalogue.elapsed(seconds / DAY, "day")
     } else if seconds >= HOUR {
-        pluralise(seconds / HOUR, "review.hour", "review.hours")
+        catalogue.elapsed(seconds / HOUR, "hour")
     } else if seconds >= 2 * MINUTE {
-        (seconds / MINUTE, "review.minutes")
+        catalogue.elapsed(seconds / MINUTE, "minute")
     } else {
-        pluralise(seconds, "review.second", "reference.seconds")
-    };
-    format!("{amount} {}", catalogue.text(unit))
+        self::seconds(seconds, catalogue)
+    }
+}
+
+pub(crate) fn seconds(amount: u128, catalogue: &Catalogue) -> String {
+    catalogue.elapsed(amount, "second")
 }
 
 #[cfg(test)]

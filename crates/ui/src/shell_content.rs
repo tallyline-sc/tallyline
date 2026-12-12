@@ -5,6 +5,7 @@
 
 use crate::api::model::{SettingsCommand, View};
 use crate::api::{Catalogue, FanKitUnit, ShellState};
+use crate::catalogue::Message;
 
 pub(crate) fn show(
     ui: &mut egui::Ui,
@@ -25,18 +26,19 @@ pub(crate) fn show(
                     crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
                 crate::credentials::show(
                     ui,
-                    catalogue.text("onboarding.account"),
+                    Message::OnboardingAccount,
                     state.credentials_mut(),
                     catalogue,
                     theme,
                 );
-                let test =
-                    egui::CollapsingHeader::new(catalogue.text("onboarding.test")).show(ui, |ui| {
-                        ui.label(catalogue.text("release.onboarding_test"));
+                let test = egui::CollapsingHeader::new(catalogue.label(Message::OnboardingTest))
+                    .id_salt(Message::OnboardingTest)
+                    .show(ui, |ui| {
+                        ui.label(catalogue.label(Message::ReleaseOnboardingTest));
                         let prepare = ui.add_enabled(
                             state.ready(),
                             egui::Button::new(tallyline_egui::button_text(
-                                catalogue.text("release.prepare_test"),
+                                catalogue.label(Message::ReleasePrepareTest),
                             ))
                             .wrap(),
                         );
@@ -83,34 +85,34 @@ fn home(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
     use tallyline_egui::TypeStyle;
     use tallyline_reference_data::api::model::ReferenceState;
 
-    ui.heading(TypeStyle::HEADING_1.text(catalogue.text("home.title")));
+    ui.heading(TypeStyle::HEADING_1.text(catalogue.label(Message::HomeTitle)));
     let has_drafts = !state.manual().reports.is_empty();
     let needs_data = state
         .reference_snapshot()
         .is_none_or(|snapshot| snapshot.state() == ReferenceState::NoReferenceData);
     let (hint, action, open): (_, _, fn(&mut ShellState)) = if has_drafts {
         (
-            "home.resume_hint",
-            "home.manual_action",
+            Message::HomeResumeHint,
+            Message::HomeManualAction,
             ShellState::show_manual,
         )
     } else if needs_data {
         (
-            "home.reference_hint",
-            "home.reference_action",
+            Message::HomeReferenceHint,
+            Message::HomeReferenceAction,
             ShellState::show_reference,
         )
     } else {
         (
-            "home.manual_hint",
-            "home.manual_action",
+            Message::HomeManualHint,
+            Message::HomeManualAction,
             ShellState::show_manual,
         )
     };
-    ui.label(TypeStyle::BODY.text(catalogue.text(hint)));
+    ui.label(TypeStyle::BODY.text(catalogue.label(hint)));
     let response = ui
         .push_id(action, |ui| {
-            ui.button(tallyline_egui::button_text(catalogue.text(action)))
+            ui.button(tallyline_egui::button_text(catalogue.label(action)))
         })
         .inner;
     crate::control_focus::reveal(ui, &response);

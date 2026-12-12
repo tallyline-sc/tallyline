@@ -20,7 +20,7 @@ Tallyline is a Windows and Linux desktop client for reviewing Star Citizen commo
 
 > **Development status:** the M1 desktop foundation and manual reporting are being implemented. Reviewed manual Reports use a durable serial submission queue. Desktop capture/OCR integration, local AI selection and supported-system acceptance remain in progress. This repository does not yet provide a finished release.
 
-The desktop currently uses an English catalogue. [Languages and accessibility](docs/user/languages-and-accessibility.md) describes the planned German and British English packs, keyboard operation and screen-reader testing. The [accessibility report](docs/design-system/accessibility-report.md) distinguishes verified results from open checks.
+Choose **Follow system**, **English (UK)** or **Deutsch** in **Settings → Language**. Both bundled languages work offline, independently of the game language. [Languages and accessibility](docs/user/languages-and-accessibility.md) explains number entry, display settings and current limits. The [accessibility report](docs/design-system/accessibility-report.md) distinguishes verified results from open checks.
 
 ## Capture, review and report
 
@@ -65,7 +65,7 @@ The [desktop guide](docs/user/desktop.md) covers settings, storage, portable mod
 
 [Explore the design system](docs/design-system/README.md) with the offline preview. Run `cargo run --locked -p tallyline-ui --example design_system` from the workspace and open `design-previews/index.html`. The example uses the desktop palette, type styles and local fonts. To compare the adopted outlines with the earlier Material Symbols, open `design-previews/tabler/index.html` after the same command. No server or UEX account is needed.
 
-Choose **Continue** to work locally or expand account setup or test submission on the welcome screen. **Home** suggests a next step. **Settings → Text and controls** remembers sizes from 100% to 200%. Manual entry keeps environment, side and terminal visible before release. **Queue and history** distinguishes actions from automatic waits. See the [desktop guide](docs/user/desktop.md).
+Choose **Continue** to work locally or expand account setup or test submission on the welcome screen. **Home** suggests a next step. **Settings → Text and controls** remembers one of six sizes from 80% to 200% (default 100%). Manual entry keeps environment, side and terminal visible before release. **Queue and history** distinguishes actions from automatic waits. See the [desktop guide](docs/user/desktop.md).
 
 The **Line** mark, slate-blue surfaces, sky accent, IBM Plex Sans and JetBrains Mono NL follow the owner-selected Tallyline design system. Dark, light and high-contrast themes share the same state language.
 
@@ -235,7 +235,7 @@ Independent community project, not made or endorsed by UEX Corp and not affiliat
 
 ### Unknown submission resolution
 
-The manual queue can inspect an unknown attempt, record an explicit received or not-received decision and request a bounded read-only UEX evidence check. Not received retains the original unknown history; **Duplicate as new Draft** creates one separate unreviewed Report with the original observation time, game version and entered values. All release and send checks still apply. Database schema 13 requires the coordinated backup before migration; settings remain schema 6. See [the queue record](docs/submission-queue.md) for safeguards and open acceptance gates.
+The manual queue can inspect an unknown attempt, record an explicit received or not-received decision and request a bounded read-only UEX evidence check. Not received retains the original unknown history; **Duplicate as new Draft** creates one separate unreviewed Report with the original observation time, game version and entered values. All release and send checks still apply. The schema 13 upgrade used settings schema 6. See the [current settings upgrade](docs/user/desktop.md#settings-upgrade). See [the queue record](docs/submission-queue.md) for safeguards and open acceptance gates.
 
 ### Partial row resolution checkpoint — 2026-11-04
 

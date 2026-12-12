@@ -5,6 +5,7 @@
 
 use crate::api::model::View;
 use crate::api::{Catalogue, ShellState};
+use crate::catalogue::Message;
 use crate::shell_metrics as metrics;
 use tallyline_egui::symbols::{self, Symbol};
 
@@ -24,14 +25,18 @@ pub(crate) fn show(
         .id_salt("navigation-scroll")
         .show(ui, |ui| {
             for (view, key, symbol) in [
-                (View::Home, "menu.home", symbols::HOME),
-                (View::Reference, "reference.title", symbols::LIST_DETAILS),
-                (View::Manual, "manual.title", symbols::FORMS),
-                (View::Queue, "menu.queue", symbols::HISTORY_TOGGLE),
-                (View::Settings, "menu.settings", symbols::SETTINGS),
+                (View::Home, Message::MenuHome, symbols::HOME),
+                (
+                    View::Reference,
+                    Message::ReferenceTitle,
+                    symbols::LIST_DETAILS,
+                ),
+                (View::Manual, Message::ManualTitle, symbols::FORMS),
+                (View::Queue, Message::MenuQueue, symbols::HISTORY_TOGGLE),
+                (View::Settings, Message::MenuSettings, symbols::SETTINGS),
             ] {
                 let enabled = view != View::Home || state.settings().onboarding_complete();
-                let label = catalogue.text(key);
+                let label = catalogue.label(key);
                 let mut control =
                     button(ui, symbol, label, expanded).selected(state.view() == view);
                 if state.view() == view {
@@ -58,7 +63,7 @@ pub(crate) fn show(
                 }
             }
             if !state.settings().onboarding_complete() && state.view() != View::Onboarding {
-                let label = catalogue.text("release.back_setup");
+                let label = catalogue.label(Message::ReleaseBackSetup);
                 let response = ui
                     .push_id("nav-setup", |ui| {
                         ui.add(button(ui, symbols::ARROW_LEFT, label, expanded))
@@ -70,14 +75,16 @@ pub(crate) fn show(
                 }
             }
             ui.push_id("nav-help", |ui| {
-                let label = catalogue.text("menu.help");
+                let label = catalogue.label(Message::MenuHelp);
                 let response = ui.add(button(ui, symbols::HELP_CIRCLE, label, expanded));
                 let menu = egui::Popup::menu(&response);
                 let restore_focus =
                     menu.is_open() && ui.input(|input| input.key_pressed(egui::Key::Escape));
                 menu.show(|ui| {
                     if ui
-                        .button(tallyline_egui::button_text(catalogue.text("menu.about")))
+                        .button(tallyline_egui::button_text(
+                            catalogue.label(Message::MenuAbout),
+                        ))
                         .clicked()
                     {
                         state.open_about();

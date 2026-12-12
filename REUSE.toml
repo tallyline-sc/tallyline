@@ -89,7 +89,7 @@ SPDX-FileCopyrightText = "Cloud Imperium Rights LLC and Cloud Imperium Rights Lt
 SPDX-License-Identifier = "LicenseRef-Fankit-Agreement"
 
 [[annotations]]
-path = "crates/ui/messages/*.json"
+path = ["crates/ui/languages/*/*.ftl", "crates/ui/languages/*/language.toml"]
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Lucas Greuloch"
 SPDX-License-Identifier = "GPL-3.0-or-later"

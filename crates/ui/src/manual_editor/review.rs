@@ -27,8 +27,8 @@ impl ManualEditor {
                         .iter()
                         .find(|row| row.id() == input.id)
                         .is_none_or(|row| {
-                            !same(&input.price, row.price())
-                                || !same(&input.stock, row.stock())
+                            !input.price.matches(row.price())
+                                || !input.stock.matches(row.stock())
                                 || !same(&input.status, row.status())
                         })
                 })
@@ -111,7 +111,7 @@ impl ManualEditor {
         self.refresh_busy();
         if self.selected == Some(id) {
             self.review.invalidate();
-            self.notice = Some(error.to_string());
+            self.notice = Some(super::repository_message(error));
         }
     }
     pub(crate) fn review_reference_changed(&mut self, snapshot: &ReferenceSnapshot) {

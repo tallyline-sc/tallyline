@@ -4,6 +4,7 @@
 //! Cached reference browsing and environment status presentation.
 
 use crate::api::{Catalogue, ShellState};
+use crate::catalogue::Message;
 use tallyline_egui::TypeStyle;
 use tallyline_game::api::model::GameEnvironment;
 use tallyline_reference_data::api::model::{Endpoint, ReferenceState, UexEnvironment};
@@ -17,12 +18,12 @@ pub(crate) const CHANNELS: [GameEnvironment; 5] = [
 ];
 
 pub(crate) fn channel_name(channel: GameEnvironment, catalogue: &Catalogue) -> &str {
-    catalogue.text(match channel {
-        GameEnvironment::Live => "reference.live",
-        GameEnvironment::Hotfix => "reference.hotfix",
-        GameEnvironment::Ptu => "reference.ptu",
-        GameEnvironment::Eptu => "reference.eptu",
-        GameEnvironment::TechPreview => "reference.tech_preview",
+    catalogue.label(match channel {
+        GameEnvironment::Live => Message::ReferenceLive,
+        GameEnvironment::Hotfix => Message::ReferenceHotfix,
+        GameEnvironment::Ptu => Message::ReferencePtu,
+        GameEnvironment::Eptu => Message::ReferenceEptu,
+        GameEnvironment::TechPreview => Message::ReferenceTechPreview,
     })
 }
 
@@ -37,8 +38,8 @@ pub(crate) fn show_browser_contents(
     state: &mut ShellState,
     catalogue: &Catalogue,
 ) {
-    ui.heading(TypeStyle::HEADING_1.text(catalogue.text("reference.title")));
-    ui.label(TypeStyle::BODY.text(catalogue.text("reference.channel")));
+    ui.heading(TypeStyle::HEADING_1.text(catalogue.label(Message::ReferenceTitle)));
+    ui.label(TypeStyle::BODY.text(catalogue.label(Message::ReferenceChannel)));
     ui.horizontal_wrapped(|ui| {
         for channel in CHANNELS {
             if ui
@@ -56,7 +57,7 @@ pub(crate) fn show_browser_contents(
         .add_enabled(
             !state.references().refreshing(),
             egui::Button::new(tallyline_egui::button_text(
-                catalogue.text("reference.refresh"),
+                catalogue.label(Message::ReferenceRefresh),
             )),
         )
         .clicked()
@@ -72,8 +73,8 @@ pub(crate) fn show_browser_contents(
         };
         ui.label(format!(
             "{} {}",
-            catalogue.text("reference.version"),
-            version.unwrap_or(catalogue.text("reference.no_version"))
+            catalogue.label(Message::ReferenceVersion),
+            version.unwrap_or(catalogue.label(Message::ReferenceNoVersion))
         ));
     }
     ui.separator();
@@ -90,20 +91,20 @@ pub(crate) fn show_reference_status(ui: &mut egui::Ui, state: &ShellState, catal
     let environment = mapping.environment(state.references().channel());
     ui.label(format!(
         "{} {}",
-        catalogue.text("reference.environment"),
+        catalogue.label(Message::ReferenceEnvironment),
         environment_name(environment, catalogue)
     ));
 }
 
 pub(crate) fn show_reference_summary(ui: &mut egui::Ui, state: &ShellState, catalogue: &Catalogue) {
     let key = match state.reference_snapshot().map(|snapshot| snapshot.state()) {
-        None | Some(ReferenceState::NoReferenceData) => "reference.no_data",
-        Some(ReferenceState::Cached) => "reference.cached",
-        Some(ReferenceState::Offline) => "reference.offline",
+        None | Some(ReferenceState::NoReferenceData) => Message::ReferenceNoData,
+        Some(ReferenceState::Cached) => Message::ReferenceCached,
+        Some(ReferenceState::Offline) => Message::ReferenceOffline,
     };
-    ui.label(catalogue.text(key));
+    ui.label(catalogue.label(key));
     if state.references().refreshing() {
-        ui.label(catalogue.text("reference.refreshing"));
+        ui.label(catalogue.label(Message::ReferenceRefreshing));
     }
 }
 
@@ -121,12 +122,12 @@ pub(crate) fn show_reference_age(ui: &mut egui::Ui, state: &ShellState, catalogu
         .min();
         if let Some(at) = oldest {
             let text = state.references().age_seconds(at).map_or_else(
-                || catalogue.text("reference.age_unknown").to_owned(),
+                || catalogue.label(Message::ReferenceAgeUnknown).to_owned(),
                 |age| {
                     format!(
-                        "{} {age} {}",
-                        catalogue.text("shell.reference_age"),
-                        catalogue.text("reference.seconds")
+                        "{} {}",
+                        catalogue.label(Message::ShellReferenceAge),
+                        crate::manual_age::seconds(age, catalogue)
                     )
                 },
             );
@@ -138,24 +139,24 @@ pub(crate) fn show_reference_details(ui: &mut egui::Ui, state: &ShellState, cata
     if let Some(snapshot) = state.reference_snapshot() {
         ui.horizontal_wrapped(|ui| {
             for (endpoint, key) in [
-                (Endpoint::Terminals, "reference.terminals"),
-                (Endpoint::Commodities, "reference.commodities"),
-                (Endpoint::GameVersions, "reference.versions"),
-                (Endpoint::StatusLevels, "reference.status_levels"),
-                (Endpoint::Parameters, "reference.parameters"),
+                (Endpoint::Terminals, Message::ReferenceTerminals),
+                (Endpoint::Commodities, Message::ReferenceCommodities),
+                (Endpoint::GameVersions, Message::ReferenceVersions),
+                (Endpoint::StatusLevels, Message::ReferenceStatusLevels),
+                (Endpoint::Parameters, Message::ReferenceParameters),
             ] {
                 let age = snapshot.fetched_at(endpoint).map_or_else(
-                    || catalogue.text("reference.never_loaded").to_owned(),
+                    || catalogue.label(Message::ReferenceNeverLoaded).to_owned(),
                     |at| match state.references().age_seconds(at) {
                         Some(age) => format!(
-                            "{} {age} {}",
-                            catalogue.text("reference.age"),
-                            catalogue.text("reference.seconds")
+                            "{} {}",
+                            catalogue.label(Message::ReferenceAge),
+                            crate::manual_age::seconds(age, catalogue)
                         ),
-                        None => catalogue.text("reference.age_unknown").to_owned(),
+                        None => catalogue.label(Message::ReferenceAgeUnknown).to_owned(),
                     },
                 );
-                ui.label(format!("{}: {age}", catalogue.text(key)));
+                ui.label(format!("{}: {age}", catalogue.label(key)));
             }
         });
     }
@@ -169,14 +170,14 @@ pub(crate) fn show_reference_warnings(
     if let Some(diagnostic) = state.references().diagnostic() {
         ui.label(format!(
             "{} HTTP {}; {} {}; {} {}",
-            catalogue.text("reference.non_json"),
+            catalogue.label(Message::ReferenceNonJson),
             diagnostic.http_status,
-            catalogue.text("reference.ray"),
+            catalogue.label(Message::ReferenceRay),
             diagnostic
                 .cf_ray
                 .as_deref()
-                .unwrap_or(catalogue.text("reference.ray_unavailable")),
-            catalogue.text("reference.observed_ms"),
+                .unwrap_or(catalogue.label(Message::ReferenceRayUnavailable)),
+            catalogue.label(Message::ReferenceObservedMs),
             diagnostic.observed_at.millis()
         ));
     }
@@ -185,21 +186,21 @@ pub(crate) fn show_reference_warnings(
         .and_then(|snapshot| snapshot.parameters())
         .and_then(|parameters| parameters.staff_notification())
     {
-        ui.label(catalogue.text("reference.staff_notification"));
+        ui.label(catalogue.label(Message::ReferenceStaffNotification));
         ui.label(notification);
     }
 }
 
 pub(crate) fn environment_name(environment: UexEnvironment, catalogue: &Catalogue) -> &str {
-    catalogue.text(match environment {
-        UexEnvironment::Live => "reference.uex_live",
-        UexEnvironment::Ptu => "reference.uex_ptu",
+    catalogue.label(match environment {
+        UexEnvironment::Live => Message::ReferenceUexLive,
+        UexEnvironment::Ptu => Message::ReferenceUexPtu,
     })
 }
 
 fn terminals(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
-    ui.heading(TypeStyle::HEADING_3.text(catalogue.text("reference.terminals")));
-    let label = ui.label(catalogue.text("reference.terminal_search"));
+    ui.heading(TypeStyle::HEADING_3.text(catalogue.label(Message::ReferenceTerminals)));
+    let label = ui.label(catalogue.label(Message::ReferenceTerminalSearch));
     ui.add(
         egui::TextEdit::singleline(state.references_mut().terminal_query())
             .id_salt("reference-terminal-search"),
@@ -218,7 +219,7 @@ fn terminals(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
                             "{} · {} · {} {}",
                             item.text().name,
                             item.text().location,
-                            catalogue.text("reference.id"),
+                            catalogue.label(Message::ReferenceId),
                             item.id().0
                         ),
                     )
@@ -227,7 +228,7 @@ fn terminals(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
         })
         .unwrap_or_default();
     if items.is_empty() {
-        ui.label(catalogue.text("reference.no_terminals"));
+        ui.label(catalogue.label(Message::ReferenceNoTerminals));
     }
     egui::ScrollArea::vertical()
         .id_salt("reference-terminals")
@@ -245,8 +246,8 @@ fn terminals(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
 }
 
 fn commodities(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
-    ui.heading(TypeStyle::HEADING_3.text(catalogue.text("reference.commodities")));
-    let label = ui.label(catalogue.text("reference.commodity_search"));
+    ui.heading(TypeStyle::HEADING_3.text(catalogue.label(Message::ReferenceCommodities)));
+    let label = ui.label(catalogue.label(Message::ReferenceCommoditySearch));
     ui.add(
         egui::TextEdit::singleline(state.references_mut().commodity_query())
             .id_salt("reference-commodity-search"),
@@ -265,7 +266,7 @@ fn commodities(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue)
                             "{} · {} · {} {}",
                             item.name(),
                             item.code(),
-                            catalogue.text("reference.id"),
+                            catalogue.label(Message::ReferenceId),
                             item.id().0
                         ),
                     )
@@ -274,7 +275,7 @@ fn commodities(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue)
         })
         .unwrap_or_default();
     if items.is_empty() {
-        ui.label(catalogue.text("reference.no_commodities"));
+        ui.label(catalogue.label(Message::ReferenceNoCommodities));
     }
     egui::ScrollArea::vertical()
         .id_salt("reference-commodities")
@@ -297,8 +298,8 @@ pub(crate) fn show_mapping(
 ) -> Vec<crate::api::model::SettingsCommand> {
     use crate::api::model::UserAction;
     let mut commands = Vec::new();
-    ui.heading(TypeStyle::HEADING_2.text(catalogue.text("reference.mapping")));
-    ui.label(catalogue.text("reference.mapping_explanation"));
+    ui.heading(TypeStyle::HEADING_2.text(catalogue.label(Message::ReferenceMapping)));
+    ui.label(catalogue.label(Message::ReferenceMappingExplanation));
     for channel in CHANNELS {
         ui.horizontal_wrapped(|ui| {
             ui.label(channel_name(channel, catalogue));

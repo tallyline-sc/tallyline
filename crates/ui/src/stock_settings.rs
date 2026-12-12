@@ -5,12 +5,15 @@
 
 use crate::api::model::{SettingsCommand, UserAction};
 use crate::api::{Catalogue, ShellState};
+use crate::catalogue::Message;
+use crate::number_text::DecimalInput;
+use tallyline_egui::{NumericField, NumericUnit};
 use tallyline_reporting::api::model::StockSettings;
 use tallyline_shared_kernel::api::model::Percent;
 
 pub(crate) struct StockSettingsEditor {
     percent: String,
-    minimum: String,
+    minimum: DecimalInput,
     invalid: bool,
 }
 impl Default for StockSettingsEditor {
@@ -22,7 +25,7 @@ impl From<StockSettings> for StockSettingsEditor {
     fn from(settings: StockSettings) -> Self {
         Self {
             percent: settings.tolerance().percent().get().to_string(),
-            minimum: settings.tolerance().minimum().to_string(),
+            minimum: DecimalInput::new(Some(settings.tolerance().minimum())),
             invalid: false,
         }
     }
@@ -32,38 +35,33 @@ pub(crate) fn show(
     state: &mut ShellState,
     catalogue: &Catalogue,
 ) -> Vec<SettingsCommand> {
-    ui.heading(tallyline_egui::TypeStyle::HEADING_2.text(catalogue.text("settings.stock_title")));
-    ui.label(catalogue.text("review.policy_scu"));
-    ui.label(catalogue.text("settings.stock_explanation"));
+    ui.heading(
+        tallyline_egui::TypeStyle::HEADING_2.text(catalogue.label(Message::SettingsStockTitle)),
+    );
+    ui.label(catalogue.label(Message::ReviewPolicyScu));
+    ui.label(catalogue.label(Message::SettingsStockExplanation));
     let enabled = state.ready() && !state.busy();
     let editor = &mut state.stock_settings_editor;
     let mut save_pressed = false;
     let candidate = ui
         .add_enabled_ui(enabled, |ui| {
-            for (key, salt, unit, value) in [
-                (
-                    "settings.stock_percent",
-                    "settings-stock-percent",
-                    tallyline_egui::NumericUnit::Percent,
-                    &mut editor.percent,
-                ),
-                (
-                    "settings.stock_minimum",
-                    "settings-stock-minimum",
-                    tallyline_egui::NumericUnit::Scu,
-                    &mut editor.minimum,
-                ),
-            ] {
-                let response = ui.add(tallyline_egui::NumericField {
-                    id_salt: salt,
-                    label: catalogue.text(key),
-                    value,
-                    unit,
-                });
-                crate::control_focus::reveal(ui, &response);
-            }
+            let percent = ui.add(NumericField {
+                id_salt: "settings-stock-percent",
+                label: catalogue.label(Message::SettingsStockPercent),
+                value: &mut editor.percent,
+                unit: NumericUnit::Percent,
+            });
+            crate::control_focus::reveal(ui, &percent);
+            let minimum = editor.minimum.show(
+                ui,
+                catalogue,
+                "settings-stock-minimum",
+                catalogue.label(Message::SettingsStockMinimum),
+                NumericUnit::Scu,
+            );
+            crate::control_focus::reveal(ui, &minimum);
             let save = ui.button(tallyline_egui::button_text(
-                catalogue.text("settings.stock_save"),
+                catalogue.label(Message::SettingsStockSave),
             ));
             crate::control_focus::reveal(ui, &save);
             if save.clicked() {
@@ -73,7 +71,7 @@ pub(crate) fn show(
                     .trim()
                     .parse::<u32>()
                     .ok()
-                    .zip(editor.minimum.trim().parse().ok())
+                    .zip(editor.minimum.parsed().ok().flatten())
                     .and_then(|(percent, minimum)| {
                         StockSettings::new(Percent::whole(percent), minimum).ok()
                     });
@@ -85,7 +83,7 @@ pub(crate) fn show(
         })
         .inner;
     if editor.invalid {
-        let feedback = ui.label(catalogue.text("settings.stock_invalid"));
+        let feedback = ui.label(catalogue.label(Message::SettingsStockInvalid));
         if save_pressed {
             feedback.scroll_to_me_animation(None, egui::style::ScrollAnimation::none());
         }

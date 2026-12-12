@@ -4,6 +4,7 @@
 //! Per-row delivery evidence and explicit immutable resolution intent.
 
 use crate::api::Catalogue;
+use crate::catalogue::Message;
 use crate::resolution_queue_action::ResolutionQueueAction;
 use egui::{Button, Ui, UiBuilder};
 use tallyline_submission::api::model::{
@@ -29,43 +30,46 @@ pub(crate) fn show(
         let outcome = match result {
             SubmissionRowResult::Accepted(proof) => format!(
                 "{} · {} {} · {}",
-                catalogue.text("queue.row_accepted"),
-                catalogue.text("queue.uex_report"),
+                catalogue.label(Message::QueueRowAccepted),
+                catalogue.label(Message::QueueUexReport),
                 proof.id(),
-                crate::attachment_views::format_time(proof.date_added())
+                crate::attachment_views::format_time(proof.date_added(), catalogue)
             ),
-            SubmissionRowResult::AcceptedUnmapped => {
-                catalogue.text("queue.row_accepted_unmapped").to_owned()
-            }
+            SubmissionRowResult::AcceptedUnmapped => catalogue
+                .label(Message::QueueRowAcceptedUnmapped)
+                .to_owned(),
             SubmissionRowResult::ReceivedByUser => {
-                catalogue.text("queue.row_received_user").to_owned()
+                catalogue.label(Message::QueueRowReceivedUser).to_owned()
             }
             SubmissionRowResult::NotReceivedByUser => {
-                catalogue.text("queue.row_not_received_user").to_owned()
+                catalogue.label(Message::QueueRowNotReceivedUser).to_owned()
             }
-            SubmissionRowResult::Unmapped => catalogue.text("queue.row_unmapped").to_owned(),
-            SubmissionRowResult::NotSent => catalogue.text("queue.row_not_sent").to_owned(),
+            SubmissionRowResult::Unmapped => catalogue.label(Message::QueueRowUnmapped).to_owned(),
+            SubmissionRowResult::NotSent => catalogue.label(Message::QueueRowNotSent).to_owned(),
             SubmissionRowResult::Rejected(code) => format!(
                 "{} · {}",
-                catalogue.text(if code.row_failure() == RowFailureKind::Database {
-                    "queue.row_not_stored"
+                catalogue.label(if code.row_failure() == RowFailureKind::Database {
+                    Message::QueueRowNotStored
                 } else {
-                    "queue.row_rejected"
+                    Message::QueueRowRejected
                 }),
                 code.as_str()
             ),
         };
         ui.label(format!(
             "{} {} · {} {} · {}",
-            catalogue.text("queue.row"),
+            catalogue.label(Message::QueueRow),
             row.id().0,
-            catalogue.text("queue.commodity"),
+            catalogue.label(Message::QueueCommodity),
             row.commodity().0,
             outcome
         ));
         for (key, decision) in [
-            ("queue.mark_row_received", ReceiptDecision::Received),
-            ("queue.mark_row_not_received", ReceiptDecision::NotReceived),
+            (Message::QueueMarkRowReceived, ReceiptDecision::Received),
+            (
+                Message::QueueMarkRowNotReceived,
+                ReceiptDecision::NotReceived,
+            ),
         ] {
             let action = ResolutionQueueAction::DecideRow {
                 row: row.id(),
@@ -77,9 +81,9 @@ pub(crate) fn show(
                     enabled,
                     format!(
                         "{} {} {} {}",
-                        catalogue.text("queue.mark_row"),
+                        catalogue.label(Message::QueueMarkRow),
                         row.id().0,
-                        catalogue.text(key),
+                        catalogue.label(key),
                         job.id().0
                     ),
                 )
@@ -92,7 +96,11 @@ pub(crate) fn show(
         && action_button(
             ui,
             enabled,
-            format!("{} {}", catalogue.text("queue.check_unknown"), job.id().0),
+            format!(
+                "{} {}",
+                catalogue.label(Message::QueueCheckUnknown),
+                job.id().0
+            ),
         )
     {
         selected = Some(ResolutionQueueAction::CheckReceipt);
@@ -102,7 +110,11 @@ pub(crate) fn show(
         && action_button(
             ui,
             enabled,
-            format!("{} {}", catalogue.text("queue.copy_partial"), job.id().0),
+            format!(
+                "{} {}",
+                catalogue.label(Message::QueueCopyPartial),
+                job.id().0
+            ),
         )
     {
         selected = Some(copy);
@@ -111,23 +123,23 @@ pub(crate) fn show(
         if let SubmissionResolutionAction::RowDecision { row, decision, at } = action {
             ui.label(format!(
                 "{} {} · {} {}",
-                catalogue.text("queue.row"),
+                catalogue.label(Message::QueueRow),
                 row.0,
-                catalogue.text("queue.row_decision"),
-                catalogue.text(match decision {
-                    ReceiptDecision::Received => "queue.row_decision_received",
-                    ReceiptDecision::NotReceived => "queue.row_decision_not_received",
+                catalogue.label(Message::QueueRowDecision),
+                catalogue.label(match decision {
+                    ReceiptDecision::Received => Message::QueueRowDecisionReceived,
+                    ReceiptDecision::NotReceived => Message::QueueRowDecisionNotReceived,
                 })
             ));
-            ui.label(crate::attachment_views::format_time(*at));
+            ui.label(crate::attachment_views::format_time(*at, catalogue));
         }
         if let SubmissionResolutionAction::RowsDuplicated { report, rows, .. } = action {
             ui.label(format!(
                 "{} {} · {} {}",
-                catalogue.text("queue.partial_copied"),
+                catalogue.label(Message::QueuePartialCopied),
                 report.0,
                 rows.len(),
-                catalogue.text("queue.rows")
+                catalogue.label(Message::QueueRows)
             ));
         }
     }

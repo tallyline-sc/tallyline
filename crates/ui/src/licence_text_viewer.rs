@@ -3,6 +3,7 @@
 
 //! Shared wrapped, selectable and immutable legal text.
 
+use crate::catalogue::Message;
 use std::sync::Arc;
 use tallyline_egui::TypeStyle;
 
@@ -32,7 +33,8 @@ impl LicenceTextViewer {
     ) -> egui::Response {
         let id = ui.make_persistent_id("licence_text");
         scroll_from_keyboard(ui, id);
-        let label = ui.label(TypeStyle::BODY_STRONG.text(messages.text("about.licence_text")));
+        let label =
+            ui.label(TypeStyle::BODY_STRONG.text(messages.label(Message::AboutLicenceText)));
         let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, width: f32| {
             let key = LayoutKey {
                 context: ui.ctx().clone(),

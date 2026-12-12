@@ -113,7 +113,7 @@ body:has(#dark:checked) .hex.dark,body:has(#light:checked) .hex.light,body:has(#
 .measure{grid-template-columns:minmax(9rem,1fr) 4rem 2fr;padding:8px 0}
 .measure span:last-child{display:block;max-width:100%;height:14px;background:var(--accent)}
 .measure .radius{padding:12px;width:52px}
-.icons{grid-template-columns:repeat(auto-fill,minmax(min(136px,100%),1fr))}
+.icons{margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(min(136px,100%),1fr))}
 .icons>div{text-align:center;background:var(--surface-1);padding:18px 8px}
 .icons>div>div{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px}
 details{margin-top:8px}summary{padding:14px 16px}summary span{color:var(--text-secondary)}
@@ -123,6 +123,10 @@ details{margin-top:8px}summary{padding:14px 16px}summary span{color:var(--text-s
 .elevation{margin-block:24px;text-align:center}
 .scale .switch{margin-block:16px}
 .sample{display:flex;flex-wrap:wrap;align-items:center;gap:1em;padding:1em;background:var(--surface-sunken);font-size:var(--sample-size)}
+.language-sample{margin-top:24px}
+.language-sample [aria-live] div{padding:1em;font-size:var(--sample-size);background:var(--surface-sunken);line-height:1.55;overflow-wrap:anywhere}
+.language-sample [aria-live] p{font-size:inherit;margin:0.35em 0 0}
+.language-sample:has(#lang-en:checked) div[lang="de-DE"],.language-sample:has(#lang-de:checked) div[lang="en-GB"]{display:none}
 .sample b{font-family:var(--mono)}
 .sample label{min-height:2.3em}
 .sample input{font-size:inherit;width:1em;height:1em}

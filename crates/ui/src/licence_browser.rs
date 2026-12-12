@@ -5,6 +5,7 @@
 
 use crate::api::Catalogue;
 use crate::api::model::{CopyrightInformation, LicenceCatalogue, LicenceComponent};
+use crate::catalogue::Message;
 use tallyline_egui::TypeStyle;
 
 const COMPONENT_ROW_HEIGHT: f32 = 40.0;
@@ -40,13 +41,16 @@ impl LicenceBrowser {
                 show_metadata(ui, messages, component);
                 self.notice = self.notice.min(component.notices.len().saturating_sub(1));
                 if let Some(notice) = component.notices.get(self.notice) {
-                    egui::ComboBox::new("licence_document", messages.text("about.licence_file"))
-                        .selected_text(&notice.path)
-                        .show_ui(ui, |ui| {
-                            for (index, notice) in component.notices.iter().enumerate() {
-                                ui.selectable_value(&mut self.notice, index, &notice.path);
-                            }
-                        });
+                    egui::ComboBox::new(
+                        "licence_document",
+                        messages.label(Message::AboutLicenceFile),
+                    )
+                    .selected_text(&notice.path)
+                    .show_ui(ui, |ui| {
+                        for (index, notice) in component.notices.iter().enumerate() {
+                            ui.selectable_value(&mut self.notice, index, &notice.path);
+                        }
+                    });
                 }
                 if let Some(notice) = component.notices.get(self.notice) {
                     ui.push_id((self.selected, self.notice), |ui| {
@@ -73,7 +77,7 @@ impl LicenceBrowser {
         components: &[LicenceComponent],
         palette: &tallyline_egui::tokens::ThemeColors,
     ) -> bool {
-        let label = ui.label(TypeStyle::BODY_STRONG.text(messages.text("about.components")));
+        let label = ui.label(TypeStyle::BODY_STRONG.text(messages.label(Message::AboutComponents)));
         let list_id = ui.make_persistent_id("shipped_components");
         let old_selection = self.selected;
         let mut focus_document = false;
@@ -172,7 +176,11 @@ impl LicenceBrowser {
             )
             .labelled_by(label.id);
         response.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::Role::ListBox, true, messages.text("about.components"))
+            egui::WidgetInfo::labeled(
+                egui::Role::ListBox,
+                true,
+                messages.label(Message::AboutComponents),
+            )
         });
         ui.ctx().accesskit_node_builder(list_id, |node| {
             node.set_role(egui::accesskit::Role::ListBox);
@@ -196,7 +204,7 @@ fn show_metadata(ui: &mut egui::Ui, messages: &Catalogue, component: &LicenceCom
     ui.label(TypeStyle::HEADING_3.text(format!("{} {}", component.name, component.version)));
     ui.label(&component.licence);
     if let Some(declared) = &component.declared_licence {
-        ui.label(TypeStyle::BODY_STRONG.text(messages.text("about.declared_licence")));
+        ui.label(TypeStyle::BODY_STRONG.text(messages.label(Message::AboutDeclaredLicence)));
         ui.label(declared);
     }
     match &component.copyright {
@@ -206,8 +214,8 @@ fn show_metadata(ui: &mut egui::Ui, messages: &Catalogue, component: &LicenceCom
             }
         }
         CopyrightInformation::NotStatedByUpstream => {
-            ui.label(messages.text("about.no_copyright_stated"));
+            ui.label(messages.label(Message::AboutNoCopyrightStated));
         }
     }
-    ui.hyperlink_to(messages.text("about.source"), &component.source);
+    ui.hyperlink_to(messages.label(Message::AboutSource), &component.source);
 }

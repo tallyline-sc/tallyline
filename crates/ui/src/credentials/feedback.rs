@@ -3,6 +3,7 @@
 
 //! Typed account and operational credential feedback.
 
+use crate::catalogue::Message;
 use tallyline_egui::symbols::{self, Symbol};
 use tallyline_submission::api::model::{AccountState, CredentialFailure, Persistence};
 
@@ -18,7 +19,7 @@ pub(super) fn show(
     match account {
         AccountState::Unconfigured => self::line(
             ui,
-            catalogue.text("credentials.unconfigured"),
+            catalogue.label(Message::CredentialsUnconfigured),
             symbols::KEY_OFF,
             "critical-fg",
             theme,
@@ -31,14 +32,17 @@ pub(super) fn show(
         } => {
             self::line(
                 ui,
-                &format!("{}: {username}", catalogue.text("credentials.validated")),
+                &format!(
+                    "{}: {username}",
+                    catalogue.label(Message::CredentialsValidated)
+                ),
                 symbols::LOCK_CHECK,
                 "success-fg",
                 theme,
             );
-            ui.label(catalogue.text(match persistence {
-                Persistence::Durable => "credentials.durable",
-                Persistence::Session => "credentials.session",
+            ui.label(catalogue.label(match persistence {
+                Persistence::Durable => Message::CredentialsDurable,
+                Persistence::Session => Message::CredentialsSession,
             }));
         }
     }
@@ -70,7 +74,7 @@ fn failure(
     };
     self::line(
         ui,
-        catalogue.text(self::failure_key(failure)),
+        catalogue.label(self::failure_key(failure)),
         symbol,
         tone,
         theme,
@@ -89,24 +93,26 @@ fn line(ui: &mut egui::Ui, text: &str, symbol: Symbol, tone: &str, theme: tallyl
         ui.add(egui::Label::new(tallyline_egui::TypeStyle::BODY.text(text).color(colour)).wrap());
     });
 }
-fn failure_key(failure: CredentialFailure) -> &'static str {
+fn failure_key(failure: CredentialFailure) -> Message {
     use tallyline_submission::api::model::StorageFailure;
     match failure {
-        CredentialFailure::InvalidInput => "credentials.invalid_input",
-        CredentialFailure::InvalidKey => "credentials.invalid_key",
-        CredentialFailure::NotAllowed => "credentials.not_allowed",
-        CredentialFailure::InvalidToken => "credentials.invalid_token",
-        CredentialFailure::MissingToken => "credentials.token_missing",
+        CredentialFailure::InvalidInput => Message::CredentialsInvalidInput,
+        CredentialFailure::InvalidKey => Message::CredentialsInvalidKey,
+        CredentialFailure::NotAllowed => Message::CredentialsNotAllowed,
+        CredentialFailure::InvalidToken => Message::CredentialsInvalidToken,
+        CredentialFailure::MissingToken => Message::CredentialsTokenMissing,
         CredentialFailure::UpdateRequired | CredentialFailure::ClientVersionMissing => {
-            "credentials.update"
+            Message::CredentialsUpdate
         }
-        CredentialFailure::Unavailable | CredentialFailure::Superseded => "credentials.unavailable",
+        CredentialFailure::Unavailable | CredentialFailure::Superseded => {
+            Message::CredentialsUnavailable
+        }
         CredentialFailure::Storage(StorageFailure::Unavailable) => {
-            "credentials.storage_unavailable"
+            Message::CredentialsStorageUnavailable
         }
-        CredentialFailure::Storage(StorageFailure::Locked) => "credentials.locked",
-        CredentialFailure::Storage(StorageFailure::Corrupt) => "credentials.corrupt",
-        CredentialFailure::Storage(StorageFailure::OutcomeUnknown) => "credentials.uncertain",
-        CredentialFailure::Storage(StorageFailure::WriteFailed) => "credentials.save_failed",
+        CredentialFailure::Storage(StorageFailure::Locked) => Message::CredentialsLocked,
+        CredentialFailure::Storage(StorageFailure::Corrupt) => Message::CredentialsCorrupt,
+        CredentialFailure::Storage(StorageFailure::OutcomeUnknown) => Message::CredentialsUncertain,
+        CredentialFailure::Storage(StorageFailure::WriteFailed) => Message::CredentialsSaveFailed,
     }
 }
