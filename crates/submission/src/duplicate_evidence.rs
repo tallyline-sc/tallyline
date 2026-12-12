@@ -5,11 +5,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::api::model::SubmissionResolutionAction;
 use crate::api::model::{JobId, JobPhase, SubmissionJob};
-use tallyline_shared_kernel::api::model::{ReportId, Timestamp};
+use crate::api::model::{SubmissionResolutionAction, SubmissionRowResult};
+use tallyline_shared_kernel::api::model::{ReportId, RowId, Timestamp};
 
-const EVIDENCE_MILLIS: u128 = 2 * 5 * 60 * 1000;
+const EVIDENCE_MILLIS: u128 = 2 * crate::schedule::COOLDOWN.as_millis();
 
 /// Assesses evidence without resolving or replaying any uncertain request.
 pub struct SubmissionEvidence;
@@ -21,25 +21,12 @@ impl SubmissionEvidence {
         history: &[SubmissionJob],
         now: Timestamp,
     ) -> Option<JobId> {
-        let current = candidate.request();
         history
             .iter()
+            .filter(|job| {
+                job.phase() == JobPhase::OutcomeUnknown && shares_key(candidate, job, |_| true)
+            })
             .filter_map(|job| {
-                let previous = job.request();
-                if job.id() == candidate.id()
-                    || job.phase() != JobPhase::OutcomeUnknown
-                    || previous.header().account != current.header().account
-                    || previous.header().mode != current.header().mode
-                    || previous.header().terminal != current.header().terminal
-                    || !previous.rows().iter().any(|old| {
-                        current
-                            .rows()
-                            .iter()
-                            .any(|row| row.commodity() == old.commodity())
-                    })
-                {
-                    return None;
-                }
                 let ended = job.attempts().last()?.ended_at()?;
                 (ended <= now && now.millis() - ended.millis() <= EVIDENCE_MILLIS)
                     .then_some((ended, job.id()))
@@ -47,6 +34,39 @@ impl SubmissionEvidence {
             .max()
             .map(|(_, id)| id)
     }
+}
+
+pub(crate) fn shares_uncertainty(candidate: &SubmissionJob, job: &SubmissionJob) -> bool {
+    matches!(
+        job.observation_order_phase(),
+        JobPhase::OutcomeUnknown | JobPhase::PartiallyAccepted
+    ) && job.unknown_decision().is_none()
+        && shares_key(candidate, job, |row| {
+            matches!(
+                job.row_result(row),
+                None | Some(SubmissionRowResult::Unmapped)
+            )
+        })
+}
+
+fn shares_key(
+    candidate: &SubmissionJob,
+    job: &SubmissionJob,
+    eligible: impl Fn(RowId) -> bool,
+) -> bool {
+    let previous = job.request();
+    let current = candidate.request();
+    candidate.id() != job.id()
+        && previous.header().account == current.header().account
+        && previous.header().mode == current.header().mode
+        && previous.header().terminal == current.header().terminal
+        && previous.rows().iter().any(|old| {
+            current
+                .rows()
+                .iter()
+                .any(|row| row.commodity() == old.commodity())
+                && eligible(old.id())
+        })
 }
 
 impl SubmissionEvidence {

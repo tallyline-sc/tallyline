@@ -45,6 +45,41 @@ fn queued(id: u64) -> Result<SubmissionJob, InvalidSubmission> {
     )
 }
 
+#[test]
+fn an_uncertain_earlier_attempt_replaces_the_automatic_timer_with_review() {
+    use tallyline_submission::api::model::SubmissionHoldReason;
+
+    let mut harness = super::shell(egui::vec2(800.0, 640.0)).unwrap();
+    let held = completed(2, SubmissionResult::Held(SubmissionHoldReason::Cooldown)).unwrap();
+    let timer = "Next cooldown ends 1970-01-01 00:06:55 UTC";
+    harness
+        .state_mut()
+        .shell
+        .receive(BackgroundEvent::SubmissionUpdated(Box::new(update(vec![
+            held,
+        ]))));
+    harness.run();
+    harness.get_by_label(timer);
+    let unknown = completed(1, SubmissionResult::Unknown).unwrap();
+    harness
+        .state_mut()
+        .shell
+        .receive(BackgroundEvent::SubmissionUpdated(Box::new(update(vec![
+            unknown,
+        ]))));
+    harness.run();
+    assert!(harness.query_by_label(timer).is_none());
+    harness.get_by_label("Review queue: 2");
+    assert_eq!(harness.state().shell.view(), View::Reference);
+    assert!(
+        harness
+            .state_mut()
+            .shell
+            .take_submission_command()
+            .is_none()
+    );
+}
+
 fn completed(id: u64, result: SubmissionResult) -> Result<SubmissionJob, String> {
     queued(id)
         .map_err(|error| format!("{error:?}"))?

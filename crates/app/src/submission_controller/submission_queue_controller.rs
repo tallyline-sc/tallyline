@@ -387,7 +387,7 @@ impl SubmissionQueueController {
             .iter()
             .filter(|job| {
                 settings
-                    .automatic_retry_at(job)
+                    .automatic_retry_at(job, self.queue.jobs())
                     .is_some_and(|at| at <= self.clock.now())
             })
             .cloned()

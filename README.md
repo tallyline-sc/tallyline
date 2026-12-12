@@ -153,6 +153,8 @@ The source foundation also contains a versioned local-VLM transcription parser a
 
 Corrected 2026-11-03: [manual submission recovery](docs/submission-queue.md) adds bounded retries only for proven unprocessed requests, persistent account and API-change pauses, explicit Retry now and actionable returned/rejected outcomes. A production refusal that still needs its receipt safety check remains held across restart and performs only read-only checks. Database schema 10 supersedes schema 9 after the coordinated database/settings backup; settings remain schema 6. Partial-row resolution, daily-quota reset scheduling, native acceptance and an approved real-service dry run remain separate gates (R-SUB-2, R-SUB-6, R-SUB-9, R-SUB-11).
 
+A duplicate can wait for automatic retry only when the first row is known to have failed before storage and no earlier same-key send is unresolved. Otherwise inspect the [original submission and row evidence](docs/user/desktop.md#resolve-a-partially-accepted-submission). Cancellation, return to Draft and the attempt limit stop the retry timer.
+
 Held recovery work preserves safe unknown UEX identifiers and durable account pauses even when receipt evidence is unavailable or partial. Queue acknowledgement does not replay the uncertain Report; detailed resolution, quota reset and new-Draft duplication retain their separate implementation gates (R-SUB-6, R-SUB-9, R-SUB-11).
 
 </details>
@@ -208,7 +210,7 @@ Report vulnerabilities privately using the process in [.github/SECURITY.md](.git
 
 Tallyline is free software under **GPL-3.0-or-later**, without warranty; see [LICENSE](LICENSE). The licence covers project code and documentation. Screenshots and Fan Kit artwork retain their own licences, and the Code of Conduct uses CC-BY-SA-4.0. [REUSE.toml](REUSE.toml), [LICENSES/](LICENSES/) and [NOTICE](NOTICE) record those boundaries. Every release ships the required legal texts/notices and source archives for bundled copyleft components.
 
-The repository is [tallyline-sc/tallyline](https://github.com/tallyline-sc/tallyline). Corrected 2026-11-04: current persistence is SQLite schema 10 and settings schema 6, with coordinated backups before migration. The [open-points register](docs/adr/0000-open-points.md) tracks trademark, Fan Kit/screenshot permissions, icon review, runtime prerequisites and installer acceptance. Source and package foundations do not establish a completed release.
+The repository is [tallyline-sc/tallyline](https://github.com/tallyline-sc/tallyline). Corrected 2026-12-12. Current persistence uses SQLite schema 17 and settings schema 7, with coordinated backups before migration. The [open-points register](docs/adr/0000-open-points.md) tracks trademark, Fan Kit/screenshot permissions, icon review, runtime prerequisites and installer acceptance. Source and package foundations do not establish a completed release.
 
 ## Star Citizen fan content
 

@@ -56,17 +56,18 @@ impl QueueSummary {
         let mut summary = Self::default();
         let retry = SubmissionRetrySettings::default();
         for job in jobs {
+            let automatic_retry = retry.automatic_retry_at(job, jobs);
             if job.phase() == JobPhase::Held {
                 summary.held += 1;
                 if matches!(
                     job.result(),
                     Some(SubmissionResult::Held(SubmissionHoldReason::Cooldown))
-                ) && let Some(until) = retry.automatic_retry_at(job)
+                ) && let Some(until) = automatic_retry
                 {
                     summary.include_cooldown(until);
                 }
             }
-            if needs_review(job, &retry) {
+            if needs_review(job, &retry, automatic_retry) {
                 summary.review += 1;
             }
         }
@@ -87,14 +88,17 @@ pub(super) fn quota_attempts_exhausted(
         && job.attempts().len() >= retry.maximum_attempts()
 }
 
-fn needs_review(job: &SubmissionJob, retry: &SubmissionRetrySettings) -> bool {
+fn needs_review(
+    job: &SubmissionJob,
+    retry: &SubmissionRetrySettings,
+    automatic_retry: Option<Timestamp>,
+) -> bool {
     if job.can_acknowledge_service_pause() {
         return true;
     }
     match job.phase() {
         JobPhase::Held => {
-            quota_attempts_exhausted(job, retry)
-                || (job.can_retry() && retry.automatic_retry_at(job).is_none())
+            quota_attempts_exhausted(job, retry) || (job.can_retry() && automatic_retry.is_none())
         }
         JobPhase::Paused => {
             job.can_retry()

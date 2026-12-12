@@ -8,7 +8,7 @@ use crate::duplicate_evidence::SubmissionEvidence;
 use std::time::Duration;
 use tallyline_shared_kernel::api::model::{RowId, Timestamp};
 
-const COOLDOWN: Duration = Duration::from_secs(5 * 60);
+pub(crate) const COOLDOWN: Duration = Duration::from_secs(5 * 60);
 
 /// A closed scheduling decision without trimming any released row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -148,7 +148,9 @@ fn r_sub_2_r_sub_9__sending_cannot_cancel_and_interrupted_attempt_is_never_repla
     );
 }
 
-use tallyline_submission::api::model::SubmissionResult;
+use tallyline_submission::api::model::{
+    SubmissionHoldReason, SubmissionResult, SubmissionRetrySettings,
+};
 
 #[test]
 #[expect(
@@ -264,6 +266,165 @@ fn r_sub_2_r_sub_9__known_unprocessed_attempt_is_held_and_restart_requires_new_r
         held.attempts()[0].outcome(),
         Some(AttemptOutcome::NotProcessed(NotProcessed::ConnectFailure))
     );
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_sub_9_r_sub_11__older_uncertainty_still_prevents_automatic_duplicate_retry()
+-> Result<(), QueueRefusal> {
+    let source = queued_production().expect("valid production snapshot");
+    let later = SubmissionJob::queued(JobId(2), source.request().clone())
+        .expect("distinct release")
+        .begin(Timestamp::from_seconds(900), PayloadHash::new([2; 32]))?
+        .complete(
+            SubmissionResult::Held(SubmissionHoldReason::Cooldown),
+            Timestamp::from_seconds(901),
+        )?;
+    let policy = SubmissionRetrySettings::default();
+    for outcome in [
+        SubmissionResult::Unknown,
+        SubmissionResult::Partial(Vec::new()),
+    ] {
+        let earlier = source
+            .begin(Timestamp::from_seconds(110), PayloadHash::new([1; 32]))?
+            .complete(outcome, Timestamp::from_seconds(111))?;
+        let history = [earlier];
+        assert_eq!(
+            tallyline_submission::api::SubmissionEvidence::duplicate_after_unknown(
+                &later,
+                &history,
+                Timestamp::from_seconds(901),
+            ),
+            None
+        );
+        assert_eq!(policy.automatic_retry_at(&later, &history), None);
+    }
+    Ok(())
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_sub_9_r_sub_11__recent_duplicate_after_not_received_keeps_origin_evidence()
+-> Result<(), QueueRefusal> {
+    use tallyline_submission::api::SubmissionEvidence;
+    use tallyline_submission::api::model::{ReceiptDecision, SubmissionResolutionAction};
+
+    let copy = ReportId(10);
+    let origin = queued_production()
+        .expect("valid production snapshot")
+        .begin(Timestamp::from_seconds(110), PayloadHash::new([1; 32]))?
+        .complete(SubmissionResult::Unknown, Timestamp::from_seconds(120))?
+        .resolve_delivery(SubmissionResolutionAction::Decision {
+            decision: ReceiptDecision::NotReceived,
+            at: Timestamp::from_seconds(130),
+        })?
+        .resolve_delivery(SubmissionResolutionAction::Duplicated {
+            report: copy,
+            at: Timestamp::from_seconds(140),
+        })?;
+    let mut copied_header = origin.request().header().clone();
+    copied_header.report = copy;
+    let request = SubmissionRequest::new(copied_header, origin.request().rows().to_vec())
+        .expect("copy retains the original row key");
+    let sending = SubmissionJob::queued(JobId(2), request)
+        .expect("distinct release")
+        .begin(Timestamp::from_seconds(420), PayloadHash::new([2; 32]))?;
+    let origin_id = origin.id();
+    let response_at = Timestamp::from_seconds(421);
+    assert_eq!(
+        SubmissionEvidence::duplicate_after_unknown(&sending, &[origin], response_at),
+        Some(origin_id),
+        "a duplicate contradicting the user statement still needs review"
+    );
+    Ok(())
+}
+
+fn queued_production() -> Result<SubmissionJob, InvalidSubmission> {
+    let mut production = header();
+    production.mode = SubmissionMode::Production;
+    let request = SubmissionRequest::new(production, vec![row().ok_or(InvalidSubmission)?])?;
+    SubmissionJob::queued(JobId(1), request)
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_sub_2_r_sub_11__timed_holds_end_on_cancellation_or_restart() -> Result<(), QueueRefusal> {
+    let policy = SubmissionRetrySettings::default();
+    let sending = queued_production()
+        .expect("valid production snapshot")
+        .begin(Timestamp::from_seconds(110), PayloadHash::new([7; 32]))?;
+    for reason in [
+        SubmissionHoldReason::Cooldown,
+        SubmissionHoldReason::AcceptanceClosed,
+    ] {
+        let held =
+            sending.complete(SubmissionResult::Held(reason), Timestamp::from_seconds(111))?;
+        let cancelled = held.cancel()?;
+        let returned = held.recover(Timestamp::from_seconds(120))?;
+        assert_eq!(cancelled.phase(), JobPhase::Cancelled);
+        assert_eq!(returned.phase(), JobPhase::Returned);
+        assert_eq!(
+            policy.automatic_retry_at(&cancelled, &[]),
+            None,
+            "{reason:?}"
+        );
+        assert_eq!(
+            policy.automatic_retry_at(&returned, &[]),
+            None,
+            "{reason:?}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_sub_9_r_sub_11__timed_holds_respect_the_attempt_limit() -> Result<(), QueueRefusal> {
+    let policy = SubmissionRetrySettings::default();
+    for (reason, delay) in [
+        (SubmissionHoldReason::Cooldown, 5 * 60),
+        (SubmissionHoldReason::AcceptanceClosed, 15 * 60),
+    ] {
+        let mut queued = queued_production().expect("valid production snapshot");
+        let mut start = Timestamp::from_seconds(110);
+        for attempt in 1..=policy.maximum_attempts() {
+            let end = Timestamp::from_seconds(start.seconds() + 1);
+            let held = queued
+                .begin(start, PayloadHash::new([7; 32]))?
+                .complete(SubmissionResult::Held(reason), end)?;
+            if attempt == policy.maximum_attempts() {
+                assert_eq!(policy.automatic_retry_at(&held, &[]), None, "{reason:?}");
+                assert!(held.can_retry(), "explicit retry remains available");
+                break;
+            }
+            start = Timestamp::from_seconds(end.seconds() + delay);
+            assert_eq!(
+                policy.automatic_retry_at(&held, &[]),
+                Some(start),
+                "{reason:?}"
+            );
+            queued = held.retry()?;
+            assert_eq!(queued.phase(), JobPhase::Queued);
+            assert_eq!(
+                queued.attempts().len(),
+                attempt,
+                "recheck cannot start a send"
+            );
+        }
+    }
+    Ok(())
 }
 
 #[test]

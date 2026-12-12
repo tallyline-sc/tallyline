@@ -4,6 +4,8 @@
 
 Tallyline helps a player check a terminal observation before releasing it to UEX. Start with the task, keep the current channel and sending mode visible and let the user deal with one decision at a time. The [design review and acceptance walkthrough](review.md) explain the priorities and the limits of the current desktop implementation.
 
+For the egui implementation, see the [workflow checks](components.md#review-workflow-acceptance), [state and privacy rules](states.md#action-and-privacy-rules) and [rendered checks](tokens.md#rendered-checks). Each checkpoint covers the behaviours it measured. Native acceptance remains open.
+
 ## Explore locally
 
 From the repository root run `cargo run --locked -p tallyline-ui --example design_system`. Open **`design-previews/index.html`** in a modern browser. Keep it in the checkout for the local fonts and artwork. No server, credentials, scripts, live requests or service writes are involved.
@@ -26,14 +28,15 @@ The [Rust example](../../crates/ui/examples/design_system/main.rs) reads the rep
 
 Corrected 2026-12-12. [ADR-0004](../adr/0004-design-system.md) and O-83 D1–D11 define the visual decisions. [ADR-0005](../adr/0005-rust-and-egui.md) D6 replaces the JavaFX mechanism. O-112 retains the system as the documented GPL-3.0-or-later Rust crate `tallyline-egui`. The maintained snapshot lives alongside its implementation. The import generators stay outside the repository. The local specimen only reads these sources. No design archive or generator runs in the app.
 
-The private Claude Design references are system `1791542897-a5d3` and screens `1791541917-46e6`, based on the [brief](../prompts/design-system.md), [update](../prompts/design-system-update-2026-10.md) and [corrections](../prompts/design-system-update-2-2026-10.md). The [JavaFX handoff](../prompts/design-system-javafx-handoff.md) is historical. Tallyline is also the product name (O-8).
+The private Claude Design references are system `1791542897-a5d3` and screens `1791541917-46e6`, based on the [brief](../prompts/design-system.md), [update](../prompts/design-system-update-2026-10.md) and [corrections](../prompts/design-system-update-2-2026-10.md). The [JavaFX handoff](../prompts/design-system-javafx-handoff.md) is historical. Tallyline is also the product name (O-8). The trademark search remains open.
 
 ## Product artwork source qualification — 2026-11-03
 
 Corrected 2026-11-03: the supplied `Tallyline-Design-System.zip` and `tallyline-egui.zip` are reference exports, not a replacement for accepted requirements or ADRs. Their SHA-256 identities, extracted concept-C geometry, durable SVG/PNG/ICO exports and licence terms are recorded in [branding/](../../branding/README.md). This is the approved Line selection of ADR-0004 §1/O-83, retained by O-112; an undecided caption in the export does not reopen it. The product name remains Tallyline; working-title and JavaFX language in the archives is historical.
 
 The app uses the fixed dark-colour icon for native window identity in every theme. Debian launcher metadata and Windows shortcut/installed-programmes authoring use the same project artwork. The supplied AppShell reserves its header for navigation and actions and explicitly excludes a product logo; it receives none. Fan Kit artwork remains its coupled legal unit in the approved placements and is never used as product branding. No archive code or generators are executed. Native and rebuilt-package acceptance are recorded separately from source and headless contracts.
-Corrected 2026-11-03: both archives are available. [Component adoption](components.md) records source identities, accepted overrides and remaining work. This foundation registers 20 type styles and five approved weights, corrects scrim alpha and existing widget geometry/semantic colours, and adopts exact numeric review presentation. The responsive top/sidebar-or-rail/content/status shell retains existing page commands, setup guards and global actions. The [component inventory](components.md) distinguishes working manual controls from planned table and screenshot features.
+
+Corrected 2026-11-03: both archives are available. [Component adoption](components.md) records source identities, accepted overrides and remaining work. This foundation registers 20 type styles and five approved faces, corrects scrim alpha and existing widget geometry/semantic colours, and adopts exact numeric review presentation. The responsive top/sidebar-or-rail/content/status shell retains existing page commands, setup guards and global actions. The [component inventory](components.md) distinguishes working manual controls from planned table and screenshot features.
 
 ## Restored Material Symbols subset — 2026-11-03
 

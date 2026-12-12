@@ -55,15 +55,85 @@ async fn r_sub_9__positive_no_row_refusal_safety_read_retains_exact_row_identity
     );
     server.verify().await;
 }
+
+#[tokio::test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+async fn r_sub_9_r_sub_11__retained_ambiguous_checks_read_once_without_replaying() {
+    use tallyline_submission::api::model::{RowFailureKind, SubmissionResult, UexErrorCode};
+
+    for (identifier, kind, http_status) in [
+        ("duplicated_report", RowFailureKind::Duplicate, 400),
+        ("vendor_failure", RowFailureKind::Unrecognised, 503),
+    ] {
+        let code = UexErrorCode::classified(identifier.to_owned(), kind).unwrap();
+        let result = SubmissionResult::NeedsOutcomeCheck { code, http_status };
+        verify_retained_refusal(result).await;
+    }
+}
+
+async fn verify_retained_refusal(result: tallyline_submission::api::model::SubmissionResult) {
+    use tallyline_submission::api::model::SubmissionResult;
+
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(500))
+        .expect(0)
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/2.0/data_info/"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"status":"ok","data":[]})))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let settings = ReaderSettings::for_test_server(
+        &format!("{}/2.0/", server.uri()),
+        ClientIdentity::new("tallyline-test", "1.2.3"),
+    )
+    .unwrap()
+    .with_expert_host_confirmation();
+    let reader = UexReader::new(&settings).unwrap();
+    let base = super::released_request().unwrap();
+    let mut header = base.header().clone();
+    header.mode = SubmissionMode::Production;
+    let request = SubmissionRequest::new(header, base.rows().to_vec()).unwrap();
+    let job = super::accepted_job(&request, result, Timestamp::from_seconds(100)).unwrap();
+    let credentials =
+        CredentialValues::new("dummy-key".to_owned(), Some("dummy-token".to_owned())).unwrap();
+    let outcome = reader
+        .recheck_submission_refusal(&job, &credentials, None)
+        .await
+        .unwrap();
+    assert!(matches!(
+        outcome,
+        SubmissionResult::PartialError { row: None, .. }
+    ));
+    let completed = job.resolve_outcome_check(outcome).unwrap();
+    assert!(!completed.can_retry());
+    server.verify().await;
+}
+
 async fn row_refusal(
     code: &str,
     data: serde_json::Value,
+) -> tallyline_submission::api::model::SubmissionResult {
+    submission_response(ResponseTemplate::new(400).set_body_json(json!({
+        "status":code,"data":data
+    })))
+    .await
+}
+
+async fn submission_response(
+    response: ResponseTemplate,
 ) -> tallyline_submission::api::model::SubmissionResult {
     use tallyline_shared_kernel::api::model::{CommodityId, RowId};
     use tallyline_submission::api::model::SubmissionRow;
     let server = MockServer::start().await;
     Mock::given(method("POST"))
-        .respond_with(ResponseTemplate::new(400).set_body_json(json!({"status":code,"data":data})))
+        .respond_with(response)
         .expect(1)
         .mount(&server)
         .await;
@@ -102,6 +172,37 @@ async fn row_refusal(
         .await;
     server.verify().await;
     result
+}
+
+#[tokio::test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+async fn r_sub_9_r_sub_11__ambiguous_http_errors_never_authorise_a_retry() {
+    use tallyline_submission::api::model::{SubmissionHoldReason, SubmissionResult};
+
+    for response in [
+        ResponseTemplate::new(404),
+        ResponseTemplate::new(404).set_body_string("<htmlish>"),
+        ResponseTemplate::new(404).set_body_string(r#"{"status":"ok""#),
+        ResponseTemplate::new(503).set_body_json(json!({
+            "status":"vendor_failure","data":{"row":1}
+        })),
+        ResponseTemplate::new(502).set_body_json(json!({
+            "status":"ok","data":{"date_added":100,"ids_reports":["1","2","3"]}
+        })),
+    ] {
+        assert_eq!(
+            submission_response(response).await,
+            SubmissionResult::Unknown
+        );
+    }
+    let html = ResponseTemplate::new(404).set_body_string("\u{feff} \n<HTML lang=en>");
+    assert_eq!(
+        submission_response(html).await,
+        SubmissionResult::Held(SubmissionHoldReason::ApiChanged)
+    );
 }
 
 #[tokio::test]
@@ -222,10 +323,41 @@ async fn r_sub_9_r_sub_11__documented_row_refusals_retain_closed_causes_and_orig
 async fn r_sub_9_r_sub_11__missing_malformed_or_foreign_failure_positions_never_fabricate_row_zero()
 {
     use tallyline_submission::api::model::{RowFailureSource, SubmissionResult};
+    let conflict = json!({"row":1,"report":{"id_terminal":89,"id_commodity":7}});
+    assert!(matches!(
+        row_refusal("invalid_status_sell", conflict).await,
+        SubmissionResult::PartialError {
+            row: None,
+            source: RowFailureSource::Unmapped,
+            ..
+        }
+    ));
+    for data in [
+        json!({"row":0}),
+        json!({"report":{"id_terminal":89,"id_commodity":7},"ids_reports":["123"]}),
+    ] {
+        assert!(matches!(
+            row_refusal("duplicated_report", data).await,
+            SubmissionResult::PartialError {
+                row: None,
+                source: RowFailureSource::Unmapped,
+                ..
+            }
+        ));
+    }
+    assert_eq!(
+        row_refusal(
+            "duplicated_report",
+            json!({"report":{"id_terminal":89,"id_commodity":7}})
+        )
+        .await,
+        SubmissionResult::Held(tallyline_submission::api::model::SubmissionHoldReason::Cooldown)
+    );
     for code in [
         "database_error",
         "invalid_prices_array_format",
         "reference_key_not_supplied",
+        "duplicated_report",
     ] {
         for data in [
             serde_json::Value::Null,
@@ -234,6 +366,8 @@ async fn r_sub_9_r_sub_11__missing_malformed_or_foreign_failure_positions_never_
             json!({"row":-1}),
             json!({"report":{"id_terminal":90,"id_commodity":8}}),
             json!({"report":{"id_terminal":89,"id_commodity":99}}),
+            json!({"row":0,"report":{"id_terminal":89,"id_commodity":8}}),
+            json!({"row":"bad","report":{"id_terminal":89,"id_commodity":7}}),
         ] {
             let result = row_refusal(code, data).await;
             let SubmissionResult::PartialError {

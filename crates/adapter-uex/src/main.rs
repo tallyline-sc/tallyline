@@ -457,7 +457,8 @@ fn describe(error: ReadError) -> String {
                     id_commodity,
                 }) => format!(", report terminal {id_terminal}, commodity {id_commodity}"),
                 Some(
-                    tallyline_adapter_uex::api::RejectedData::Other
+                    tallyline_adapter_uex::api::RejectedData::AmbiguousPosition
+                    | tallyline_adapter_uex::api::RejectedData::Other
                     | tallyline_adapter_uex::api::RejectedData::QuotaReset { .. },
                 )
                 | None => String::new(),

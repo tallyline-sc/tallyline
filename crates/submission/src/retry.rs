@@ -3,9 +3,13 @@
 
 //! Bounded retry policy for requests proven not to have been processed.
 
-use crate::api::model::{JobPhase, SubmissionJob, SubmissionResult};
+use crate::api::model::{
+    JobPhase, NotProcessed, SubmissionHoldReason, SubmissionJob, SubmissionResult,
+};
 use std::time::Duration;
 use tallyline_shared_kernel::api::model::Timestamp;
+
+const ACCEPTANCE_RECHECK: Duration = Duration::from_secs(15 * 60);
 
 /// Release-calibrated retry limits and exponential backoff.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,51 +56,46 @@ impl SubmissionRetrySettings {
 
     /// Returns the next automatic attempt time only for bounded proven unprocessed work.
     #[must_use]
-    pub fn automatic_retry_at(&self, job: &SubmissionJob) -> Option<Timestamp> {
-        if matches!(
-            job.result(),
-            Some(SubmissionResult::Held(
-                crate::api::model::SubmissionHoldReason::Cooldown
-            ))
-        ) {
-            return job
-                .attempts()
-                .last()?
-                .ended_at()?
-                .checked_add(Duration::from_secs(5 * 60));
+    pub fn automatic_retry_at(
+        &self,
+        job: &SubmissionJob,
+        history: &[SubmissionJob],
+    ) -> Option<Timestamp> {
+        if job.phase() != JobPhase::Held || job.attempts().len() >= self.maximum_attempts {
+            return None;
         }
-        if matches!(
-            job.result(),
-            Some(SubmissionResult::Held(
-                crate::api::model::SubmissionHoldReason::AcceptanceClosed
-            ))
-        ) {
-            return job
-                .attempts()
-                .last()?
-                .ended_at()?
-                .checked_add(Duration::from_secs(15 * 60));
+        let ended = job.attempts().last()?.ended_at()?;
+        let result = job.result()?;
+        if let SubmissionResult::Held(reason) = result {
+            let delay = match reason {
+                SubmissionHoldReason::Cooldown => {
+                    if history.iter().any(|previous| {
+                        crate::duplicate_evidence::shares_uncertainty(job, previous)
+                    }) {
+                        return None;
+                    }
+                    crate::schedule::COOLDOWN
+                }
+                SubmissionHoldReason::AcceptanceClosed => ACCEPTANCE_RECHECK,
+                SubmissionHoldReason::ApiChanged => return None,
+            };
+            return ended.checked_add(delay);
         }
-        if job.phase() != JobPhase::Held
-            || job.attempts().len() >= self.maximum_attempts
-            || !matches!(
-                job.result(),
-                Some(SubmissionResult::NotProcessed(_) | SubmissionResult::RateLimitedCode(_))
+        if !matches!(
+            result,
+            SubmissionResult::NotProcessed(_) | SubmissionResult::RateLimitedCode(_)
+        ) || matches!(
+            result,
+            SubmissionResult::NotProcessed(
+                NotProcessed::DailyQuota | NotProcessed::DailyQuotaUntil(_)
             )
-            || matches!(
-                job.result(),
-                Some(SubmissionResult::NotProcessed(
-                    crate::api::model::NotProcessed::DailyQuota
-                        | crate::api::model::NotProcessed::DailyQuotaUntil(_)
-                ))
-            )
-        {
+        ) {
             return None;
         }
         let mut backoff = self.initial_backoff;
         for _ in 1..job.attempts().len() {
             backoff = backoff.saturating_mul(2).min(self.maximum_backoff);
         }
-        job.attempts().last()?.ended_at()?.checked_add(backoff)
+        ended.checked_add(backoff)
     }
 }

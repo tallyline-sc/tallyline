@@ -125,10 +125,8 @@ impl SubmissionGateway for UexReader {
                     Err(SubmissionPostFailure::Connect) => {
                         SubmissionResult::NotProcessed(NotProcessed::ConnectFailure)
                     }
-                    Err(SubmissionPostFailure::Other(ReadError::NotJson {
-                        http_status: 404,
-                        ..
-                    })) => SubmissionResult::Held(
+                    Err(SubmissionPostFailure::InconsistentStatus) => SubmissionResult::Unknown,
+                    Err(SubmissionPostFailure::ApiChanged) => SubmissionResult::Held(
                         tallyline_submission::api::model::SubmissionHoldReason::ApiChanged,
                     ),
                     Ok(_) | Err(SubmissionPostFailure::Other(_)) => SubmissionResult::Unknown,

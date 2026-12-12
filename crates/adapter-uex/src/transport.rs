@@ -144,23 +144,32 @@ impl Transport {
             .post_bytes(resource, body, headers, timeout)
             .map_err(SubmissionPostFailure::Other)?;
         let response = request.send().await.map_err(submission_transport_error)?;
-        let http_status = response.status().as_u16();
-        self.read_response(response, headers)
+        let response = self
+            .read_capped_response(response, headers)
             .await
-            .map_err(|error| {
-                if matches!(
-                    error,
-                    ReadError::NotJson { .. } | ReadError::Malformed { .. }
-                ) {
-                    if matches!(http_status, 401 | 403) {
-                        return SubmissionPostFailure::Authentication(http_status);
-                    }
-                    if http_status == 429 {
-                        return SubmissionPostFailure::RateLimited;
-                    }
+            .map_err(SubmissionPostFailure::Other)?;
+        let http_status = response.http_status;
+        if http_status == 404 && is_html(&response.body) {
+            return Err(SubmissionPostFailure::ApiChanged);
+        }
+        let result = self.decode_response(response).await;
+        if !(200..300).contains(&http_status) && result.is_ok() {
+            return Err(SubmissionPostFailure::InconsistentStatus);
+        }
+        result.map_err(|error| {
+            if matches!(
+                error,
+                ReadError::NotJson { .. } | ReadError::Malformed { .. }
+            ) {
+                if matches!(http_status, 401 | 403) {
+                    return SubmissionPostFailure::Authentication(http_status);
                 }
-                SubmissionPostFailure::Other(error)
-            })
+                if http_status == 429 {
+                    return SubmissionPostFailure::RateLimited;
+                }
+            }
+            SubmissionPostFailure::Other(error)
+        })
     }
     async fn post_with_timeout<T: Serialize>(
         &self,
@@ -248,6 +257,10 @@ impl Transport {
         credentials: &[(&str, &str)],
     ) -> Result<Value, ReadError> {
         let response = self.read_capped_response(response, credentials).await?;
+        self.decode_response(response).await
+    }
+
+    async fn decode_response(&self, response: CappedResponse) -> Result<Value, ReadError> {
         self.process(move || {
             envelope::data(response.http_status, &response.body).map_err(|error| match error {
                 ReadError::NotJson { http_status, .. } => ReadError::NotJson {
@@ -269,6 +282,7 @@ impl Transport {
                         }
                         other @ (crate::api::RejectedData::Row(_)
                         | crate::api::RejectedData::Report { .. }
+                        | crate::api::RejectedData::AmbiguousPosition
                         | crate::api::RejectedData::Other) => other,
                     });
                     ReadError::Rejected {
@@ -387,7 +401,26 @@ fn valid_ray(value: &str, credentials: &[(&str, &str)]) -> bool {
         })
 }
 
+fn is_html(body: &[u8]) -> bool {
+    let body = body
+        .strip_prefix(b"\xef\xbb\xbf")
+        .unwrap_or(body)
+        .trim_ascii_start();
+    if let Some((tag, rest)) = body.split_at_checked(b"<html".len())
+        && tag.eq_ignore_ascii_case(b"<html")
+    {
+        return rest.contains(&b'>')
+            && rest
+                .first()
+                .is_some_and(|byte| *byte == b'>' || byte.is_ascii_whitespace());
+    }
+    body.get(..b"<!doctype html>".len())
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"<!doctype html>"))
+}
+
 pub(crate) enum SubmissionPostFailure {
+    ApiChanged,
+    InconsistentStatus,
     Authentication(u16),
     RateLimited,
     Connect,
