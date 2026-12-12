@@ -53,11 +53,19 @@ Compare 16, 20 and 24 logical px at the same 1.5 logical px stroke. Check that t
 
 Apply [ADR-0016](../adr/0016-language-and-accessibility.md) to R-UI-17, R-UI-17a and R-L10N-1. Assess WCAG 2.2 level AA using WCAG2ICT for software. Map each applicable EN 301 549 V4.1.1 provision to evidence, including clauses 5 and 11 for the app, 12 for documentation and support, 10 for documents and 9 for web content. Record the reason when a precondition does not apply. This is the project target. Neither the automated checks above nor the historical measurements below establish release conformance.
 
+### Automated editor and settings checks
+
+On 12 December 2026 both tests passed on Windows AMD64 using egui 0.38.0. The [language failure test](../../crates/ui/tests/shell_layout/save_failure.rs) uses both bundled languages at 800 × 640. An unsuccessful save leaves the previous language active. The error appears as a persistent live label, its identity survives a repaint and the focused option accepts one explicit Space retry.
+
+The [manual price test](../../crates/ui/tests/shell_layout/price_focus.rs) uses High contrast at 200% in the same window size. Shift+Tab reaches the second row’s price from its SCU field. AccessKit SetValue preserves the German decimal text `9007199254740993,125` with the full frame and value visible. Tab queues the exact value for that row. These tests inspect the internal egui tree. Spoken output, native action delivery and other combinations require separate checks.
+
 ### Known gap in the secondary window
 
 On 12 December 2026 the Windows AMD64 development build (Windows 10.0.26300, egui and eframe 0.38.0, wgpu, executable SHA-256 `71600101840dff7c5c1239aeb600f981970f087663dcddba8d8a50a489a1a773`) showed the English [already-running notice](../../crates/ui/src/activation.rs). An isolated profile held the instance lock without an activation listener. This path starts no account worker. The two-line message and **Close** button were visible. Clicking the button closed the window with exit status zero.
 
 Two Windows UI Automation observations exposed only window chrome. Neither contained the message or the in-app button. This observation covers no screen reader, installed package or Linux session.
+
+On 12 December 2026 the Windows AMD64 development executable with SHA-256 `3ac39080f3c71ea86d82222cd734d4b5bfcf0979c35608121c4300d63db07b1b` used German system preferences and the source font directory. The isolated secondary window displayed the complete three-line notice and the localised **Close** button. Clicking the button closed the window with exit status zero. The [native host test](../../crates/ui/tests/native_activation.rs) separately restored a minimised shell with simulated background events. Native assistive technology was outside these checks.
 
 The [desktop configuration](../../Cargo.toml) omits `eframe/accesskit` for both windows. The egui tests can inspect widget semantics without a native bridge. Integration with Windows UI Automation and Linux AT-SPI remains open under R-UI-17a. Test both windows after integration. The [standalone notice](../../crates/app/src/main.rs) uses a fixed 420 × 140 logical viewport and the system language. Repeat with English and German system preferences, each time selecting the other language in the main window. Check for clipping at enlarged text sizes and verify that users can read the message and invoke **Close** by keyboard and assistive technology.
 

@@ -3,6 +3,8 @@
 
 //! Persistent status summary and actionable notices.
 
+use egui::accesskit::Live;
+
 use crate::api::model::SettingsCommand;
 use crate::api::{Catalogue, ShellState};
 use crate::catalogue::Message;
@@ -103,7 +105,10 @@ pub(crate) fn notices(
             commands.extend(crate::updates::notice(ui, state, catalogue));
             if let Some(notice) = state.notice() {
                 ui.label(catalogue.label(Message::StatusActionRequired));
-                ui.label(notice.text(catalogue).as_ref());
+                let message = ui.label(notice.text(catalogue).as_ref());
+                ui.ctx().accesskit_node_builder(message.id, |node| {
+                    node.set_live(Live::Polite);
+                });
             }
             egui::CollapsingHeader::new(catalogue.label(Message::ShellReferenceDetails))
                 .id_salt(Message::ShellReferenceDetails)

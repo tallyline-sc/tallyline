@@ -36,6 +36,8 @@ Apply [ADR-0016](../adr/0016-language-and-accessibility.md) to standard and cust
 
 The first Settings group offers **Follow system**, **English (UK)** and **Deutsch** as mutually exclusive choices. Keep both language names recognisable in either interface. On startup, [system selection](../../crates/adapter-platform/src/ui_language.rs) reads the Windows list from `GetUserPreferredUILanguages` or checks `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` and `LANG` in order on Linux. Use the first supported language, defaulting to British English. Keep the saved choice independent of the game language.
 
+On a failed save, keep the previous language selected. Preserve focus on the requested option for a keyboard retry unless the user moved elsewhere. The persistent worker message is a polite live region. It includes the corrective action and omits diagnostic values. A repaint keeps the node identity.
+
 The planned pack manager must identify each pack by native and English names, tag and translation coverage. Expose the active choice, fallback and any warnings as text. Support local installation, update, removal, template export, checking and reload without a restart. Report file and line for individual findings and provide a route back to a bundled pack even if a translation fails. For the planned workflow see [Adding a language](../user/languages-and-accessibility.md#adding-a-language).
 
 ## Interaction patterns

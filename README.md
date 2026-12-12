@@ -20,7 +20,7 @@ Tallyline is a Windows and Linux desktop client for reviewing Star Citizen commo
 
 > **Development status:** the M1 desktop foundation and manual reporting are being implemented. Reviewed manual Reports use a durable serial submission queue. Desktop capture/OCR integration, local AI selection and supported-system acceptance remain in progress. This repository does not yet provide a finished release.
 
-Choose **Follow system**, **English (UK)** or **Deutsch** in **Settings → Language**. Both bundled languages work offline, independently of the game language. [Languages and accessibility](docs/user/languages-and-accessibility.md) explains number entry, display settings and current limits. The [accessibility report](docs/design-system/accessibility-report.md) distinguishes verified results from open checks.
+Choose **Follow system**, **English (UK)** or **Deutsch** in **Settings → Language**. Both bundled languages work offline, independently of the game language. If saving fails, the previous language stays active and you can retry the focused choice with Space. [Languages and accessibility](docs/user/languages-and-accessibility.md) explains number entry, display settings and current limits. The [accessibility report](docs/design-system/accessibility-report.md) distinguishes verified results from open checks.
 
 ## Capture, review and report
 

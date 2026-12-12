@@ -139,5 +139,11 @@ mod notices;
 #[path = "shell_layout/paint.rs"]
 mod paint;
 
+#[path = "shell_layout/save_failure.rs"]
+mod save_failure;
+
+#[path = "shell_layout/price_focus.rs"]
+mod price_focus;
+
 #[path = "shell_layout/settings.rs"]
 mod settings;

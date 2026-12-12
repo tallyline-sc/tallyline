@@ -12,6 +12,8 @@ Open **Settings → Language**. In German, use **Einstellungen → Sprache**. Th
 
 Tallyline remembers the choice after saving. To return to English, select **English (UK)** even when the menus are in German. Choosing a language leaves the game language and UEX destination unchanged.
 
+If saving fails, the previous language stays active. Check folder permissions and available space. When you used the keyboard, the language option retains focus so you can press Space to try again. Tallyline waits for your choice.
+
 ### Reading and entering values
 
 The same price appears as `1,234.56` in English and `1.234,56` in German. In a price or SCU field, leave out thousands separators. Enter `1234.56` in English or `1234,56` in German. If you switch languages during an edit, finish it with the decimal separator you started with.
