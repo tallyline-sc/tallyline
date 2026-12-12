@@ -41,25 +41,25 @@
     },
     {
       "name": "ONNX Runtime official Linux x64 distribution notices",
-      "version": "1.31.0",
+      "version": "1.32.0",
       "licence": "MIT project; upstream third-party terms in the complete notices",
-      "source": "https://github.com/microsoft/onnxruntime/releases/tag/v1.31.0",
+      "source": "https://github.com/microsoft/onnxruntime/releases/tag/v1.32.0",
       "patterns": [
-        "project/crates/adapter-ocr/assets/runtime/linux/libonnxruntime.so.1.31.0",
-        "native-sources/onnxruntime-1.31.0/*",
-        "native-sources/eigen-1d8b82b0740839c0de7f1242a3585e3390ff5f33/*",
+        "project/crates/adapter-ocr/assets/runtime/linux/libonnxruntime.so.1.32.0",
+        "native-sources/ort-1.32.0/*",
+        "native-sources/eigen-bc3b39870ecb690a623a3f49149a358b95c5781d/*",
         "project/supply-chain/notices/onnxruntime-linux/*"
       ]
     },
     {
       "name": "ONNX Runtime official Windows x64 distribution notices",
-      "version": "1.31.0",
+      "version": "1.32.0",
       "licence": "MIT project; upstream third-party terms in the complete notices",
-      "source": "https://github.com/microsoft/onnxruntime/releases/tag/v1.31.0",
+      "source": "https://github.com/microsoft/onnxruntime/releases/tag/v1.32.0",
       "patterns": [
         "project/crates/adapter-ocr/assets/runtime/windows/onnxruntime.dll",
-        "native-sources/onnxruntime-1.31.0/*",
-        "native-sources/eigen-1d8b82b0740839c0de7f1242a3585e3390ff5f33/*",
+        "native-sources/ort-1.32.0/*",
+        "native-sources/eigen-bc3b39870ecb690a623a3f49149a358b95c5781d/*",
         "project/supply-chain/notices/onnxruntime-windows/*"
       ]
     },
@@ -87,11 +87,11 @@
     },
     {
       "name": "The Rust standard library and the components bundled with it",
-      "version": "1.99.0",
-      "licence": "MIT OR Apache-2.0 WITH LLVM-exception",
-      "source": "https://github.com/rust-lang/rust/tree/1.99.0/library",
+      "version": "1.100.1",
+      "licence": "Apache-2.0 OR MIT",
+      "source": "https://github.com/rust-lang/rust/tree/1.100.1/library",
       "patterns": [
-        "toolchain/rust-std-1.99.0/*"
+        "toolchain/rust-std-1.100.1/*"
       ]
     },
     {

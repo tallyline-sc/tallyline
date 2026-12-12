@@ -564,6 +564,41 @@ fn r_doc_3_r_sec_8__source_bindings_reject_manifest_only_feature_changes() {
     );
 }
 
+#[test]
+fn r_sec_7_r_sec_8__source_bindings_require_both_packaged_runtimes_intact() {
+    use std::fs::{self, OpenOptions};
+    use std::io::Write;
+
+    let directory = crate::scratch::Scratch::new();
+    let root = copy_bound_source_inputs(&directory);
+    let arguments = [
+        "source-bindings".into(),
+        directory.path().display().to_string(),
+    ];
+    crate::package::run(&arguments).unwrap();
+    for name in RUNTIME_FILES {
+        let copy = directory.path().join(name);
+        let mut file = OpenOptions::new().write(true).open(&copy).unwrap();
+        file.write_all(b"bad").unwrap();
+        drop(file);
+        assert!(crate::package::run(&arguments).is_err(), "{name}");
+        fs::copy(root.join(name), &copy).unwrap();
+        let mut file = OpenOptions::new().append(true).open(&copy).unwrap();
+        file.write_all(&[0]).unwrap();
+        drop(file);
+        assert!(crate::package::run(&arguments).is_err(), "{name}");
+        fs::remove_file(&copy).unwrap();
+        assert!(crate::package::run(&arguments).is_err(), "{name}");
+        fs::copy(root.join(name), &copy).unwrap();
+        crate::package::run(&arguments).unwrap();
+    }
+}
+
+const RUNTIME_FILES: [&str; 2] = [
+    "crates/adapter-ocr/assets/runtime/windows/onnxruntime.dll",
+    "crates/adapter-ocr/assets/runtime/linux/libonnxruntime.so.1.32.0",
+];
+
 fn copy_bound_source_inputs(directory: &crate::scratch::Scratch) -> std::path::PathBuf {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -581,6 +616,11 @@ fn copy_bound_source_inputs(directory: &crate::scratch::Scratch) -> std::path::P
     names.extend(["Cargo.toml", "crates/app/Cargo.toml"]);
     for name in names {
         directory.write(name, &std::fs::read_to_string(root.join(name)).unwrap());
+    }
+    for name in RUNTIME_FILES {
+        let destination = directory.path().join(name);
+        std::fs::create_dir_all(destination.parent().unwrap()).unwrap();
+        std::fs::copy(root.join(name), destination).unwrap();
     }
     root.to_path_buf()
 }
@@ -687,10 +727,10 @@ fn r_nf_2_q_installers__debian_archive_has_safe_layout_modes_and_no_maintainer_s
         "tree/control/control",
         "Package: tallyline\nVersion: 1.2.3\nArchitecture: amd64\nInstalled-Size: 1\n",
     );
-    directory.write("tree/control/md5sums", "900150983cd24fb0d6963f7d28e17f72  usr/bin/tallyline\n900150983cd24fb0d6963f7d28e17f72  usr/lib/tallyline/libonnxruntime.so.1.31.0\n");
+    directory.write("tree/control/md5sums", "900150983cd24fb0d6963f7d28e17f72  usr/bin/tallyline\n900150983cd24fb0d6963f7d28e17f72  usr/lib/tallyline/libonnxruntime.so.1.32.0\n");
     directory.write("tree/data/usr/bin/tallyline", "abc");
     directory.write(
-        "tree/data/usr/lib/tallyline/libonnxruntime.so.1.31.0",
+        "tree/data/usr/lib/tallyline/libonnxruntime.so.1.32.0",
         "abc",
     );
     let output = directory.path().join("package.deb");
@@ -706,7 +746,7 @@ while offset<len(raw):
  h=raw[offset:offset+60]; assert len(h)==60 and h[58:]==b'`\n'; name=h[:16].decode().strip().rstrip('/'); size=int(h[48:58]); assert name not in parts; parts[name]=raw[offset+60:offset+60+size]; offset+=60+size+(size%2)
 assert list(parts)==['debian-binary','control.tar.gz','data.tar.gz'] and parts['debian-binary']==b'2.0\n'
 with tarfile.open(fileobj=io.BytesIO(parts['data.tar.gz']),mode='r:gz') as tar:
- rows={item.name:item for item in tar}; binary=rows['usr/lib/tallyline/tallyline']; runtime=rows['usr/lib/tallyline/libonnxruntime.so.1.31.0']; link=rows['usr/bin/tallyline']; assert binary.mode==runtime.mode==0o755; assert link.issym() and link.linkname=='../lib/tallyline/tallyline'; assert tar.extractfile(binary).read()==b'abc'
+ rows={item.name:item for item in tar}; binary=rows['usr/lib/tallyline/tallyline']; runtime=rows['usr/lib/tallyline/libonnxruntime.so.1.32.0']; link=rows['usr/bin/tallyline']; assert binary.mode==runtime.mode==0o755; assert link.issym() and link.linkname=='../lib/tallyline/tallyline'; assert tar.extractfile(binary).read()==b'abc'
  for item in rows.values(): assert item.uid==item.gid==item.mtime==0
 with tarfile.open(fileobj=io.BytesIO(parts['control.tar.gz']),mode='r:gz') as tar:
  assert {item.name for item in tar}=={'control','md5sums'}; sums=tar.extractfile('md5sums').read().decode(); assert 'usr/bin/tallyline' not in sums; assert '900150983cd24fb0d6963f7d28e17f72  usr/lib/tallyline/tallyline' in sums
@@ -759,6 +799,19 @@ fn r_nf_13__msi_prerequisite_refusal_names_the_runtime_floor_and_microsoft_downl
     }
 }
 
+fn release_report() -> serde_json::Value {
+    serde_json::json!({
+        "schema_version": 2,
+        "rustc_version": env!("CARGO_PKG_RUST_VERSION"),
+        "product": "tallyline",
+        "kind": "release",
+        "version": "9.8.7",
+        "release_tag": "v9.8.7",
+        "source_commit": "0123456789abcdef0123456789abcdef01234567",
+        "target": "x86_64-pc-windows-msvc",
+    })
+}
+
 #[test]
 fn r_nf_11_r_sec_8__prebuilt_identity_admits_only_the_sealed_executable_and_tag() {
     let directory = crate::scratch::Scratch::new();
@@ -767,15 +820,7 @@ fn r_nf_11_r_sec_8__prebuilt_identity_admits_only_the_sealed_executable_and_tag(
         "schema_version": 1,
         "purpose": "release-metadata",
         "application_sha256": "ff7109af899382a34b99be3608b5cc7aee084dac41033e7b59a48a4de2e1e3a7",
-        "build_info": {
-            "schema_version": 1,
-            "product": "tallyline",
-            "kind": "release",
-            "version": "9.8.7",
-            "release_tag": "v9.8.7",
-            "source_commit": "0123456789abcdef0123456789abcdef01234567",
-            "target": "x86_64-pc-windows-msvc"
-        }
+        "build_info": release_report()
     });
     let bytes = serde_json::to_vec_pretty(&receipt).unwrap();
     std::fs::write(directory.path().join("receipt.json"), &bytes).unwrap();
@@ -808,7 +853,7 @@ fn r_nf_11_r_sec_8__prebuilt_identity_admits_only_the_sealed_executable_and_tag(
 fn r_nf_11_r_sec_8__source_job_receipt_is_data_only_and_closes_before_invalid_output() {
     let directory = crate::scratch::Scratch::new();
     directory.write("app", "Harmless prebuilt fixture; never executed.\n");
-    directory.write("compiled.json", r#"{"schema_version":1,"product":"tallyline","kind":"release","version":"9.8.7","release_tag":"v9.8.7","source_commit":"0123456789abcdef0123456789abcdef01234567","target":"x86_64-pc-windows-msvc"}"#);
+    directory.write("compiled.json", &release_report().to_string());
     let app = directory.path().join("app");
     let report = directory.path().join("compiled.json");
     let receipt = directory.path().join("receipt.json");
@@ -852,7 +897,30 @@ fn r_nf_11_r_sec_8__source_job_receipt_is_data_only_and_closes_before_invalid_ou
         std::fs::read(directory.path().join("cli-receipt.json")).unwrap(),
         std::fs::read(&receipt).unwrap()
     );
-    directory.write("compiled.json", r#"{"schema_version":1,"product":"tallyline","kind":"release","version":"9.8.7","release_tag":"v9.8.7","source_commit":null,"target":"x86_64-pc-windows-msvc"}"#);
+    let mut missing = release_report();
+    missing.as_object_mut().unwrap().remove("rustc_version");
+    let ambiguous = release_report()
+        .to_string()
+        .replacen('{', r#"{"rustc_version":"0.0.0","#, 1);
+    let refused = directory.path().join("refused-compiler.json");
+    for invalid in [missing.to_string(), ambiguous] {
+        directory.write("compiled.json", &invalid);
+        assert!(
+            crate::package::run(&[
+                "identity-receipt".into(),
+                "windows".into(),
+                "v9.8.7".into(),
+                app.display().to_string(),
+                report.display().to_string(),
+                refused.display().to_string(),
+            ])
+            .is_err()
+        );
+        assert!(!refused.exists());
+    }
+    let mut partial = release_report();
+    partial["source_commit"] = serde_json::Value::Null;
+    directory.write("compiled.json", &partial.to_string());
     let refused = directory.path().join("refused.json");
     assert!(
         crate::package::write_prebuilt_identity(
@@ -874,7 +942,7 @@ fn r_nf_11_r_sec_8__admitted_preparation_checks_app_identity_before_tools_or_out
         "payload/tallyline.exe",
         "Harmless prebuilt fixture; never executed.\n",
     );
-    directory.write("compiled.json", r#"{"schema_version":1,"product":"tallyline","kind":"release","version":"9.8.7","release_tag":"v9.8.7","source_commit":"0123456789abcdef0123456789abcdef01234567","target":"x86_64-pc-windows-msvc"}"#);
+    directory.write("compiled.json", &release_report().to_string());
     let app = directory.path().join("payload/tallyline.exe");
     let receipt = directory.path().join("receipt.json");
     let seal = crate::package::write_prebuilt_identity(
@@ -912,7 +980,12 @@ fn r_nf_11_r_sec_8__admitted_preparation_checks_app_identity_before_tools_or_out
 fn r_nf_11_r_sec_8__resealed_malformed_receipts_do_not_bypass_intrinsic_admission() {
     let directory = crate::scratch::Scratch::new();
     directory.write("app", "Harmless prebuilt fixture; never executed.\n");
-    let valid = serde_json::json!({"schema_version":1,"purpose":"release-metadata","application_sha256":"ff7109af899382a34b99be3608b5cc7aee084dac41033e7b59a48a4de2e1e3a7","build_info":{"schema_version":1,"product":"tallyline","kind":"release","version":"9.8.7","release_tag":"v9.8.7","source_commit":"0123456789abcdef0123456789abcdef01234567","target":"x86_64-pc-windows-msvc"}});
+    let valid = serde_json::json!({
+        "schema_version": 1,
+        "purpose": "release-metadata",
+        "application_sha256": "ff7109af899382a34b99be3608b5cc7aee084dac41033e7b59a48a4de2e1e3a7",
+        "build_info": release_report(),
+    });
     for (path, wrong) in [
         (vec!["purpose"], serde_json::json!("authenticated-release")),
         (
@@ -930,7 +1003,11 @@ fn r_nf_11_r_sec_8__resealed_malformed_receipts_do_not_bypass_intrinsic_admissio
         ),
         (vec!["build_info", "source_commit"], serde_json::Value::Null),
         (vec!["build_info", "kind"], serde_json::json!("development")),
-        (vec!["build_info", "schema_version"], serde_json::json!(2)),
+        (vec!["build_info", "schema_version"], serde_json::json!(1)),
+        (
+            vec!["build_info", "rustc_version"],
+            serde_json::json!("0.0.0"),
+        ),
     ] {
         let mut value = valid.clone();
         let mut field = &mut value;
@@ -970,7 +1047,17 @@ fn r_nf_11_r_sec_8__resealed_malformed_receipts_do_not_bypass_intrinsic_admissio
 fn r_nf_11__development_admission_is_explicit_and_cannot_claim_a_release_tag() {
     let directory = crate::scratch::Scratch::new();
     directory.write("app", "Harmless prebuilt fixture; never executed.\n");
-    directory.write("compiled.json", r#"{"schema_version":1,"product":"tallyline","kind":"development","version":"0.0.0","release_tag":null,"source_commit":null,"target":"x86_64-pc-windows-msvc"}"#);
+    let report_json = serde_json::json!({
+        "schema_version": 2,
+        "rustc_version": env!("CARGO_PKG_RUST_VERSION"),
+        "product": "tallyline",
+        "kind": "development",
+        "version": "0.0.0",
+        "release_tag": null,
+        "source_commit": null,
+        "target": "x86_64-pc-windows-msvc",
+    });
+    directory.write("compiled.json", &report_json.to_string());
     let app = directory.path().join("app");
     let report = directory.path().join("compiled.json");
     let receipt = directory.path().join("receipt.json");

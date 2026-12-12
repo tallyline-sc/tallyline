@@ -18,7 +18,7 @@ The same price appears as `1,234.56` in English and `1.234,56` in German. In a p
 
 A queue timestamp such as `2026-12-12 14:30:00 UTC` appears as `12.12.2026 14:30:00 UTC` in German. The time stays in UTC. The Star Citizen Fan Kit notices stay in English.
 
-**Current limits.** Both languages are bundled and work offline. Installing, editing and reloading additional packs in the app are planned. Complete keyboard, scaling and screen-reader checks on Windows and Linux remain open.
+**Current limits.** Both languages are bundled and work offline. Installing, editing and reloading additional packs in the app are planned. The app lacks the native screen-reader connection on Windows and Linux. Keyboard, scaling and screen-reader checks remain open on both systems.
 
 ## Adding a language
 

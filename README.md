@@ -55,7 +55,7 @@ cargo run --locked -p tallyline-app -- --assets crates/ui/assets
 
 The assets argument selects the separately shipped fonts and app icon. Portable and installed images keep their approved resources beside the executable. A second launch activates the existing instance and does not start another writer.
 
-Local builds identify themselves as **Development 0.0.0**. `target/debug/tallyline --build-info` (Windows: `tallyline.exe`) prints public compiled metadata and exits before desktop startup. Release versions come from compile-time tag metadata.
+Local builds identify themselves as **Development 0.0.0**. `target/debug/tallyline --build-info` (Windows: `tallyline.exe`) prints public compiled metadata including the Rust compiler version and exits before desktop startup. Release versions come from compile-time tag metadata.
 
 Builds can keep generated outputs outside the checkout using `CARGO_TARGET_DIR`; also set external `TEMP` and `TMP` for test scratch directories. See [external workspace output commands](xtask/README.md#external-workspace-outputs).
 

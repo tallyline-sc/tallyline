@@ -201,20 +201,7 @@ pub(super) fn verify_source_inputs(root: Option<&Path>) -> io::Result<()> {
         .ok_or_else(|| io::Error::other("packaging legal source bindings are malformed"))?;
     for (name, compiled) in sources {
         let material = if let Some(root) = root {
-            let mut path = root.to_path_buf();
-            if !fs::symlink_metadata(&path)?.file_type().is_dir() {
-                return Err(io::Error::other(
-                    "packaging source root must be a directory",
-                ));
-            }
-            for component in Path::new(name).components() {
-                path.push(component);
-                if fs::symlink_metadata(&path)?.file_type().is_symlink() {
-                    return Err(io::Error::other(
-                        "packaging legal source input must not be linked",
-                    ));
-                }
-            }
+            let path = super::source_inputs::unlinked_path(root, Path::new(name))?;
             let metadata = fs::symlink_metadata(&path)?;
             if !metadata.file_type().is_file() || metadata.len() > MAX_NOTICE_BYTES {
                 return Err(io::Error::other(

@@ -1,7 +1,7 @@
-# Approved native runtime data
+# Native runtime data
 
-These are the unchanged official Microsoft ONNX Runtime1.31.0 x64 libraries selected by ADR-0007. The Windows and Linux archives were hash-checked before extracting only the fixed regular library files and their complete licence/notice texts. Archive symlinks, provider libraries, Microsoft CRT files and installers are not included.
+The two official [ONNX Runtime 1.32.0 CPU archives](https://github.com/microsoft/onnxruntime/releases/tag/v1.32.0) match the release digests. Both identify commit `fab30a46491a40f5e4c968b80e8a59acbbb91b53`. The [inventory](provenance.json) binds the regular library files, licences and notices. Keep provider helpers, archive symlinks, CRT files and installers outside the application.
 
-The self-contained build script hashes both native files before compilation. The loader selects only the current platform's fixed filename next to the actual executable, verifies its bytes and host policy, and never consults ORT_DYLIB_PATH or downloads a replacement. The files in this source directory are build inputs; application packaging must place the matching file next to the executable. A developer probe directory does not establish clean-OS/package acceptance.
+The build script verifies both files before compilation. Place only the matching library beside the executable. The loader verifies its bytes and host policy before loading it by absolute path. Keep `ort` and `ort-sys` at 2.0.0-rc.14 with API 31.
 
-The project's licence is MIT; each upstream release also includes a broad ThirdPartyNotices.txt, preserved unchanged under supply-chain/notices/onnxruntime-{windows,linux}. Its optional-component list is not proof that every listed option is linked into these fixed CPU libraries. Corresponding-source and release/legal acceptance retain the existing ADR-0003/O-12 obligations. No new provider, native build or legal decision is selected here.
+The [runtime checks](../../../../docs/dependency-pins.md#onnx-runtime-1320) record local Windows loading and synthetic Small inference. Verify Linux loading, both clean installations and both telemetry measurements before the first release. Include both verified source archives with the release.

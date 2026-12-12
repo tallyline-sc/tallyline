@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Value, json};
 
 /// The source-reviewed Cargo build used to collect target evidence.
-pub const REVIEWED_CARGO: &str = "cargo 1.99.0 (5f94df478 2026-08-27)";
+pub const REVIEWED_CARGO: &str = "cargo 1.100.1 (3acc79c0c 2026-11-05)";
 
 /// Projects metadata onto a complete, depth-prefixed workspace Cargo target tree.
 ///

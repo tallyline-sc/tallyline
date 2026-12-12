@@ -144,8 +144,8 @@ full-feature bindings. Missing evidence or malformed selectors fail closed.
 
 The CLI collects the complete workspace tree directly with locked/offline Cargo,
 normal/build/dev edges, depth prefixes and `{p}|{f}` formatting. The reviewed
-Cargo build is exactly `cargo 1.99.0 (5f94df478 2026-08-27)`; its source at
-[commit 5f94df478](https://github.com/rust-lang/cargo/tree/5f94df478/src/ops/cargo_tree)
+Cargo build is exactly `cargo 1.100.1 (3acc79c0c 2026-11-05)`. Its source at
+[commit 3acc79c0c](https://github.com/rust-lang/cargo/tree/3acc79c0c841844675bc53a605922dbfc441e750/src/ops/cargo_tree)
 uses the target feature resolver, filters inactive platform/optional edges and
 includes host build/procedural-macro dependencies. Collection records that
 Cargo build, the observed Cargo host and the requested target. The parser checks
@@ -210,13 +210,15 @@ Secret-free package source-map PAYLOAD UNPACKED-SOURCE ARCHIVE FRESH-OUTPUT bind
 
 The source.tar.gz archive profile writes all source files with data-only mode 0644. Exact reviewed native scopes now live in supply-chain/package-source-scopes.json alongside locked registry layouts. Package source-verify PAYLOAD ARCHIVE streams the actual archive and checks mapped file bytes and fixed safe metadata without executing or extracting it. Preparation validates the fixed source-capsule.tar.gz before sealing its reference in manifest schema 2; the archive is not copied to the protected stage. Diagnostic stages without a source reference cannot admit a fixture.
 
-Package inject STAGE SEAL FIXTURE and verify-injected STAGE SEAL FIXTURE check immutable inputs before fixture access and allow exact fixture bytes only in payload/tallyline-app-token. The envelope follows the application's ASCII-graphic 1–1024-byte reader contract; actual UEX lexical-format acceptance remains open. These commands do not enable installer backends. Package source-bindings SOURCE-ROOT checks canonical legal profile inputs; the normal check runs it before quality build/test steps. Both target catalogue bytes must be freshly compared before retaining profile hashes after a dependency/legal source change.
+Package inject STAGE SEAL FIXTURE and verify-injected STAGE SEAL FIXTURE check immutable inputs before fixture access and allow exact fixture bytes only in payload/tallyline-app-token. The envelope follows the application's ASCII-graphic 1–1024-byte reader contract; actual UEX lexical-format acceptance remains open. These commands do not enable installer backends. Before the quality build and tests, `cargo xtask check` runs the same validation as `cargo xtask package source-bindings SOURCE-ROOT`. It verifies canonical legal inputs and both unpacked Git LFS runtime files. Each library must have its exact platform size and SHA-256, as in the final package. Other pinned assets keep their 32 MiB limit. Both target catalogue bytes must be freshly compared before retaining profile hashes after a dependency/legal source change.
 
 The source-binding profile additionally includes root Cargo.toml and every actual workspace member manifest. Its compiled member inventory must match the root declaration. Regeneration independently compares current Cargo metadata with the complete bound inventory. A manifest-only feature change invalidates the binding even when Cargo.lock and both catalogue bytes remain unchanged.
 
 ## Prebuilt backend adapters
 
 Package build STAGE SEAL FIXTURE FRESH-OUTPUT clones only verified sealed inputs, checks the clone before fixture access and invokes the fixed native backend plus plain archive writer. It does not read the separate source capsule. Actual final source-free/network-denied distribution acceptance remains pending. Package copyright PAYLOAD FRESH-OUTPUT writes preserved DEP-5 source scopes/terms; package repack-deb PREPARED-TREE FRESH-OUTPUT creates only the fixed safe Debian launcher link and rejects scripts/untrusted links. These data adapters alone do not establish approved target identity. Unit contracts use preinstalled Python 3 standard-library readers as independent parsers, not as packaged/runtime dependencies.
+
+The `package identity-receipt` input is the unmodified compact JSON line from `tallyline --build-info`. Schema two uses sorted keys and a checked `rustc_version`. An optional final LF or CRLF is accepted. Duplicate keys, reformatting, missing fields and compiler mismatches fail before writing. `package identity-verify` checks the schema-one envelope, schema-two report, expected tag, compiler, target, binary digest and seal without running the application.
 
 Package msi-probe APPROVED-TOOLS FRESH-OUTPUT builds/default-validates/decompiles fixed core prerequisite authoring and harmless text data without a fixture or app. The shared 361 CRT rows were independently matched to actual tables and evaluated in a restricted read-only Windows Installer session, with no actions, UI or registry writes. Search properties must be uppercase/public; deliberate overrides are outside the prerequisite preflight's security boundary. Final app-MSI, CRT/install/native-display acceptance remains open. Tool capture discards both output streams before persistence on any bare/wide fixture leak; persisted streams are limited to eight MiB each.
 

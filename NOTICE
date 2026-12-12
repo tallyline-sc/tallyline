@@ -154,56 +154,38 @@ Source code
                 2026-10-14; with the features load-dynamic and api-31 and
                 no default features, so the crate downloads and links
                 nothing
-  Library       the official ONNX Runtime 1.31.0 shared library, loaded at
-                run time from the installation directory after its SHA-256
-                check: onnxruntime.dll (win-x64, SHA-256
-                0c42dc4e278f0968fdf9ebf1b1e54a74c657a9942e70803e453c91993451cf4c)
-                and libonnxruntime.so.1.31.0 (linux-x64, SHA-256
-                469849977cb60744ea160927e1a3a0643fd4c55c0aff743251c6d293402e334e);
-                the archives they come from are in docs/dependency-pins.md
-  Upstream      microsoft/onnxruntime at tag v1.31.0, commit
-                402979ac1bef89dcd55add41eaa7277c407599eb
+  Library       Microsoft ONNX Runtime 1.32.0 for AMD64, loaded from the
+                installation directory by absolute path after SHA-256
+                verification. Each package includes its matching CPU library.
+  Windows       onnxruntime.dll, SHA-256
+                348c3d29d6995eee37e3451825eaddb7ea7400be3afda6ca2286b12bc775f042
+  Linux         libonnxruntime.so.1.32.0, SHA-256
+                4213d6d8c42ac4754865849cb139d31fc39127db6a326babf90bbc81a6eb52fc
+  Upstream      https://github.com/microsoft/onnxruntime/releases/tag/v1.32.0
+                commit fab30a46491a40f5e4c968b80e8a59acbbb91b53
   Licence       MIT
   Copyright     Copyright (c) Microsoft Corporation
-  Third party   statically linked into the library and listed in its
-                ThirdPartyNotices.txt. For the 1.30.0 natives that the
-                earlier plan evaluated: protobuf 33.6, abseil 20250814.0,
-                onnx 1.22.0, re2 2024-07-02, flatbuffers 23.5.26, Eigen
-                (MPL-2.0), XNNPACK, cpuinfo, KleidiAI 1.20.0, nlohmann json
-                3.11.3, SafeInt 3.0.28, GSL 4.2.1, date 3.0.1; in the
-                linux-x64 native only: cpp_client_telemetry 3.10.173.1, curl
-                8.21.0, Mbed TLS 3.6.7 (used under Apache-2.0) and SQLite
-                [re-checked against the library actually shipped]
-  Not included  ThirdPartyNotices.txt covers every ONNX Runtime build. It
-                also lists Intel MKL and a component under the JSON licence;
-                the 1.30.0 CPU natives contain neither (string scan); the
-                same scan is repeated for the pinned library.
-  Text          legal/onnxruntime-windows/ and legal/onnxruntime-linux/:
-                each official1.31.0 archive's complete LICENSE,
-                ThirdPartyNotices.txt and Privacy.md, unmodified under
+  Third party   The complete distribution notices cover optional components.
+                Check which terms apply to the linked CPU libraries before
+                distribution. The component checks for older releases do
+                not establish the composition of these binaries.
+  Text          legal/onnxruntime-windows/ and legal/onnxruntime-linux/
+                contain the original LICENSE, ThirdPartyNotices.txt and
+                Privacy.md from each archive. The copies are retained in
                 supply-chain/notices/onnxruntime-{windows,linux}/.
-                The offline catalogue supplies both distribution records;
-                packaging must ship only the matching native library.
-                Copied bytes were checked against their approved archives
-                on2026-11-02; the broad optional-component notices are not
-                a new claim that all listed options are linked. Source and
-                complete release/legal acceptance below remain open.
-  Source        linked: the tag above; attached: Eigen from
-                eigen-mirror/eigen at the commit pinned in the tag's
-                cmake/deps.txt (MPL-2.0 section 3.2(a)); for 1.30.0 that was
-                commit 1d8b82b0740839c0de7f1242a3585e3390ff5f33
-                [open point O-81: archiving the other cmake/deps.txt
-                sources]
-  Shipped       the two library files above only; the release archives
-                also hold onnxruntime_providers_shared, which the CPU
-                execution provider does not need and which is not shipped
-                (link-mode spike, 2026-10-14)
-  Privacy       the official libraries contain telemetry (1DS over HTTPS on
-                Linux, ETW TraceLogging on Windows); the app's own code sets
-                ORT_DISABLE_TELEMETRY before the first ONNX Runtime call
-                and switches the events off (R-NF-12), which removes the
-                Linux telemetry; the remaining Windows ETW events are
-                accepted (M0 spike, ADR-0008, O-13)
+  Source        Pin the Microsoft source above and Eigen at the revision
+                specified in cmake/deps.txt under MPL-2.0 section 3.2(a).
+                Eigen revision bc3b39870ecb690a623a3f49149a358b95c5781d
+                Include both verified source archives with the release.
+                See supply-chain/source-archives.json and O-81.
+  Privacy       The app sets ORT_DISABLE_TELEMETRY=1 before loading and
+                disables telemetry in its environment. Repeat the Linux
+                and Windows telemetry measurements under ADR-0008 before
+                the first release. The M0 observations apply to the
+                earlier release.
+  Evidence      Both archives matched the official GitHub SHA-256 digests
+                on 2026-12-12. See docs/dependency-pins.md for the static
+                import results and outstanding native checks.
   Amended 2026-10-12 (ADR-0005): the Maven artefact
   com.microsoft.onnxruntime:onnxruntime 1.30.0 and its sources jar are
   replaced by the ort crate and a separately pinned library.
@@ -514,7 +496,7 @@ Source code
   build with the crate tallyline-adapter-uex (issue #24).
 
 2.20 Rust standard library
-  Version       the standard library of the pinned toolchain (Rust 1.99.0,
+  Version       the standard library of the pinned toolchain (Rust 1.100.1,
                 rust-toolchain.toml), statically linked into every binary
   Licence       Apache-2.0 OR MIT, with bundled components under further
                 licences as listed in COPYRIGHT-library.html of the
@@ -522,15 +504,13 @@ Source code
   Text          legal/rust-std/: COPYRIGHT-library.html and the Apache-2.0,
                 MIT, LLVM-exception and Unicode-3.0 texts, copied unmodified
                 from share/doc/rust/ of the pinned toolchain.
-                COPYRIGHT-library.html embeds the licence files of the
-                out-of-tree crates of the standard library, among them the
-                Zlib text of foldhash and the BSL-1.0 text of ryu. The two
-                crates whose texts it does not embed, fortanix-sgx-abi
-                (MPL-2.0) and r-efi (MIT OR Apache-2.0 OR LGPL-2.1-or-later),
-                are dependencies of the SGX and UEFI targets only
-                (library/std/Cargo.toml at tag 1.99.0) and are not linked
-                into the Windows and Linux binaries (O-134)
-  Source        linked: the rust-lang/rust tag of the pinned version
+                COPYRIGHT-library.html includes the Zlib licence of
+                foldhash and the BSL-1.0 licence of ryu. Its catalogue
+                includes components for other targets. The standard
+                library selects fortanix-sgx-abi for Fortanix SGX and
+                r-efi for UEFI (library/std/Cargo.toml, O-134).
+  Source        https://github.com/rust-lang/rust/tree/1.100.1/library
+                https://static.rust-lang.org/dist/2026-11-27/rust-src-1.100.1.tar.xz
 
 
 2.21 Fluent localisation

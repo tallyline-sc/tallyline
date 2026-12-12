@@ -61,19 +61,25 @@ const ASSETS: [(&str, &str); 12] = [
     ),
 ];
 
+pub(super) fn verify_runtime(path: &Path, target: Target) -> io::Result<()> {
+    let (size, expected) = target.runtime_identity();
+    let bytes = super::bounded_file(path, size)?;
+    if u64::try_from(bytes.len()).map_err(io::Error::other)? != size
+        || crate::hashlist::sha256_hex(&bytes) != expected
+    {
+        return Err(io::Error::other(
+            "native library differs from its approved identity",
+        ));
+    }
+    Ok(())
+}
+
 pub(super) fn verify(root: &Path, target: Target) -> io::Result<()> {
     binary(&root.join(target.executable()), target)?;
-    for (path, expected) in ASSETS
-        .into_iter()
-        .chain([(target.runtime(), target.runtime_hash())])
-    {
-        let path = root.join(path);
-        let metadata = fs::symlink_metadata(&path)?;
-        if !metadata.is_file()
-            || metadata.file_type().is_symlink()
-            || metadata.len() > MAX_PINNED_ASSET_BYTES
-            || crate::hashlist::sha256_hex(&fs::read(path)?) != expected
-        {
+    verify_runtime(&root.join(target.runtime()), target)?;
+    for (path, expected) in ASSETS {
+        let bytes = super::bounded_file(&root.join(path), MAX_PINNED_ASSET_BYTES)?;
+        if crate::hashlist::sha256_hex(&bytes) != expected {
             return Err(io::Error::other(
                 "payload asset differs from its approved identity",
             ));

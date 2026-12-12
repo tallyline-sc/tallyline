@@ -34,10 +34,13 @@ pub fn enter_application(
         };
         let tag = json_option(information.release_tag());
         let commit = json_option(information.source_commit());
+        let rustc = env!("TALLYLINE_RUSTC_VERSION");
+        let target = information.target().triple();
+        let version = information.version();
         let report = format!(
-            "{{\"schema_version\":1,\"product\":\"tallyline\",\"kind\":\"{kind}\",\"version\":\"{}\",\"release_tag\":{tag},\"source_commit\":{commit},\"target\":\"{}\"}}\n",
-            information.version(),
-            information.target().triple()
+            "{{\"kind\":\"{kind}\",\"product\":\"tallyline\",\"release_tag\":{tag},\
+             \"rustc_version\":\"{rustc}\",\"schema_version\":2,\"source_commit\":{commit},\
+             \"target\":\"{target}\",\"version\":\"{version}\"}}\n"
         );
         if report.len() > MAX_REPORT_BYTES {
             return Err(io::Error::new(

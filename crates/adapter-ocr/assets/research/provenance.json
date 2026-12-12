@@ -2,7 +2,7 @@
   "schema_version": 1,
   "reviewed": "2026-11-02",
   "scope": "Data-only research catalogue; static source and graph inspection does not prove execution, accuracy, performance, hardware support or product adoption.",
-  "native_runtime": "Existing approved ONNX Runtime 1.31.0 / ort 2.0.0-rc.14 only; unchanged host checks.",
+  "native_runtime": "ONNX Runtime 1.32.0 with ort 2.0.0-rc.14, API 31 and the same host checks. Repeat execution and model measurements for these library bytes.",
   "small_baseline": "../small/provenance.json",
   "models": [
     {

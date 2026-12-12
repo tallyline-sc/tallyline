@@ -157,14 +157,20 @@ impl Target {
     fn runtime(self) -> &'static str {
         match self {
             Self::Windows => "onnxruntime.dll",
-            Self::Linux => "libonnxruntime.so.1.31.0",
+            Self::Linux => "libonnxruntime.so.1.32.0",
         }
     }
 
-    fn runtime_hash(self) -> &'static str {
+    fn runtime_identity(self) -> (u64, &'static str) {
         match self {
-            Self::Windows => "0c42dc4e278f0968fdf9ebf1b1e54a74c657a9942e70803e453c91993451cf4c",
-            Self::Linux => "469849977cb60744ea160927e1a3a0643fd4c55c0aff743251c6d293402e334e",
+            Self::Windows => (
+                20_602_168,
+                "348c3d29d6995eee37e3451825eaddb7ea7400be3afda6ca2286b12bc775f042",
+            ),
+            Self::Linux => (
+                34_824_680,
+                "4213d6d8c42ac4754865849cb139d31fc39127db6a326babf90bbc81a6eb52fc",
+            ),
         }
     }
 
@@ -287,14 +293,37 @@ fn read_fixture(path: &Path) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-/// Checks every recorded canonical project input of the compiled legal profiles.
+fn bounded_file(path: &Path, maximum: u64) -> io::Result<Vec<u8>> {
+    let metadata = std::fs::symlink_metadata(path)?;
+    if !metadata.file_type().is_file() || metadata.len() == 0 || metadata.len() > maximum {
+        return Err(io::Error::other(
+            "package input is not a bounded regular file",
+        ));
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?
+        .take(maximum + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.is_empty() || u64::try_from(bytes.len()).map_err(io::Error::other)? > maximum {
+        return Err(io::Error::other("package input exceeds its byte bound"));
+    }
+    Ok(bytes)
+}
+
+/// Checks the compiled legal profiles and both native libraries against their package pins.
 ///
 /// This source-job/check boundary reads data only and never invokes Cargo or build code.
 ///
 /// # Errors
-/// Returns stale recorded input bytes, malformed profiles or missing/linked source material.
+/// Returns stale recorded inputs, malformed profiles, invalid library bytes or missing/linked files.
 pub fn verify_source_bindings(root: &Path) -> io::Result<()> {
-    legal::verify_source_inputs(Some(root))
+    legal::verify_source_inputs(Some(root))?;
+    for target in [Target::Windows, Target::Linux] {
+        let directory = Path::new("crates/adapter-ocr/assets/runtime").join(target.name());
+        let path = source_inputs::unlinked_path(root, &directory.join(target.runtime()))?;
+        payload::verify_runtime(&path, target)?;
+    }
+    Ok(())
 }
 
 /// Retains bounded tool output only after checking both streams for fixture disclosure.

@@ -15,6 +15,8 @@ mod settings_wiring;
 mod submission_wiring;
 mod update_wiring;
 
+// Keep the OCR asset integrity checks in standalone app builds (S-22).
+use tallyline_adapter_ocr as _;
 use tallyline_ui::api::{Catalogue, DesktopShell, configure_fonts};
 
 fn main() -> Result<std::process::ExitCode, Box<dyn std::error::Error>> {

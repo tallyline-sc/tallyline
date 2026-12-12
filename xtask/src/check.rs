@@ -14,7 +14,7 @@ pub enum Step {
     NativeScope,
     /// The exact owner-approved literal assembly inventory and activation scope.
     NativeAssembly,
-    /// Fresh canonical inputs bound by the approved packaging legal profiles.
+    /// Canonical legal inputs and both pinned native runtime files for packaging.
     PackageLegalSources,
     /// The reviewed build-script and procedural-macro inventory of S-12.
     BuildCode,

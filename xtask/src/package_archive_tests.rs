@@ -16,7 +16,7 @@ use crate::scratch::Scratch;
 fn r_nf_2_q_installers__archives_keep_shared_libraries_as_data() {
     let directory = Scratch::new();
     directory.write("payload/tallyline", "application fixture");
-    directory.write("payload/libonnxruntime.so.1.31.0", "library fixture");
+    directory.write("payload/libonnxruntime.so.1.32.0", "library fixture");
     let input = directory.path().join("payload");
     #[cfg(unix)]
     {
@@ -24,7 +24,7 @@ fn r_nf_2_q_installers__archives_keep_shared_libraries_as_data() {
         use std::fs::Permissions;
         use std::os::unix::fs::PermissionsExt;
 
-        for (name, mode) in [("tallyline", 0o755), ("libonnxruntime.so.1.31.0", 0o644)] {
+        for (name, mode) in [("tallyline", 0o755), ("libonnxruntime.so.1.32.0", 0o644)] {
             fs::set_permissions(input.join(name), Permissions::from_mode(mode))
                 .expect("set fixture permissions");
         }
@@ -32,7 +32,7 @@ fn r_nf_2_q_installers__archives_keep_shared_libraries_as_data() {
     directory.write(
         "inspect.py",
         r#"import sys, tarfile, zipfile
-expected = {'tallyline/tallyline': 0o755, 'tallyline/libonnxruntime.so.1.31.0': 0o644}
+expected = {'tallyline/tallyline': 0o755, 'tallyline/libonnxruntime.so.1.32.0': 0o644}
 if sys.argv[1] == 'zip':
     with zipfile.ZipFile(sys.argv[2]) as archive:
         actual = {name: archive.getinfo(name).external_attr >> 16 & 0o777 for name in expected}

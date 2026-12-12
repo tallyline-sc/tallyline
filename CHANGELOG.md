@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Update ONNX Runtime to 1.32.0 and Rust to 1.100.1. The schema-two `--build-info` report includes the checked compiler version. Packaging rejects stale reports. Repeat telemetry measurements before the first release (R-NF-12, R-SEC-3, R-SEC-8).
+
 - Choose from six sizes for text and controls, from 80% to 200% with 100% as the default. Settings schema 7 saves the size and language across restarts and uses the coordinated pre-upgrade backup. Explore the updated design system in the offline preview (R-UI-7, R-UI-17, R-NF-5, R-NF-11).
 
 - Start locally with optional account and test setup, follow the suggested Home action and see which submissions need attention. Queue navigation fits the sidebar and UEX row statuses have an explicit prefix (R-UI-1, R-UI-8, R-API-4, R-SUB-8).

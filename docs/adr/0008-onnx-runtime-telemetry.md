@@ -31,11 +31,11 @@ The spike lives on the branch `prototype/ort-telemetry` (never merged; full reco
 1. **Both platforms:** before the first ONNX Runtime call, `adapter-platform` sets `ORT_DISABLE_TELEMETRY=1` in the process environment, and `adapter-ocr` builds the environment with `with_telemetry(false)`. On Linux the variable is what removes the telemetry; on Windows neither removes it, but the setting limits the events to environment creation while no further trace session enables the provider, and the variable covers a Windows library that carries the 1DS uploader.
 2. **Windows:** the ETW events of the official library that remain with this mitigation are **accepted**. They are listed in the data-flow inventory (02 §9 row X1) and in the user documentation. The app itself opens no connection for them; whether they leave the machine is governed by the user's Windows diagnostic-data settings.
 3. **No `--no_telemetry` build** is made for now.
-4. **Re-measure on every ONNX Runtime update:** the update pull request repeats the telemetry measurement of the spike on both platforms; a library that sends from the process, or that ignores the variable on Linux, reopens this decision.
+4. **Re-measure on both platforms.** Owner amendment of 12 December 2026. Before the first release, development builds may update ONNX Runtime with the mitigations in place. Repeat the full spike and smoke test on the final Windows and Linux libraries before publication. Link evidence to each exact digest. Any change to either library or its initialisation invalidates the affected evidence. The 1.31.0 findings above cannot establish 1.32.0 behaviour. After the first release, repeat the measurement in every runtime update PR. Reopen this decision if the app sends data, the Linux switch fails or additional Windows events appear.
 5. **Smoke test:** the network check of R-NF-12 starts the app with an environment cleared of the CI variables and `ORT_RUNNING_UNIT_TESTS`, and runs once more without `ORT_DISABLE_TELEMETRY` as a control that must show the uploader's connection, so a silent library cannot pass it falsely.
 
 ## Consequences
 
 - 01 R-NF-12, 02 §8 and §9 row X1, 09 §3a, 10 §2.5, `NOTICE` 2.3, `README.md`, `.github/SECURITY.md`, `CLAUDE.md` and the 04 roadmap and risk table state this decision; O-13 is decided.
-- The `unsafe` `set_var` call stays the planned site of 09 §3a, now required on Linux by measurement.
+- The launcher prepares the child environment before native bootstrap. It leaves the parent process environment intact.
 - Windows users with diagnostic data switched on may have ONNX Runtime's initialisation events collected by Windows; the user guide (R-DOC-1, from M1) says so.

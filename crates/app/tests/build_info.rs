@@ -80,7 +80,8 @@ fn r_nf_11_r_sec_8__headless_identity_returns_before_the_native_bootstrap_port()
     assert!(!called.get());
     assert!(output.len() <= 1024);
     let report: serde_json::Value = serde_json::from_slice(&output).unwrap();
-    assert_eq!(report["schema_version"], 1);
+    assert_eq!(report["schema_version"], 2);
+    assert_eq!(report["rustc_version"], env!("CARGO_PKG_RUST_VERSION"));
     assert_eq!(report["kind"], "release");
     assert_eq!(report["version"], "9.8.7");
     assert_eq!(report["release_tag"], "v9.8.7");
@@ -137,6 +138,7 @@ fn r_nf_11_r_sec_8__actual_headless_process_needs_no_resources_or_user_state() {
         .env_clear()
         .env("PATH", "")
         .env("TALLYLINE_RELEASE_TAG", "v99.98.97")
+        .env("TALLYLINE_RUSTC_VERSION", "0.0.0")
         .env(
             "TALLYLINE_RELEASE_COMMIT",
             "ffffffffffffffffffffffffffffffffffffffff",
@@ -183,8 +185,10 @@ fn r_nf_11_r_sec_8__actual_headless_process_needs_no_resources_or_user_state() {
     assert!(output.stderr.is_empty());
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     let info = tallyline_app::api::compiled_build_information().unwrap();
-    assert_eq!(report["schema_version"], 1);
+    assert_eq!(report["schema_version"], 2);
+    assert_eq!(report["rustc_version"], env!("CARGO_PKG_RUST_VERSION"));
     assert_eq!(report["product"], "tallyline");
+    assert_eq!(output.stdout, format!("{report}\n").as_bytes());
     assert_eq!(report["version"], info.version());
     assert_eq!(report["target"], info.target().triple());
     assert_eq!(std::fs::read_dir(&directory).unwrap().count(), 0);

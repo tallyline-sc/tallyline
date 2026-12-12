@@ -100,9 +100,9 @@ fn loader_probe() {
 }
 
 #[cfg(windows)]
-const LIBRARY: (&str, &str, u64) = ("windows", "onnxruntime.dll", 17_253_176);
+const LIBRARY: (&str, &str, u64) = ("windows", "onnxruntime.dll", 20_602_168);
 #[cfg(target_os = "linux")]
-const LIBRARY: (&str, &str, u64) = ("linux", "libonnxruntime.so.1.31.0", 29_345_384);
+const LIBRARY: (&str, &str, u64) = ("linux", "libonnxruntime.so.1.32.0", 34_824_680);
 
 fn run_prepared_probe(mode: &str, verified: bool) -> std::io::Result<()> {
     run_owned_probe(mode, |directory| {

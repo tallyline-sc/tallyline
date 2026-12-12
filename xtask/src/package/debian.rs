@@ -26,7 +26,7 @@ pub(super) fn build(
     fs::create_dir(&packager)?;
     let resources = [
         "assets",
-        "libonnxruntime.so.1.31.0",
+        description.target.runtime(),
         "legal",
         "LICENSE",
         "NOTICE",

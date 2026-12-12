@@ -47,7 +47,7 @@ Compare 16, 20 and 24 logical px at the same 1.5 logical px stroke. Check that t
 | Colour-vision deficiency simulation and independent cross-check | No result recorded for the current egui rendition |
 | Rendered contrast | Native egui pixel measurements outstanding on Windows and Linux |
 | Manual keyboard, scaling, motion, contrast, glyph and screen-reader protocol | No completed platform matrix recorded |
-| Language and accessibility | The two bundled languages and six combined sizes are available. User pack tools, live reload, independent text scaling, full AccessKit coverage and native workflow checks remain open. |
+| Language and accessibility | The two bundled languages and six combined sizes are available. User pack tools, live reload, independent text scaling, complete AccessKit semantics, the native bridge and workflow checks on both systems remain open. |
 
 ## Acceptance protocol
 
@@ -57,7 +57,9 @@ Apply [ADR-0016](../adr/0016-language-and-accessibility.md) to R-UI-17, R-UI-17a
 
 On 12 December 2026 the Windows AMD64 development build (Windows 10.0.26300, egui and eframe 0.38.0, wgpu, executable SHA-256 `71600101840dff7c5c1239aeb600f981970f087663dcddba8d8a50a489a1a773`) showed the English [already-running notice](../../crates/ui/src/activation.rs). An isolated profile held the instance lock without an activation listener. This path starts no account worker. The two-line message and **Close** button were visible. Clicking the button closed the window with exit status zero.
 
-Two Windows UI Automation observations exposed only window chrome. Neither contained the message or the in-app button. The desktop feature tree omitted `eframe/accesskit`. Treat this as an open R-UI-17a failure. Check the standalone window as well as the main window when integrating the native bridge. Verify that users can read the message and invoke **Close** by keyboard and assistive technology in each bundled language. This observation covers no screen reader, installed package or Linux session.
+Two Windows UI Automation observations exposed only window chrome. Neither contained the message or the in-app button. This observation covers no screen reader, installed package or Linux session.
+
+The [desktop configuration](../../Cargo.toml) omits `eframe/accesskit` for both windows. The egui tests can inspect widget semantics without a native bridge. Integration with Windows UI Automation and Linux AT-SPI remains open under R-UI-17a. Test both windows after integration. The [standalone notice](../../crates/app/src/main.rs) uses a fixed 420 × 140 logical viewport and the system language. Repeat with English and German system preferences, each time selecting the other language in the main window. Check for clipping at enlarged text sizes and verify that users can read the message and invoke **Close** by keyboard and assistive technology.
 
 ### Evidence for each candidate
 

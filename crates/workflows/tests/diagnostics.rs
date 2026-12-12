@@ -43,7 +43,7 @@ fn r_nf_6_r_doc_2__a_preview_is_allowlisted_and_masked_before_the_explicit_save(
     let inputs = vec![
         DiagnosticInput::new(
             DiagnosticSection::Build,
-            "Tallyline development; Rust 1.99.0",
+            "Tallyline development; Rust 1.100.1",
         )
         .unwrap(),
         DiagnosticInput::new(

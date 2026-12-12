@@ -44,15 +44,15 @@ const PINS: [Pin; 5] = [
         key: "TALLYLINE_RUNTIME_WINDOWS",
         file: "onnxruntime.dll",
         directory: "runtime/windows",
-        sha256: "0c42dc4e278f0968fdf9ebf1b1e54a74c657a9942e70803e453c91993451cf4c",
-        bytes: 17_253_176,
+        sha256: "348c3d29d6995eee37e3451825eaddb7ea7400be3afda6ca2286b12bc775f042",
+        bytes: 20_602_168,
     },
     Pin {
         key: "TALLYLINE_RUNTIME_LINUX",
-        file: "libonnxruntime.so.1.31.0",
+        file: "libonnxruntime.so.1.32.0",
         directory: "runtime/linux",
-        sha256: "469849977cb60744ea160927e1a3a0643fd4c55c0aff743251c6d293402e334e",
-        bytes: 29_345_384,
+        sha256: "4213d6d8c42ac4754865849cb139d31fc39127db6a326babf90bbc81a6eb52fc",
+        bytes: 34_824_680,
     },
 ];
 

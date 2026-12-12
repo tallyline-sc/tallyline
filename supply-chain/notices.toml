@@ -10,9 +10,9 @@ files = [
     { toolchain = "share/doc/rust/licenses/Unicode-3.0.txt" },
 ]
 [component.catalogue]
-version = "1.99.0"
-licence = "MIT OR Apache-2.0 WITH LLVM-exception"
-source = "https://github.com/rust-lang/rust/tree/1.99.0/library"
+version = "1.100.1"
+licence = "Apache-2.0 OR MIT"
+source = "https://github.com/rust-lang/rust/tree/1.100.1/library"
 copyright = ["The Rust Project Developers (see https://thanks.rust-lang.org)"]
 
 [[component]]
@@ -196,9 +196,9 @@ name = "ONNX Runtime official Windows x64 distribution notices"
 shipped = "always"
 files = [{ repository = "supply-chain/notices/onnxruntime-windows/LICENSE" }, { repository = "supply-chain/notices/onnxruntime-windows/ThirdPartyNotices.txt" }, { repository = "supply-chain/notices/onnxruntime-windows/Privacy.md" }]
 [component.catalogue]
-version = "1.31.0"
+version = "1.32.0"
 licence = "MIT project; upstream third-party terms in the complete notices"
-source = "https://github.com/microsoft/onnxruntime/releases/tag/v1.31.0"
+source = "https://github.com/microsoft/onnxruntime/releases/tag/v1.32.0"
 copyright = ["Microsoft Corporation; complete third-party authorship and terms in ThirdPartyNotices.txt"]
 
 [[component]]
@@ -207,9 +207,9 @@ name = "ONNX Runtime official Linux x64 distribution notices"
 shipped = "always"
 files = [{ repository = "supply-chain/notices/onnxruntime-linux/LICENSE" }, { repository = "supply-chain/notices/onnxruntime-linux/ThirdPartyNotices.txt" }, { repository = "supply-chain/notices/onnxruntime-linux/Privacy.md" }]
 [component.catalogue]
-version = "1.31.0"
+version = "1.32.0"
 licence = "MIT project; upstream third-party terms in the complete notices"
-source = "https://github.com/microsoft/onnxruntime/releases/tag/v1.31.0"
+source = "https://github.com/microsoft/onnxruntime/releases/tag/v1.32.0"
 copyright = ["Microsoft Corporation; complete third-party authorship and terms in ThirdPartyNotices.txt"]
 
 [[component]]

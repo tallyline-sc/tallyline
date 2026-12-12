@@ -169,7 +169,12 @@ fn file_mode(path: &Path, metadata: &fs::Metadata) -> u32 {
     if metadata.is_dir()
         || path.ends_with("usr/bin/tallyline")
         || path.ends_with("usr/lib/tallyline/tallyline")
-        || path.ends_with("usr/lib/tallyline/libonnxruntime.so.1.31.0")
+        || (path
+            .file_name()
+            .is_some_and(|name| name == super::Target::Linux.runtime())
+            && path
+                .parent()
+                .is_some_and(|parent| parent.ends_with("usr/lib/tallyline")))
     {
         0o755
     } else {

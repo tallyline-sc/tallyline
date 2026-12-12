@@ -819,9 +819,10 @@ fn native_assembly_passes(root: &Path, review: &Path) -> io::Result<bool> {
     )?;
     let cargo_version = cargo_stdout(root, &["--version", "--verbose"])?;
     if cargo_version.lines().next() != Some(xtask::target_graph::REVIEWED_CARGO) {
-        return Err(io::Error::other(
-            "target-tree evidence requires reviewed Cargo 1.99.0 commit 5f94df478",
-        ));
+        return Err(io::Error::other(format!(
+            "target-tree evidence requires {}",
+            xtask::target_graph::REVIEWED_CARGO
+        )));
     }
     let host = cargo_version
         .lines()

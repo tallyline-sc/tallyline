@@ -84,7 +84,7 @@ impl OcrRuntime {
         let (recognizer, ctc_emitted_labels) =
             run_tensor(self, assets, OcrArtifact::SmallRecognizer, [1, 3, 48, 320])?;
         Ok(SmallModelSmoke {
-            profile: "ort131-small-zero-1x1-level3-noarena-nopattern-nospin-v1",
+            profile: "ort132-small-zero-1x1-level3-noarena-nopattern-nospin-v1",
             detector,
             recognizer,
             dictionary_classes: assets.decoder().class_count(),

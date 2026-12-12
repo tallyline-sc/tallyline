@@ -73,6 +73,8 @@ jobs:
           actual=$(rustc --version | cut -d' ' -f2)
           test -n "$pinned"
           test "$pinned" = "$actual"
+          rustc -vV
+          cargo -V
 
       - name: Install pinned cargo-llvm-cov
         timeout-minutes: 3

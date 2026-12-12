@@ -164,9 +164,12 @@ fn resolved_target_selectors_preserve_exclusion_and_pin_provenance() {
     let mut targets: std::collections::BTreeMap<_, _> = [("windows", windows), ("linux", linux)]
         .map(|(target, graph)| {
             let mut input = metadata();
-            input["tallyline_target_tree"] = json!({"cargo":crate::target_graph::REVIEWED_CARGO,
-            "host":"x86_64-pc-windows-msvc","target":target,
-            "graph":serde_json::from_str::<Value>(&graph).unwrap()});
+            input["tallyline_target_tree"] = json!({
+                "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+                "host": "x86_64-pc-windows-msvc",
+                "target": target,
+                "graph": serde_json::from_str::<Value>(&graph).unwrap()
+            });
             (target.to_owned(), input.to_string())
         })
         .into();
@@ -187,7 +190,10 @@ fn resolved_target_selectors_preserve_exclusion_and_pin_provenance() {
     assert!(check(&targets).unwrap().is_empty());
     let good = targets.clone();
     for (field, value) in [
-        ("cargo", json!("cargo 1.100.0")),
+        ("cargo", json!("cargo 1.99.0 (5f94df478 2026-08-27)")),
+        ("cargo", json!("cargo 1.100.1 (5f94df478 2026-11-05)")),
+        ("cargo", json!("cargo 1.100.1 (3acc79c0c 2026-11-04)")),
+        ("cargo", json!("cargo 1.100.1")),
         ("host", json!("aarch64-unknown-linux-gnu")),
         ("target", json!("wrong")),
         ("graph", json!({})),

@@ -6,7 +6,7 @@
 use super::Target;
 use serde_json::{Value, json};
 use std::fs;
-use std::io::{self, Read, Write};
+use std::io::{self, Write};
 use std::path::Path;
 
 const MAX_RECEIPT_BYTES: u64 = 8192;
@@ -19,7 +19,7 @@ pub(super) fn read(
     target: Target,
     tag: &str,
 ) -> io::Result<Value> {
-    let bytes = bounded_file(receipt, MAX_RECEIPT_BYTES)?;
+    let bytes = super::bounded_file(receipt, MAX_RECEIPT_BYTES)?;
     if !hexadecimal(seal, 64) || crate::hashlist::sha256_hex(&bytes) != seal {
         return Err(io::Error::other("prebuilt identity receipt seal mismatch"));
     }
@@ -54,6 +54,7 @@ pub(super) fn validate(
         &[
             "schema_version",
             "product",
+            "rustc_version",
             "kind",
             "version",
             "release_tag",
@@ -63,7 +64,8 @@ pub(super) fn validate(
     )?;
     let version = super::release_version(tag)?;
     if receipt["schema_version"].as_u64() != Some(1)
-        || report["schema_version"].as_u64() != Some(1)
+        || report["schema_version"].as_u64() != Some(2)
+        || report["rustc_version"].as_str() != Some(env!("CARGO_PKG_RUST_VERSION"))
         || report["product"].as_str() != Some("tallyline")
         || report["target"].as_str() != Some(target.triple())
         || report["version"].as_str() != Some(version)
@@ -97,31 +99,14 @@ pub(super) fn validate(
         .as_str()
         .filter(|digest| hexadecimal(digest, 64))
         .ok_or_else(|| io::Error::other("invalid prebuilt executable digest"))?;
-    if crate::hashlist::sha256_hex(&bounded_file(application, MAX_APPLICATION_BYTES)?) != digest {
+    if crate::hashlist::sha256_hex(&super::bounded_file(application, MAX_APPLICATION_BYTES)?)
+        != digest
+    {
         return Err(io::Error::other(
             "prebuilt executable differs from admitted metadata",
         ));
     }
     Ok(())
-}
-
-fn bounded_file(path: &Path, maximum: u64) -> io::Result<Vec<u8>> {
-    let metadata = fs::symlink_metadata(path)?;
-    if !metadata.file_type().is_file() || metadata.len() == 0 || metadata.len() > maximum {
-        return Err(io::Error::other(
-            "prebuilt identity input is not a bounded regular file",
-        ));
-    }
-    let mut bytes = Vec::new();
-    fs::File::open(path)?
-        .take(maximum + 1)
-        .read_to_end(&mut bytes)?;
-    if bytes.is_empty() || u64::try_from(bytes.len()).map_err(io::Error::other)? > maximum {
-        return Err(io::Error::other(
-            "prebuilt identity input exceeds its byte bound",
-        ));
-    }
-    Ok(bytes)
 }
 
 fn fields(value: &Value, expected: &[&str]) -> io::Result<()> {
@@ -149,13 +134,22 @@ pub(super) fn write(
     target: Target,
     tag: &str,
 ) -> io::Result<String> {
-    let report: Value = serde_json::from_slice(&bounded_file(report, 1024)?)?;
+    let bytes = super::bounded_file(report, 1024)?;
+    let line = bytes
+        .strip_suffix(b"\r\n")
+        .or_else(|| bytes.strip_suffix(b"\n"))
+        .unwrap_or(&bytes);
+    let report: Value = serde_json::from_slice(line)?;
+    if serde_json::to_vec(&report)? != line {
+        return Err(io::Error::other("noncanonical compiled build report"));
+    }
     let purpose = match report.get("kind").and_then(Value::as_str) {
         Some("development") => "development",
         Some("release") => "release-metadata",
         _ => return Err(io::Error::other("unknown compiled metadata kind")),
     };
-    let digest = crate::hashlist::sha256_hex(&bounded_file(application, MAX_APPLICATION_BYTES)?);
+    let digest =
+        crate::hashlist::sha256_hex(&super::bounded_file(application, MAX_APPLICATION_BYTES)?);
     let receipt = json!({"schema_version":1,"purpose":purpose,"application_sha256":digest,"build_info":report});
     validate(&receipt, application, target, tag)?;
     let bytes = serde_json::to_vec_pretty(&receipt)?;

@@ -4,7 +4,30 @@
 //! Canonical legal-profile inputs and the exact workspace manifest inventory.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
 use std::io;
+use std::path::{Component, Path, PathBuf};
+
+pub(super) fn unlinked_path(root: &Path, relative: &Path) -> io::Result<PathBuf> {
+    if !fs::symlink_metadata(root)?.is_dir() {
+        return Err(io::Error::other(
+            "packaging source root must be a directory",
+        ));
+    }
+    let mut path = root.to_path_buf();
+    for component in relative.components() {
+        let Component::Normal(name) = component else {
+            return Err(io::Error::other("invalid packaging source component"));
+        };
+        path.push(name);
+        if fs::symlink_metadata(&path)?.file_type().is_symlink() {
+            return Err(io::Error::other(
+                "packaging source input must not be linked",
+            ));
+        }
+    }
+    Ok(path)
+}
 
 pub(super) fn compiled() -> io::Result<BTreeMap<&'static str, &'static [u8]>> {
     let sources = BTreeMap::from([

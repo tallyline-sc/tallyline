@@ -50,6 +50,8 @@ A review of the Rust ecosystem on 2026-10-12 (primary pages of rten, tract, ocrs
 
 **D10 Toolchain.** Stable Rust, edition 2024, pinned in `rust-toolchain.toml`, raised in its own pull requests roughly every second or third release. O-9 (JDK 27 or 25) is moot.
 
+**Owner amendment, 12 December 2026.** Include Rust 1.100.1 in the existing [implementation PR](https://github.com/tallyline-sc/tallyline/pull/152) before the first release. This one exception changes the PR boundary only. Check the actual compiler in the application report and packaging receipt. Keep the corpus, installer, installed launch and native checks on the release checklist. Later upgrades still require their own PR.
+
 **D11 Code comments.** `///` and `//!` rustdoc stay; `#[expect(lint, reason = "…")]` and `#[allow(lint, reason = "…")]` may carry one short sentence (exception recorded in the owner's global `CLAUDE.md` on 2026-10-12); a plain `//` stays forbidden. `#![deny(missing_docs)]` in every crate.
 
 **D12 Build tooling in Rust.** Repository checks and generators (English check, header check, token and icon generation, architecture rules over `cargo metadata`) are an `xtask` crate. GitHub Actions YAML and installer configuration are the only non-Rust sources.

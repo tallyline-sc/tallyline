@@ -116,7 +116,7 @@ impl OcrRuntime {
     /// Returns the accepted runtime release identity checked before native loading.
     #[must_use]
     pub const fn version(&self) -> &'static str {
-        "1.31.0"
+        "1.32.0"
     }
 }
 

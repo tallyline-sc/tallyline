@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 const WIX_MANIFEST: &str = include_str!("../../../supply-chain/wix/tool-manifest.json");
 const WIX_MANIFEST_SHA256: &str =
-    "3f9834599d030a8af18e5d926dd2de07dd04394109681103414500c9adabf794";
+    "5a0284bcd58c602ebbaa848c4e01ff565a8944dfda1073ae6c169914593b66c1";
 const PACKAGER_SHA256: &str = "59a00a50ce45bb3d8940ff86b4b982269e28ad2b1e2ad2a3b78e3a654bd68593";
 
 /// Checks the complete approved packaging-tool tree without executing any supplied file.

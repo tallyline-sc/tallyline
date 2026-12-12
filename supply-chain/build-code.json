@@ -1716,6 +1716,20 @@
       ]
     },
     {
+      "name": "tallyline-app",
+      "version": "0.1.0",
+      "kind": "custom-build",
+      "workspace": {
+        "manifest_path": "crates/app/Cargo.toml",
+        "source_path": "crates/app/build.rs"
+      },
+      "source_sha256": "4b85c5b22e9a73039a93fd4c44a32a06e2431b43c1735446d0ddfdd1d9adf1a4",
+      "behaviour": "Queries Cargo's selected Rust compiler with --version and emits only the version matching the workspace Rust version. The build fails on a missing or different compiler.",
+      "review_scope": "One compiler invocation with a fixed argument, no shell, network, download or application execution.",
+      "reviewed": "2026-12-12",
+      "reviewer": "Codex GPT-6"
+    },
+    {
       "name": "tallyline-adapter-ocr",
       "version": "0.1.0",
       "kind": "custom-build",
@@ -1723,11 +1737,11 @@
         "manifest_path": "crates/adapter-ocr/Cargo.toml",
         "source_path": "crates/adapter-ocr/build.rs"
       },
-      "source_sha256": "d62097b8cf7d6ee5fedf507b708070ffc67a3a883eb2d36b98ebf3174c634632",
+      "source_sha256": "2060f5ebaeea5b434221ef8563aa883281840f576ec7468c92841b593287ab03",
       "behaviour": "Reads only the three committed fixed Small OCR data files and both official pinned runtime library files, checks exact byte sizes and streaming SHA-256, and emits public compile-time file/hash/size identities plus Cargo rebuild directives. No network, subprocess, native compilation, runtime library or model execution.",
-      "review_scope": "Complete self-contained script read. All expected hashes and own build logic are in this exact source; sha2 is the existing pinned reviewed build dependency. This is S-12 source/behaviour review, not a native runtime, model accuracy, packaging or clean-OS acceptance certificate.",
-      "reviewed": "2026-11-02",
-      "reviewer": "GPT-6.1 Sol (AI agent)"
+      "review_scope": "The runtime pin update changes the two file sizes and SHA-256 digests and the Linux filename. The build script keeps its existing inputs and verification logic. Native execution and packaging checks remain open.",
+      "reviewed": "2026-12-12",
+      "reviewer": "Codex GPT-6 (static pin comparison)"
     },
     {
       "name": "async-trait",
