@@ -11,6 +11,7 @@ use std::time::Duration;
 
 use tallyline_submission::api::model::StorageFailure;
 use tokio::net::UnixStream;
+use zbus::connection::{AuthMechanism, Builder};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_ADDRESS_BYTES: usize = 4096;
@@ -47,8 +48,9 @@ impl LinuxCredentialBus {
             .await
             .map_err(|_| StorageFailure::Unavailable)?;
         verify_peer(&stream, uid)?;
-        let connection = zbus::connection::Builder::unix_stream(stream)
-            .auth_mechanism(zbus::AuthMechanism::External)
+        let stream = stream.into_std().map_err(|_| StorageFailure::Unavailable)?;
+        let connection = Builder::unix_stream(stream)
+            .auth_mechanism(AuthMechanism::External)
             .build()
             .await
             .map_err(|_| StorageFailure::Unavailable)?;

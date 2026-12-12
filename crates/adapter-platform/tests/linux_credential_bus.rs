@@ -32,21 +32,13 @@ fn peer(
         let mut line = String::new();
         stream.read_line(&mut line)?;
         assert!(line.starts_with("\0AUTH EXTERNAL "), "{line:?}");
-        if !accept_auth {
-            stream.get_mut().write_all(b"REJECTED ANONYMOUS\r\n")?;
-            line.clear();
-            assert_eq!(stream.read_line(&mut line)?, 0);
-            return Ok(());
-        }
-        write!(stream.get_mut(), "OK {GUID}\r\n")?;
         line.clear();
         stream.read_line(&mut line)?;
         assert_eq!(line, "NEGOTIATE_UNIX_FD\r\n");
-        stream.get_mut().write_all(b"AGREE_UNIX_FD\r\n")?;
         line.clear();
         stream.read_line(&mut line)?;
         assert_eq!(line, "BEGIN\r\n");
-        hello(&mut stream)?;
+        hello(&mut stream, accept_auth)?;
         let mut byte = [0];
         assert_eq!(stream.read(&mut byte)?, 0);
         Ok(())
@@ -55,6 +47,7 @@ fn peer(
 
 fn hello(
     stream: &mut BufReader<UnixStream>,
+    accept_auth: bool,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let mut header = [0; 16];
     stream.read_exact(&mut header)?;
@@ -65,6 +58,11 @@ fn hello(
     let mut rest = vec![0; fields.next_multiple_of(8) + body];
     stream.read_exact(&mut rest)?;
     assert!(rest.windows(5).any(|part| part == b"Hello"));
+    if !accept_auth {
+        stream.get_mut().write_all(b"REJECTED ANONYMOUS\r\n")?;
+        return Ok(());
+    }
+    write!(stream.get_mut(), "OK {GUID}\r\nAGREE_UNIX_FD\r\n")?;
     let mut reply = b"l\x02\0\x01\x09\0\0\0\x01\0\0\0\x0f\0\0\0\x05\x01u\0".to_vec();
     reply.extend_from_slice(&serial);
     reply.extend_from_slice(b"\x08\x01g\0\x01s\0\0\x04\0\0\0:1.1\0");

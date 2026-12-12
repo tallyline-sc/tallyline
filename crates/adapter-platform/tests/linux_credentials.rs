@@ -21,17 +21,20 @@ use tallyline_submission::api::model::{
     CredentialCandidate, CredentialValues, Persistence, StorageFailure, ValidatedAccount,
 };
 use tallyline_submission::api::{CredentialApplication, SecretStore};
-use zbus::zvariant::{
-    Endian, OwnedObjectPath, OwnedValue, Type, Value,
-    serialized::{Context, Data},
-};
+use zbus::wire::Endian;
+use zbus::wire::serialized::{Context, Data};
+use zbus::{DynamicType, Message, OwnedObjectPath, OwnedVariant, Type, Variant};
 
 const ITEM: &str = "/org/freedesktop/secrets/collection/dummy/item";
 const COLLECTION: &str = "/org/freedesktop/secrets/collection/dummy";
 const SESSION: &str = "/org/freedesktop/secrets/session/dummy";
+const DH_PUBLIC_KEY_BYTES: usize = 1024 / 8;
+const ACCESS_DENIED: &str = "org.freedesktop.DBus.Error.AccessDenied";
+const IS_LOCKED: &str = "org.freedesktop.Secret.Error.IsLocked";
+const FAILED: &str = "org.freedesktop.DBus.Error.Failed";
 const BUNDLE: &[u8] = b"TLCR\x01\x09\x00\x0b\x00\x0c\x00\x39\x30\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00dummy-keydummy-tokendummy-runner";
 type Error = Box<dyn std::error::Error + Send + Sync>;
-type Header = (u8, u8, u8, u8, u32, u32, HashMap<u8, OwnedValue>);
+type Header = (u8, u8, u8, u8, u32, u32, HashMap<u8, OwnedVariant>);
 
 #[derive(Clone, Serialize, Deserialize, Type)]
 struct Secret(OwnedObjectPath, Vec<u8>, Vec<u8>, String);
@@ -59,7 +62,7 @@ impl Call {
         stream.read_exact(&mut fields)?;
         let mut bytes = header.to_vec();
         bytes.extend_from_slice(&fields);
-        let data = Data::new(bytes, Context::new_dbus(Endian::Little, 0));
+        let data = Data::new(bytes, Context::new(Endian::Little, 0));
         let ((_, _, _, _, _, _, fields), _) = data.deserialize::<Header>()?;
         let member = fields.get(&3).ok_or("missing member")?;
         let member = <&str>::try_from(member)?.to_owned();
@@ -74,23 +77,31 @@ impl Call {
 
     fn body<T: serde::de::DeserializeOwned + Type>(&self) -> Result<T, Error> {
         Ok(
-            Data::new(self.body.as_slice(), Context::new_dbus(Endian::Little, 0))
+            Data::new(self.body.as_slice(), Context::new(Endian::Little, 0))
                 .deserialize::<T>()?
                 .0,
         )
     }
 
-    fn reply<T: Serialize + zbus::zvariant::DynamicType>(
+    fn reply<T: Serialize + DynamicType>(
         &self,
         stream: &mut impl Write,
         body: &T,
     ) -> Result<(), Error> {
-        let call = zbus::Message::method_call("/", "Dummy")?
+        let call = Message::method_call("/", "Dummy")
             .serial(self.serial)
             .build(&())?;
-        let reply = zbus::Message::method_return(&call.header())?
-            .sender(":1.2")?
+        let reply = Message::method_return(&call.header())
+            .sender(":1.2")
             .build(body)?;
+        stream.write_all(reply.data())?;
+        Ok(())
+    }
+
+    fn reject(&self, stream: &mut impl Write, name: &str) -> Result<(), Error> {
+        let reply = Message::error_for_serial(":1.1", self.serial, name)
+            .sender(":1.2")
+            .build(&"dummy-private-error")?;
         stream.write_all(reply.data())?;
         Ok(())
     }
@@ -102,7 +113,10 @@ enum Fault {
     Locked,
     Ambiguous,
     Corrupt,
-    Write,
+    MalformedSecret,
+    PropertyError(&'static str),
+    MutationError(&'static str),
+    CreateFailed,
     NoCollection,
     DhRefused,
     CommitWithoutReply,
@@ -134,29 +148,32 @@ fn serve(
         let mut lost_delete = false;
         while let Some(call) = Call::read(&mut stream)? {
             let fault = *fault.lock().map_err(|_| "fixture lock")?;
+            if let Fault::MutationError(name) = fault
+                && matches!(call.member.as_str(), "CreateItem" | "SetSecret" | "Delete")
+            {
+                call.reject(stream.get_mut(), name)?;
+                continue;
+            }
             match call.member.as_str() {
                 "Hello" => call.reply(stream.get_mut(), &":1.1")?,
                 "GetNameOwner" => call.reply(stream.get_mut(), &":1.2")?,
                 "AddMatch" | "RemoveMatch" => call.reply(stream.get_mut(), &())?,
                 "OpenSession" => {
-                    let (algorithm, public): (String, OwnedValue) = call.body()?;
+                    let (algorithm, public): (String, OwnedVariant) = call.body()?;
                     assert_eq!(algorithm, "dh-ietf1024-sha256-aes128-cbc-pkcs7");
-                    assert!(!Vec::<u8>::try_from(public)?.is_empty());
+                    let public = Vec::<u8>::try_from(public)?;
+                    assert_eq!(public.len(), DH_PUBLIC_KEY_BYTES);
+                    assert!(public.iter().any(|byte| *byte != 0));
                     if matches!(fault, Fault::DhRefused) {
-                        let request = zbus::Message::method_call("/", "Dummy")?
-                            .serial(call.serial)
-                            .build(&())?;
-                        let reply = zbus::Message::error(
-                            &request.header(),
-                            "org.freedesktop.DBus.Error.NotSupported",
-                        )?
-                        .build(&"dummy-private-error")?;
-                        stream.get_mut().write_all(reply.data())?;
+                        call.reject(stream.get_mut(), "org.freedesktop.DBus.Error.NotSupported")?;
                         continue;
                     }
                     call.reply(
                         stream.get_mut(),
-                        &(Value::from(vec![2u8]), OwnedObjectPath::try_from(SESSION)?),
+                        &(
+                            Variant::from(vec![2u8]),
+                            OwnedObjectPath::try_from(SESSION)?,
+                        ),
                     )?;
                 }
                 "ReadAlias" => {
@@ -170,10 +187,16 @@ fn serve(
                         })?,
                     )?;
                 }
-                "Get" => call.reply(
-                    stream.get_mut(),
-                    &Value::from(matches!(fault, Fault::Locked)),
-                )?,
+                "Get" => {
+                    if let Fault::PropertyError(name) = fault {
+                        call.reject(stream.get_mut(), name)?;
+                    } else {
+                        call.reply(
+                            stream.get_mut(),
+                            &Variant::from(matches!(fault, Fault::Locked)),
+                        )?;
+                    }
+                }
                 "SearchItems" => {
                     assert_eq!(
                         call.body::<HashMap<String, String>>()?,
@@ -200,8 +223,11 @@ fn serve(
                     call.reply(stream.get_mut(), &items)?;
                 }
                 "CreateItem" => {
-                    let (properties, secret, replace): (HashMap<String, OwnedValue>, Secret, bool) =
-                        call.body()?;
+                    let (properties, secret, replace): (
+                        HashMap<String, OwnedVariant>,
+                        Secret,
+                        bool,
+                    ) = call.body()?;
                     assert!(replace);
                     assert_eq!(
                         <&str>::try_from(
@@ -216,16 +242,8 @@ fn serve(
                     assert_ne!(secret.2, BUNDLE);
                     assert!(!secret.2.windows(9).any(|part| part == b"dummy-key"));
                     assert_eq!(secret.3, "application/octet-stream");
-                    if matches!(fault, Fault::Write) {
-                        let request = zbus::Message::method_call("/", "Dummy")?
-                            .serial(call.serial)
-                            .build(&())?;
-                        let reply = zbus::Message::error(
-                            &request.header(),
-                            "org.freedesktop.DBus.Error.Failed",
-                        )?
-                        .build(&"dummy-private-error")?;
-                        stream.get_mut().write_all(reply.data())?;
+                    if matches!(fault, Fault::CreateFailed) {
+                        call.reject(stream.get_mut(), FAILED)?;
                         continue;
                     }
                     stored = Some(secret);
@@ -254,6 +272,9 @@ fn serve(
                         continue;
                     }
                     call.reply(stream.get_mut(), &())?;
+                }
+                "GetSecret" if matches!(fault, Fault::MalformedSecret) => {
+                    call.reply(stream.get_mut(), &0u32)?;
                 }
                 "GetSecret" => {
                     let mut secret = stored.clone().ok_or("no record")?;
@@ -353,16 +374,63 @@ async fn r_nf_4__locked_ambiguous_missing_and_corrupt_records_fail_closed_withou
         (Fault::Ambiguous, StorageFailure::Corrupt),
         (Fault::NoCollection, StorageFailure::Unavailable),
         (Fault::Corrupt, StorageFailure::Corrupt),
+        (Fault::MalformedSecret, StorageFailure::Corrupt),
+        (Fault::PropertyError(ACCESS_DENIED), StorageFailure::Locked),
+        (Fault::PropertyError(IS_LOCKED), StorageFailure::Locked),
     ] {
         *fault.lock().unwrap() = mode;
         assert_eq!(store.load().await.err(), Some(expected));
-        if matches!(mode, Fault::Locked | Fault::Ambiguous) {
+        if matches!(
+            mode,
+            Fault::Locked | Fault::Ambiguous | Fault::PropertyError(_)
+        ) {
             assert_eq!(store.save(&saved).await, Err(expected));
+            assert_eq!(store.save_passive(&saved).await, Err(expected));
             assert_eq!(store.remove().await, Err(expected));
         }
     }
-    *fault.lock().unwrap() = Fault::Write;
+    *fault.lock().unwrap() = Fault::PropertyError(FAILED);
+    assert_eq!(store.load().await.err(), Some(StorageFailure::Unavailable));
     assert_eq!(store.save(&saved).await, Err(StorageFailure::WriteFailed));
+    assert_eq!(
+        store.save_passive(&saved).await,
+        Err(StorageFailure::Unavailable)
+    );
+    assert_eq!(store.remove().await, Err(StorageFailure::Unavailable));
+    for (name, expected) in [
+        (FAILED, StorageFailure::WriteFailed),
+        (
+            "org.freedesktop.Secret.Error.NoSuchObject",
+            StorageFailure::WriteFailed,
+        ),
+        (ACCESS_DENIED, StorageFailure::Locked),
+        (IS_LOCKED, StorageFailure::Locked),
+        (
+            "org.freedesktop.DBus.Error.NoReply",
+            StorageFailure::OutcomeUnknown,
+        ),
+        (
+            "org.freedesktop.DBus.Error.Timeout",
+            StorageFailure::OutcomeUnknown,
+        ),
+        (
+            "org.freedesktop.DBus.Error.TimedOut",
+            StorageFailure::OutcomeUnknown,
+        ),
+        (
+            "org.freedesktop.DBus.Error.Disconnected",
+            StorageFailure::OutcomeUnknown,
+        ),
+        (
+            "org.freedesktop.DBus.Error.IOError",
+            StorageFailure::OutcomeUnknown,
+        ),
+    ] {
+        *fault.lock().unwrap() = Fault::MutationError(name);
+        assert_eq!(store.save(&saved).await, Err(expected), "{name}");
+        assert_eq!(store.save_passive(&saved).await, Err(expected), "{name}");
+        assert_eq!(store.remove().await, Err(expected), "{name}");
+    }
     *fault.lock().unwrap() = Fault::None;
     assert_eq!(
         store.load().await.unwrap().unwrap().username(),
@@ -535,7 +603,7 @@ async fn r_api_7_r_nf_4_r_ui_16__startup_revalidation_updates_existing_encrypted
         )
         .await
         .unwrap();
-    *fault.lock().unwrap() = Fault::Write;
+    *fault.lock().unwrap() = Fault::CreateFailed;
     let request = application.begin_revalidation().unwrap();
     application
         .accept(

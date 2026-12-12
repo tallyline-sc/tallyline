@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "status": "approved",
-  "reviewed_on": "2026-11-01",
+  "reviewed_on": "2026-12-12",
   "revisit_by": "2027-04-13",
   "package": "libsqlite3-sys",
-  "version": "0.39.1",
-  "archive_sha256": "14a5f01b87b92705d07b433c06f96cbc764637d81a0bffb5734ce17cf0f9a2b3",
+  "version": "0.40.0",
+  "archive_sha256": "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215",
   "files": {
     "build.rs": "769b31370a41aa722e1d5a530012432c985bb142eab34d095481ffd1a3436e1b",
     "sqlite3/sqlite3.c": "0c657666d819f261cc4007526ad57e1669de9949df7a8ea847aa284a2bf0ee52",
@@ -26,8 +26,8 @@
     "vcpkg"
   ],
   "rusqlite": {
-    "version": "0.41.1",
-    "archive_sha256": "da9bba6f3506135e120a6586df05be18b48d18896600646a4bec8f993d91a594",
+    "version": "0.43.0",
+    "archive_sha256": "f172c4812a19b26d1c23cdb0070e69db335503dfa378b910eb857386e5b8beba",
     "features": [
       "bundled",
       "modern_sqlite"

@@ -33,7 +33,7 @@ fn existing_security_pipe_and_io_declarations_remain_permitted() {
         ),
         registry_declaration(
             "socket2",
-            "0.6.5",
+            "0.6.7",
             ">=0.60, <0.62",
             &[
                 "Win32_Foundation",

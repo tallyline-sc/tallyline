@@ -16,7 +16,13 @@ Tallyline already [compares its token snapshot with the DTCG sources](https://gi
 
 1. Describe one editable price cell, its row and the queue result. Record the value, unit, reference, deviation, selection, confirmation and blocking reason separately. Specify focus movement, commit, cancellation, accessible label and any announcement.
 2. Show each state with synthetic data in the gallery. Compare resolved widget geometry and composed colours against the specification. Verify that focus remains visible while scrolling, editing and returning from a dialogue. Exercise the minimum window at 200% text size and record native scaling separately.
-3. Apply [R-UI-17 and R-UI-17a](plan/01-requirements.md) as decided. Keyboard operation, contrast and redundant state cues remain mandatory. Record accessibility-tree observations where supported. Full screen-reader usability remains a Could. Reproduce any relevant Spurwerk findings on Tallyline’s toolkit versions.
+3. Apply [ADR-0016](adr/0016-language-and-accessibility.md). Reproduce relevant toolkit limitations on Tallyline’s own builds and require accessibility-tree tests from M1.
+
+### Languages and assistive technology
+
+Spurwerk’s [language decision](https://github.com/Spurwerk-HQ/Spurwerk/blob/bb9413f2d2c33a388fc422d9b681d4c6302bf23a211685451487f692510ef1ec/docs/adr/0006-ui-languages-as-fluent-language-packs.md) and [writing rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/bb9413f2d2c33a388fc422d9b681d4c6302bf23a211685451487f692510ef1ec/docs/design/system/07-writing-style.md) supply the runtime pack format, complete English and German catalogues, regional fallback and translator tools. Tallyline keeps the game vocabulary and upload values independent of UI language. A local override cannot replace the Fan Kit notices. Pack installation is offline.
+
+Apply [Spurwerk’s R-UI-24 through R-UI-28 and R-DOC-9](https://github.com/Spurwerk-HQ/Spurwerk/blob/bb9413f2d2c33a388fc422d9b681d4c6302bf23a211685451487f692510ef1ec/docs/plan/03-requirements.md) to review rows, screenshot selection and upload outcomes. Replace canvas-only interactions with equivalent editable coordinates and list actions. Require a release statement and usability evidence. The [accessibility protocol](design-system/accessibility-report.md) distinguishes automated observations from results on actual desktops.
 
 ## Test the boundaries the architecture promises
 

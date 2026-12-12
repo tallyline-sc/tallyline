@@ -17,8 +17,24 @@ Corrected 2026-11-03: both archives are available as references; earlier absence
 - `ui/design-tokens/` remains authoritative; the different archive schema does not replace the reconciled DTCG documents.
 - O-83 and O-112 retain the Line artwork (concept c). [ADR-0017](../adr/0017-tabler-outline-icons.md) supersedes their interface icon selection. The archive's unselected caption is stale. AppShell specifies no logo inside the application shell; native icon and external brand exports are delivered separately in [branding](../../branding/README.md).
 - Preserve the Fan Kit unit, exact notice bytes, placements, original files and pinning tests.
-- The five archive TTFs match existing approved hashes in NOTICE §2.12. Reuse the repository's unchanged font files and source-specific OFL texts; the differing archive JetBrains licence file is not adopted.
+- Corrected 2026-12-12. [NOTICE §2.12](../../NOTICE) pins the five separate text faces and their source-specific OFL texts. Use IBM Plex Sans 3.006 (Regular, SemiBold, Bold) and JetBrains Mono NL 2.304 (Regular, Bold). The archive does not establish current font identity. Verify layout and script coverage against the actual installed faces.
 - Corrected 2026-12-12 (O-151). The archive’s modified Material Symbols font and its 2026-11-03 restoration are historical. The desktop and local specimen use the [current outlines](tokens.md#interface-icons). Preserve the distinction between the mark, its label and its accessible meaning.
+
+## Component contract
+
+Apply [ADR-0016](../adr/0016-language-and-accessibility.md) to standard and custom widgets. For each component record its purpose, parts, variants, tokens, sizes and applicable states. Include disabled, read-only, invalid and busy cases. Specify keyboard order, activation, pointer cancellation, a single-pointer alternative to dragging, and the still form under reduced motion. Name the Fluent messages and how long text reflows. Show the states in the gallery and exercise the real control at the smallest supported sizes.
+
+| Interaction | Required behaviour and evidence |
+|---|---|
+| Focus and navigation | Give every focusable element a stable identity independent of its text and position. Tab and Shift+Tab follow reading order in both directions. Provide a keyboard route between major regions, including notices. Inside a composite, expose the current item and provide arrow navigation and a way out. Let users inspect and change shortcuts. Report conflicting assignments and expose the effective keys to assistive technology. Ignore command shortcuts during input method composition. |
+| Dialogs | Expose a named dialog with its question and consequences. Focus the first input or a safe action. Keep Tab inside an active modal. Escape cancels the innermost transient action. No destructive, release, send or withdrawal action is the default. Restore the invoking focus visibly on close. |
+| Text, numbers and choices | Associate the persistent label, unit, value, validation error and correction with the field. Expose read-only and unavailable states separately. A list of suggestions exposes its expanded state, active option and committed choice. Language changes preserve the raw edit, caret, selection, precision and validation outcome. |
+| Drawn tables and previews | Expose names, roles, row and column headers, indices, selection, sort state and supported actions through AccessKit. Provide a structured, keyboard-operable list or detail view for all information and actions in overlays, crops and charts. Include source, transcription, uncertainty and missing evidence. Provide controls for zoom, movement and changing a crop without dragging. |
+| Notifications and commands | Use an accessible name, role, value, state, relations, actions and shortcut as applicable. A named icon button and its tooltip use the same message. Hide decorative duplicates. Keep focus and selection distinct. Activation on pointer release allows cancellation. Test keyboard and assistive actions against the same command guards. |
+
+### Language controls
+
+The language selector must identify each pack by native and English names, tag and translation coverage. Expose the active choice, fallback and any warnings as text. Support local installation, update, removal, template export, checking and reload without a restart. Report file and line for individual findings and provide a route back to a bundled pack even if a translation fails. For the planned workflow see [Adding a language](../user/languages-and-accessibility.md#adding-a-language).
 
 ## Interaction patterns
 
@@ -35,7 +51,7 @@ Corrected 2026-12-12. The [local specimen](README.md#explore-locally) shows each
 
 ## Review workflow acceptance
 
-Corrected 2026-12-12: these are planned egui acceptance checks under R-UI-1…8, R-UI-10…17 and O-83. The inventory below separates existing source coverage from unfinished components. A headless shell test, the review-table prototype and an installed application each need their own evidence.
+Corrected 2026-12-12: these are planned egui acceptance checks under R-UI-1…8, R-UI-10…17a and O-83. The inventory below separates existing source coverage from unfinished components. A headless shell test, the review-table prototype and an installed application each need their own evidence.
 
 ### Edit and review
 
@@ -54,12 +70,14 @@ Corrected 2026-12-12: these are planned egui acceptance checks under R-UI-1…8,
 
 ## Delivered and remaining components
 
+The inventory describes the English JSON implementation. The [component contract](#component-contract) is mandatory, including AccessKit relationships, keyboard alternatives, configurable shortcuts and spoken feedback. Complete Fluent packs, local pack tools and native assistive technology coverage remain outstanding.
+
 | Reference area | This checkpoint | Remaining work |
 |---|---|---|
 | Typography and tokens | Five approved text font faces and all 20 registered styles; explicit semantic face/size/line-height roles in reference-browser headings, manual review/confirmation, action labels and existing widgets; source scrim alpha in the actual confirmation modal | Specialised screen composition, native scale/text-size acceptance |
 | Chip, DeltaBadge, Field, Panel, Toast, IconButton | Small radii, strong field outline, raised panel with 16×12 padding, minor deviation outline, closed semantic message tones using valid foreground/background/border tokens | All icon-plus-text, environment/source/gate variants; Toast's unused string tone becomes `SemanticTone`, while existing application struct callers remain compatible |
 | Button, Dialog, Menu, TextField | Token button states, 2 px keyboard button focus, dialog/menu surfaces, muted text, separate text-selection background, no high-contrast shadows | Pinned egui's non-experimental TextEdit shares its focus-border stroke with selected-text foreground; independent text-edit focus treatment remains open |
-| NumericField, ConfirmationControl | Exact current price/SCU values use strong Mono, confirmation values use large Mono, and references/deltas use regular Mono, English grouping, explicit positive delta signs, U+2212 and adjacent percent sign; precision and zero-reference handling retained. Existing manual price/SCU and stock-tolerance editors use exact-string regular Mono with explicit 20 px line height, right alignment, muted adjacent aUEC/SCU, SCU and % unit suffixes and unit-bearing accessible labels; groups reserve measured value-plus-unit width and wrap at narrow widths | Remaining numerical displays, in-cell editing and read-only variants |
+| NumericField, ConfirmationControl | In the English JSON implementation, exact current price/SCU values use strong Mono, confirmation values use large Mono, and references/deltas use regular Mono, English grouping, explicit positive delta signs, U+2212 and adjacent percent sign; precision and zero-reference handling retained. Existing manual price/SCU and stock-tolerance editors use exact-string regular Mono with explicit 20 px line height, right alignment, muted adjacent aUEC/SCU, SCU and % unit suffixes and unit-bearing accessible labels; groups reserve measured value-plus-unit width and wrap at narrow widths | Remaining numerical displays, in-cell editing and read-only variants and language-aware formatting under R-L10N-1 |
 | AppShell, TopBar, StatusBar | Persistent top bar, responsive sidebar or rail, scrollable content and bottom status; all existing page commands, setup guards and passive notices retained | Native visual and scale acceptance |
 | SecretKeyField, AppTokenField, AccountStateLine | Shared onboarding/Settings key guidance, explicitly labelled reveal/hide for entered values, default/reset masking and distinct outline icons plus semantic text colours for the current typed account/failure model; complete credential controls reveal only on gained focus when clipped | Native scale/accessibility acceptance; archive disabled, banned and not-verified account distinctions are unavailable in the current model and are not inferred. The archive key-page/My Apps URL placeholders remain unverified and no link is added. The packaged app token and expert override follow R-API-4/ADR-0010, superseding the archive requirement that every user creates an app |
 | Tabs | Existing actions receive weighted labels | Specialised screen composition |
@@ -92,7 +110,7 @@ Headless tests exercise the actual drawn shell rather than a geometry-only model
 
 The existing Theme, Text and controls, SCU review tolerance, Submission mode and observation age, Release updates, UEX environment mapping and Game log witness controls form a single-column stack of raised panels, separated by 12 logical points. Each has one heading and a named, non-focusable accessible group. Existing NumericField units, exact strings, defaults, independent tighten-only validation, explicit save/enable commands and inherited busy/startup guards remain unchanged. Account setup shares its masking and expansion behaviour with onboarding.
 
-Corrected 2026-12-12. **Text and controls** offers five wrapping radio targets from 100% to 200%. Apply the setting only after persistence. Restore the saved size on startup. Transient keyboard zoom remains available. A failed save keeps the previous size. See [configuration schema 7](../plan/02-architecture.md#desktop-sizing-and-configuration-schema-7).
+Corrected 2026-12-12. **Text and controls** offers five wrapping radio targets from 100% to 200%. Apply the setting only after persistence. Restore the saved size on startup. Transient keyboard zoom remains available. A failed save keeps the previous size. See [configuration schema 7](../plan/02-architecture.md#desktop-sizing-and-configuration-schema-7). The required 80–200% UI range and platform text scaling extend beyond this implementation. Test them independently and together under the [display matrix](tokens.md#rendered-checks).
 
 An explicit invalid SCU save reveals its local explanation without applying the invalid value. Passive updates do not trigger that reveal. Mapping choices wrap within their panel and the game-channel field uses its available width. No speculative threshold, reset command, preference or workflow is introduced from the supplied references.
 

@@ -16,6 +16,17 @@ The same command writes **`design-previews/tabler/index.html`**. Open it to comp
 
 The [Rust example](../../crates/ui/examples/design_system/main.rs) reads the repository tokens, palette, symbols and state dictionary. In **Controls**, try the desktop's five sizes without changing your preferences. Output stays in the ignored preview directory. Run the example again after changing the system. Verify the page separately via `cargo test --locked -p tallyline-ui --example design_system`.
 
+## Language and accessibility
+
+[ADR-0016](../adr/0016-language-and-accessibility.md) makes R-UI-17 and R-UI-17a mandatory. Apply them together with R-L10N-1 to every view, including setup, errors, dialogs, offline help and the gallery. The current [catalogue](../../crates/ui/src/catalogue.rs) loads bundled [English JSON](../../crates/ui/messages/en.json). Runtime Fluent packs, full platform accessibility and release conformance remain to be demonstrated.
+
+- Define the [component contract](components.md#component-contract) before implementing a new control. Use one set of production widgets for the app, gallery and test fixtures.
+- Write complete Fluent messages for `en-GB` and `de-DE` together. Use [the same words and state changes](states.md#language-and-announcements) on screen and through assistive technology. Keep the game language independent of the UI.
+- Check every state against the [display matrix](tokens.md#rendered-checks) and [acceptance protocol](accessibility-report.md#acceptance-protocol). Keep Dark, Light and High contrast, both densities and the stricter Tallyline thresholds.
+- Record toolkit limitations with the affected versions, observable impact, accessible alternative, outstanding issue and retest condition. An upstream result cannot establish behaviour in Tallyline. Keep open requirements visible in the [release statement](accessibility-report.md#release-statement-template).
+
+ADR-0016 requires an 80–200% UI scale plus platform text scaling. The current **Text and controls** preference offers five combined settings from 100% to 200%. The offline specimen demonstrates those five settings. Installed accessibility and the production widget gallery require the [acceptance protocol](accessibility-report.md#acceptance-protocol).
+
 ## Where to make changes
 
 | Question | Authority |
@@ -25,7 +36,7 @@ The [Rust example](../../crates/ui/examples/design_system/main.rs) reads the rep
 | What does a state mean and what accompanies it? | [State language](states.md) and [dictionary](../../ui/design-tokens/states.json) |
 | Which symbol belongs here? | [Interface icons](tokens.md#interface-icons), [state assignments](../../ui/design-tokens/states.json) and [navigation](../../ui/design-tokens/navigation.csv) |
 | Which components are implemented? | [Component inventory](components.md), [native widgets](../../crates/egui/) and [desktop views](../../crates/ui/) |
-| Which checks can be repeated? | [Accessibility report](accessibility-report.md) and [acceptance walkthrough](review.md#acceptance-walkthrough) |
+| Which checks can be repeated? | [Accessibility report](accessibility-report.md), [release statement template](accessibility-report.md#release-statement-template) and [acceptance walkthrough](review.md#acceptance-walkthrough) |
 
 ## Scope and provenance
 
@@ -43,7 +54,7 @@ Corrected 2026-11-03: both archives are available. [Component adoption](componen
 
 ## Outline icons
 
-Corrected 2026-12-12 (O-151). The desktop and offline preview use 197 Tabler Icons 3.57.0 outlines and Tallyline’s `gamepad-off`. Open **Icons** in the [preview](#explore-locally) to compare shapes. Open **State library** to read each label and its meaning. For example, `eye-question` asks for a reading check, `alert-octagon` flags a major change and `database-question` identifies a missing reference. Use the [catalogue](../../crates/egui/src/symbols.rs) and [icon rules](tokens.md#interface-icons) for new examples. No icon font is required. IBM Plex Sans and JetBrains Mono NL remain the text faces.
+Corrected 2026-12-12 (O-151). The desktop and offline preview use 197 Tabler Icons 3.57.0 outlines and Tallyline’s `gamepad-off`. Open **Icons** in the [preview](#explore-locally) to compare shapes. Open **State library** to read each label and its meaning. For example, `eye-question` asks for a reading check, `alert-octagon` flags a major change and `database-question` identifies a missing reference. Use the [catalogue](../../crates/egui/src/symbols.rs) and [icon rules](tokens.md#interface-icons) for new examples. No icon font is required. The text faces are IBM Plex Sans 3.006 and JetBrains Mono NL 2.304.
 
 ## Desktop shell
 

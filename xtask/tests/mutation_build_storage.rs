@@ -80,8 +80,16 @@ fn write_workspace(fixture: &Fixture) {
     );
     let xtask = Path::new(env!("CARGO_MANIFEST_DIR"));
     let dependency = serde_json::to_string(xtask.to_str().unwrap()).unwrap();
+    let lock = fs::read_to_string(xtask.parent().unwrap().join("Cargo.lock")).unwrap();
+    let packages = xtask::lockfile::parse(&lock).unwrap();
+    let json_version = packages
+        .iter()
+        .find(|package| package.name == "serde_json")
+        .expect("workspace locks serde_json")
+        .version
+        .as_str();
     fixture.write("workspace/cli/Cargo.toml", &format!(
-        "[package]\nname = \"mutation-cli\"\nversion = \"0.0.0\"\nedition = \"2024\"\n[dependencies]\nxtask = {{ path = {dependency} }}\nserde_json = {{ version = \"=1.0.154\", default-features = false, features = [\"std\", \"arbitrary_precision\"] }}\n[[bin]]\nname = \"rustc-recorder\"\npath = \"src/recorder.rs\"\n"));
+        "[package]\nname = \"mutation-cli\"\nversion = \"0.0.0\"\nedition = \"2024\"\n[dependencies]\nxtask = {{ path = {dependency} }}\nserde_json = {{ version = \"={json_version}\", default-features = false, features = [\"std\", \"arbitrary_precision\"] }}\n[[bin]]\nname = \"rustc-recorder\"\npath = \"src/recorder.rs\"\n"));
     fixture.write(
         "workspace/cli/src/main.rs",
         &fs::read_to_string(xtask.join("src/main.rs")).unwrap(),
@@ -112,10 +120,7 @@ fn write_workspace(fixture: &Fixture) {
         fixture.write(&format!("workspace/{directory}/src/lib.rs"), &format!(
             "{selected}\n#[cfg(test)]\nmod tests {{\n#[test]\nfn {test}() {{\n{check}\nassert!(cfg!(debug_assertions));\nlet root = std::env::var_os(\"MUTATION_PROBE_TESTS\").unwrap();\nstd::fs::write(std::path::Path::new(&root).join(\"{test}\"), \"passed\").unwrap();\n}}\n#[test]\n#[should_panic(expected = \"attempt to add with overflow\")]\nfn overflow_checks_are_preserved() {{\nlet _ = std::hint::black_box(u8::MAX) + 1;\n}}\n}}\n"));
     }
-    fixture.write(
-        "workspace/Cargo.lock",
-        &fs::read_to_string(xtask.parent().unwrap().join("Cargo.lock")).unwrap(),
-    );
+    fixture.write("workspace/Cargo.lock", &lock);
     successful(
         fixture
             .cargo()

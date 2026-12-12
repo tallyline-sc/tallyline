@@ -13,9 +13,9 @@
     },
     {
       "name": "IBM Plex Sans",
-      "version": "3.005",
+      "version": "3.006",
       "licence": "OFL-1.1",
-      "source": "https://github.com/IBM/plex/tree/71f558992315a12ca1f06a2215d57962a1992162/packages/plex-sans",
+      "source": "https://github.com/IBM/plex/tree/2e90fe366fdc27c12682db13e5aa20ded3d90908/packages/plex-sans",
       "patterns": [
         "project/crates/ui/assets/fonts/ibm-plex/*"
       ]
@@ -31,11 +31,11 @@
     },
     {
       "name": "The jitterentropy library inside aws-lc-sys",
-      "version": "AWS-LC 5.12.0 snapshot",
+      "version": "AWS-LC 5.16.0 snapshot",
       "licence": "BSD-3-Clause",
-      "source": "https://github.com/aws/aws-lc/tree/cd481c207e38f06aeb5766f4a1cdfce10a4c0af8",
+      "source": "https://github.com/aws/aws-lc/tree/aadfbaa4c5d9ca44715cba9848157354c56c21bb",
       "patterns": [
-        "vendor/aws-lc-sys-0.47.0/aws-lc/third_party/jitterentropy/*",
+        "vendor/aws-lc-sys-0.48.0/aws-lc/third_party/jitterentropy/*",
         "project/supply-chain/notices/jitterentropy/*"
       ]
     },
@@ -96,11 +96,11 @@
     },
     {
       "name": "The s2n-bignum library inside aws-lc-sys",
-      "version": "AWS-LC 5.12.0 snapshot",
+      "version": "AWS-LC 5.16.0 snapshot",
       "licence": "Apache-2.0",
-      "source": "https://github.com/aws/aws-lc/tree/cd481c207e38f06aeb5766f4a1cdfce10a4c0af8",
+      "source": "https://github.com/aws/aws-lc/tree/aadfbaa4c5d9ca44715cba9848157354c56c21bb",
       "patterns": [
-        "vendor/aws-lc-sys-0.47.0/aws-lc/third_party/s2n-bignum/*",
+        "vendor/aws-lc-sys-0.48.0/aws-lc/third_party/s2n-bignum/*",
         "project/supply-chain/notices/s2n-bignum/*"
       ]
     },
@@ -110,7 +110,7 @@
       "licence": "blessing",
       "source": "https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip",
       "patterns": [
-        "vendor/libsqlite3-sys-0.39.1/sqlite3/*",
+        "vendor/libsqlite3-sys-0.40.0/sqlite3/*",
         "project/supply-chain/notices/sqlite/*"
       ]
     },

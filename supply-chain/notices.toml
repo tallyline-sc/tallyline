@@ -21,9 +21,9 @@ name = "The jitterentropy library inside aws-lc-sys"
 shipped = { with-crate = "aws-lc-sys" }
 files = [{ repository = "supply-chain/notices/jitterentropy/LICENSE" }]
 [component.catalogue]
-version = "AWS-LC 5.12.0 snapshot"
+version = "AWS-LC 5.16.0 snapshot"
 licence = "BSD-3-Clause"
-source = "https://github.com/aws/aws-lc/tree/cd481c207e38f06aeb5766f4a1cdfce10a4c0af8"
+source = "https://github.com/aws/aws-lc/tree/aadfbaa4c5d9ca44715cba9848157354c56c21bb"
 copyright = ["Copyright (C) 2017 - 2025, Stephan Mueller <smueller@chronox.de>"]
 
 [[component]]
@@ -32,9 +32,9 @@ name = "The s2n-bignum library inside aws-lc-sys"
 shipped = { with-crate = "aws-lc-sys" }
 files = [{ repository = "supply-chain/notices/s2n-bignum/LICENSE" }]
 [component.catalogue]
-version = "AWS-LC 5.12.0 snapshot"
+version = "AWS-LC 5.16.0 snapshot"
 licence = "Apache-2.0"
-source = "https://github.com/aws/aws-lc/tree/cd481c207e38f06aeb5766f4a1cdfce10a4c0af8"
+source = "https://github.com/aws/aws-lc/tree/aadfbaa4c5d9ca44715cba9848157354c56c21bb"
 copyright = ["Copyright Amazon.com, Inc. or its affiliates.", "Copyright (c) 2015 Andrew Gallant", "Copyright 2021-2024 Amazon.com, Inc. or its affiliates."]
 
 [[component]]
@@ -100,9 +100,9 @@ name = "IBM Plex Sans"
 shipped = "always"
 files = [{ repository = "crates/ui/assets/fonts/ibm-plex/OFL.txt" }]
 [component.catalogue]
-version = "3.005"
+version = "3.006"
 licence = "OFL-1.1"
-source = "https://github.com/IBM/plex/tree/71f558992315a12ca1f06a2215d57962a1992162/packages/plex-sans"
+source = "https://github.com/IBM/plex/tree/2e90fe366fdc27c12682db13e5aa20ded3d90908/packages/plex-sans"
 copyright = ['Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"']
 
 [[component]]

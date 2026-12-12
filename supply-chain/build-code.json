@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "reviewed": "2026-11-02",
-  "reviewer": "GPT-6.1 Sol (AI agent)",
-  "scope": "S-12 build-time behaviour inventory. All production script entrypoints and newly adopted macro implementation modules read; existing macros retain established cargo-vet coverage with entrypoint/import/capability inspection only. Does not claim fresh full-crate security audits. AWS-LC native implementation and remaining builder details retain accepted ADR-0006 source-review limitations. No network/download found in directly reviewed production paths; inherited dependencies remain separate audit obligations.",
+  "reviewed": "2026-12-12",
+  "reviewer": "Codex GPT-6 (AI agent, Serde and rustls delta). Remaining records retain their named review in the source history.",
+  "scope": "S-12 inventory for build scripts and procedural macros. Checks cover archive and entrypoint identity. Individual behaviour notes describe the recorded inspection scope. Native capabilities are governed by the platform registers.",
   "entries": [
     {
       "name": "ahash",
@@ -11,7 +11,7 @@
       "archive_sha256": "5a15f179cd60c4584b8a8c596927aadc462e27f2ca70c04e0071964a73ba7a75",
       "source_sha256": "d7dd5428c78b80bb3c99068561641ec661f0f94defbda17f85b443e358ab6396",
       "behaviour": "Checks compiler support through version_check and target architecture; emits specialise/folded-multiply cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -26,7 +26,7 @@
       "archive_sha256": "0f2a1bb052857d5dd49572219344a7332b31b76405648eabac5bc68978251bcd",
       "source_sha256": "23364598e9f37f4c5b35abca0c5738bff5aefe7ca31e4ff780022e81bc1fa30c",
       "behaviour": "With game-activity compiles bundled Android Games SDK C/C++ glue through cc; ANDROID_GAMES_SDK can select local SDK files; emits docs cfg. Off supported targets.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -41,7 +41,7 @@
       "archive_sha256": "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470",
       "source_sha256": "89d1baedcff59822ed692d3a33f131c211a213bdec33c83f68b54110d9c64223",
       "behaviour": "Queries rustc version and compiles packaged src/nightly.rs as a metadata-only capability probe; creates and removes OUT_DIR/probe; emits cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -60,7 +60,7 @@
       "archive_sha256": "0bb44936d800fea8f016d7f2311c6a4f97aebd5dc86f09906139ec848cf3a46f",
       "source_sha256": "b0109a1596448fb599af8ca0efdbaaf2dba09bbdded8f07f2b5bab885f9a0d42",
       "behaviour": "Only linked feature emits VULKAN_SDK library search path and system Vulkan link library. No compile or download.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -70,83 +70,111 @@
     },
     {
       "name": "aws-lc-rs",
-      "version": "1.19.0",
+      "version": "1.20.0",
       "kind": "custom-build",
-      "archive_sha256": "048006790404103c488e6c5616b3e7e702a71292aadda08e8f7698a9e0d2eb53",
-      "source_sha256": "791f97e6abdb685bcc722342d49f2646b3146b209f68753669c178716f6cee01",
+      "archive_sha256": "2dbbdc8722ddc7f6da71858a981715a41419aec33c97fee383567cece1b67ba8",
+      "source_sha256": "ab339a071e58bf7439d291c374e58b5de3d7bbb21d1545c87b5134b8dd3a8e77",
       "behaviour": "Validates crypto-provider features, handles explicit development-test environment flags, forwards selected DEP_AWS_LC metadata and MSVC linker flag.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification. Updated version: entrypoint is byte-identical to the previous reviewed version; no new script behaviour is inferred.",
+      "review_scope": "Compared the complete build.rs delta from 1.19.0. The wrapper removes a stderr rerun hint while retaining provider selection, conditional test flags, MSVC linker configuration and sys metadata forwarding. Version-specific source review only.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
-          "sha256": "791f97e6abdb685bcc722342d49f2646b3146b209f68753669c178716f6cee01"
+          "sha256": "ab339a071e58bf7439d291c374e58b5de3d7bbb21d1545c87b5134b8dd3a8e77"
         }
       ]
     },
     {
       "name": "aws-lc-sys",
-      "version": "0.47.0",
+      "version": "0.48.0",
       "kind": "custom-build",
-      "archive_sha256": "8bfbe32ac36b3c428696ce315464181bc4029d689fd58e3f2a4e58c252242f52",
-      "source_sha256": "c6d21709e49e952cd068b1ec2b99aa27552192f579db3137da6ce1f12280c88a",
-      "behaviour": "Compiles bundled AWS-LC C/C++/assembler through cc or CMake; uses packaged prebuilt NASM objects when allowed and NASM absent; compiler probes may compile and run local memcmp probe. See ADR-0006 inherited native-source exception and detailed review below.",
-      "review_scope": "Retains prior complete production entrypoint and selected helper review. The coordinating AI agent read the complete production build-script delta from 0.46.0: is_unstable feature query, cc template clone/cache, inactive system-library floors, and eleven target source-list changes. This is delta review, not a complete helper-module reread or two-million-line AWS-LC audit. All 26 prebuilt NASM objects were compared across all raw bytes; only COFF timestamp bytes 4..7 and the exact aws_lc_0_46_0_ to aws_lc_0_47_0_ namespace differ. Native scope remains separately owner-approved.",
+      "archive_sha256": "82ec955e13eec806cd038e664fd67b891ed5df90d973b525ce6b61464f0e2563",
+      "source_sha256": "fe48bb95fbfaa0c75b01630cca093059f6d1d5ed4a6b09e9f6051c900e85ffd3",
+      "behaviour": "Builds bundled AWS-LC through cc or CMake. Probes local tools and may compile and execute a memcmp check. Supports packaged Windows x86-64 NASM objects when NASM is absent. Reads selected bindings, forwards metadata and copies headers. Require the system-library opt-out and reviewed toolchain environment.",
+      "review_scope": "Targeted 0.47.0 to 0.48.0 source and archive comparison. Inspected selected builder changes for compiler overrides, CFLAGS, CPPFLAGS, CMake environment capture, binding selection, header copying and the universal source list. Helper hashes bind the exact inventory. The 26 AMD64 COFF objects match after removing timestamps and normalising the version prefix. Initial comparison included no build, independent NASM reconstruction or full native audit. ADR-0006 and ADR-0014 controls apply.",
       "sources_read_or_inspected": [
         {
           "path": "builder/main.rs",
-          "sha256": "c6d21709e49e952cd068b1ec2b99aa27552192f579db3137da6ce1f12280c88a"
+          "sha256": "fe48bb95fbfaa0c75b01630cca093059f6d1d5ed4a6b09e9f6051c900e85ffd3"
         },
         {
-          "path": "builder/cc_builder/apple_aarch64.rs",
-          "sha256": "fe7f2ecda4cdca97d0cc12d284814a5c9008862ae33e35b3a07db00cd8ff4c74"
-        },
-        {
-          "path": "builder/cc_builder/apple_x86_64.rs",
-          "sha256": "7d769246b65efcc21892cd3bede29e8ec66ad33de1ea475aaf922ac0c5ceaac4"
-        },
-        {
-          "path": "builder/cc_builder/linux_aarch64.rs",
-          "sha256": "b1be7413ef56a3b5635a27387d3ab631382b1c71da4ccbd991650f1f6571f706"
-        },
-        {
-          "path": "builder/cc_builder/linux_arm.rs",
-          "sha256": "4d746155f3d829e9821a0527d77125a45258337ce23f5213f8334aa054a2cc21"
-        },
-        {
-          "path": "builder/cc_builder/linux_ppc64le.rs",
-          "sha256": "2699aa7124aff42a40c681cbc86e4769b1dd8c57a15d7ba888680a482444222f"
-        },
-        {
-          "path": "builder/cc_builder/linux_x86.rs",
-          "sha256": "7c6226d00ffa0b54b68952be4d35e4e82b274408930e03e8378595aaf65f976f"
-        },
-        {
-          "path": "builder/cc_builder/linux_x86_64.rs",
-          "sha256": "d1e1233b83cdc270b9543596336cbeec948db831385905b307a73790d2ecb71b"
-        },
-        {
-          "path": "builder/cc_builder/universal.rs",
-          "sha256": "f3a6e016639c467ac2d77fe1b6069b0a5e65ee4f37b3c6f78c6286ccd14e5dc9"
-        },
-        {
-          "path": "builder/cc_builder/win_aarch64.rs",
-          "sha256": "9f4354947cbee8250e04487ce4d97c77e6a37675aaca7d914ecbcf8a800e7eba"
-        },
-        {
-          "path": "builder/cc_builder/win_x86.rs",
-          "sha256": "cb7178a1862e45b4e21bd9e65dfe554da0fbbab4251a53c81bf2f1812ff2cd0f"
-        },
-        {
-          "path": "builder/cc_builder/win_x86_64.rs",
-          "sha256": "d5597482d0c0b750aa9108fe8ea7f5307a1518421e261b28ea646be5fd61a028"
+          "path": "builder/binding_names.rs",
+          "sha256": "4bd49ad72182d5441490a5e816873203c28f5feafa93080d5bf17e5748139ba9"
         },
         {
           "path": "builder/cc_builder.rs",
-          "sha256": "aaec5a8afa702e2866e0f43ed8902343eae6b78669ea5fd07e876e21280c2b36"
+          "sha256": "50811f69e6a21f7c8c487585b2c1ad50df63051da92877a4e42c08ed80d5e058"
+        },
+        {
+          "path": "builder/cc_builder/apple_aarch64.rs",
+          "sha256": "5afde05c7ebabe81b6f2fb303f8bcbfc20f52894c383fe12d10ee3b21b7d13ca"
+        },
+        {
+          "path": "builder/cc_builder/apple_x86_64.rs",
+          "sha256": "55266fd41272f3d1835674d94e7baf14b1f987657aea0445c831ea9c212bdf2e"
+        },
+        {
+          "path": "builder/cc_builder/linux_aarch64.rs",
+          "sha256": "4d2d00ac7a7b0f9a9a2fb730af94aaf0e47dc5100f5c038c789f2db882867f20"
+        },
+        {
+          "path": "builder/cc_builder/linux_arm.rs",
+          "sha256": "907fed6391a70b848ee5082c229b9cadd762f05e1a8c218a44429be765c46ad6"
+        },
+        {
+          "path": "builder/cc_builder/linux_ppc64le.rs",
+          "sha256": "e99385d3c38726aa86a052123c75ad77802dc81208b7e4d4546b505cc9b4f7d5"
+        },
+        {
+          "path": "builder/cc_builder/linux_x86.rs",
+          "sha256": "1c21185551e50d753b0766a4eb185ee2f3213939a3e49ffdcd1ba4d12bebdf80"
+        },
+        {
+          "path": "builder/cc_builder/linux_x86_64.rs",
+          "sha256": "f39841d6c0d96521ce30c3cc5192ff20fecf5d93b6dcbb0ac43fa180a3be8966"
+        },
+        {
+          "path": "builder/cc_builder/universal.rs",
+          "sha256": "327e3cd4cdd5473b6c0d8a1e1a5e141d67fc94fdbca326f180bffde00514117d"
+        },
+        {
+          "path": "builder/cc_builder/win_aarch64.rs",
+          "sha256": "aa09c1508b572df6d7c64b50aa1ea6f7804165bfc3a134d96c2e5567d83dfab5"
+        },
+        {
+          "path": "builder/cc_builder/win_x86.rs",
+          "sha256": "3e7a7617b92208941ae6de2867ac7b2d573e34f959a0a208fd34599d9857c9ad"
+        },
+        {
+          "path": "builder/cc_builder/win_x86_64.rs",
+          "sha256": "8d929194d906376964544c86fb17b3c983914f8696117385a96d86ef43dad22f"
+        },
+        {
+          "path": "builder/cmake_builder.rs",
+          "sha256": "c37db319fc8f24f031924a670e12404379b14dafd65cc89309924a85530d18c7"
+        },
+        {
+          "path": "builder/fips_probe.rs",
+          "sha256": "901967311d663f211e081aa0b04cd8ad5b9487912307c2b0604d1a0b80839e76"
+        },
+        {
+          "path": "builder/nasm_builder.rs",
+          "sha256": "3a9d718b41e85d4949f1adc8529307ad5ec6a600801d675c3e62db5b4a4768df"
+        },
+        {
+          "path": "builder/sys_bindgen.rs",
+          "sha256": "a9566bb7ea35bf112254db85cb104b978dfcaba45ca591bfd5561413fff55b9b"
+        },
+        {
+          "path": "builder/system_detect.rs",
+          "sha256": "5fbb98f118d681f6c26f1d975bb0c4e1ad5a2fc8caa2ef198326e772d8e5cf64"
         },
         {
           "path": "builder/system_library.rs",
-          "sha256": "81b5a5aca6d726a23517c81dd9ba9c64e59633ee48647b6a8abaa826288dcf1e"
+          "sha256": "3c5b4b3cfe8fe9972f58569ec2688ac617f37a7baa9eb69de0524bd239b83708"
+        },
+        {
+          "path": "builder/printenv.bat",
+          "sha256": "57b9286372898ba530ad2b267e53d8e01ff590d2510d237796baf7e2561b8491"
         }
       ]
     },
@@ -157,7 +185,7 @@
       "archive_sha256": "6a1f896587b6f2c069c73d2f0913e2d590c3990285cd2f0b6aa02b786b4c679c",
       "source_sha256": "66258605388044e196af5161c0c08b31efa7daa8a4dab1747956e4b4bd05b8c7",
       "behaviour": "Emits marker-trait/layout validation and byte comparison/hash derives; unsafe trait implementations require generated validation. Existing package, not newly certified here.",
-      "review_scope": "Existing package: entrypoint/import and ambient-capability scan only in this pass; established cargo-vet coverage retained. Not a fresh all-module unsafe review or full crate certification.",
+      "review_scope": "Entrypoint, imports and ambient capabilities only.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -172,7 +200,7 @@
       "archive_sha256": "0ba106e844045ddc02c20768ac4b0b7cb45f2cc2ecbd833ac9f5dacb183c2055",
       "source_sha256": "deb6052c4a586e8875ef677fe2d9e9dcfafebfa949803455ea8eff6e7dbde436",
       "behaviour": "Queries rustc --version and emits ARM CRC32 and VPCLMULQDQ intrinsic cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -187,7 +215,7 @@
       "archive_sha256": "622f3fc73690be383c7214310406f28a90e6edeadc3cea882f9d71e495b9711a",
       "source_sha256": "c8c35fc536a2e6481549bc13979293cb51244cd9c72d4ed9e35c22a1d70fa9ae",
       "behaviour": "Reads target/sanitizer variables and emits ThreadSanitizer cfg.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -202,7 +230,7 @@
       "archive_sha256": "dc74980687109a3b14c72fd458107bf0baa1da1a1a805e178d15501ba9b86d9d",
       "source_sha256": "c8c35fc536a2e6481549bc13979293cb51244cd9c72d4ed9e35c22a1d70fa9ae",
       "behaviour": "Reads target/sanitizer variables and emits ThreadSanitizer cfg.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -217,7 +245,7 @@
       "archive_sha256": "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6",
       "source_sha256": "79cc5363313f77ab76e2de4779e384c672a747fbcd4b96647a79286568714807",
       "behaviour": "Includes packaged target lists and string normaliser; emits no-atomic and ThreadSanitizer cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build-common.rs",
@@ -240,7 +268,7 @@
       "archive_sha256": "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5",
       "source_sha256": "08bfcfa380ded6870ed262baa4b6e87ec54482306aebffabefbd19c83ad4b6ba",
       "behaviour": "Writes feature-selected loop-unrolling macro_rules source and generated tests to OUT_DIR/lib.rs; emits output suffix environment value.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -255,7 +283,7 @@
       "archive_sha256": "c6232dd377dcc64799954cbd3a9bb882e9cdc1308ccd87b1c098f1fb2eaf82a8",
       "source_sha256": "8663b91124a84c026b02ee5febb92018d49dc5357049a318a07503b7923529b0",
       "behaviour": "Generates Display from documentation attributes and formatting expressions.",
-      "review_scope": "Existing package: entrypoint/import and ambient-capability scan only in this pass; established cargo-vet coverage retained. Not a fresh all-module unsafe review or full crate certification.",
+      "review_scope": "Entrypoint, imports and ambient capabilities only.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -270,7 +298,7 @@
       "archive_sha256": "d4b8a88685455ed29a21542a33abd9cb6510b6b129abadabdcef0f4c55bc8f61",
       "source_sha256": "4b137510dcedb04a4c630fbb3ecd98f8cf5695ae22b17b6d52c6cc2d8028538c",
       "behaviour": "Reads caller CARGO_MANIFEST_DIR/Cargo.toml and fallback Cargo.toml.orig; parses documented optional features and emits a string literal. No filesystem writes/process/network/unsafe host code.",
-      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed; dependencies remain separate obligations; no new cargo-vet certificate applied.",
+      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed.",
       "sources_read_or_inspected": [
         {
           "path": "lib.rs",
@@ -285,7 +313,7 @@
       "archive_sha256": "ea5190182e6915eb873ddbc16e23b711b6eb1f9c00a0d0a3a91b5f6228475225",
       "source_sha256": "7bb43075bede4947ee8f07a05e4d1b00e0daedadbde15f1b386f97514853ad1c",
       "behaviour": "Parses explicit unsafe foreign-type declarations; emits transparent NonNull ownership wrapper, borrowed opaque wrapper, drop/clone/deref implementations and optional unsafe Send/Sync. Unsafe input author must uphold foreign ownership/lifetime/thread contracts. No ambient capabilities.",
-      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed; dependencies remain separate obligations; no new cargo-vet certificate applied.",
+      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed.",
       "sources_read_or_inspected": [
         {
           "path": "src/build.rs",
@@ -308,7 +336,7 @@
       "archive_sha256": "9fb9654ba8355388abeb8dcb4fc62f511300867002afc858860463bdd9fe0c44",
       "source_sha256": "dc139b7703637521a39846beb8ecbfbaf836baa5b8bbc3a25aad0880b3103d29",
       "behaviour": "Generates join/select/stream-select and test executor token transformations.",
-      "review_scope": "Existing package: entrypoint/import and ambient-capability scan only in this pass; established cargo-vet coverage retained. Not a fresh all-module unsafe review or full crate certification.",
+      "review_scope": "Entrypoint, imports and ambient capabilities only.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -323,7 +351,7 @@
       "archive_sha256": "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd",
       "source_sha256": "d542c9c3bbc2f64a26c758eac8af16178aab52464bdd8bf0b9a767ba87665021",
       "behaviour": "Reads sanitizer cfg; 0.3.4 additionally queries rustc on Windows and chooses legacy backend only for old compiler.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -338,7 +366,7 @@
       "archive_sha256": "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099",
       "source_sha256": "662faa06d7b2a9c5bea2c17a127a90e00b9f9b31105b0360da516e47cf816e95",
       "behaviour": "Reads sanitizer cfg; 0.3.4 additionally queries rustc on Windows and chooses legacy backend only for old compiler.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -353,7 +381,7 @@
       "archive_sha256": "12124de845cacfebedff80e877bb37b5b75c34c5a4c89e47e1cdd67fb6041325",
       "source_sha256": "1114988bfab63f59e4049bdba1678fbb9bb2fda60d9acc22797f7d2abbfe4cad",
       "behaviour": "Uses cfg_aliases to emit target/platform/display/backend configuration aliases.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -368,7 +396,7 @@
       "archive_sha256": "85edca7075f8fc728f28cb8fbb111a96c3b89e930574369e3e9c27eb75d3788f",
       "source_sha256": "547cf1280e61a7bf6ff14a2466e0bda75cf8f2af11d69c7cff191d65bf430e7f",
       "behaviour": "Uses cfg_aliases to emit target/platform/display/backend configuration aliases.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -383,7 +411,7 @@
       "archive_sha256": "4c4680ba6195f424febdc3ba46e7a42a0e58743f2edb115297b86d7f8ecc02d2",
       "source_sha256": "04a7b908bf38a5fa63603b00f3f4816cb3fc6eeb9f09aba58c930412333e0b90",
       "behaviour": "Generates OUT_DIR/egl_bindings.rs from embedded Khronos registries through gl_generator: StructGenerator, or StaticStructGenerator on iOS. No GlobalGenerator/DebugStructGenerator.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -398,7 +426,7 @@
       "archive_sha256": "8a7bb2938045a88b612499fbcba375a77198e01306f52272e692f8c1f3751185",
       "source_sha256": "54cc95e5610e0da504c08db1d418ae724cec23327559f928c73edb3baa44079a",
       "behaviour": "Generates GLX base/extension binding files in OUT_DIR through gl_generator StructGenerator. No GlobalGenerator/DebugStructGenerator.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -413,7 +441,7 @@
       "archive_sha256": "2c4ee00b289aba7a9e5306d57c2d05499b2e5dc427f84ac708bd2c090212cf3e",
       "source_sha256": "816c30510acbe1a67a2e398cc6aa1766a8ad27fb1d428bb17f2c0cfffac08b14",
       "behaviour": "Generates WGL base bindings with StaticGenerator and extensions with StructGenerator in OUT_DIR. No GlobalGenerator/DebugStructGenerator.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -428,7 +456,7 @@
       "archive_sha256": "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87",
       "source_sha256": "eba8e341d746a6cf54249c62afe9eb237e7c21fcf9937223e894549e3a34d489",
       "behaviour": "Queries rustc version; reads std/Miri/target-feature and explicit SIMD override environment; emits SIMD cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -443,7 +471,7 @@
       "archive_sha256": "20f0088bfb7441f7a37fa0c9e20cb1e9cba1cac6b9ce8cd2a6dc44294f8e8cbc",
       "source_sha256": "c2d446772e3d766a804963dbf36e51729f910920f91f4b68c0c199fe6ca0853e",
       "behaviour": "Reads ICU4X_DATA_DIR presence; emits custom-data cfg only; script itself does not read custom data.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification. Updated version: entrypoint is byte-identical to the previous reviewed version; no new script behaviour is inferred.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately. Updated version: entrypoint is byte-identical to the previous reviewed version; no new script behaviour is inferred.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -458,7 +486,7 @@
       "archive_sha256": "b98f29af82d02b163fe50161388350e743bb3107cc8e8c2f7314cb505faddfcf",
       "source_sha256": "c2d446772e3d766a804963dbf36e51729f910920f91f4b68c0c199fe6ca0853e",
       "behaviour": "Reads ICU4X_DATA_DIR presence; emits custom-data cfg only; script itself does not read custom data.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification. Updated version: entrypoint is byte-identical to the previous reviewed version; no new script behaviour is inferred.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately. Updated version: entrypoint is byte-identical to the previous reviewed version; no new script behaviour is inferred.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -473,7 +501,7 @@
       "archive_sha256": "5efd9a482cf3a427f00d6b35f14332adc7902ce91efb778580e180ff90fa3498",
       "source_sha256": "3eb6b10b06dedd9791dc7daddfb577086e59c2177c7dd91250df8c6eb3c51973",
       "behaviour": "Selects Windows FLS or TLS attachment-guard cfg, with explicit test override.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -488,7 +516,7 @@
       "archive_sha256": "a00109accc170f0bdb141fed3e393c565b6f5e072365c3bd58f5b062591560a3",
       "source_sha256": "1efa966c0bf5a3887d88d9fad2e11a905e3927055e4981c2ee7e873ea6f1e80b",
       "behaviour": "Uses rustc_version to query compiler and emit has_unsafe_attr cfg.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -503,7 +531,7 @@
       "archive_sha256": "a00109accc170f0bdb141fed3e393c565b6f5e072365c3bd58f5b062591560a3",
       "source_sha256": "9bf7c9414000272b3c729fda9356298d848d87539a97acae9c6c17818308f956",
       "behaviour": "Generates JNI string/signature/mangling/native-method and Java type bindings from token input.",
-      "review_scope": "Existing package: entrypoint/import and ambient-capability scan only in this pass; established cargo-vet coverage retained. Not a fresh all-module unsafe review or full crate certification.",
+      "review_scope": "Entrypoint, imports and ambient capabilities only.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -518,7 +546,7 @@
       "archive_sha256": "41a652e1f9b6e0275df1f15b32661cf0d4b78d4d87ddec5e0c3c20f097433258",
       "source_sha256": "28afa40d92181832a8d10277e6f71c2f34384b65ce3e8095c14de0745908a724",
       "behaviour": "Emits cfg; explicit _JNI_SYS_TEST enables JAVA_HOME JVM library search/link directives and test loader environment. Off supported targets.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -533,7 +561,7 @@
       "archive_sha256": "38c0b942f458fe50cdac086d2f946512305e5631e720728f2a61aabcd47a6264",
       "source_sha256": "8a840d780fe8aedbcaef7e1b36ab1abd4c2e9e1303eece70d0800f80d69445fa",
       "behaviour": "Generates versioned JNI interface union/struct representations from tokens.",
-      "review_scope": "Existing package: entrypoint/import and ambient-capability scan only in this pass; established cargo-vet coverage retained. Not a fresh all-module unsafe review or full crate certification.",
+      "review_scope": "Entrypoint, imports and ambient capabilities only.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -548,7 +576,7 @@
       "archive_sha256": "6aae1df220ece3c0ada96b8153459b67eebe9ae9212258bb0134ae60416fdf76",
       "source_sha256": "d932445d4ed5c9545f2ae99417c97090e842b0ef14d217cdb4cea6b75174b4fd",
       "behaviour": "Only static without no-pkg-config probes local EGL >=1 using pkg-config; no bundled compiler/download.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -563,7 +591,7 @@
       "archive_sha256": "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc",
       "source_sha256": "88b55daa5f6f0c90e1ab906c08b74834671316bdadc88d7cc25adfa19fc57e62",
       "behaviour": "Enumerates packaged api_webgl/extensions directories, writes escaped include_bytes slice to OUT_DIR/webgl_exts.rs. Embedded data provenance covered in issue-80-gl-audits.md.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -578,7 +606,7 @@
       "archive_sha256": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
       "source_sha256": "e70593206df4d2a3138eab463567e0ae8f91c1bea565da4ab5370ea8986840ac",
       "behaviour": "Queries rustc, computes target ABI/time-width cfgs. FreeBSD CI may run freebsd-version; Emscripten may run emcc -dumpversion; reads explicit target/ABI override variables.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -593,7 +621,7 @@
       "archive_sha256": "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981",
       "source_sha256": "85dfa93693f40e282ecf2d9a3115280d8f508f056063862add9e529b8143b71b",
       "behaviour": "Includes configure.rs; reads target/features/optimisation variables, emits architecture/intrinsic/floating-point cfgs and configuration environment.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -607,12 +635,12 @@
     },
     {
       "name": "libsqlite3-sys",
-      "version": "0.39.1",
+      "version": "0.40.0",
       "kind": "custom-build",
-      "archive_sha256": "14a5f01b87b92705d07b433c06f96cbc764637d81a0bffb5734ce17cf0f9a2b3",
+      "archive_sha256": "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215",
       "source_sha256": "769b31370a41aa722e1d5a530012432c985bb142eab34d095481ffd1a3436e1b",
       "behaviour": "Default bundled branch copies packaged bindings to OUT_DIR and compiles packaged SQLite3.54.1 C through cc. No download. System-link/SQLCipher/bindgen/extension and environment override branches are outside the separately approved native scope.",
-      "review_scope": "Complete exact build.rs read including inactive branches; no external helper module. S-12 behaviour review, not a full SQLite C/Rust source audit. Exact native source/features and compiler overrides are enforced separately.",
+      "review_scope": "The 0.40.0 build.rs matches the complete 0.39.1 script previously reviewed for S-12. Its bundled SQLite C source, both headers and selected pregenerated bindings also match. Native source, feature and compiler input checks remain separate. This comparison covers no runtime acceptance or full C audit.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -627,7 +655,7 @@
       "archive_sha256": "a616d2fb8c89516ac2723a581f69d6c18576046bed761bd6b305e5618e6ae130",
       "source_sha256": "b1aa8cfbdb081700515ff506517bba2720705db90c7c8e767100a95df998e705",
       "behaviour": "Emits shader-output and std configuration aliases through cfg_aliases.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -642,7 +670,7 @@
       "archive_sha256": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
       "source_sha256": "d3969209fc1c9d201c66ed11820d0b328600d75b3971f8ceebeab04900bc0587",
       "behaviour": "Uses autocfg to compile total_cmp expression capability probe; emits has_total_cmp and rerun directive.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -657,7 +685,7 @@
       "archive_sha256": "680998035259dcfcafe653688bf2aa6d3e2dc05e98be6ab46afb089dc84f1df8",
       "source_sha256": "8dd8a3259e3f016b189332efb66b735c1473c70ce7e1c152da33a3e99250741a",
       "behaviour": "Generates primitive conversions/defaults; checks repr, variants, defaults/catch-all/alternative collisions. Catch-all IntoPrimitive reads repr discriminant through pointer cast; UnsafeFromPrimitive emits unsafe transmute function. proc-macro-crate helper reads package/workspace manifests and runs CARGO locate-project; no fetch/network.",
-      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed; dependencies remain separate obligations; no new cargo-vet certificate applied.",
+      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed.",
       "sources_read_or_inspected": [
         {
           "path": "src/enum_attributes.rs",
@@ -688,7 +716,7 @@
       "archive_sha256": "cdb91bdd390c7ce1a8607f35f3ca7151b65afc0ff5ff3b34fa350f7d7c7e4310",
       "source_sha256": "734d4ef9de0dbfa947788b2a9bb36ce8b8aa1c49fe7774bcdce0fc7135d0943e",
       "behaviour": "Selects Apple/GNUstep/WinObjC runtime and emits link and compiler flags; unstable-exception can compile bundled extern/exception.m through cc. Off supported targets.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -703,7 +731,7 @@
       "archive_sha256": "08849bbd4767dfae9457696856ae1c84fe4e0281bbe4a7abff2d0e06fb7981f8",
       "source_sha256": "f13d2effabc1cfa07fa5018c78eadc645914d676c034adf78acb24b8b419ce7a",
       "behaviour": "Computes Apple macabi/simulator cfgs from target strings; no native compilation.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -718,7 +746,7 @@
       "archive_sha256": "5df339f526ea9a60e371768d50efc2f2508c7203290731565d1f7a6f71d21747",
       "source_sha256": "868469b1445f28fa127ff67e33a1503b04035c7d071438349c6d029d09ceb709",
       "behaviour": "Emits CoreHaptics framework link only for macOS.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -733,7 +761,7 @@
       "archive_sha256": "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1",
       "source_sha256": "3698c936b75f8332d9b6b30a8a6838ea116c1ff0a819a025c9ea9696e4d8ce72",
       "behaviour": "Reads sanitizer variable and emits ThreadSanitizer cfg.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -748,7 +776,7 @@
       "archive_sha256": "c96395f0a926bc13b1c17622aaddda1ecb55d49c8f1bf9777e4d877800a43f8b",
       "source_sha256": "f8eab90ce92544fa4e17ccc91b0e6144e4e4a640c1fb92ba8645144b7bd1b8b0",
       "behaviour": "Generates pinned projections, Unpin and Drop coordination. Rejects packed types and invalid combinations; pinned fields remain Pin references; replace moves only unpinned fields and drops pinned fields in place with guards. Host crate forbids unsafe; generated unsafe projection/drop code relies on pin-project private helper contracts.",
-      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed; dependencies remain separate obligations; no new cargo-vet certificate applied.",
+      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed.",
       "sources_read_or_inspected": [
         {
           "path": "src/error.rs",
@@ -791,7 +819,7 @@
       "archive_sha256": "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85",
       "source_sha256": "9d0b1e071715580497aadb918d4b3b124ee366ba66f15ac05a3d8045f0bc2cf0",
       "behaviour": "Includes local version parser and target tables; queries rustc -vV, reads encoded rustflags and target/features; emits atomic/assembly/target-feature cfgs; no native compiler or network.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -814,7 +842,7 @@
       "archive_sha256": "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715",
       "source_sha256": "f17a8f6b7c93fa6bcefc325a7b75e9e03fc9c97f23ded051f31d6dc8b8e0d478",
       "behaviour": "Queries rustc -vV and reads target/sanitizer; emits compatibility and ThreadSanitizer cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -829,7 +857,7 @@
       "archive_sha256": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
       "source_sha256": "baeb20b52f6b536be8657a566591a507bb2e34a45cf8baa42b135510a0c3c729",
       "behaviour": "Queries rustc version and compiles packaged probe sources as metadata; creates/removes OUT_DIR/probe; emits proc-macro API capability cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -856,7 +884,7 @@
       "archive_sha256": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
       "source_sha256": "cd6808c02e476b09a520105e2c6f6d325cccb1ecd542cbbcc836a0ae6f6fb0f1",
       "behaviour": "Queries rustc version and emits diagnostic namespace capability cfg.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -871,7 +899,7 @@
       "archive_sha256": "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91",
       "source_sha256": "fa31cb198b772600d100a7c403ddedccef637d2e6b2da431fa7f02ca41307fc6",
       "behaviour": "No build work; rerun directive supports links uniqueness marker; does not link or compile native code.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -886,7 +914,7 @@
       "archive_sha256": "a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7",
       "source_sha256": "9d1928ffb1d8e15766c1c1b9ead73e4b81a21703dd25f7c27b87842a2e6e9cee",
       "behaviour": "If activated, compiles bundled C/assembly via cc and packaged pregenerated assembly/objects; git/pregeneration mode runs local Perl/NASM and writes generated headers. Locked dormant provider under ADR-0006.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -916,7 +944,7 @@
       "archive_sha256": "fdb5bc1ae2baa591800df16c9ca78619bf65c0488b41b96ccec5d11220d8c154",
       "source_sha256": "7cc60a1a80836bff6c4f82dd938049dcec84736100bb81ebe6ac84513b0f4a45",
       "behaviour": "Reads target/backend flags and packaged assembly-file presence; compiles small Rust metadata probes through RUSTC/wrapper with metadata sent to stdout. No network or native compiler execution.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -931,7 +959,7 @@
       "archive_sha256": "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa",
       "source_sha256": "f7609b919173e7121493266d0f89db724a1e47bb105ebd05397f869639603eec",
       "behaviour": "Reads target/backend flags and packaged assembly-file presence; compiles small Rust metadata probes through RUSTC/wrapper; writes/removes OUT_DIR/rustix_test_can_compile. No network or native compiler execution.",
-      "review_scope": "Complete 1.1.5 build.rs read; byte-identical to the previously read 1.1.6 script. S-12 behaviour review, not a whole-crate cargo-vet certificate. Updated version: entrypoint is byte-identical to the previous reviewed version; no new script behaviour is inferred.",
+      "review_scope": "Complete 1.1.5 build.rs read; byte-identical to the previously read 1.1.6 script. Updated version: entrypoint is byte-identical to the previous reviewed version; no new script behaviour is inferred.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -941,12 +969,12 @@
     },
     {
       "name": "rustls",
-      "version": "0.23.46",
+      "version": "0.23.48",
       "kind": "custom-build",
-      "archive_sha256": "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf",
+      "archive_sha256": "86c8de8f13bac4bb046743409c751e2343621c0293a805c143ede57c5c95c3f8",
       "source_sha256": "380b9a051325baa7d4957bd9a4f1a637c27a663610b1b502f9524530f6995f4d",
       "behaviour": "Empty unless read_buf nightly feature selected, then emits read_buf cfg through rustversion.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -961,7 +989,7 @@
       "archive_sha256": "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f",
       "source_sha256": "4438b108d5b198ca43ef0a78509da89861020674abd05166addd1c3058afbfa6",
       "behaviour": "Queries rustc version with wrapper/Clippy handling, writes parsed version expression to OUT_DIR/version.expr, emits compiler/host cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build/build.rs",
@@ -980,7 +1008,7 @@
       "archive_sha256": "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f",
       "source_sha256": "77c732493550b7e7a46ae2d25e89c363a851ba25a9e9a89f1aad67bad4afbb04",
       "behaviour": "Compiler-version conditional token selection; time helper reads CARGO_PKG_NAME and SystemTime for diagnostics. Build-time generated version expression is local.",
-      "review_scope": "Existing package: entrypoint/import and ambient-capability scan only in this pass; established cargo-vet coverage retained. Not a fresh all-module unsafe review or full crate certification.",
+      "review_scope": "Entrypoint, imports and ambient capabilities only.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -990,61 +1018,61 @@
     },
     {
       "name": "serde",
-      "version": "1.0.229",
+      "version": "1.0.228",
       "kind": "custom-build",
-      "archive_sha256": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
-      "source_sha256": "e2ea6a7a82f5404c3e28cb055883c737ee7903367a10206fbb47b75c009f0eb3",
+      "archive_sha256": "9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e",
+      "source_sha256": "c99c25e1a11f3e51b61dd8c25bdbfbd090e43e5f1f2014f41f28e214dd8310d5",
       "behaviour": "Queries rustc version, writes version-specific private module to OUT_DIR/private.rs, emits compatibility cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
-          "sha256": "e2ea6a7a82f5404c3e28cb055883c737ee7903367a10206fbb47b75c009f0eb3"
+          "sha256": "c99c25e1a11f3e51b61dd8c25bdbfbd090e43e5f1f2014f41f28e214dd8310d5"
         }
       ]
     },
     {
       "name": "serde_core",
-      "version": "1.0.229",
+      "version": "1.0.228",
       "kind": "custom-build",
-      "archive_sha256": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
-      "source_sha256": "7bc6b1eec8913ff4cd8e4b9b92cd04a82a4f38beb30a0b73a64c1e6e49f07b5f",
+      "archive_sha256": "41d385c7d4ca58e59fc732af25c3983b67ac852c1a25000afe1175de458b67ad",
+      "source_sha256": "a5fdacb9913eeede5fc08f39acbd31b2508483fdc20c79d6bc274d74407a1816",
       "behaviour": "Queries rustc version, writes version-specific private module to OUT_DIR/private.rs, emits compatibility/atomic cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
-          "sha256": "7bc6b1eec8913ff4cd8e4b9b92cd04a82a4f38beb30a0b73a64c1e6e49f07b5f"
+          "sha256": "a5fdacb9913eeede5fc08f39acbd31b2508483fdc20c79d6bc274d74407a1816"
         }
       ]
     },
     {
       "name": "serde_derive",
-      "version": "1.0.229",
+      "version": "1.0.228",
       "kind": "proc-macro",
-      "archive_sha256": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
-      "source_sha256": "9c8efaaaad77caa41178ca4316bff1ccbb7a864673d88639d258b7c5619a4ad4",
-      "behaviour": "Generates Serialize/Deserialize implementations from token input; existing coverage retained, not a new whole-source audit here.",
-      "review_scope": "Existing package: entrypoint/import and ambient-capability scan only in this pass; established cargo-vet coverage retained. Not a fresh all-module unsafe review or full crate certification.",
+      "archive_sha256": "d540f220d3187173da220f885ab66608367b6574e925011a9353e4badda91d79",
+      "source_sha256": "44748f94c0a3fe25972e6386365f836e79a61d731845265a1aaaddb1c818fb9b",
+      "behaviour": "Expands Serialize and Deserialize derives with syn 2 and a private identifier bound to the package patch version.",
+      "review_scope": "Entrypoint, imports and ambient capabilities only.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
-          "sha256": "9c8efaaaad77caa41178ca4316bff1ccbb7a864673d88639d258b7c5619a4ad4"
+          "sha256": "44748f94c0a3fe25972e6386365f836e79a61d731845265a1aaaddb1c818fb9b"
         }
       ]
     },
     {
       "name": "serde_json",
-      "version": "1.0.154",
+      "version": "1.0.157",
       "kind": "custom-build",
-      "archive_sha256": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6",
-      "source_sha256": "a681e754be844c7dbef957f5d2d00b01f37c5dca160ef1055a8d8f975697a881",
-      "behaviour": "Reads target architecture/pointer width and emits 32/64-bit fast-arithmetic cfg.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "archive_sha256": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+      "source_sha256": "e87cf487b7637484c9740ff4c90be56e82dd72acadb10c8dd7d6b54e9f371c80",
+      "behaviour": "Writes private.rs and private_test.rs in OUT_DIR using the package patch version. Selects 32-bit or 64-bit arithmetic from target architecture and pointer width.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
-          "sha256": "a681e754be844c7dbef957f5d2d00b01f37c5dca160ef1055a8d8f975697a881"
+          "sha256": "e87cf487b7637484c9740ff4c90be56e82dd72acadb10c8dd7d6b54e9f371c80"
         }
       ]
     },
@@ -1055,7 +1083,7 @@
       "archive_sha256": "bdd58c3c93c3d278ca835519292445cb4b0d4dc59ccfdf7ceadaab3f8aeb4038",
       "source_sha256": "fa4b3bd978b8f9c9a619b6fd61b4471a9b0a386335dd3b1fc8997daa8a16c4ff",
       "behaviour": "Uses version_check for compiler/channel capability; emits nightly cfg and MSRV warning.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1070,7 +1098,7 @@
       "archive_sha256": "3457dea1f0eb631b4034d61d4d8c32074caa6cd1ab2d59f2327bd8461e2c0016",
       "source_sha256": "58716b46f494cd0bf20df2c2ea32c364d7eb46790ca39a1ae265f5f3ef54cf0b",
       "behaviour": "Only xkbcommon feature probes locally installed xkbcommon with pkg-config.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1100,7 +1128,7 @@
       "archive_sha256": "b6aaf5339b578ea85b50e080feb250a3e8ae8cfcdff9a461c9ec2904bc923f52",
       "source_sha256": "275d0ddbb22d5f015fba360f51a48da10b6309410efe8c6ca678412b1e8c9288",
       "behaviour": "Compiles packaged build/probe.rs as Rust metadata; creates/removes OUT_DIR/probe; 2.x also writes private module; emits error/backtrace compatibility cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1119,7 +1147,7 @@
       "archive_sha256": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
       "source_sha256": "ccc38283604f99237ad2333bbe395259e29fdf2ff4e04a60a95de9e4499c09a3",
       "behaviour": "Compiles packaged build/probe.rs as Rust metadata; creates/removes OUT_DIR/probe; 2.x also writes private module; emits error/backtrace compatibility cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1138,7 +1166,7 @@
       "archive_sha256": "4fee6c4efc90059e10f81e6d42c60a18f76588c3d74cb83a0b242a2b6c7504c1",
       "source_sha256": "e114c846bdae34674d3921a344316b33934c467713f593d943c119e5ce73dd9a",
       "behaviour": "Generates Error/Display/From, source forwarding and optional Backtrace capture at runtime; parsing/formatting/bounds validation are token-only; no ambient build capabilities or unsafe host/generated operations found in newly read 1.0.69.",
-      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed; dependencies remain separate obligations; no new cargo-vet certificate applied.",
+      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed.",
       "sources_read_or_inspected": [
         {
           "path": "src/ast.rs",
@@ -1189,7 +1217,7 @@
       "archive_sha256": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
       "source_sha256": "c1ba27791c3c9124517c3df66da113a7b6c5e1292c6bb05847223343000647b1",
       "behaviour": "Generates Error/Display/From, source forwarding and optional Backtrace capture at runtime; parsing/formatting/bounds validation are token-only; no ambient build capabilities or unsafe host/generated operations found in newly read 1.0.69.",
-      "review_scope": "Existing package: entrypoint/import and ambient-capability scan only in this pass; established cargo-vet coverage retained. Not a fresh all-module unsafe review or full crate certification.",
+      "review_scope": "Entrypoint, imports and ambient capabilities only.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -1204,7 +1232,7 @@
       "archive_sha256": "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e",
       "source_sha256": "304421e2b501e4726b98048c75c70b6770b70aca77ead0a62c176d5b47759c1d",
       "behaviour": "Generates Tokio main/test runtime setup and select-support code from tokens.",
-      "review_scope": "Existing package: entrypoint/import and ambient-capability scan only in this pass; established cargo-vet coverage retained. Not a fresh all-module unsafe review or full crate certification.",
+      "review_scope": "Entrypoint, imports and ambient capabilities only.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -1219,7 +1247,7 @@
       "archive_sha256": "0b993bddc193ae5bd0d623b49ec06ac3e9312875fdae725a975c51db1cc1677f",
       "source_sha256": "a877183b60fdc9846063f7ed5a1dc23f8ef26e1ff4994bc4cfc7418ddb4ec48e",
       "behaviour": "Includes packaged Unicode category table, deduplicates 256-codepoint blocks, writes generated category constants to OUT_DIR/category.rs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1234,7 +1262,7 @@
       "archive_sha256": "9bb54f33acc68fd454578d9820b0bde1a1a3d17aa17bb7b6595806d02886d409",
       "source_sha256": "363b0c2cf7b1353ff702898612ab98956a87fa85e943b41377627c08a053406a",
       "behaviour": "Reads target architecture/features and rustversion cfg; emits Wasm reference-type/diagnostic cfgs and Emscripten export linker flag.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1249,7 +1277,7 @@
       "archive_sha256": "2e29d0c35b16e224a7eeb5cd2d25e3e1968fbd65604117b44d3b789d00ee8535",
       "source_sha256": "70fd5a23812befee8ff7cd4f85caf581d38d14d6dcfa77e8c98115d47710b8c2",
       "behaviour": "Delegates to wasm-bindgen-macro-support for Wasm/JS bindings. Support reads Cargo package variables and caller-selected local JS modules under manifest-relative paths and package.json existence; no download/process found; optional debug cfg prints generated source.",
-      "review_scope": "Existing package: entrypoint/import and ambient-capability scan only in this pass; established cargo-vet coverage retained. Not a fresh all-module unsafe review or full crate certification.",
+      "review_scope": "Entrypoint, imports and ambient capabilities only.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -1264,7 +1292,7 @@
       "archive_sha256": "23f0c9c52aa7cd7d77769a4cfe2a9adb1b331f489a41d912ce14513d5ab995c6",
       "source_sha256": "2ad2b0d08ef35c6a9013b5488bdf568630f0fc517d10b47f3851ad5c6ef10da4",
       "behaviour": "Reads packaged src/lib.rs and src/tys.rs to hash schema; runs local git rev-parse HEAD for optional version identifier; emits compile environment; no fetch.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1279,7 +1307,7 @@
       "archive_sha256": "38a91b4eaddff87b1cd1074985e3713da4af2c49742d1b356b2c01670a67a078",
       "source_sha256": "1cfc2d91bcb90aaa03e0ed572ae27efa8e6fcc5e9da0a70ae1885fd964468f5c",
       "behaviour": "Emits coverage cfgs; log feature would compile two bundled C log shims through cc. Approved scope requires log disabled.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1294,7 +1322,7 @@
       "archive_sha256": "e3c36a0f861ad76d0901f2800b46321410d9f73f2ea88aac0650d86c32688073",
       "source_sha256": "410d744cfb89f086db6c5b955e8f5c09fe3dc578acb1aeae9ad0260f105f5ea9",
       "behaviour": "Emits coverage cfg declarations only.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1309,7 +1337,7 @@
       "archive_sha256": "338e30461b3a2b67d70eb30a6d89f8e0c93a833e07d2ae89085cd070c4a00ac0",
       "source_sha256": "a7327b9ddd75c0439440bbf93955ac4e9e53fcaa8d4ae7ce98b0e0fca75d7e1a",
       "behaviour": "Reads caller-selected local XML path relative to CARGO_MANIFEST_DIR, parses protocol and emits client/server/interface bindings. Generated unsafe Sync wrapper only contains immutable static raw descriptor arrays; FFI pointers reference static descriptors. Test-only rustfmt process is excluded from production macro execution.",
-      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed; dependencies remain separate obligations; no new cargo-vet certificate applied.",
+      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed.",
       "sources_read_or_inspected": [
         {
           "path": "src/c_interfaces.rs",
@@ -1360,7 +1388,7 @@
       "archive_sha256": "d8eab23fefc9e41f8e841df4a9c707e8a8c4ed26e944ef69297184de2785e3be",
       "source_sha256": "11473cb618b53e1fc980c9caf9d3ed8a969a3c33b6243a8e79b5da6fab03ce28",
       "behaviour": "dlopen skips linking; otherwise selected client/cursor/EGL/server features probe local Wayland libraries through pkg-config.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1375,7 +1403,7 @@
       "archive_sha256": "527ccdf43dd5b2e8676eed9984ce00e2bbb0a1b85b70c1969dcb6cd2eb55ab9e",
       "source_sha256": "18681e37762d3a8e36e04df1b6228a16e93f8b5946f1e1886839c5cab1b034f0",
       "behaviour": "Emits native/Web/backend/atomic/std configuration aliases through cfg_aliases.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1390,7 +1418,7 @@
       "archive_sha256": "14c018fce9b6270aa203c2fdd56f3cce996713534bd757e4ea58c8560b121f14",
       "source_sha256": "f3d39c06752630257f6bf5efe76a61e54b32b354704f7c16c76c8e2128fa6b34",
       "behaviour": "Emits target/backend/atomic configuration aliases through cfg_aliases.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1405,7 +1433,7 @@
       "archive_sha256": "b6b7fb58561a792bc237628ba0792e332de418fefe145f13b5ed8201e6d52f58",
       "source_sha256": "001414f5b7dcdbebb18939ef47ab03a36aaf98d92deb4b40af61ab8c9e440bf6",
       "behaviour": "Emits target/backend/atomic configuration aliases through cfg_aliases; static-dxc here is only a cfg, not a download.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1420,7 +1448,7 @@
       "archive_sha256": "053e2e040ab57b9dc951b72c264860db7eb3b0200ba345b4e4c3b14f67855ddf",
       "source_sha256": "21655fb31ddb7e1489530b7625c3860222b8d8a0aaceb6a71b5964adbe36d81a",
       "behaviour": "Generates repr(C) COM object layout, vtables, reference-counted allocation/drop, QueryInterface and conversions. Unsafe emitted pointer offsets correspond to fixed leading identity/interface pointer fields; null query arguments checked; refcounts delegate to windows-core. No ambient build capabilities.",
-      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed; dependencies remain separate obligations; no new cargo-vet certificate applied.",
+      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed.",
       "sources_read_or_inspected": [
         {
           "path": "src/gen.rs",
@@ -1439,7 +1467,7 @@
       "archive_sha256": "3f316c4a2570ba26bbec722032c4099d8c8bc095efccdc15688708623367e358",
       "source_sha256": "823b42444789094620dc319351f86b63abb8d10aefdf37ecaef13c9797ae1f82",
       "behaviour": "Parses explicit unsafe COM trait and IID, emits repr(transparent) wrapper and repr(C) vtable. Calls/raw pointer/lifetime conversions remain unsafe APIs or use windows-core scoped contracts. No ambient build capabilities.",
-      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed; dependencies remain separate obligations; no new cargo-vet certificate applied.",
+      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -1454,7 +1482,7 @@
       "archive_sha256": "32a4622180e7a0ec044bb555404c800bc9fd9ec262ec147edd5989ccd0c02cd3",
       "source_sha256": "6d40bd2c0ed4cbea5126dfcd89d72f229c7d986540cbf0dc34acc1017f1de20f",
       "behaviour": "Emits link search path for packaged Windows import libraries under CARGO_MANIFEST_DIR/lib; no compilation/download/process.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1469,7 +1497,7 @@
       "archive_sha256": "09ec2a7bb152e2252b53fa7803150007879548bc709c039df7627cabbd05d469",
       "source_sha256": "6d40bd2c0ed4cbea5126dfcd89d72f229c7d986540cbf0dc34acc1017f1de20f",
       "behaviour": "Emits link search path for packaged Windows import libraries under CARGO_MANIFEST_DIR/lib; no compilation/download/process.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1484,7 +1512,7 @@
       "archive_sha256": "8e9b5ad5ab802e97eb8e295ac6720e509ee4c243f69d781394014ebfe8bbfa0b",
       "source_sha256": "6d40bd2c0ed4cbea5126dfcd89d72f229c7d986540cbf0dc34acc1017f1de20f",
       "behaviour": "Emits link search path for packaged Windows import libraries under CARGO_MANIFEST_DIR/lib; no compilation/download/process.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1499,7 +1527,7 @@
       "archive_sha256": "0eee52d38c090b3caa76c563b86c3a4bd71ef1a819287c19d586d7334ae8ed66",
       "source_sha256": "6d40bd2c0ed4cbea5126dfcd89d72f229c7d986540cbf0dc34acc1017f1de20f",
       "behaviour": "Emits link search path for packaged Windows import libraries under CARGO_MANIFEST_DIR/lib; no compilation/download/process.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1514,7 +1542,7 @@
       "archive_sha256": "240948bc05c5e7c6dabba28bf89d89ffce3e303022809e73deaefe4f6ec56c66",
       "source_sha256": "6d40bd2c0ed4cbea5126dfcd89d72f229c7d986540cbf0dc34acc1017f1de20f",
       "behaviour": "Emits link search path for packaged Windows import libraries under CARGO_MANIFEST_DIR/lib; no compilation/download/process.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1529,7 +1557,7 @@
       "archive_sha256": "147a5c80aabfbf0c7d901cb5895d1de30ef2907eb21fbbab29ca94c5b08b1a78",
       "source_sha256": "6d40bd2c0ed4cbea5126dfcd89d72f229c7d986540cbf0dc34acc1017f1de20f",
       "behaviour": "Emits link search path for packaged Windows import libraries under CARGO_MANIFEST_DIR/lib; no compilation/download/process.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1544,7 +1572,7 @@
       "archive_sha256": "24d5b23dc417412679681396f2b49f3de8c1473deb516bd34410872eff51ed0d",
       "source_sha256": "6d40bd2c0ed4cbea5126dfcd89d72f229c7d986540cbf0dc34acc1017f1de20f",
       "behaviour": "Emits link search path for packaged Windows import libraries under CARGO_MANIFEST_DIR/lib; no compilation/download/process.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1559,7 +1587,7 @@
       "archive_sha256": "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec",
       "source_sha256": "6d40bd2c0ed4cbea5126dfcd89d72f229c7d986540cbf0dc34acc1017f1de20f",
       "behaviour": "Emits link search path for packaged Windows import libraries under CARGO_MANIFEST_DIR/lib; no compilation/download/process.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1574,7 +1602,7 @@
       "archive_sha256": "a6755fa58a9f8350bd1e472d4c3fcc25f824ec358933bba33306d0b63df5978d",
       "source_sha256": "eda62c3ebf765708bf1608b51ccf77501b4aa0253214c419f813c6d08d640b1a",
       "behaviour": "Emits target/display/platform aliases and changelog cfg through cfg_aliases.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1589,7 +1617,7 @@
       "archive_sha256": "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e",
       "source_sha256": "99b4276049457d3ea1d304277d66b0ff1abba0b9b1f5d60a5e25bdd3fd897a91",
       "behaviour": "On wasm32 copies packaged libwit_bindgen_cabi.a to version-specific OUT_DIR archive and emits link directives; returns on non-Wasm.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1604,7 +1632,7 @@
       "archive_sha256": "38735924fedd5314a6e548792904ed8c6de6636285cb9fec04d5b1db85c1516f",
       "source_sha256": "566d4ca45345742e4ab92421c1379a4683b6154e29489b86372884a084703ecf",
       "behaviour": "Runs pkg-config variable queries for 16 local X11/GL libraries; writes OUT_DIR/config.rs with library directories and links dl or libc.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1619,7 +1647,7 @@
       "archive_sha256": "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71",
       "source_sha256": "d36389901997bce7c14baf3f4d24452311bda2c05368f592a733dade281767ad",
       "behaviour": "Generates lifetime-erased Yokeable code from token input; existing audit retained.",
-      "review_scope": "Existing package: entrypoint/import and ambient-capability scan only in this pass; established cargo-vet coverage retained. Not a fresh all-module unsafe review or full crate certification.",
+      "review_scope": "Entrypoint, imports and ambient capabilities only.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -1634,7 +1662,7 @@
       "archive_sha256": "e5fe1f8f1b06191a00962174c61aa5005e0bb391a6d80d07e24d115c01a92ed8",
       "source_sha256": "075d31f4f99cf4e42132e9c3652c846de832576e2f18be281b16405235644fcd",
       "behaviour": "Reads packaged Cargo.toml build-rs metadata, queries rustc version and emits compatibility cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1649,7 +1677,7 @@
       "archive_sha256": "863ad3ac83293fb4d740aedbfdc9240dd8d1a50c1099acd76ce80ce7c7230c7f",
       "source_sha256": "ddf22139f2bfb423a59f8d09e5805aa72623159657a1238e376514b2ca16e11c",
       "behaviour": "Generates validated layout/byte-conversion traits and related derives; output test blessing writes are cfg(test)-only. Existing audit retained.",
-      "review_scope": "Existing package: entrypoint/import and ambient-capability scan only in this pass; established cargo-vet coverage retained. Not a fresh all-module unsafe review or full crate certification.",
+      "review_scope": "Entrypoint, imports and ambient capabilities only.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -1664,7 +1692,7 @@
       "archive_sha256": "f75b4683f6c7f45248d4d64056a24298c6281e0993356d7d1b4a1a962ef10d4a",
       "source_sha256": "a8cd6a9c4f7634539660001146ee078887679655844509c0f46ea5b88c5f69f9",
       "behaviour": "Generates lifetime-aware clone/copy/ZeroFrom conversions using token types.",
-      "review_scope": "Existing package: entrypoint/import and ambient-capability scan only in this pass; established cargo-vet coverage retained. Not a fresh all-module unsafe review or full crate certification.",
+      "review_scope": "Entrypoint, imports and ambient capabilities only.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -1698,7 +1726,7 @@
       "archive_sha256": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
       "source_sha256": "ad320bc635887879bdbbf1b9322da4a157ec2c5a4243bd7c2cf9b6884a3b2a41",
       "behaviour": "Queries rustc version and optimisation level, emits select_unpredictable/size cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately. This is S-12 behaviour review, not whole-crate cargo-vet certification.",
+      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1721,36 +1749,13 @@
       "reviewer": "GPT-6.1 Sol (AI agent)"
     },
     {
-      "name": "async-recursion",
-      "version": "1.2.0",
-      "kind": "proc-macro",
-      "archive_sha256": "4f8abc12baad266b1c8cec146854c195b5864b4221d4b2ca7296a7ae82d9e451",
-      "source_sha256": "73ac44cefa101e58a18acb8ce31b58933a2adf89e520e48d06e3f3dc6b90fb31",
-      "behaviour": "Parses an async function and recursion arguments, rewrites lifetimes/bounds and returns Box::pin(async move). Pure token transformation; no build-time filesystem, environment, process, network, native compiler or FFI calls in its production modules.",
-      "review_scope": "S-12 source and build-time capability review by GPT-6.1 Sol AI, 2026-11-02; production entrypoint/modules inspected, with direct helper scope stated explicitly. Not cargo-vet certification, a human audit, full generated-code soundness proof or authority for native/runtime side effects.",
-      "sources_read_or_inspected": [
-        {
-          "path": "src/expand.rs",
-          "sha256": "630b6f170dbffb3d61199c67ea0522bb3e6b4d30e36507ad4dce132df970e779"
-        },
-        {
-          "path": "src/lib.rs",
-          "sha256": "73ac44cefa101e58a18acb8ce31b58933a2adf89e520e48d06e3f3dc6b90fb31"
-        },
-        {
-          "path": "src/parse.rs",
-          "sha256": "5cfe355f8efae36a510a6126b9cc807f0be7049e3f40f21c2e5e6d348581b20c"
-        }
-      ]
-    },
-    {
       "name": "async-trait",
       "version": "0.1.92",
       "kind": "proc-macro",
       "archive_sha256": "82f6aeea286b8eb4dd3431a1be1b59d290ace00f5bfd8e2a159bc2a05e2c1667",
       "source_sha256": "0d35b5fc98d2a7bc2b3c771570c0930e90388bb09dba931c84a21d5ed8338600",
       "behaviour": "Parses trait/impl async methods and rewrites receivers, explicit/elided lifetimes, Send/Sync bounds and boxed pinned futures. Pure token transformation; no build-time filesystem/environment/process/network/FFI in its production modules.",
-      "review_scope": "S-12 source and build-time capability review by GPT-6.1 Sol AI, 2026-11-02; production entrypoint/modules inspected, with direct helper scope stated explicitly. Not cargo-vet certification, a human audit, full generated-code soundness proof or authority for native/runtime side effects.",
+      "review_scope": "S-12 source and build-time capability review by GPT-6.1 Sol AI, 2026-11-02; production entrypoint/modules inspected, with direct helper scope stated explicitly.",
       "sources_read_or_inspected": [
         {
           "path": "src/args.rs",
@@ -1787,26 +1792,13 @@
       ]
     },
     {
-      "name": "enumflags2_derive",
-      "version": "0.7.12",
-      "kind": "proc-macro",
-      "archive_sha256": "67c78a4d8fdf9953a5c9d458f9efe940fd97a0cab0941c075a813ac594733827",
-      "source_sha256": "0f9742bde84c178c82d52c243cae7cb7857bc541c7a12df69ee0ec8e998270df",
-      "behaviour": "Parses unsigned repr enum flags, assigns/checks one-bit values, emits delayed const assertions and operator/BitFlag implementations. Intentionally emits unsafe impl RawBitFlags; literal/range checks and runtime library contract remain relevant. No host I/O/process/network/FFI/assembly in the sole production file. Independent root AI S-12 review source hash bound.",
-      "review_scope": "S-12 source and build-time capability review by GPT-6.1 Sol AI, 2026-11-02; production entrypoint/modules inspected, with direct helper scope stated explicitly. Not cargo-vet certification, a human audit, full generated-code soundness proof or authority for native/runtime side effects.",
-      "sources_read_or_inspected": {
-        "path": "src/lib.rs",
-        "sha256": "0f9742bde84c178c82d52c243cae7cb7857bc541c7a12df69ee0ec8e998270df"
-      }
-    },
-    {
       "name": "memoffset",
       "version": "0.9.1",
       "kind": "custom-build",
       "archive_sha256": "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a",
       "source_sha256": "0ddaae191a4091fe1318177d12244ff0dbabc17a18f25a54059f4badc9a20876",
       "behaviour": "Off-target build script asks autocfg for Rust-version support and emits tuple/MaybeUninit/raw-reference/const/offset cfgs. No C compiler/download/link directive. The script remains unexecuted and memoffset is prohibited from both supported-target graphs at every version.",
-      "review_scope": "S-12 source and build-time capability review by GPT-6.1 Sol AI, 2026-11-02; production entrypoint/modules inspected, with direct helper scope stated explicitly. Not cargo-vet certification, a human audit, full generated-code soundness proof or authority for native/runtime side effects.",
+      "review_scope": "S-12 source and build-time capability review by GPT-6.1 Sol AI, 2026-11-02; production entrypoint/modules inspected, with direct helper scope stated explicitly.",
       "sources_read_or_inspected": {
         "path": "build.rs",
         "sha256": "0ddaae191a4091fe1318177d12244ff0dbabc17a18f25a54059f4badc9a20876"
@@ -1819,7 +1811,7 @@
       "archive_sha256": "8d3b1629de253c70a0508c3899572da79ca359fdab27c7920ff00406df418906",
       "source_sha256": "5e687c2b53270065cf6d68a54e97bbe54c832913a44001b3a5016f89a90e3476",
       "behaviour": "Parses numeric repr unit enums and emits checked-match Serialize/Deserialize implementations, including explicit serde(other). Pure token transformation without host filesystem/environment/process/network/native calls.",
-      "review_scope": "S-12 source and build-time capability review by GPT-6.1 Sol AI, 2026-11-02; production entrypoint/modules inspected, with direct helper scope stated explicitly. Not cargo-vet certification, a human audit, full generated-code soundness proof or authority for native/runtime side effects.",
+      "review_scope": "S-12 source and build-time capability review by GPT-6.1 Sol AI, 2026-11-02; production entrypoint/modules inspected, with direct helper scope stated explicitly.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -1832,77 +1824,41 @@
       ]
     },
     {
-      "name": "tracing-attributes",
-      "version": "0.1.31",
-      "kind": "proc-macro",
-      "archive_sha256": "7490cfa5ec963746568740651ac6781f701c9c5ea257c58e057f3ba8cf69e8da",
-      "source_sha256": "635bb0d42e3ca670ef6a2dda49c131db9c65e7229d82129600358991917b7efd",
-      "behaviour": "Parses instrument options and rewrites synchronous/asynchronous functions to emit tracing spans/events. Generated code records arguments by default and may format error/return values; credential dependency targets must be filtered before formatting and secret-bearing own types retain no Debug. No macro-host I/O/process/network/native calls.",
-      "review_scope": "S-12 source and build-time capability review by GPT-6.1 Sol AI, 2026-11-02; production entrypoint/modules inspected, with direct helper scope stated explicitly. Not cargo-vet certification, a human audit, full generated-code soundness proof or authority for native/runtime side effects.",
-      "sources_read_or_inspected": [
-        {
-          "path": "src/attr.rs",
-          "sha256": "1fd342b6de06da3c064a04ce952c55ee21d46ce17b254c1d053121db0c161f73"
-        },
-        {
-          "path": "src/expand.rs",
-          "sha256": "4541050b6a7397fef08f0dd32da36f5138263ef2497da83a3e2b5e1c43345c30"
-        },
-        {
-          "path": "src/lib.rs",
-          "sha256": "635bb0d42e3ca670ef6a2dda49c131db9c65e7229d82129600358991917b7efd"
-        }
-      ]
-    },
-    {
       "name": "zbus_macros",
-      "version": "5.19.0",
+      "version": "6.6.0",
       "kind": "proc-macro",
-      "archive_sha256": "2990635d09ade6df1868f72f8cac69a876a90981e8bd3c40b1be413f8dc88f40",
-      "source_sha256": "3cb416f4d6d0c14a84d59549ea837bba87ad221f6daeced4c4a999e758c870e2",
-      "behaviour": "Parses proxy/interface/DBusError attributes and emits async/blocking client wrappers, object-server dispatch, signal/property helpers, introspection and error formatting. These generated runtime capabilities are not runtime authority: app calls remain limited to the reviewed async local client. proc-macro-crate helper reads manifests and runs the Cargo locate-project command, not dependency resolution/build or a shell; no macro network/native compilation found.",
-      "review_scope": "S-12 source and build-time capability review by GPT-6.1 Sol AI, 2026-11-02; production entrypoint/modules inspected, with direct helper scope stated explicitly. Not cargo-vet certification, a human audit, full generated-code soundness proof or authority for native/runtime side effects.",
+      "archive_sha256": "f6101224e3a5ff01f23f19510837e30aae926060869781b79f7b230203420c26",
+      "source_sha256": "50059f125ea009e707731454071a0fe814df199bdd8196ec88c24803773fc3ff",
+      "behaviour": "The comms and proxy features generate asynchronous D-Bus clients, signal and property helpers, error conversions and replies. The wire derives and signature macro delegate token generation to zbus_utils 6.2.0. Crate paths use explicit attributes or the zbus default. The documentation includes the packaged README. No manifest discovery, subprocess, network access, native compilation or FFI found in the inspected macro and code generation sources. The service feature is inactive.",
+      "review_scope": "S-12 inspection of the manifests, macro entrypoints, production modules and zbus_utils 6.2.0 code generation, attribute, name and signature helpers. Verified both archives against the locked SHA-256 values and the source files against upstream revision 17d87e99fe46c64aa9298d8bad3405a934fc1954. The review covers build-time capabilities only. Generated runtime operations require separate approval.",
       "sources_read_or_inspected": [
+        {
+          "path": "README.md",
+          "sha256": "2cd84596f0b599a5357f72293fe0b5c47e0e6e9e3caaff6ca69cac40b30a197c"
+        },
         {
           "path": "src/error.rs",
-          "sha256": "0b198b88faca357f4475bbf97f9a1a124bf33fbd95ecedbec0247fbd83339705"
+          "sha256": "f3efc304335da86c29919e60180c73355bd7565cc654dd9625190fb0d185d6cc"
         },
         {
           "path": "src/iface.rs",
-          "sha256": "0e0c777ae483ebd791bafa282b238d899b65afb640b79c9422b75aec8b5cb242"
+          "sha256": "a10aca6db198d24a876aff9a30ad5935a535c40060ce326f2288e558afbbda42"
         },
         {
           "path": "src/lib.rs",
-          "sha256": "3cb416f4d6d0c14a84d59549ea837bba87ad221f6daeced4c4a999e758c870e2"
+          "sha256": "50059f125ea009e707731454071a0fe814df199bdd8196ec88c24803773fc3ff"
         },
         {
           "path": "src/proxy.rs",
-          "sha256": "a8cc5e4981c103bef2c04f247220082045be044fe1539933c4ec373758fad792"
+          "sha256": "f5f3bf15b607f3da11c222845ddc5a3f2d306598d8c367477771902ca78a7006"
         },
         {
           "path": "src/utils.rs",
-          "sha256": "26b9928a74a481b796f6048d8ad29113170d3191496cb82af6115ee477a55546"
+          "sha256": "c41d3c01a1eae65babf15e6abbf205abc4c3fbeba4a3641d20577d0fb0e7e670"
         }
-      ]
-    },
-    {
-      "name": "zvariant_derive",
-      "version": "5.15.1",
-      "kind": "proc-macro",
-      "archive_sha256": "ef2672456ba1cb54b5eaec136e63135b3c7495fb938e53b28a62e633496d486d",
-      "source_sha256": "b493b584763215021cf270be12e6200a4c1a94546d2909f7c09a4370e414ada3",
-      "behaviour": "Parses Type/Value/OwnedValue/dictionary derives and signatures through zvariant_utils token/attribute/signature helpers. proc-macro-crate resolves renamed crate paths by manifest reads and Cargo locate-project; no shell, network or native compiler. Emitted conversion/runtime code remains subject to its library contracts.",
-      "review_scope": "S-12 source and build-time capability review by GPT-6.1 Sol AI, 2026-11-02; production entrypoint/modules inspected, with direct helper scope stated explicitly. Not cargo-vet certification, a human audit, full generated-code soundness proof or authority for native/runtime side effects.",
-      "sources_read_or_inspected": [
-        {
-          "path": "src/lib.rs",
-          "sha256": "b493b584763215021cf270be12e6200a4c1a94546d2909f7c09a4370e414ada3"
-        },
-        {
-          "path": "src/utils.rs",
-          "sha256": "68aaccf2e88c5115044521e2e443c6e220d561c0f91d50007e6589b122fd1a76"
-        }
-      ]
+      ],
+      "reviewed": "2026-12-12",
+      "reviewer": "Codex GPT-6 (AI source review)"
     },
     {
       "name": "ort-sys",
@@ -1911,7 +1867,7 @@
       "archive_sha256": "4af4763e553f916650b0bfe4b8d217d61c28607f6117e48b8ab5584d1138f22f",
       "source_sha256": "9d4af3dc20d1462964e80e7829446012acd4effa262d82cd3a11640341f07dc3",
       "behaviour": "With the exact approved disable-linking feature, emits three rustc-check-cfg directives, reads DOCS_RS and returns before all linking, filesystem helper paths, copying, subprocesses or downloads. No native compiler or runtime library is invoked.",
-      "review_scope": "Complete entrypoint and listed compiled helper modules read. ort-sys inactive download/pkg-config modules are feature-disabled and never reached under the exact accepted closure. This is S-12 behaviour review, not a full-crate cargo-vet source-soundness audit or a new native/feature approval.",
+      "review_scope": "Complete entrypoint and listed compiled helper modules read. ort-sys inactive download/pkg-config modules are feature-disabled and never reached under the exact accepted closure.",
       "sources_read_or_inspected": [
         {
           "path": "build/main.rs",

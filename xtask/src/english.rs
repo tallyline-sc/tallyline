@@ -397,27 +397,27 @@ mod tests {
     }
     #[test]
     fn exact_metadata_line_exceptions_keep_other_lines_and_files_enforced() {
-        let first = "user-id = 91569 # Martin Kr\u{00f6}ning (mkroening)";
-        let second = "user-id = 6134 # Bastian K\u{00f6}cher (bkchr)";
+        let first = "author = 'M\u{00f6}ller'";
+        let second = "editor = 'B\u{00f6}hm'";
         let text = format!(
             r#"[[exception]]
-path = "supply-chain/audits.toml"
+path = "fixtures/credits.toml"
 line = "{first}"
-reason = "Canonical generated publisher identity."
+reason = "Verbatim attribution in a fixture."
 [[exception]]
-path = "supply-chain/audits.toml"
+path = "fixtures/credits.toml"
 line = "{second}"
-reason = "Canonical generated publisher identity."
+reason = "Verbatim attribution in a fixture."
 "#
         );
         let parsed = parse_allowlist(&text);
         assert!(parsed.is_ok(), "{parsed:?}");
         let exceptions = parsed.unwrap();
         let metadata = format!("{first}\n{second}");
-        assert!(violations(&[file("supply-chain/audits.toml", &metadata)], &exceptions).is_empty());
+        assert!(violations(&[file("fixtures/credits.toml", &metadata)], &exceptions).is_empty());
         let changed = format!("{metadata}\nDas ist nicht erlaubt.");
         assert_eq!(
-            violations(&[file("supply-chain/audits.toml", &changed)], &exceptions).len(),
+            violations(&[file("fixtures/credits.toml", &changed)], &exceptions).len(),
             1
         );
         assert_eq!(
@@ -425,12 +425,12 @@ reason = "Canonical generated publisher identity."
             4
         );
         assert_eq!(
-            violations(&[file("supply-chain/audits.toml", first)], &exceptions).len(),
+            violations(&[file("fixtures/credits.toml", first)], &exceptions).len(),
             1
         );
-        let changed = metadata.replace("mkroening", "changed");
+        let changed = metadata.replace("author", "editor");
         assert_eq!(
-            violations(&[file("supply-chain/audits.toml", &changed)], &exceptions).len(),
+            violations(&[file("fixtures/credits.toml", &changed)], &exceptions).len(),
             2
         );
     }

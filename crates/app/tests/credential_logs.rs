@@ -38,6 +38,9 @@ fn r_nf_4__credential_log_targets_are_rejected_before_display_or_debug_formattin
         "secret_service::session",
         "zbus",
         "zbus::connection",
+        "zbus_utils::xml",
+        "zcheapstr",
+        "zruntime::reactor",
         "zvariant::serialized",
     ] {
         assert!(!log::Log::enabled(

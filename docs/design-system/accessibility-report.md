@@ -1,10 +1,12 @@
 # Accessibility report
 
-> **Doc type:** Living reference — current evidence and historical measurements. Last reviewed: 2026-12-12.
+> **Doc type:** Living reference — acceptance protocol, current checks and historical measurements. Last reviewed: 2026-12-12.
+
+**Status on 2026-12-12.** Both R-UI-17 and R-UI-17a are mandatory under [ADR-0016](../adr/0016-language-and-accessibility.md). No Windows or Linux release result or manual tester availability is recorded here. [ADR-0005](../adr/0005-rust-and-egui.md) replaced JavaFX with egui. Keep historical token calculations and headless checks separate from installed application and screen-reader evidence.
 
 ## Current desktop checks
 
-Corrected 2026-12-12. [R-UI-17](../plan/01-requirements.md#review-ui-ui) adopts a subset of [WCAG 2.2](https://www.w3.org/TR/WCAG22/). Text must reach 4.5:1, or 7:1 in High contrast. Focus indicators, state boundaries and meaningful marks must reach 3:1. Thresholds use the full ratio before rounding. See the [interaction review](review.md) for the application of these criteria to desktop software.
+Corrected 2026-12-12. The Tallyline floors are 4.5:1 for text, 7:1 for High contrast text and 3:1 for state indicators, focus rings and other meaningful non-text marks. Preserve higher declared ratios wherever they apply. Thresholds use the full ratio before rounding. See the [interaction review](review.md) for the application of these criteria to desktop software.
 
 Run `cargo test --locked -p tallyline-ui --test design_system`. The [Rust checks](../../crates/ui/tests/design_system.rs) use [resolved egui colours](../../crates/egui/src/tokens.rs) and the [declared matrix](../../ui/design-tokens/pairings.json). They compare the DTCG source against 99 colours in each theme and evaluate sRGB relative luminance, with the specified backdrop for translucent scrims.
 
@@ -37,11 +39,54 @@ Compare 16, 20 and 24 logical px at the same 1.5 logical px stroke. Check that t
 
 - Drawn egui controls and keyboard tests cover the paths listed in [components.md](components.md). [Settings tests](../../crates/ui/tests/shell_layout/settings.rs) exercise changing the saved size, a failed save, a reload and keyboard return to 100%. The [storage test](../../crates/app/tests/storage_bootstrap.rs) checks that the choice survives reopening with the coordinated backup. At 800 × 640 the 2× zoom tests exercise a 400 × 320 logical layout. This cannot establish independent text resizing or physical hit areas at every OS scale.
 - A Windows spot check exposed the clipped queue label. The corrected label is checked against the sidebar and rail in headless tests. A full post-change native walkthrough remains open.
-- [Manual acceptance](review.md#acceptance-walkthrough) still includes OS high contrast, 200% text, mixed displays, Linux, reduced motion, rendered pixels and greyscale. Colour-vision simulation and a magnified check of thin features (O-107) are outstanding. Screen reader experience is a separate R-UI-17a verification (O-111). No complete conformance claim follows from these checks.
+- [Manual acceptance](review.md#acceptance-walkthrough) still includes OS high contrast, 200% text, mixed displays, Linux, reduced motion, rendered pixels and greyscale. Colour-vision simulation and a magnified check of thin features (O-107) are outstanding. ADR-0016 supersedes O-111. Screen-reader verification is mandatory under R-UI-17a. No complete conformance claim follows from these checks.
+
+| Check | Status |
+|---|---|
+| Colour-vision deficiency simulation and independent cross-check | No result recorded for the current egui rendition |
+| Rendered contrast | Native egui pixel measurements outstanding on Windows and Linux |
+| Manual keyboard, scaling, motion, contrast, glyph and screen-reader protocol | No completed platform matrix recorded |
+| Language and accessibility | Production AccessKit integration, Fluent packs and installed workflow checks remain open. The combined 100–200% setting leaves the 80% endpoint and platform text scaling unverified. |
+
+## Acceptance protocol
+
+Apply [ADR-0016](../adr/0016-language-and-accessibility.md) to R-UI-17, R-UI-17a and R-L10N-1. Assess WCAG 2.2 level AA using WCAG2ICT for software. Map each applicable EN 301 549 V4.1.1 provision to evidence, including clauses 5 and 11 for the app, 12 for documentation and support, 10 for documents and 9 for web content. Record the reason when a precondition does not apply. This is the project target. Neither the automated checks above nor the historical measurements below establish release conformance.
+
+### Evidence for each candidate
+
+1. **Identify the build.** Record the release, commit, artefact digest, format, architecture, OS and desktop versions, display backend, theme, density, UI language, game language, font and scale settings. Use synthetic Reports, isolated fixtures and dummy credentials. Keep screenshots, logs and transcripts free of personal data.
+2. **Check the catalogues.** Verify that every typed message ID exists, is used and has a translator comment in `en-GB`. Parse both complete bundled packs and compare variables, plural behaviour and protected notices. Exercise regional fallback, partial overrides, long translations, invalid files, missing fonts, reload and removal while editing. Verify keyboard focus and the exact unsaved value survive. Check the visible label, accessible name, errors and announcements after switching. Reject a raw ID or a change to stored values, approval, game anchors or outbound payload.
+3. **Inspect the accessibility tree.** For every gallery state and workflow, check the actual name, role, language, value, units, state, actions, relations and reading order. Test keyboard and assistive actions, focus after reflow, dialog containment and return, disabled controls and live updates. Compare state before and after each command. A tree snapshot alone cannot establish what a reader announces.
+4. **Inspect the rendered app.** Use the [display matrix](tokens.md#rendered-checks) in both languages and densities across Dark, Light and High contrast. Measure composited text and indicators, target geometry, clipping, greyscale legibility and the O-107 thin features in the current outlines at 100, 125 and 150%. Verify the 80–200% UI scale, text and display scale independently and together. Switch contrast and reduced motion while busy.
+5. **Operate the installed app.** Complete each applicable workflow below with the keyboard alone. For every release record tester availability by platform and reader. When testers are available, repeat with Narrator and NVDA through Windows UI Automation and with Orca through AT-SPI on Linux, separately on X11 and native Wayland. Record reader and bridge versions, expected and observed speech, missing actions and recovery. Record unavailable combinations as untested with a reason. Keep the screen-reader requirement open for those combinations.
+6. **Check help and support.** Verify heading order, meaningful links, image alternatives and instructions that work without colour. Test context help with the app, HTML as web content and any PDF as a document. Verify the [Accessibility](../user/languages-and-accessibility.md#accessibility) and [Adding a language](../user/languages-and-accessibility.md#adding-a-language) chapters, support route and offline availability. Before 1.0, record usability sessions covering critical workflows with users, including assistive technology users. Track findings as issues and record retests.
+
+### Critical workflows
+
+| Task | Observable outcome |
+|---|---|
+| Start, onboarding and settings | Reach the Fan Kit unit, change language and display preferences, enter masked test credentials and recover from a refused save. Labels, units, errors and focus stay associated. |
+| Find reference data and create a manual Report | Search repeated names, distinguish the environment and stale data, enter an exact price and correct a validation error. Read back the unchanged value and unit in each locale. |
+| Import and review, when shipped | Import without dragging. Navigate a long table with F8 and Shift+F8. Locate the field, source, confidence and deviation through the structured alternative. Inspect the redacted preview, decline or confirm explicitly and return to the same decision. |
+| Release and follow a queue | Use local fixtures only. Distinguish release from sending. Hear offline, blocked, partial, unknown and final outcomes once without losing the edit. Recover without duplicate sends and exercise withdrawal when shipped. |
+| Help, errors and recovery | Find support, notices and accessible instructions offline. Check pack validation and safe fallback, dismiss a dialog, and resume the original task. |
+
+### Release statement template
+
+Publish a completed statement with each release. Repeat the evidence row for every relevant combination, including workflows unavailable for manual reader testing. Use **passed**, **failed**, **untested** or **inapplicable** and explain gaps. Unavailable testers do not establish a pass. A missing feature in a release has different scope from a shipped feature that was never tested.
+
+- **Release and scope** — version, date, tag, build and artefact identifiers, included workflows, languages, formats and supported platforms.
+- **Assessment** — standards, applicable clauses and criteria, methods, dates and links to automated, visual, keyboard and user evidence. Limit any conformance claim to verified scope.
+- **Manual coverage** — available testers by reader and platform, completed workflows and every untested reader, platform and workflow with its reason.
+- **Known barriers and support** — user impact, accessible alternatives, open issues, retest plans and an accessible feedback or assistance route. Exclude tester identities and private data.
+
+| Platform, architecture and session | Language and display settings | Reader and version or keyboard only | Workflow and criterion | Result and reason | Evidence, barrier and follow-up |
+|---|---|---|---|---|---|
+| _Host and build_ | _Pack, theme, scale_ | _Method_ | _Task and step_ | _Outcome_ | _Link or action_ |
 
 ## Historical measurements from 2026-10-09
 
-The 794 results below describe the earlier export and its 575 declared pairs. Keep them for comparison only. The Java tools were removed under ADR-0005. The recreated crate has no standalone `tests/contrast.rs`. Use the Rust tests above for current values.
+The 794 results below describe the earlier export and its 575 declared pairs. Keep them for comparison only. The Java tools were removed under ADR-0005. The recreated crate has no standalone `tests/contrast.rs`. Use the Rust tests above for current values. The [egui checkpoint](#drawn-egui-foundation-checkpoint-2026-11-03) records the scope of the earlier headless tests.
 
 **Scope of the contrast run.** Every pairing the system declares (575), plus derived checks:
 - the focus ring on every surface, deviation background, selection tint and hover tint;

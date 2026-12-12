@@ -11,7 +11,8 @@ use secret_service::{Collection, EncryptionType, Error, Item, SecretService};
 use tallyline_submission::api::SecretStore;
 use tallyline_submission::api::model::{Persistence, SavedCredentials, StorageFailure, TokenScope};
 use tracing::instrument::WithSubscriber;
-use zbus::zvariant::OwnedObjectPath;
+use zbus::fdo::Error as FdoError;
+use zbus::{Error as BusError, OwnedObjectPath};
 use zeroize::Zeroizing;
 
 use crate::credential_bundle;
@@ -288,48 +289,85 @@ fn mutation_failure(error: Error) -> StorageFailure {
     match error {
         Error::Locked | Error::Prompt => StorageFailure::Locked,
         Error::Zbus(error) => dispatched_failure(error),
-        Error::Crypto(_)
-        | Error::Zvariant(_)
-        | Error::ZbusFdo(_)
-        | Error::NoResult
-        | Error::PromptDisconnected
-        | Error::Unavailable
-        | _ => StorageFailure::OutcomeUnknown,
-    }
-}
-
-fn dispatched_failure(error: zbus::Error) -> StorageFailure {
-    if let zbus::Error::MethodError(name, _, _) = error {
-        if locked_error(name.as_str()) {
-            StorageFailure::Locked
-        } else {
-            StorageFailure::WriteFailed
+        Error::ZbusFdo(error) => dispatched_failure(error.into()),
+        Error::Crypto(_) | Error::NoResult | Error::PromptDisconnected | Error::Unavailable | _ => {
+            StorageFailure::OutcomeUnknown
         }
-    } else {
-        StorageFailure::OutcomeUnknown
     }
 }
 
-fn locked_error(name: &str) -> bool {
-    matches!(
-        name,
-        "org.freedesktop.Secret.Error.IsLocked" | "org.freedesktop.DBus.Error.AccessDenied"
-    )
+fn dispatched_failure(error: BusError) -> StorageFailure {
+    if locked_error(&error) {
+        return StorageFailure::Locked;
+    }
+    if matches!(error, BusError::MethodError(..)) {
+        return StorageFailure::WriteFailed;
+    }
+    if let BusError::FDO(error) = error
+        && matches!(
+            *error,
+            FdoError::Failed(_)
+                | FdoError::NotSupported(_)
+                | FdoError::InvalidArgs(_)
+                | FdoError::UnknownMethod(_)
+                | FdoError::UnknownObject(_)
+                | FdoError::UnknownInterface(_)
+                | FdoError::ServiceUnknown(_)
+                | FdoError::NameHasNoOwner(_)
+        )
+    {
+        return StorageFailure::WriteFailed;
+    }
+    StorageFailure::OutcomeUnknown
+}
+
+fn locked_error(error: &BusError) -> bool {
+    matches!(error, BusError::FDO(error) if matches!(**error, FdoError::AccessDenied(_)))
+        || matches!(
+            error,
+            BusError::MethodError(name, _, _)
+                if name.as_str() == "org.freedesktop.Secret.Error.IsLocked"
+        )
+}
+
+fn read_failure(error: &BusError, fallback: StorageFailure) -> StorageFailure {
+    if locked_error(error) {
+        StorageFailure::Locked
+    } else if matches!(
+        error,
+        BusError::IncorrectType
+            | BusError::Utf8(_)
+            | BusError::PaddingNot0(_)
+            | BusError::UnknownFd
+            | BusError::SignatureMismatch(..)
+            | BusError::OutOfBounds
+            | BusError::MaxDepthExceeded(_)
+            | BusError::SignatureParse(_)
+            | BusError::EmptyStructure
+            | BusError::InvalidObjectPath
+            | BusError::InvalidName(_)
+            | BusError::InvalidNameConversion { .. }
+            | BusError::InvalidField
+            | BusError::ExcessData
+            | BusError::IncorrectEndian
+            | BusError::InvalidReply
+            | BusError::MissingField
+            | BusError::InvalidSerial
+            | BusError::Failure(_)
+    ) {
+        StorageFailure::Corrupt
+    } else {
+        fallback
+    }
 }
 
 fn failure(error: Error, fallback: StorageFailure) -> StorageFailure {
     match error {
         Error::Locked | Error::Prompt => StorageFailure::Locked,
-        Error::Crypto(_) | Error::Zvariant(_) => StorageFailure::Corrupt,
-        Error::Zbus(zbus::Error::MethodError(name, _, _)) if locked_error(name.as_str()) => {
-            StorageFailure::Locked
-        }
-        Error::Zbus(_)
-        | Error::ZbusFdo(_)
-        | Error::NoResult
-        | Error::PromptDisconnected
-        | Error::Unavailable
-        | _ => fallback,
+        Error::Crypto(_) => StorageFailure::Corrupt,
+        Error::Zbus(error) => read_failure(&error, fallback),
+        Error::ZbusFdo(error) => read_failure(&error.into(), fallback),
+        Error::NoResult | Error::PromptDisconnected | Error::Unavailable | _ => fallback,
     }
 }
 

@@ -72,9 +72,9 @@ reason = "Reviewed published licence texts and searched the complete published p
 
 [[absence]]
 crate = "pin-project-lite"
-version = "0.2.17"
-source = "https://crates.io/crates/pin-project-lite/0.2.17"
-reason = "Reviewed published licence texts and searched the complete published package for copyright, Unicode copyright and SPDX copyright markers on 2026-11-01. Only standard licence grant/template prose is present; no named holder is supplied. Cargo authors are not ownership evidence. Published VCS metadata: 3bdf763446aa78f90e3bdac1ef583e014832ab4c, path . This is attribution review, not a source security audit."
+version = "0.2.19"
+source = "https://crates.io/crates/pin-project-lite/0.2.19"
+reason = "Reviewed the published licence files and copyright markers throughout the crate on 2026-12-12. Only standard licence text is present. No named holder is supplied. Cargo authors do not establish ownership. Published VCS revision 84b4841c36fc562b54b8c4be8f31d741cf20dc83."
 
 [[absence]]
 crate = "rustc-hash"
@@ -84,15 +84,15 @@ reason = "Reviewed published licence texts and searched the complete published p
 
 [[absence]]
 crate = "serde_core"
-version = "1.0.229"
-source = "https://crates.io/crates/serde_core/1.0.229"
-reason = "Reviewed published licence texts and searched the complete published package for copyright, Unicode copyright and SPDX copyright markers on 2026-11-01. Only standard licence grant/template prose is present; no named holder is supplied. Cargo authors are not ownership evidence. Published VCS metadata: 7fc3b4c30c94f73a96ebd1553f2b090d928fc3a8, path serde_core. This is attribution review, not a source security audit."
+version = "1.0.228"
+source = "https://crates.io/crates/serde_core/1.0.228"
+reason = "Reviewed the published licence files and copyright markers throughout the crate on 2026-12-12. Only standard licence text is present. No named holder is supplied. Cargo authors do not establish ownership. Published VCS revision a866b336f14aa57a07f0d0be9f8762746e64ecb4."
 
 [[absence]]
 crate = "serde"
-version = "1.0.229"
-source = "https://crates.io/crates/serde/1.0.229"
-reason = "Reviewed published licence texts and searched the complete published package for copyright, Unicode copyright and SPDX copyright markers on 2026-11-01. Only standard licence grant/template prose is present; no named holder is supplied. Cargo authors are not ownership evidence. Published VCS metadata: 7fc3b4c30c94f73a96ebd1553f2b090d928fc3a8, path serde. This is attribution review, not a source security audit."
+version = "1.0.228"
+source = "https://crates.io/crates/serde/1.0.228"
+reason = "Reviewed the published licence files and copyright markers throughout the crate on 2026-12-12. Only standard licence text is present. No named holder is supplied. Cargo authors do not establish ownership. Published VCS revision a866b336f14aa57a07f0d0be9f8762746e64ecb4."
 
 [[absence]]
 crate = "smol_str"
@@ -137,18 +137,6 @@ source = "https://github.com/zeenix/endi/tree/226224559725a9ef0e0687b3a54eca9ad6
 reason = "Reviewed complete published LICENSE-MIT and searched all published files for copyright, (c), Unicode copyright and SPDX copyright markers on 2026-11-02. The MIT text contains the standard grant/obligations but names no holder; only licence prose refers to copyright. Cargo authors are not ownership evidence and no attribution is invented. Exact archive/source evidence is in credential-adoption.json. This is attribution review, not a source security audit."
 
 [[absence]]
-crate = "event-listener"
-version = "5.4.2"
-source = "https://crates.io/crates/event-listener/5.4.2"
-reason = "Reviewed published MIT grant (byte-identical to the fully read endi1.1.1 MIT grant), Apache licence/template and complete published package copyright/(c)/Unicode/SPDX marker search on 2026-11-02. No named copyright holder is supplied; standard Apache grant and unfilled template prose are not ownership evidence. Cargo authors are not invented as holders. Published VCS revision 77004ac77dcef7884bf71a99c276a50f83a7fa4e. This is attribution review, not a security audit; all original legal texts remain bundled."
-
-[[absence]]
-crate = "event-listener-strategy"
-version = "0.5.4"
-source = "https://crates.io/crates/event-listener-strategy/0.5.4"
-reason = "Reviewed published MIT grant (byte-identical to the fully read endi1.1.1 MIT grant), Apache licence/template and complete published package copyright/(c)/Unicode/SPDX marker search on 2026-11-02. No named copyright holder is supplied; standard Apache grant and unfilled template prose are not ownership evidence. Cargo authors are not invented as holders. Published VCS revision f533c437e8a6561e9b625c3ee036a8ea7d19375c. This is attribution review, not a security audit; all original legal texts remain bundled."
-
-[[absence]]
 crate = "ordered-stream"
 version = "0.2.0"
 source = "https://crates.io/crates/ordered-stream/0.2.0"
@@ -183,9 +171,3 @@ crate = "winnow"
 version = "1.0.4"
 source = "https://crates.io/crates/winnow/1.0.4"
 reason = "Reviewed complete published MIT grant, Apache text where supplied and all package copyright/Unicode/SPDX markers on 2026-11-02. Only standard licence grant/obligation or unfilled template prose is supplied; no named copyright holder is stated. Cargo authors and token/code examples are not invented as attribution. Published VCS revision 7539ec0fc27144bfdcf9a68b0dbbec48bd0d5bae. This is attribution review, not a security audit. The existing locked identity is newly included in the Linux normal graph by the credential dependency foundation; original legal texts remain bundled."
-
-[[absence]]
-crate = "zvariant_utils"
-version = "4.2.0"
-source = "https://crates.io/crates/zvariant_utils/4.2.0"
-reason = "Reviewed complete published LICENSE grant and all published files, including hidden files, for copyright, (c), Unicode and SPDX copyright markers on 2026-11-02. Only standard MIT grant/obligation prose names copyright; no named holder is supplied. Cargo authors are not ownership evidence. Published VCS revision 0f4db6980bc1566278618a46c9ffa7f5f025c18a, path zvariant_utils. This is attribution review, not a security audit; the complete original grant remains bundled."

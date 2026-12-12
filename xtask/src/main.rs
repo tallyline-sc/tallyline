@@ -33,14 +33,11 @@ use xtask::registry::Registry;
 use xtask::sources::collect;
 use xtask::tracked;
 use xtask::vendor::{actual_list, regenerate, verify};
-use xtask::vet::violations;
 
 const REQUIREMENTS: &str = "docs/plan/01-requirements.md";
 const ROADMAP: &str = "docs/plan/04-roadmap.md";
 const ENGINEERING_PRINCIPLES: &str = "docs/plan/09-engineering-principles.md";
 const DENY_CONFIG: &str = "deny.toml";
-const VET_CONFIG: &str = "supply-chain/config.toml";
-const VET_BASELINE: &str = "supply-chain/bootstrap-exemptions.txt";
 const LOCKFILE: &str = "Cargo.lock";
 const HASH_LIST: &str = "supply-chain/vendor-hashes.txt";
 const SHIPPED_TARGETS: [&str; 2] = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"];
@@ -172,7 +169,6 @@ fn run_step(step: &Step, root: &Path) -> io::Result<bool> {
             }
         },
         Step::DenySuppressions => deny_suppressions_pass(root),
-        Step::VetExemptions => vet_exemptions_pass(root),
         Step::Dependabot => dependabot_passes(root),
         Step::LicenceCopy => licence_copy_passes(root),
         Step::SourceHeaders => source_headers_pass(root),
@@ -632,18 +628,6 @@ fn run_dco(root: &Path, base: &str, head: &str) -> io::Result<ExitCode> {
 
 fn dependabot_passes(root: &Path) -> io::Result<bool> {
     let findings = dependabot::violations(&collect(root)?);
-    for finding in &findings {
-        writeln!(io::stderr(), "{finding}")?;
-    }
-    Ok(findings.is_empty())
-}
-
-fn vet_exemptions_pass(root: &Path) -> io::Result<bool> {
-    let findings = violations(
-        &fs::read_to_string(root.join(VET_CONFIG))?,
-        &fs::read_to_string(root.join(VET_BASELINE))?,
-        &fs::read_to_string(root.join(ENGINEERING_PRINCIPLES))?,
-    );
     for finding in &findings {
         writeln!(io::stderr(), "{finding}")?;
     }

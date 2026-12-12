@@ -22,8 +22,6 @@ pub enum Step {
     CoreCoverage,
     /// The justification rule of 10 S-6 over the suppressions in `deny.toml`.
     DenySuppressions,
-    /// The bootstrap rule of 10 S-6 over the `cargo-vet` exemptions in `supply-chain/`.
-    VetExemptions,
     /// The Dependabot rules of 10 S-7 and S-8 over `.github/`.
     Dependabot,
     /// The byte comparison of `LICENSE` and `LICENSES/GPL-3.0-or-later.txt` (10 S-35).
@@ -63,7 +61,6 @@ impl Step {
             Self::BuildCode => "build-time code",
             Self::CoreCoverage => "core coverage",
             Self::DenySuppressions => "cargo-deny suppressions",
-            Self::VetExemptions => "cargo-vet exemptions",
             Self::Dependabot => "dependabot",
             Self::LicenceCopy => "licence copy",
             Self::SourceHeaders => "source headers",
@@ -98,7 +95,6 @@ pub fn plan() -> Vec<Step> {
             &["deny", "--locked", "check", "licenses", "sources", "bans"],
         ),
         Step::DenySuppressions,
-        Step::VetExemptions,
         Step::Dependabot,
         Step::LicenceCopy,
         Step::SourceHeaders,
@@ -156,7 +152,6 @@ mod tests {
             | Step::NativeAssembly
             | Step::PackageLegalSources
             | Step::DenySuppressions
-            | Step::VetExemptions
             | Step::Dependabot
             | Step::LicenceCopy
             | Step::SourceHeaders
@@ -200,7 +195,6 @@ mod tests {
                 "packaging legal source bindings",
                 "cargo-deny",
                 "cargo-deny suppressions",
-                "cargo-vet exemptions",
                 "dependabot",
                 "licence copy",
                 "source headers",
