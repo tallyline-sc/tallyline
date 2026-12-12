@@ -4,8 +4,8 @@
 //! Exact immutable authority for one independently identified withdrawal operation.
 
 use crate::api::model::{
-    InvalidSubmission, JobId, PayloadHash, RowEditability, SubmissionJob, SubmissionLifecycle,
-    SubmissionRequest, UexReportStatus, VerifiedUexReport,
+    InvalidSubmission, JobId, PayloadHash, SubmissionJob, SubmissionLifecycle, SubmissionRequest,
+    VerifiedUexReport,
 };
 use tallyline_shared_kernel::api::model::{RowId, Timestamp};
 
@@ -76,10 +76,7 @@ impl WithdrawalClaim {
         at: Timestamp,
     ) -> Result<Self, InvalidSubmission> {
         let observation = source.observation(row).ok_or(InvalidSubmission)?;
-        if observation.status() == UexReportStatus::Consolidated
-            || observation.editability() != RowEditability::Editable
-            || observation.checked_at() > at
-        {
+        if !observation.allows_withdrawal(at) {
             return Err(InvalidSubmission);
         }
         Self::restore(

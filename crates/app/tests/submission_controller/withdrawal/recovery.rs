@@ -58,7 +58,7 @@ fn check_recovery(original: Option<&'static str>, current: Option<&'static str>,
     );
     assert_eq!(
         restarted
-            .acknowledge_withdrawal(fence, &scenario.application)
+            .acknowledge_withdrawal(fence, &scenario.application, None)
             .is_ok(),
         permitted,
         "original {original:?}, current {current:?}"

@@ -128,6 +128,7 @@ fn completed(id: u64, result: SubmissionResult) -> Result<SubmissionJob, String>
 fn update(jobs: Vec<SubmissionJob>) -> SubmissionUpdate {
     SubmissionUpdate {
         lifecycles: vec![],
+        withdrawals: Default::default(),
         lifecycle_busy: false,
         lifecycle_account: None,
         assessed_at: Timestamp::from_seconds(120),

@@ -86,9 +86,14 @@ impl SubmissionQueue {
         }
         if let Some(ledger) = self.lifecycle(id) {
             return ledger.receipts().iter().any(|proof| {
-                !ledger
-                    .observation(proof.row())
-                    .is_some_and(|observation| observation.status().is_final())
+                !self
+                    .withdrawals
+                    .ledgers
+                    .get(&id)
+                    .is_some_and(|history| history.removed(job, proof))
+                    && !ledger
+                        .observation(proof.row())
+                        .is_some_and(|observation| observation.status().is_final())
             });
         }
         job.request().header().mode
@@ -105,15 +110,15 @@ impl SubmissionQueue {
         let Some(job) = self.jobs.iter().find(|job| job.id() == id) else {
             return false;
         };
-        let command = QueueCommand::RefreshLifecycle {
-            id,
+        self.enqueue(Self::refresh_command(job, self.lifecycle(id)))
+    }
+
+    fn refresh_command(job: &SubmissionJob, ledger: Option<&SubmissionLifecycle>) -> QueueCommand {
+        QueueCommand::RefreshLifecycle {
+            id: job.id(),
             expected_revision: job.revision(),
-            expected_lifecycle: self.lifecycle(id).map(SubmissionLifecycle::revision),
-        };
-        self.pending = Some(command);
-        self.busy = Some(command);
-        self.failure = None;
-        true
+            expected_lifecycle: ledger.map(SubmissionLifecycle::revision),
+        }
     }
 }
 
@@ -144,10 +149,12 @@ fn status_key(status: UexReportStatus) -> Message {
 pub(super) fn show(
     ui: &mut egui::Ui,
     job: &SubmissionJob,
-    ledger: Option<&SubmissionLifecycle>,
-    ready: bool,
+    queue: &SubmissionQueue,
     catalogue: &Catalogue,
-) -> bool {
+    theme: tallyline_egui::Theme,
+) -> Option<QueueCommand> {
+    let ledger = queue.lifecycle(job.id());
+    let mut action = None;
     if let Some(ledger) = ledger {
         for observation in ledger.observations() {
             ui.label(format!(
@@ -155,30 +162,57 @@ pub(super) fn show(
                 catalogue.label(Message::QueueLifecycleRow),
                 observation.receipt().row().0
             ));
+            let history = queue.withdrawals.ledgers.get(&job.id());
+            if let Some(history) = history {
+                super::withdrawal_status::show(
+                    ui,
+                    job,
+                    observation.receipt(),
+                    history,
+                    catalogue,
+                    theme,
+                );
+                let row = observation.receipt().row();
+                if history.pending(row).is_none() && !history.allows_attempt(row) {
+                    continue;
+                }
+            }
             ui.label(catalogue.label(status_key(observation.status())));
-            ui.label(catalogue.label(match observation.editability() {
-                RowEditability::Editable => Message::QueueLifecycleEditable,
-                RowEditability::NotEditable => Message::QueueLifecycleNotEditable,
-            }));
+            if observation.status() != UexReportStatus::Consolidated {
+                ui.label(catalogue.label(match observation.editability() {
+                    RowEditability::Editable => Message::QueueLifecycleEditable,
+                    RowEditability::NotEditable => Message::QueueLifecycleNotEditable,
+                }));
+            }
             ui.label(format!(
                 "{} {}",
                 catalogue.label(Message::QueueLifecycleChecked),
                 crate::attachment_views::format_time(observation.checked_at(), catalogue)
             ));
+            if let Some(command) =
+                super::withdrawal::show(ui, queue, ledger, observation, catalogue)
+            {
+                action = Some(command);
+            }
         }
     }
     if job.request().header().mode
         != tallyline_shared_kernel::api::model::SubmissionMode::Production
     {
-        return false;
+        return None;
     }
-    ui.add_enabled(
-        ready,
-        egui::Button::new(tallyline_egui::button_text(format!(
-            "{} {}",
-            catalogue.label(Message::QueueLifecycleRefresh),
-            job.id().0
-        ))),
-    )
-    .clicked()
+    if ui
+        .add_enabled(
+            queue.can_refresh_lifecycle(job.id()),
+            egui::Button::new(tallyline_egui::button_text(format!(
+                "{} {}",
+                catalogue.label(Message::QueueLifecycleRefresh),
+                job.id().0
+            ))),
+        )
+        .clicked()
+    {
+        action = Some(SubmissionQueue::refresh_command(job, ledger));
+    }
+    action
 }

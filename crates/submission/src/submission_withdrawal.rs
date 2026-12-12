@@ -94,38 +94,46 @@ impl WithdrawalOperation {
         self.acknowledgement
     }
 
-    fn acknowledge(
-        &mut self,
-        evidence: WithdrawalAcknowledgement,
-    ) -> Result<(), InvalidSubmission> {
+    /// Checks recovery evidence without changing the durable hold.
+    #[must_use]
+    pub fn allows_acknowledgement(&self, evidence: WithdrawalAcknowledgement) -> bool {
         if self.acknowledgement.is_some() {
-            return Err(InvalidSubmission);
+            return false;
         }
         match (&self.outcome, evidence) {
             (
                 Some(WithdrawalOutcome::Failed(WithdrawalFailure::CheckAccount)),
                 WithdrawalAcknowledgement::Confirmed,
-            ) if matches!(
+            ) => matches!(
                 self.account_check(),
                 Some(WithdrawalAccountCheck::Verified(_))
-            ) => {}
+            ),
             (
                 Some(WithdrawalOutcome::Failed(WithdrawalFailure::CheckAccount)),
                 WithdrawalAcknowledgement::Revalidated(at),
-            ) if matches!(self.account_check(), Some(WithdrawalAccountCheck::Rejected(checked)) if at > checked) =>
-                {}
+            ) => {
+                matches!(self.account_check(), Some(WithdrawalAccountCheck::Rejected(checked)) if at > checked)
+            }
             (
                 Some(WithdrawalOutcome::Failed(WithdrawalFailure::UpdateRequired(Some(origin)))),
                 WithdrawalAcknowledgement::Updated(current),
-            ) if current > *origin => {}
-
+            ) => current > *origin,
             (
                 Some(WithdrawalOutcome::Failed(
                     WithdrawalFailure::ApiChanged | WithdrawalFailure::AppToken,
                 )),
                 WithdrawalAcknowledgement::Confirmed,
-            ) => {}
-            _ => return Err(InvalidSubmission),
+            ) => true,
+            _ => false,
+        }
+    }
+
+    fn acknowledge(
+        &mut self,
+        evidence: WithdrawalAcknowledgement,
+    ) -> Result<(), InvalidSubmission> {
+        if !self.allows_acknowledgement(evidence) {
+            return Err(InvalidSubmission);
         }
         self.acknowledgement = Some(evidence);
         Ok(())
@@ -324,6 +332,18 @@ impl SubmissionWithdrawal {
             .find(|operation| operation.claim.row() == row)
             .and_then(|operation| operation.outcome.as_ref())
     }
+    /// Excludes active, successfully removed and consolidated rows from new attempts.
+    #[must_use]
+    pub fn allows_attempt(&self, row: RowId) -> bool {
+        self.pending(row).is_none()
+            && !matches!(
+                self.outcome(row),
+                Some(
+                    WithdrawalOutcome::Succeeded(_)
+                        | WithdrawalOutcome::Failed(WithdrawalFailure::Consolidated)
+                )
+            )
+    }
     /// Appends one explicit eligible row intent before remote dispatch.
     ///
     /// # Errors
@@ -334,17 +354,7 @@ impl SubmissionWithdrawal {
         row: RowId,
         at: Timestamp,
     ) -> Result<(Self, WithdrawalClaim), InvalidSubmission> {
-        if self.pending(row).is_some()
-            || matches!(
-                self.outcome(row),
-                Some(
-                    WithdrawalOutcome::Succeeded(_)
-                        | WithdrawalOutcome::Failed(
-                            crate::api::model::WithdrawalFailure::Consolidated
-                        )
-                )
-            )
-        {
+        if !self.allows_attempt(row) {
             return Err(InvalidSubmission);
         }
         let number = u64::try_from(self.operations.len())

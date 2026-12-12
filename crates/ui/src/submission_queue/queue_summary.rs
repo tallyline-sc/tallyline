@@ -12,6 +12,7 @@ use tallyline_submission::api::model::{
 
 #[derive(Clone, Copy, Default)]
 pub(crate) struct QueueSummary {
+    pub(super) sending: bool,
     pub(crate) held: usize,
     pub(crate) review: usize,
     pub(crate) cooldown: Option<Timestamp>,
@@ -56,6 +57,7 @@ impl QueueSummary {
         let mut summary = Self::default();
         let retry = SubmissionRetrySettings::default();
         for job in jobs {
+            summary.sending |= job.phase() == JobPhase::Sending;
             let automatic_retry = retry.automatic_retry_at(job, jobs);
             if job.phase() == JobPhase::Held {
                 summary.held += 1;

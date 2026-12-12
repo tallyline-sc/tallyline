@@ -5,7 +5,7 @@
 
 use crate::api::SqliteReferenceCache;
 use tallyline_shared_kernel::api::model::{ReportId, Timestamp};
-use tallyline_submission::api::model::{JobId, SubmissionRepositoryError};
+use tallyline_submission::api::model::{CooldownPartition, JobId, SubmissionRepositoryError};
 use tallyline_workflows::api::{CooldownSplit, CooldownSplitIdentities, CooldownSplitStore};
 
 fn unavailable(_: rusqlite::Error) -> SubmissionRepositoryError {
@@ -21,6 +21,7 @@ impl CooldownSplitStore for SqliteReferenceCache {
         &mut self,
         id: JobId,
         expected_revision: u64,
+        preview: &CooldownPartition,
         now: Timestamp,
     ) -> Result<CooldownSplit, SubmissionRepositoryError> {
         let transaction = self
@@ -59,6 +60,7 @@ impl CooldownSplitStore for SqliteReferenceCache {
             &origin,
             &history,
             &crate::withdrawal_record::clearances(&transaction)?,
+            preview,
             CooldownSplitIdentities {
                 ready_report,
                 ready_job,

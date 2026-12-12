@@ -46,7 +46,9 @@ pub(crate) fn show(
             ));
         }
     }
-    ui.label(catalogue.label(Message::QueueUnknownWithdrawalUnavailable));
+    if verified == 0 {
+        ui.label(catalogue.label(Message::QueueUnknownWithdrawalUnavailable));
+    }
     for action in job.resolution_actions() {
         if let SubmissionResolutionAction::Duplicated { report, .. } = action {
             ui.label(format!(

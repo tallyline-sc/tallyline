@@ -68,6 +68,35 @@ impl ShellState {
             return;
         }
         let (id, expected_revision, control) = match command {
+            QueueCommand::AcknowledgeWithdrawal {
+                fence,
+                expected_revision,
+                session,
+            } => (
+                fence.source(),
+                expected_revision,
+                SubmissionControl::AcknowledgeWithdrawal {
+                    fence,
+                    expected: expected_revision,
+                    session,
+                },
+            ),
+            QueueCommand::Withdraw {
+                id,
+                expected_revision,
+                selection,
+                session,
+            } => (
+                id,
+                expected_revision,
+                SubmissionControl::Withdraw {
+                    id,
+                    expected: expected_revision,
+                    selection,
+                    session,
+                    mode: self.submission_mode(),
+                },
+            ),
             QueueCommand::RefreshLifecycle {
                 id,
                 expected_revision,
@@ -82,14 +111,18 @@ impl ShellState {
                 },
             ),
             QueueCommand::Split {
+                session,
                 id,
                 expected_revision,
+                preview,
             } => (
                 id,
                 expected_revision,
                 SubmissionControl::Split {
+                    session,
                     id,
                     expected: expected_revision,
+                    preview,
                 },
             ),
             QueueCommand::Resolve {

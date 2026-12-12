@@ -296,6 +296,23 @@ impl CredentialApplication {
         }
     }
 
+    /// Borrows values only when the account and selected token match this validation.
+    #[must_use]
+    pub fn validated_values_for(
+        &self,
+        account: &str,
+        release_token: Option<&model::ReleaseToken>,
+    ) -> Option<&CredentialValues> {
+        let values = self.credentials_for(account)?;
+        if values.own_token().is_some()
+            || self.token_admission(release_token.map(model::ReleaseToken::for_validation))
+                == Some(values.token_admission())
+        {
+            return Some(values);
+        }
+        None
+    }
+
     /// Starts a candidate, closes release and sending, and supersedes earlier validation requests.
     /// The accepted identity remains visible until a current successful candidate replaces it.
     pub fn begin(&mut self, candidate: CredentialCandidate) -> ValidationRequest {

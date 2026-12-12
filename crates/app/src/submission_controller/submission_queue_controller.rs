@@ -567,6 +567,19 @@ impl SubmissionQueueController {
         self.withdrawal.failure() != previous_failure.as_ref()
     }
 
+    pub(crate) fn current_mode(&mut self) -> Result<SubmissionMode, SubmissionControlError> {
+        (self.preferences)()
+            .map(|preferences| preferences.mode)
+            .map_err(|_| SubmissionControlError::Unavailable)
+    }
+
+    pub(crate) fn withdrawals(
+        &self,
+    ) -> &std::collections::BTreeMap<JobId, tallyline_submission::api::model::SubmissionWithdrawal>
+    {
+        self.queue.withdrawals()
+    }
+
     /// Borrows independently committed row operations for the selected submission.
     #[must_use]
     pub fn withdrawal(
@@ -594,15 +607,12 @@ impl SubmissionQueueController {
     pub fn withdrawal_failure(&self) -> Option<&SubmissionControlError> {
         self.withdrawal.failure()
     }
-    /// Lifts one reviewed removal hold without repeating the request.
-    ///
-    /// # Errors
-    /// Refuses stale evidence, a different account, missing validation or an ineligible build.
-    pub fn acknowledge_withdrawal(
-        &mut self,
+    pub(crate) fn withdrawal_evidence(
+        &self,
         fence: SubmissionServiceFence,
         credentials: &CredentialApplication,
-    ) -> Result<(), SubmissionControlError> {
+        token: Option<&ReleaseToken>,
+    ) -> Result<WithdrawalAcknowledgement, SubmissionControlError> {
         if self.withdrawal.busy() {
             return Err(SubmissionControlError::Unavailable);
         }
@@ -612,7 +622,7 @@ impl SubmissionQueueController {
             .ok_or(SubmissionControlError::Conflict)?;
         let account = &operation.claim().request().header().account;
         credentials
-            .credentials_for(account)
+            .validated_values_for(account, token)
             .ok_or(SubmissionControlError::Unavailable)?;
         let evidence = match operation.outcome() {
             Some(WithdrawalOutcome::Failed(WithdrawalFailure::UpdateRequired(_))) => {
@@ -637,6 +647,23 @@ impl SubmissionQueueController {
             }
             _ => WithdrawalAcknowledgement::Confirmed,
         };
+        if !operation.allows_acknowledgement(evidence) {
+            return Err(SubmissionControlError::Conflict);
+        }
+        Ok(evidence)
+    }
+
+    /// Lifts one reviewed removal hold without repeating the request.
+    ///
+    /// # Errors
+    /// Refuses stale evidence, a different account, missing validation or an ineligible build.
+    pub fn acknowledge_withdrawal(
+        &mut self,
+        fence: SubmissionServiceFence,
+        credentials: &CredentialApplication,
+        token: Option<&ReleaseToken>,
+    ) -> Result<(), SubmissionControlError> {
+        let evidence = self.withdrawal_evidence(fence, credentials, token)?;
         let ledger = self
             .store
             .recover_withdrawal(fence, WithdrawalRecovery::Acknowledge(evidence))
@@ -667,20 +694,15 @@ impl SubmissionQueueController {
             .find(|job| job.id() == id && job.revision() == expected)
             .ok_or(SubmissionControlError::Conflict)?;
         let values = credentials
-            .credentials_for(&job.request().header().account)
+            .validated_values_for(&job.request().header().account, token)
             .ok_or(SubmissionControlError::Unavailable)?;
         let release_token = token
             .filter(|_| values.own_token().is_none())
             .map(ReleaseToken::for_validation);
-        if values.own_token().is_none()
-            && credentials.token_admission(release_token) != Some(values.token_admission())
-        {
-            return Err(SubmissionControlError::Unavailable);
-        }
         if self.client.quota_blocks(values.token_admission()) {
             return Err(SubmissionControlError::Unavailable);
         }
-        let claim = self
+        let (ledger, claim) = self
             .store
             .claim_withdrawal_with_admission(
                 job,
@@ -689,6 +711,7 @@ impl SubmissionQueueController {
                 values.token_admission(),
             )
             .map_err(SubmissionControlError::Repository)?;
+        self.queue.record_withdrawal(id, ledger);
         self.dispatch.release_reservation();
         match self
             .client

@@ -20,7 +20,8 @@ pub(super) type CheckReply = oneshot::Sender<SubmissionPauseReason>;
 pub(super) struct Scenario {
     driver: HttpDriver,
     client: HttpClient,
-    calls: Arc<AtomicUsize>,
+    pub(super) calls: Arc<AtomicUsize>,
+    pub(super) release: Arc<AtomicBool>,
     pub(super) posts: Arc<AtomicUsize>,
     pub(super) path: std::path::PathBuf,
     pub(super) seconds: Arc<AtomicU64>,
@@ -42,6 +43,7 @@ impl Scenario {
             "tallyline-controller-{name}-{}.db",
             std::process::id()
         ));
+        let release = Arc::new(AtomicBool::new(true));
         let backend = WithdrawalBackend {
             base: ProductionBackend {
                 posts: Arc::clone(&posts),
@@ -49,7 +51,7 @@ impl Scenario {
             },
             path: path.clone(),
             calls: Arc::clone(&calls),
-            release: Arc::new(AtomicBool::new(true)),
+            release: Arc::clone(&release),
             refusal,
             quota: std::sync::Mutex::default(),
             checks,
@@ -74,6 +76,7 @@ impl Scenario {
             driver,
             client,
             calls,
+            release,
             posts,
             path,
             seconds,

@@ -4,10 +4,8 @@
 //! Typed account and operational credential feedback.
 
 use crate::catalogue::Message;
-use tallyline_egui::symbols::{self, Symbol};
+use tallyline_egui::symbols;
 use tallyline_submission::api::model::{AccountState, CredentialFailure, Persistence};
-
-const ICON_SIZE: f32 = 20.0;
 
 pub(super) fn show(
     ui: &mut egui::Ui,
@@ -17,20 +15,22 @@ pub(super) fn show(
     theme: tallyline_egui::Theme,
 ) {
     match account {
-        AccountState::Unconfigured => self::line(
-            ui,
-            catalogue.label(Message::CredentialsUnconfigured),
-            symbols::KEY_OFF,
-            "critical-fg",
-            theme,
-        ),
+        AccountState::Unconfigured => {
+            crate::status_line::show(
+                ui,
+                catalogue.label(Message::CredentialsUnconfigured),
+                symbols::KEY_OFF,
+                "critical-fg",
+                theme,
+            );
+        }
         AccountState::Rejected(reason) => self::failure(ui, *reason, catalogue, theme),
         AccountState::Validated {
             username,
             persistence,
             ..
         } => {
-            self::line(
+            crate::status_line::show(
                 ui,
                 &format!(
                     "{}: {username}",
@@ -72,7 +72,7 @@ fn failure(
         }
         CredentialFailure::Storage(_) => (symbols::LOCK_COG, "caution-fg"),
     };
-    self::line(
+    crate::status_line::show(
         ui,
         catalogue.label(self::failure_key(failure)),
         symbol,
@@ -81,18 +81,6 @@ fn failure(
     );
 }
 
-fn line(ui: &mut egui::Ui, text: &str, symbol: Symbol, tone: &str, theme: tallyline_egui::Theme) {
-    let colour = theme
-        .palette()
-        .color(tone)
-        .unwrap_or_else(|| ui.visuals().text_color());
-    ui.horizontal_top(|ui| {
-        let (rect, _) =
-            ui.allocate_exact_size(egui::vec2(ICON_SIZE, ICON_SIZE), egui::Sense::hover());
-        symbol.paint(ui.painter(), rect, colour);
-        ui.add(egui::Label::new(tallyline_egui::TypeStyle::BODY.text(text).color(colour)).wrap());
-    });
-}
 fn failure_key(failure: CredentialFailure) -> Message {
     use tallyline_submission::api::model::StorageFailure;
     match failure {

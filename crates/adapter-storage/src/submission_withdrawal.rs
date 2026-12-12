@@ -55,7 +55,7 @@ impl SubmissionWithdrawalStore for SqliteReferenceCache {
         selection: WithdrawalSelection,
         at: Timestamp,
         admission: &TokenAdmission,
-    ) -> Result<WithdrawalClaim, SubmissionRepositoryError> {
+    ) -> Result<(SubmissionWithdrawal, WithdrawalClaim), SubmissionRepositoryError> {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)
@@ -83,7 +83,7 @@ impl SubmissionWithdrawalStore for SqliteReferenceCache {
             .map_err(invalid)?;
         crate::withdrawal_record::save(&transaction, &source, &next, expected)?;
         transaction.commit().map_err(unavailable)?;
-        Ok(claim)
+        Ok((next, claim))
     }
     fn commit_withdrawal(
         &mut self,

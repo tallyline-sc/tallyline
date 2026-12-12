@@ -430,6 +430,84 @@ queue-lifecycle-checked = Checked at:
 # Submission queue. Requests a new read of service statuses without modifying a Report.
 queue-lifecycle-refresh = Refresh lifecycle
 
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdraw-row = Withdraw row { $row } from submission { $job } at UEX
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawing = Withdrawing row { $row } of submission { $job }…
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawn = Row { $row } of submission { $job } withdrawn at UEX.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawal-unavailable = UEX is unavailable. Withdrawal failed for row { $row } of submission { $job }.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawal-app-token = UEX refused withdrawal of row { $row } from submission { $job } because of the app token.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawal-check-account = UEX requested an account check when it refused withdrawal of row { $row } from submission { $job }.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawal-update-required = UEX required a Tallyline update to withdraw row { $row } from submission { $job }.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawal-acceptance-closed = UEX has paused this report type. Withdrawal failed for row { $row } of submission { $job }.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawal-daily-quota = The daily UEX quota is exhausted. Withdrawal failed for row { $row } of submission { $job }.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawal-rate-limited = UEX limited requests. Withdrawal failed for row { $row } of submission { $job }.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawal-api-changed = The UEX endpoint changed. Withdrawal failed for row { $row } of submission { $job }.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawal-invalid-response = The UEX reply did not confirm withdrawal of row { $row } from submission { $job }. Check UEX before retrying.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawal-not-found = UEX could not find row { $row } of submission { $job }. Withdrawal is unconfirmed.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawal-consolidated = UEX consolidated row { $row } of submission { $job }. It can no longer be withdrawn.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawal-uncertain = The outcome of withdrawing row { $row } from submission { $job } is unknown. Check UEX before retrying.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawal-interrupted = Withdrawal of row { $row } from submission { $job } was interrupted. Check UEX before retrying.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-withdrawal-retry = Retry withdrawal of row { $row } from submission { $job } at UEX
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-resume-token = Resume the queue after checking the app token for row { $row } of submission { $job }
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-resume-api = Resume the queue after reviewing the UEX change for row { $row } of submission { $job }
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-resume-account = Resume the queue after account verification for row { $row } of submission { $job }
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-resume-update = Resume the queue after updating Tallyline for row { $row } of submission { $job }
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-resume-checking = Checking the account for row { $row } of submission { $job }.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-resume-check-later = The account check for row { $row } of submission { $job } is unavailable. Tallyline will check again.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-resume-rejected = Validate the original account again for row { $row } of submission { $job }.
+
+# Submission queue. $row identifies the row and $job identifies its production submission.
+queue-resume-verified = Account verified for row { $row } of submission { $job }.
+
+# Submission queue. Resuming releases the hold without a new removal request.
+queue-withdrawal-paused = Submissions are paused. Resuming the queue will not repeat the withdrawal.
+
 # Submission queue. $time is the observation time, $rows counts Report rows and $attempts counts attempts to send.
 queue-overview = Observed: { $time } · { $rows ->
         [one] { $rows } row

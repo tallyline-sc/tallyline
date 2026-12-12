@@ -19,6 +19,7 @@ mod shell_content;
 mod shell_metrics;
 mod shell_navigation;
 mod shell_status;
+mod status_line;
 
 mod activation;
 pub mod api;

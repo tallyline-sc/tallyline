@@ -127,6 +127,13 @@ impl UexLifecycleObservation {
     pub const fn editability(&self) -> RowEditability {
         self.row.editability()
     }
+    /// Reports whether this observation permits a withdrawal at the supplied time.
+    #[must_use]
+    pub fn allows_withdrawal(&self, at: Timestamp) -> bool {
+        self.status() != UexReportStatus::Consolidated
+            && self.editability() == RowEditability::Editable
+            && self.checked_at() <= at
+    }
     /// Returns when the controller consumed and checked the completed read.
     #[must_use]
     pub const fn checked_at(&self) -> Timestamp {

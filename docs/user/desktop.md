@@ -316,7 +316,7 @@ Corrected 2026-11-05: the offline supplied-panel tool follows the header's suppo
 
 ## Send the other rows now
 
-When a queued Report has both cooling rows and rows ready now, the queue shows both groups, each cooling row's UTC deadline and **Send the others now**. Reach the button with Tab and activate it with Enter or Space. This explicit action makes two released Reports; values, confirmations, observation age approval, screenshot evidence and optional faction affinity stay with their rows. The cooling part keeps the original Report identity. Blank, unsent manual placeholders stay unchanged with that part.
+When a queued Report has both cooling rows and rows ready now, the queue shows both groups, each cooling row's UTC deadline and **Send the others now**. Reach the button with Tab and activate it with Enter or Space. This explicit action makes two released Reports; values, confirmations, observation age approval, screenshot evidence and optional faction affinity stay with their rows. The cooling part keeps the original Report identity. Blank, unsent manual placeholders stay unchanged with that part. If your session, the groups or a deadline changes, review the updated queue before choosing the action again.
 
 The original job remains cancelled in history with its complete original snapshot. Each replacement has its own job and repeats all current account, reference, age, image, quota, row-budget and serial-send checks. A displayed deadline is not a promise to send. If state changes before the action is saved, refresh the queue and review the current result. A failed atomic save creates neither replacement and sends nothing. After an application restart, unfinished replacements return to Draft for renewed release.
 
@@ -335,7 +335,15 @@ Verified production rows show their latest saved UEX status, editability and che
 
 Checks start five minutes after sending, repeat every five minutes for the first hour and every thirty minutes thereafter, and stop for a final status or after fourteen days. **Refresh lifecycle** checks the current account's eligible rows at most once a minute. The button waits while a read or local save retry is pending; an account change requires current validated credentials. Quota or unavailable service can delay a check. A saved Declined or Expired observation removes only that row's accepted local prior, while the original submission and acceptance history remain visible.
 
-The remote window is limited to one hundred rows and has no documented pagination. If a row is missing, its last saved status stays visible. A missing row does not confirm removal. The desktop has no withdrawal action yet. The [row withdrawal backend](../submission-queue.md#row-withdrawal-backend) requires a [coordinated backup](#settings-upgrade) before upgrading an existing database.
+The remote window is limited to one hundred rows and has no documented pagination. If a row is missing, its last saved status stays visible. A missing row does not confirm removal. The [row withdrawal record](../submission-queue.md#row-withdrawal-backend) requires a [coordinated backup](#settings-upgrade) before upgrading an existing database.
+
+## Withdraw a row at UEX
+
+In the queue, find the production submission and check the row number and last UEX status. Sign in with the account that submitted it. **Withdraw row … at UEX** requests removal of that one row immediately. Only verified rows marked editable by UEX can be withdrawn. Consolidated rows are final. A test submission or a manual statement that UEX received a row cannot unlock this action.
+
+Wait for the result next to the row. The original submission stays in your history. If a request was interrupted or UEX did not confirm removal, check the submission at UEX before choosing **Retry withdrawal**. Tallyline never repeats a removal automatically.
+
+If the queue pauses, follow the message about your account, app token, Tallyline version or the UEX service. A rejected key requires you to validate the original account again. Once the check passes, choose **Resume the queue** to lift that hold. This allows queued submissions to continue. It leaves the failed withdrawal in the history and sends no new removal request.
 
 ## Settings upgrade
 

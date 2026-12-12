@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Fixed-mode queue presentation and version-bound cancellation intent.
+//! Committed submission history and version-bound queue actions.
 
 use crate::api::Catalogue;
 use crate::catalogue::Message;
 use crate::resolution_queue_action::ResolutionQueueAction;
 use tallyline_shared_kernel::api::model::SubmissionMode;
 use tallyline_submission::api::model::{
-    JobId, JobPhase, SubmissionApplicationError, SubmissionJob, SubmissionRepositoryError,
-    SubmissionResult, VerifiedReceiptMapping, VerifiedUexReport,
+    CooldownPartition, JobId, JobPhase, SubmissionApplicationError, SubmissionJob,
+    SubmissionRepositoryError, SubmissionResult, VerifiedReceiptMapping, VerifiedUexReport,
 };
 use tallyline_submission::api::model::{
     NotProcessed, SendReturnReason, SubmissionAccountCheck, SubmissionCorrection,
@@ -18,8 +18,28 @@ use tallyline_submission::api::model::{
 };
 
 /// An explicit queue action without credentials or mutable report values.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum QueueCommand {
+    /// Acknowledges one service hold without issuing a new withdrawal.
+    AcknowledgeWithdrawal {
+        /// Exact removal and its committed history revision.
+        fence: SubmissionServiceFence,
+        /// Displayed source revision.
+        expected_revision: u64,
+        /// Reviewed validation session.
+        session: u64,
+    },
+    /// Withdraws one exact editable row using the displayed validation session.
+    Withdraw {
+        /// Stable original job identity.
+        id: JobId,
+        /// Committed source revision shown before activation.
+        expected_revision: u64,
+        /// Displayed lifecycle and withdrawal evidence for this row.
+        selection: tallyline_submission::api::model::WithdrawalSelection,
+        /// Non-secret revision of the validated account and token binding.
+        session: u64,
+    },
     /// Refreshes lifecycle evidence for the exact displayed source and ledger.
     RefreshLifecycle {
         /// Stable original job identity.
@@ -35,6 +55,10 @@ pub enum QueueCommand {
         id: JobId,
         /// Committed revision displayed before the action.
         expected_revision: u64,
+        /// Reviewed validation session.
+        session: u64,
+        /// Reviewed row groups and deadlines.
+        preview: CooldownPartition,
     },
     /// Resolves only the exact partial or unknown origin explicitly inspected by the user.
     Resolve {
@@ -62,21 +86,32 @@ pub enum QueueCommand {
 }
 
 impl QueueCommand {
-    fn identity(self) -> (JobId, u64) {
-        match self {
-            Self::RefreshLifecycle {
+    fn identity(&self) -> (JobId, u64) {
+        match *self {
+            Self::AcknowledgeWithdrawal {
+                fence,
+                expected_revision,
+                ..
+            } => (fence.source(), expected_revision),
+            Self::Withdraw {
                 id,
                 expected_revision,
                 ..
-            } => (id, expected_revision),
-            Self::Resolve {
+            }
+            | Self::RefreshLifecycle {
                 id,
                 expected_revision,
                 ..
-            } => (id, expected_revision),
-            Self::Split {
+            }
+            | Self::Resolve {
                 id,
                 expected_revision,
+                ..
+            }
+            | Self::Split {
+                id,
+                expected_revision,
+                ..
             }
             | Self::Cancel {
                 id,
@@ -101,11 +136,13 @@ pub struct SubmissionQueue {
     mappings: Vec<VerifiedReceiptMapping>,
     lifecycles: Vec<tallyline_submission::api::model::SubmissionLifecycle>,
     lifecycle_busy: bool,
+    withdrawals: WithdrawalSnapshot,
+    clearances: Vec<tallyline_submission::api::model::WithdrawalClearance>,
     lifecycle_account: Option<String>,
     waiting: Vec<SubmissionWait>,
     assessed_at: Option<tallyline_shared_kernel::api::model::Timestamp>,
     pending: Option<QueueCommand>,
-    busy: Option<QueueCommand>,
+    busy: Option<(JobId, u64)>,
     failure: Option<SubmissionApplicationError>,
 }
 impl SubmissionQueue {
@@ -137,7 +174,7 @@ impl SubmissionQueue {
             self.jobs.sort_by_key(|job| std::cmp::Reverse(job.id()));
             self.job_summary = queue_summary::QueueSummary::from_jobs(&self.jobs);
         }
-        if let Some((id, expected_revision)) = self.busy.map(QueueCommand::identity)
+        if let Some((id, expected_revision)) = self.busy
             && self
                 .jobs
                 .iter()
@@ -160,12 +197,14 @@ impl SubmissionQueue {
         self.service_fences = fences
             .into_iter()
             .filter(|fence| {
-                self.jobs
-                    .iter()
-                    .find(|job| job.id() == fence.source())
-                    .is_none_or(|job| {
-                        job.revision() < fence.source_revision() || fence.matches_source(job)
-                    })
+                fence.withdrawal().is_some()
+                    || self
+                        .jobs
+                        .iter()
+                        .find(|job| job.id() == fence.source())
+                        .is_none_or(|job| {
+                            job.revision() < fence.source_revision() || fence.matches_source(job)
+                        })
             })
             .collect();
     }
@@ -186,16 +225,22 @@ impl SubmissionQueue {
     pub fn received_schedule_time(&mut self, at: tallyline_shared_kernel::api::model::Timestamp) {
         self.assessed_at = Some(at);
     }
-    fn split_partition(
-        &self,
-        id: JobId,
-    ) -> Option<tallyline_submission::api::model::CooldownPartition> {
+    fn command_session(&self, job: &SubmissionJob) -> Option<u64> {
+        if self.busy.is_some()
+            || self.withdrawals.busy
+            || self.lifecycle_account.as_ref() != Some(&job.request().header().account)
+        {
+            return None;
+        }
+        self.withdrawals.session
+    }
+
+    fn split_partition(&self, job: &SubmissionJob) -> Option<CooldownPartition> {
         if !self.service_fences.is_empty() || !self.authenticated_quotas.is_empty() {
             return None;
         }
-        let job = self.jobs.iter().find(|job| job.id() == id)?;
         if !self.waiting.iter().any(|wait| {
-            wait.job == id
+            wait.job == job.id()
                 && wait.revision == job.revision()
                 && matches!(
                     wait.reason,
@@ -204,36 +249,25 @@ impl SubmissionQueue {
         }) {
             return None;
         }
-        let partition = tallyline_submission::api::SubmissionSchedule::cooldown_partition(
-            job,
-            &self.jobs,
-            self.assessed_at?,
-        )
-        .ok()?;
+        let partition =
+            tallyline_submission::api::SubmissionSchedule::cooldown_partition_with_clearances(
+                job,
+                &self.jobs,
+                &self.clearances,
+                self.assessed_at?,
+            )
+            .ok()?;
         (!partition.ready_rows().is_empty() && !partition.cooling_rows().is_empty())
             .then_some(partition)
     }
-    /// Reports whether the exact displayed waiting revision has two nonempty cooldown groups.
+    /// Reports whether the current session can act on the two displayed cooldown groups.
     #[must_use]
     pub fn can_split(&self, id: JobId) -> bool {
-        self.busy.is_none() && self.split_partition(id).is_some()
-    }
-    /// Queues one explicit version-bound split without changing committed row values.
-    pub fn request_split(&mut self, id: JobId) -> bool {
-        if !self.can_split(id) {
-            return false;
-        }
-        let Some(job) = self.jobs.iter().find(|job| job.id() == id) else {
-            return false;
-        };
-        let command = QueueCommand::Split {
-            id,
-            expected_revision: job.revision(),
-        };
-        self.pending = Some(command);
-        self.busy = Some(command);
-        self.failure = None;
-        true
+        self.jobs.iter().any(|job| {
+            job.id() == id
+                && self.command_session(job).is_some()
+                && self.split_partition(job).is_some()
+        })
     }
     /// Publishes a persisted mapping only for the exact committed successful job already visible.
     pub fn received_mapping(&mut self, mapping: VerifiedReceiptMapping) -> bool {
@@ -292,10 +326,7 @@ impl SubmissionQueue {
             id,
             expected_revision: job.revision(),
         };
-        self.pending = Some(command);
-        self.busy = Some(command);
-        self.failure = None;
-        true
+        self.enqueue(command)
     }
     /// Queues an explicit retry only for the exact eligible committed version.
     pub fn request_retry(&mut self, id: JobId) -> bool {
@@ -311,8 +342,14 @@ impl SubmissionQueue {
             id,
             expected_revision: job.revision(),
         };
+        self.enqueue(command)
+    }
+    fn enqueue(&mut self, command: QueueCommand) -> bool {
+        if self.busy.is_some() {
+            return false;
+        }
+        self.busy = Some(command.identity());
         self.pending = Some(command);
-        self.busy = Some(command);
         self.failure = None;
         true
     }
@@ -327,7 +364,7 @@ impl SubmissionQueue {
         expected_revision: u64,
         failure: SubmissionApplicationError,
     ) {
-        if self.busy.map(QueueCommand::identity) == Some((id, expected_revision)) {
+        if self.busy == Some((id, expected_revision)) {
             self.busy = None;
             self.pending = None;
             self.failure = Some(failure);
@@ -335,7 +372,7 @@ impl SubmissionQueue {
     }
 }
 
-/// Draws immutable mode and account context and emits only explicit unsent cancellation intent.
+/// Shows committed submissions and returns the explicit action on the displayed revision.
 pub fn show_submission_queue(
     ui: &mut egui::Ui,
     state: &mut SubmissionQueue,
@@ -343,7 +380,14 @@ pub fn show_submission_queue(
     theme: tallyline_egui::Theme,
 ) -> Option<QueueCommand> {
     ui.heading(catalogue.label(Message::QueueTitle));
+    let mut queue_action = None;
     for fence in &state.service_fences {
+        if fence.withdrawal().is_some() {
+            if let Some(command) = withdrawal::show_hold(ui, state, *fence, catalogue) {
+                queue_action = Some(command);
+            }
+            continue;
+        }
         ui.label(catalogue.label(match fence.cause() {
             SubmissionServiceCause::DailyQuota => Message::QueueGlobalDailyQuota,
             SubmissionServiceCause::AccountPause => Message::QueueGlobalAccountPause,
@@ -382,8 +426,6 @@ pub fn show_submission_queue(
     let mut unknown_action = None;
     let mut cancel = None;
     let mut retry = None;
-    let mut split = None;
-    let mut lifecycle_refresh = None;
     for job in &state.jobs {
         ui.push_id(job.id().0, |ui| {
             let header = job.request().header();
@@ -416,14 +458,8 @@ pub fn show_submission_queue(
                     ui.label(catalogue.label(review_reason_key(reason)));
                 }
                 show_result(ui, job, state.verified_receipts(job.id()), catalogue);
-                if lifecycle::show(
-                    ui,
-                    job,
-                    state.lifecycle(job.id()),
-                    state.can_refresh_lifecycle(job.id()),
-                    catalogue,
-                ) {
-                    lifecycle_refresh = Some(job.id());
+                if let Some(action) = lifecycle::show(ui, job, state, catalogue, theme) {
+                    queue_action = Some(action);
                 }
                 if let Some(action) =
                     crate::submission_partial::show(ui, job, catalogue, state.busy.is_none())
@@ -444,7 +480,8 @@ pub fn show_submission_queue(
                 {
                     unknown_action = Some((job.id(), action));
                 }
-                if let Some(partition) = state.split_partition(job.id()) {
+                if let Some(partition) = state.split_partition(job) {
+                    let session = state.command_session(job);
                     let ready = partition
                         .ready_rows()
                         .iter()
@@ -476,7 +513,7 @@ pub fn show_submission_queue(
                     }
                     if ui
                         .add_enabled(
-                            state.busy.is_none(),
+                            session.is_some(),
                             egui::Button::new(tallyline_egui::button_text(format!(
                                 "{} {}",
                                 catalogue.label(Message::QueueSplit),
@@ -484,8 +521,14 @@ pub fn show_submission_queue(
                             ))),
                         )
                         .clicked()
+                        && let Some(session) = session
                     {
-                        split = Some(job.id());
+                        queue_action = Some(QueueCommand::Split {
+                            session,
+                            id: job.id(),
+                            expected_revision: job.revision(),
+                            preview: partition,
+                        });
                     }
                 }
                 let retry_policy = SubmissionRetrySettings::default();
@@ -563,11 +606,8 @@ pub fn show_submission_queue(
     if let Some(id) = retry {
         state.request_retry(id);
     }
-    if let Some(id) = split {
-        state.request_split(id);
-    }
-    if let Some(id) = lifecycle_refresh {
-        state.request_lifecycle_refresh(id);
+    if let Some(command) = queue_action {
+        state.enqueue(command);
     }
     state.take_command()
 }
@@ -854,14 +894,11 @@ impl SubmissionQueue {
             expected_revision: job.revision(),
             action,
         };
-        self.pending = Some(command);
-        self.busy = Some(command);
-        self.failure = None;
-        true
+        self.enqueue(command)
     }
 
     pub(crate) fn completed(&mut self, id: JobId, expected_revision: u64) {
-        if self.busy.map(QueueCommand::identity) == Some((id, expected_revision)) {
+        if self.busy == Some((id, expected_revision)) {
             self.busy = None;
             self.pending = None;
         }
@@ -870,3 +907,6 @@ impl SubmissionQueue {
 
 mod lifecycle;
 mod queue_summary;
+mod withdrawal;
+mod withdrawal_status;
+pub use withdrawal::WithdrawalSnapshot;

@@ -7,8 +7,8 @@ use crate::api::{CredentialQueue, SubmissionControlError, SubmissionQueueControl
 use std::io;
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError};
 use tallyline_shared_kernel::api::model::Timestamp;
-use tallyline_submission::api::CredentialApplication;
-use tallyline_submission::api::model::{AccountState, ReleaseToken};
+use tallyline_submission::api::model::{AccountState, ReleaseToken, SubmissionServiceFence};
+use tallyline_submission::api::{CredentialApplication, ValidationIdentity};
 use tallyline_ui::api::model::ResolutionQueueAction;
 use tallyline_ui::api::model::{
     BackgroundEvent, SubmissionControl, SubmissionFeedback, SubmissionIntent, SubmissionUpdate,
@@ -30,7 +30,10 @@ pub struct SubmissionQueueBridge {
     notification_published: bool,
     release_refresh: Option<Box<dyn crate::api::ReleaseReferenceRefresh>>,
     release_pending: Option<SubmissionControl>,
+    withdrawal_holds: Vec<(SubmissionServiceFence, bool)>,
     projected_account: Option<String>,
+    projected_validation: Option<ValidationIdentity>,
+    session: u64,
     projected_scope: Option<tallyline_submission::api::model::TokenAdmission>,
 }
 impl SubmissionQueueBridge {
@@ -57,7 +60,10 @@ impl SubmissionQueueBridge {
             release_refresh: None,
             release_pending: None,
             projected_scope: None,
+            withdrawal_holds: Vec::new(),
             projected_account: None,
+            projected_validation: None,
+            session: 0,
         }
     }
     /// Requires an owned reference-attempt acknowledgement before a manual or test release.
@@ -70,6 +76,10 @@ impl SubmissionQueueBridge {
         self.release_refresh = Some(Box::new(refresh));
         self
     }
+    fn active_session(&self) -> Option<u64> {
+        self.projected_validation.as_ref().map(|_| self.session)
+    }
+
     fn begin_command(
         &mut self,
         command: SubmissionControl,
@@ -204,6 +214,37 @@ impl SubmissionQueueBridge {
         token: Option<&ReleaseToken>,
     ) -> Result<(), SubmissionControlError> {
         match command {
+            SubmissionControl::AcknowledgeWithdrawal {
+                fence,
+                expected,
+                session,
+            } => {
+                if self.active_session() != Some(session)
+                    || !self
+                        .controller
+                        .jobs()
+                        .iter()
+                        .any(|job| job.id() == fence.source() && job.revision() == expected)
+                {
+                    return Err(SubmissionControlError::Conflict);
+                }
+                self.controller
+                    .acknowledge_withdrawal(fence, application, token)
+            }
+            SubmissionControl::Withdraw {
+                id,
+                expected,
+                selection,
+                session,
+                mode,
+            } => {
+                if self.active_session() != Some(session) || self.controller.current_mode()? != mode
+                {
+                    return Err(SubmissionControlError::Conflict);
+                }
+                self.controller
+                    .withdraw_selected(id, expected, selection, application, token)
+            }
             SubmissionControl::RefreshLifecycle {
                 id,
                 expected,
@@ -212,9 +253,17 @@ impl SubmissionQueueBridge {
                 .controller
                 .refresh_lifecycle(id, expected, expected_lifecycle, application, token)
                 .map(|_| ()),
-            SubmissionControl::Split { id, expected } => {
+            SubmissionControl::Split {
+                session,
+                id,
+                expected,
+                preview,
+            } => {
+                if self.active_session() != Some(session) {
+                    return Err(SubmissionControlError::Conflict);
+                }
                 self.controller
-                    .split_cooldown(id, expected, application, token)?;
+                    .split_cooldown(id, expected, &preview, application, token)?;
                 self.control_feedback = Some(SubmissionFeedback::Split);
                 Ok(())
             }
@@ -308,15 +357,25 @@ impl CredentialQueue for SubmissionQueueBridge {
         self.publish()?;
         self.publish_references();
         let acknowledged = self.acknowledge_notifications()?;
-        let selected_scope = application
-            .token_admission(token.map(ReleaseToken::for_validation))
-            .cloned()
-            .unwrap_or_default();
-        let mut changed = self.initial || self.projected_scope.as_ref() != Some(&selected_scope);
-        self.projected_scope = Some(selected_scope.clone());
+        let admission = application.token_admission(token.map(ReleaseToken::for_validation));
         let current_account = application.release_account();
-        changed |= self.projected_account.as_deref() != current_account;
-        self.projected_account = current_account.map(str::to_owned);
+        let validation = application.active_validation().filter(|_| {
+            current_account
+                .is_some_and(|account| application.validated_values_for(account, token).is_some())
+        });
+        let mut changed = self.initial
+            || self.projected_scope.as_ref() != admission
+            || self.projected_account.as_deref() != current_account
+            || self.projected_validation.as_ref() != validation;
+        if changed {
+            self.session = self
+                .session
+                .checked_add(1)
+                .ok_or_else(|| io::Error::other("submission session revision exhausted"))?;
+            self.projected_validation = validation.cloned();
+            self.projected_scope = admission.cloned();
+            self.projected_account = current_account.map(str::to_owned);
+        }
         self.initial = false;
         let mut feedback = None;
         let mut completed = false;
@@ -369,10 +428,20 @@ impl CredentialQueue for SubmissionQueueBridge {
                 background_feedback = Some(feedback_for(error));
             }
         }
+        if !changed {
+            changed = self.withdrawal_holds.iter().any(|(fence, ready)| {
+                *ready
+                    != self
+                        .controller
+                        .withdrawal_evidence(*fence, application, token)
+                        .is_ok()
+            });
+        }
         if changed || acknowledged {
             changed |= self.load_notifications()?;
         }
         if changed {
+            let selected_scope = admission.cloned().unwrap_or_default();
             let reports = self
                 .controller
                 .drafts()
@@ -386,19 +455,36 @@ impl CredentialQueue for SubmissionQueueBridge {
                 }
                 completed |= previous.completed;
             }
+            let service_fences: Vec<_> = self
+                .controller
+                .service_fences()
+                .map_err(|_| io::Error::other("submission service-fence snapshot unavailable"))?
+                .into_iter()
+                .filter(|fence| fence.blocks_admission(&selected_scope))
+                .collect();
+            self.withdrawal_holds = service_fences
+                .iter()
+                .copied()
+                .filter(|fence| fence.withdrawal().is_some())
+                .map(|fence| {
+                    (
+                        fence,
+                        self.controller
+                            .withdrawal_evidence(fence, application, token)
+                            .is_ok(),
+                    )
+                })
+                .collect();
+            let recoverable = self
+                .withdrawal_holds
+                .iter()
+                .filter_map(|(fence, ready)| ready.then_some(*fence))
+                .collect();
             self.pending = Some(BackgroundEvent::SubmissionUpdated(Box::new(
                 SubmissionUpdate {
                     assessed_at: self.controller.schedule_time(),
                     client_version: self.controller.client_version(),
-                    service_fences: self
-                        .controller
-                        .service_fences()
-                        .map_err(|_| {
-                            io::Error::other("submission service-fence snapshot unavailable")
-                        })?
-                        .into_iter()
-                        .filter(|fence| fence.blocks_admission(&selected_scope))
-                        .collect(),
+                    service_fences,
                     authenticated_quotas: self
                         .controller
                         .authenticated_quotas()
@@ -408,6 +494,12 @@ impl CredentialQueue for SubmissionQueueBridge {
                         .collect(),
                     jobs: self.controller.jobs().to_vec(),
                     mappings: self.controller.mappings().to_vec(),
+                    withdrawals: tallyline_ui::api::model::WithdrawalSnapshot {
+                        session: self.active_session(),
+                        busy: self.controller.withdrawal_busy(),
+                        recoverable,
+                        ledgers: self.controller.withdrawals().clone(),
+                    },
                     lifecycles: self.controller.lifecycles().to_vec(),
                     lifecycle_busy: self.controller.lifecycle_busy(),
                     lifecycle_account: application.release_account().map(str::to_owned),

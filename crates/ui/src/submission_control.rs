@@ -20,6 +20,28 @@ pub enum SubmissionIntent {
 }
 /// Bounded explicit control without secret values or mutable row payloads.
 pub enum SubmissionControl {
+    /// Releases the exact reviewed hold without repeating the remote operation.
+    AcknowledgeWithdrawal {
+        /// Origin, operation and committed ledger revision.
+        fence: tallyline_submission::api::model::SubmissionServiceFence,
+        /// Committed job revision.
+        expected: u64,
+        /// Session displayed before activation.
+        session: u64,
+    },
+    /// Requests an explicit withdrawal of one row in the displayed account session.
+    Withdraw {
+        /// Stable original job identity.
+        id: JobId,
+        /// Committed source revision.
+        expected: u64,
+        /// Exact row and reviewed evidence versions.
+        selection: tallyline_submission::api::model::WithdrawalSelection,
+        /// Non-secret revision of the validated account and token binding.
+        session: u64,
+        /// Global mode visible at activation, independent of the fixed job mode.
+        mode: SubmissionMode,
+    },
     /// Requests one account lifecycle read from the exact displayed versions.
     RefreshLifecycle {
         /// Stable local submission identity.
@@ -35,6 +57,10 @@ pub enum SubmissionControl {
         id: JobId,
         /// Committed revision displayed before the action.
         expected: u64,
+        /// Reviewed validation session.
+        session: u64,
+        /// Exact ready and cooling groups shown at activation.
+        preview: tallyline_submission::api::model::CooldownPartition,
     },
     /// Applies an explicit action to the exact displayed eligible immutable origin.
     Resolve {
@@ -126,6 +152,8 @@ pub struct SubmissionUpdate {
     pub assessed_at: tallyline_shared_kernel::api::model::Timestamp,
     /// Persisted independently verified receipt mappings.
     pub mappings: Vec<VerifiedReceiptMapping>,
+    /// Passive withdrawal state bound to the current account validation.
+    pub withdrawals: crate::api::model::WithdrawalSnapshot,
     /// Durable lifecycle evidence independent of the delivery result.
     pub lifecycles: Vec<tallyline_submission::api::model::SubmissionLifecycle>,
     /// Whether the owner retains a lifecycle read or completed save-only retry.

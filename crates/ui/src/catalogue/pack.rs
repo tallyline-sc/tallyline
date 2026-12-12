@@ -105,6 +105,31 @@ impl Message {
         matches!(
             self,
             Self::QueueOverview
+                | Self::QueueWithdrawRow
+                | Self::QueueWithdrawing
+                | Self::QueueWithdrawn
+                | Self::QueueWithdrawalUnavailable
+                | Self::QueueWithdrawalAppToken
+                | Self::QueueWithdrawalCheckAccount
+                | Self::QueueWithdrawalUpdateRequired
+                | Self::QueueWithdrawalAcceptanceClosed
+                | Self::QueueWithdrawalDailyQuota
+                | Self::QueueWithdrawalRateLimited
+                | Self::QueueWithdrawalApiChanged
+                | Self::QueueWithdrawalInvalidResponse
+                | Self::QueueWithdrawalNotFound
+                | Self::QueueWithdrawalConsolidated
+                | Self::QueueWithdrawalUncertain
+                | Self::QueueWithdrawalInterrupted
+                | Self::QueueWithdrawalRetry
+                | Self::QueueResumeToken
+                | Self::QueueResumeApi
+                | Self::QueueResumeAccount
+                | Self::QueueResumeUpdate
+                | Self::QueueResumeChecking
+                | Self::QueueResumeCheckLater
+                | Self::QueueResumeRejected
+                | Self::QueueResumeVerified
                 | Self::ReviewElapsed
                 | Self::SettingsInvalidValue
                 | Self::SettingsInvalidNumber

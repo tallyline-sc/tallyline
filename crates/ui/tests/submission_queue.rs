@@ -332,6 +332,7 @@ fn r_sub_12_r_ui_16__account_switch_offers_keep_or_review_without_rebinding_jobs
     shell.receive(BackgroundEvent::SubmissionUpdated(Box::new(
         SubmissionUpdate {
             lifecycles: vec![],
+            withdrawals: Default::default(),
             lifecycle_busy: false,
             lifecycle_account: None,
             assessed_at: tallyline_shared_kernel::api::model::Timestamp::from_seconds(0),
@@ -753,7 +754,20 @@ fn r_sub_4_r_ui_16__drawn_mixed_split_shows_both_groups_and_emits_only_keyboard_
         next_check: None,
     }]);
     state.received_schedule_time(Timestamp::from_seconds(200));
+    assert!(!state.can_split(candidate.id()));
+    state.received_lifecycle_account(Some(candidate.request().header().account.clone()));
+    assert!(!state.can_split(candidate.id()));
+    state.received_withdrawals(tallyline_ui::api::model::WithdrawalSnapshot {
+        session: Some(7),
+        ..Default::default()
+    });
     assert!(state.can_split(candidate.id()));
+    let preview = tallyline_submission::api::SubmissionSchedule::cooldown_partition(
+        &candidate,
+        state.jobs(),
+        Timestamp::from_seconds(200),
+    )
+    .expect("mixed cooldown preview");
     let catalogue = Catalogue::english().unwrap();
     let mut fonts = Some(font_files().unwrap());
     let mut harness = Harness::builder().build_ui_state(
@@ -783,7 +797,9 @@ fn r_sub_4_r_ui_16__drawn_mixed_split_shows_both_groups_and_emits_only_keyboard_
         harness.state().1,
         Some(QueueCommand::Split {
             id: candidate.id(),
-            expected_revision: candidate.revision()
+            expected_revision: candidate.revision(),
+            session: 7,
+            preview,
         })
     );
     assert_eq!(

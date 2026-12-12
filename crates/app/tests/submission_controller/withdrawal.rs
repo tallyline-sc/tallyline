@@ -9,6 +9,8 @@
 mod account;
 #[path = "withdrawal/admission.rs"]
 mod admission;
+#[path = "withdrawal/bridge.rs"]
+mod bridge;
 #[path = "withdrawal/quota.rs"]
 mod quota;
 #[path = "withdrawal/recovery.rs"]

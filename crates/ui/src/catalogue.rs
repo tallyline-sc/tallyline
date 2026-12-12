@@ -15,6 +15,8 @@ pub(crate) use message::Message;
 use pack::Pack;
 use std::io;
 use std::sync::Arc;
+use tallyline_shared_kernel::api::model::RowId;
+use tallyline_submission::api::model::JobId;
 use tallyline_workflows::api::model::UiLanguage;
 
 struct Packs {
@@ -130,6 +132,13 @@ impl Catalogue {
             args.set("count", count.to_string());
         }
         self.format(Message::ReviewElapsed, &args)
+    }
+
+    pub(crate) fn queue_row(&self, message: Message, job: JobId, row: RowId) -> String {
+        let mut args = FluentArgs::new();
+        args.set("job", job.0.to_string());
+        args.set("row", row.0.to_string());
+        self.format(message, &args)
     }
 
     pub(crate) fn queue_overview(&self, time: &str, rows: usize, attempts: usize) -> String {

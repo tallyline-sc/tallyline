@@ -7,11 +7,15 @@ use super::super::controller_support;
 use super::scenario::{CheckReply, Scenario};
 use std::sync::atomic::Ordering;
 use std::sync::mpsc;
-use tallyline_app::api::{CpuWorker, SubmissionControlError, SubmissionQueueController};
+use tallyline_app::api::{
+    CpuWorker, CredentialQueue, SubmissionControlError, SubmissionQueueBridge,
+    SubmissionQueueController,
+};
 use tallyline_shared_kernel::api::model::Timestamp;
 use tallyline_submission::api::model::{
     SubmissionPauseReason, SubmissionRepositoryError, WithdrawalAccountCheck, WithdrawalFailure,
 };
+use tallyline_ui::api::model::{BackgroundEvent, SubmissionControl};
 
 fn await_check(
     scenario: &Scenario,
@@ -66,7 +70,7 @@ fn r_sub_4_r_sub_11_r_nf_11__a_key_read_needs_a_saved_refusal_and_retries_only_t
         let hold = controller.service_fences().expect("durable hold")[0];
         assert!(
             controller
-                .acknowledge_withdrawal(hold, &scenario.application)
+                .acknowledge_withdrawal(hold, &scenario.application, None)
                 .is_err()
         );
         let fault = super::prevent_save(&scenario.path);
@@ -110,11 +114,11 @@ fn r_sub_4_r_sub_11_r_nf_11__a_key_read_needs_a_saved_refusal_and_retries_only_t
         );
         assert!(
             restarted
-                .acknowledge_withdrawal(hold, &scenario.application)
+                .acknowledge_withdrawal(hold, &scenario.application, None)
                 .is_err()
         );
         restarted
-            .acknowledge_withdrawal(verified, &scenario.application)
+            .acknowledge_withdrawal(verified, &scenario.application, None)
             .expect("explicit decision");
         assert!(restarted.service_fences().expect("resumed").is_empty());
         assert!(reads.try_recv().is_err());
@@ -174,7 +178,7 @@ fn r_sub_4_r_sub_11__a_replaced_validation_discards_even_a_matching_late_check()
         });
         let verified = controller.service_fences().expect("needs confirmation")[0];
         controller
-            .acknowledge_withdrawal(verified, &scenario.application)
+            .acknowledge_withdrawal(verified, &scenario.application, None)
             .expect("confirm current verification");
         assert!(reads.try_recv().is_err());
         controller.shutdown().expect("shutdown");
@@ -215,7 +219,7 @@ fn r_sub_4_r_sub_11_r_sub_12__a_rejected_key_needs_a_later_validation_of_the_ori
         let rejected = controller.service_fences().expect("needs authentication")[0];
         assert!(
             controller
-                .acknowledge_withdrawal(rejected, &scenario.application)
+                .acknowledge_withdrawal(rejected, &scenario.application, None)
                 .is_err()
         );
         controller.shutdown().expect("stop on refusal");
@@ -227,28 +231,53 @@ fn r_sub_4_r_sub_11_r_sub_12__a_rejected_key_needs_a_later_validation_of_the_ori
         scenario.seconds.store(1005, Ordering::SeqCst);
         assert!(
             restarted
-                .acknowledge_withdrawal(rejected, &scenario.application)
+                .acknowledge_withdrawal(rejected, &scenario.application, None)
                 .is_err()
         );
         controller_support::validate(&mut scenario.application, "dummy-a", 1006)
             .expect("original user");
         assert!(
             restarted
-                .acknowledge_withdrawal(rejected, &scenario.application)
+                .acknowledge_withdrawal(rejected, &scenario.application, None)
                 .is_err()
         );
+        let (commands, incoming) = mpsc::sync_channel(1);
+        let (outgoing, events) = mpsc::sync_channel(1);
+        let mut bridge = SubmissionQueueBridge::new(restarted, incoming, outgoing, || {});
+        let poll = |bridge: &mut SubmissionQueueBridge| {
+            let at = Timestamp::from_seconds(scenario.seconds.load(Ordering::SeqCst));
+            bridge
+                .poll(&scenario.application, None, at)
+                .expect("advance queue");
+            let BackgroundEvent::SubmissionUpdated(snapshot) =
+                events.try_recv().expect("updated release eligibility")
+            else {
+                panic!("expected a submission snapshot");
+            };
+            snapshot
+        };
+        let early = poll(&mut bridge);
+        assert!(early.withdrawals.recoverable.is_empty());
         scenario.seconds.store(1006, Ordering::SeqCst);
-        restarted
-            .tick(&scenario.application, None)
-            .expect("keep hold until confirmed");
-        assert_eq!(restarted.service_fences().expect("held"), [rejected]);
-        restarted
-            .acknowledge_withdrawal(rejected, &scenario.application)
-            .expect("fresh validation");
-        assert!(restarted.service_fences().expect("resumed").is_empty());
+        let ready = poll(&mut bridge);
+        assert_eq!(ready.service_fences, [rejected]);
+        assert_eq!(ready.withdrawals.recoverable, [rejected]);
+        commands
+            .send(SubmissionControl::AcknowledgeWithdrawal {
+                fence: rejected,
+                expected: scenario.job.revision(),
+                session: ready.withdrawals.session.expect("current session"),
+            })
+            .expect("resume");
+        let resumed = poll(&mut bridge);
+        assert!(resumed.completed);
+        assert!(resumed.service_fences.is_empty());
+        assert!(resumed.withdrawals.recoverable.is_empty());
         assert!(reads.try_recv().is_err());
-        restarted.shutdown().expect("shutdown");
-        drop(restarted);
+        bridge
+            .shutdown(Timestamp::from_seconds(1006))
+            .expect("shutdown");
+        drop(bridge);
         scenario.finish(0);
     })
     .expect("start refusal test")

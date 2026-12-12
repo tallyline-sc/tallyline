@@ -7,8 +7,8 @@ use tallyline_reporting::api::model::{Report, ReportEvent};
 use tallyline_shared_kernel::api::model::{ReportId, Timestamp};
 use tallyline_submission::api::SubmissionSchedule;
 use tallyline_submission::api::model::{
-    JobId, SubmissionChange, SubmissionCommand, SubmissionJob, SubmissionRepositoryError,
-    WithdrawalClearance,
+    CooldownPartition, JobId, SubmissionChange, SubmissionCommand, SubmissionJob,
+    SubmissionRepositoryError, WithdrawalClearance,
 };
 
 /// Fresh local identities for the two replacement owning jobs.
@@ -74,12 +74,14 @@ impl CooldownSplit {
     /// Prepares two complete disjoint releases from current durable history.
     ///
     /// # Errors
+    /// Returns a conflict if the displayed groups or deadlines changed.
     /// Refuses stale owning bindings, non-mixed partitions and unavailable ordering evidence.
     pub fn prepare(
         report: &Report,
         origin: &SubmissionJob,
         history: &[SubmissionJob],
         clearances: &[WithdrawalClearance],
+        preview: &CooldownPartition,
         ids: CooldownSplitIdentities,
         now: Timestamp,
     ) -> Result<Self, SubmissionRepositoryError> {
@@ -110,6 +112,9 @@ impl CooldownSplit {
             origin, history, clearances, now,
         )
         .map_err(invalid)?;
+        if &partition != preview {
+            return Err(SubmissionRepositoryError::Conflict);
+        }
         if partition.ready_rows().is_empty() || partition.cooling_rows().is_empty() {
             return Err(SubmissionRepositoryError::Invalid);
         }
@@ -191,14 +196,15 @@ fn part(report: &Report, id: JobId) -> Result<CooldownSplitPart, SubmissionRepos
 }
 /// Atomically re-reads exact source and history before creating both replacement jobs.
 pub trait CooldownSplitStore {
-    /// Commits the explicit mixed-cooldown split for the displayed queued revision.
+    /// Commits the displayed row groups for the exact queued revision.
     ///
     /// # Errors
-    /// Refuses stale, uncertain, expired, non-mixed or already split work; failures publish nothing.
+    /// Refuses a changed preview, stale revision, non-mixed split or unavailable history.
     fn split_cooldown(
         &mut self,
         id: JobId,
         expected_revision: u64,
+        preview: &CooldownPartition,
         now: Timestamp,
     ) -> Result<CooldownSplit, SubmissionRepositoryError>;
 }

@@ -4,7 +4,7 @@
 //! Explicit cooldown partition after the ordinary fresh submission checks.
 
 use super::{DispatchPreparation, SubmissionControlError, SubmissionQueueController};
-use tallyline_submission::api::model::{JobId, ReleaseToken};
+use tallyline_submission::api::model::{CooldownPartition, JobId, ReleaseToken};
 use tallyline_submission::api::{CredentialApplication, SubmissionJobRepository};
 use tallyline_workflows::api::{CooldownSplit, CooldownSplitStore};
 
@@ -18,6 +18,7 @@ impl SubmissionQueueController {
         &mut self,
         id: JobId,
         expected: u64,
+        preview: &CooldownPartition,
         credentials: &CredentialApplication,
         token: Option<&ReleaseToken>,
     ) -> Result<CooldownSplit, SubmissionControlError> {
@@ -49,7 +50,7 @@ impl SubmissionQueueController {
             .map_err(SubmissionControlError::Dispatch)?;
         let split = self
             .store
-            .split_cooldown(id, expected, self.clock.now())
+            .split_cooldown(id, expected, preview, self.clock.now())
             .map_err(SubmissionControlError::Repository)?;
         self.dispatch.cancel_reservation(id);
         for job in [split.origin(), split.ready().job(), split.cooling().job()] {

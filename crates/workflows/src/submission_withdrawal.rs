@@ -36,6 +36,7 @@ pub trait SubmissionWithdrawalStore {
         at: Timestamp,
     ) -> Result<WithdrawalClaim, SubmissionRepositoryError> {
         self.claim_withdrawal_with_admission(job, selection, at, &TokenAdmission::default())
+            .map(|(_, claim)| claim)
     }
 
     /// Commits one row intent after checking durable service blocks for the selected token.
@@ -48,7 +49,7 @@ pub trait SubmissionWithdrawalStore {
         selection: WithdrawalSelection,
         at: Timestamp,
         admission: &TokenAdmission,
-    ) -> Result<WithdrawalClaim, SubmissionRepositoryError>;
+    ) -> Result<(SubmissionWithdrawal, WithdrawalClaim), SubmissionRepositoryError>;
     /// Atomically persists sealed result, Report, prior, clearance and outbox.
     ///
     /// # Errors

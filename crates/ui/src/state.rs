@@ -247,6 +247,9 @@ impl ShellState {
                 self.submission.queue.received(update.jobs);
                 self.submission
                     .queue
+                    .received_withdrawals(update.withdrawals);
+                self.submission
+                    .queue
                     .received_client_version(update.client_version);
                 self.submission
                     .queue

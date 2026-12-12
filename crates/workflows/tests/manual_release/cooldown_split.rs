@@ -81,17 +81,22 @@ fn r_sub_4_r_nf_11__explicit_mixed_split_preserves_release_history_and_reopens_w
         )
         .unwrap()
         .into_state();
+    let history = store.queue_jobs().expect("load the displayed queue");
+    let now = Timestamp::from_seconds(1100);
+    let preview = SubmissionSchedule::cooldown_partition(&original, &history, now)
+        .expect("preview the mixed split");
     let waiting_split = tallyline_workflows::api::CooldownSplit::prepare(
         &waiting,
         &original,
-        &store.queue_jobs().unwrap(),
+        &history,
         &[],
+        &preview,
         tallyline_workflows::api::CooldownSplitIdentities {
             ready_report: tallyline_shared_kernel::api::model::ReportId(800),
             ready_job: tallyline_submission::api::model::JobId(900),
             cooling_job: tallyline_submission::api::model::JobId(901),
         },
-        Timestamp::from_seconds(1100),
+        now,
     )
     .unwrap();
     assert_eq!(
@@ -100,11 +105,7 @@ fn r_sub_4_r_nf_11__explicit_mixed_split_preserves_release_history_and_reopens_w
     );
     assert!(
         store
-            .split_cooldown(
-                original.id(),
-                original.revision() + 1,
-                Timestamp::from_seconds(1100)
-            )
+            .split_cooldown(original.id(), original.revision() + 1, &preview, now)
             .is_err()
     );
     assert!(
@@ -112,6 +113,7 @@ fn r_sub_4_r_nf_11__explicit_mixed_split_preserves_release_history_and_reopens_w
             .split_cooldown(
                 original.id(),
                 original.revision(),
+                &preview,
                 Timestamp::from_seconds(1200)
             )
             .is_err()
@@ -124,11 +126,7 @@ fn r_sub_4_r_nf_11__explicit_mixed_split_preserves_release_history_and_reopens_w
         db.execute_batch(trigger).unwrap();
         assert!(
             store
-                .split_cooldown(
-                    original.id(),
-                    original.revision(),
-                    Timestamp::from_seconds(1100)
-                )
+                .split_cooldown(original.id(), original.revision(), &preview, now)
                 .is_err()
         );
         assert_eq!(
@@ -143,11 +141,7 @@ fn r_sub_4_r_nf_11__explicit_mixed_split_preserves_release_history_and_reopens_w
     }
     drop(db);
     let split = store
-        .split_cooldown(
-            original.id(),
-            original.revision(),
-            Timestamp::from_seconds(1100),
-        )
+        .split_cooldown(original.id(), original.revision(), &preview, now)
         .unwrap();
     assert_eq!(split.origin().phase(), JobPhase::Cancelled);
     assert_eq!(split.origin().request(), original.request());
@@ -215,11 +209,7 @@ fn r_sub_4_r_nf_11__explicit_mixed_split_preserves_release_history_and_reopens_w
     );
     assert!(
         store
-            .split_cooldown(
-                original.id(),
-                original.revision(),
-                Timestamp::from_seconds(1100)
-            )
+            .split_cooldown(original.id(), original.revision(), &preview, now)
             .is_err()
     );
     assert!(split.origin().apply(SubmissionCommand::Cancel).is_err());
