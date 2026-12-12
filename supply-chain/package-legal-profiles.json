@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_inputs": {
-    "Cargo.lock": "bd58df9276bc167f340c6e9abd0204beebcc6757893c4cd0564eff5c7c6d6d6c",
+    "Cargo.lock": "167fc9c64c3852a61aa19389ce5a6deb7af05f56b4fc851fe3016c3a16c43f89",
     "NOTICE": "40e8f4ce90323ebecde6f46726c76872c436b5921c19c48cc1625c5b49661b39",
     "supply-chain/notices.toml": "62897d7775f6106f4514b96d130b3775f324df0a02ba9d905349bbe7a7d87a25",
     "Cargo.toml": "0342f294f512f1c06c3260ae9400f2d65bb88dc5ffcc2f7713ceecd65b6ddb84",
@@ -11,7 +11,7 @@
     "crates/adapter-storage/Cargo.toml": "7d9955872d65e94cd9d2fc3780e0244f630309591cab747e4fac33630442c5de",
     "crates/adapter-uex/Cargo.toml": "cb0c60e031d9fe851ad219c7ab599bb07c30007b311d305f99eb895ab8374420",
     "crates/app/Cargo.toml": "eb1f7d08b0c84add062bb82bda1f46cb251e276cb492d461092c5dfc36f14e3a",
-    "crates/egui/Cargo.toml": "2ed8a975e4da9aa268dc021cea896f3316e2605d0f545aad0ba8d23375221a9b",
+    "crates/egui/Cargo.toml": "f5cfb73594ef406d5736716b72b64ab6f87533403286dba0b1112d6342bd4547",
     "crates/game/Cargo.toml": "13c7f3f89c6f97b7acb978f1e60fedbee078aa6965f35469ee19dc9f4deb9d64",
     "crates/reference-data/Cargo.toml": "5637afce81ff3272b6d91fbed5a5ae582556558945400008ed9959baf2b30fd3",
     "crates/reporting/Cargo.toml": "24b7c64490023815d8f1c83d56e586e352390f8b8658395fab2a32b01f5bee13",

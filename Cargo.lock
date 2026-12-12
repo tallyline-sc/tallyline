@@ -3857,6 +3857,7 @@ name = "tallyline-egui"
 version = "0.1.0"
 dependencies = [
  "egui",
+ "kurbo",
 ]
 
 [[package]]
