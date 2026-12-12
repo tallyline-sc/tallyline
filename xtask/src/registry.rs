@@ -37,11 +37,12 @@ impl Registry {
     /// ``(`:q`): R-ID, R-ID…n`` that runs to the next semicolon or table cell end.
     #[must_use]
     pub fn from_documents(requirements: &str, roadmap: &str) -> Self {
-        let ids = requirements
-            .lines()
-            .filter_map(|line| line.strip_prefix("| "))
-            .filter_map(RequirementId::parse_prefix)
-            .map(|(id, _)| id)
+        let ids = requirement_rows(requirements)
+            .filter_map(|row| row.strip_prefix('|')?.split_once('|'))
+            .filter_map(|(key, _)| match RequirementId::parse_prefix(key.trim())? {
+                (id, "") => Some(id),
+                _ => None,
+            })
             .collect();
         Self {
             ids,
@@ -74,12 +75,20 @@ impl Registry {
     }
 }
 
+pub(crate) fn requirement_rows(text: &str) -> impl Iterator<Item = &str> {
+    text.lines().map(str::trim).filter(|row| {
+        row.strip_prefix('|')
+            .is_some_and(|cells| cells.trim_start().starts_with("R-"))
+    })
+}
+
 fn qualified_ids(text: &str) -> impl Iterator<Item = (RequirementId, String)> + '_ {
     text.lines().flat_map(|line| {
-        let inline = ids_in(line).into_iter().filter_map(|(id, rest)| {
-            let qualifier = qualifier_after(rest)?;
-            Some((id, qualifier))
-        });
+        let inline = ids_in(line)
+            .into_iter()
+            .filter_map(|(id, rest)| range_members(id, rest, line.len()))
+            .filter_map(|(ids, rest)| Some((ids, qualifier_after(rest)?)))
+            .flat_map(|(ids, qualifier)| ids.into_iter().map(move |id| (id, qualifier.to_owned())));
         inline.chain(grouped_ids(line)).collect::<Vec<_>>()
     })
 }
@@ -99,15 +108,14 @@ fn ids_in(text: &str) -> Vec<(RequirementId, &str)> {
         .collect()
 }
 
-fn qualifier_after(rest: &str) -> Option<String> {
+fn qualifier_after(rest: &str) -> Option<&str> {
     let rest = rest
         .strip_prefix(':')
         .or_else(|| rest.strip_prefix(" `:"))?;
     let end = rest
         .find(|c: char| !c.is_ascii_lowercase() && c != '-')
         .unwrap_or(rest.len());
-    let qualifier = rest.get(..end).filter(|q| !q.is_empty())?;
-    Some(qualifier.to_owned())
+    rest.get(..end).filter(|q| !q.is_empty())
 }
 
 fn grouped_ids(line: &str) -> Vec<(RequirementId, String)> {
@@ -122,24 +130,29 @@ fn grouped_ids(line: &str) -> Vec<(RequirementId, String)> {
         };
         let list_end = after.find([';', '|']).unwrap_or(after.len());
         for (id, rest) in ids_in(after.get(..list_end).unwrap_or_default()) {
-            for member in range_members(id, rest) {
-                found.push((member, qualifier.to_owned()));
+            if let Some((members, _)) = range_members(id, rest, line.len()) {
+                for member in members {
+                    found.push((member, qualifier.to_owned()));
+                }
             }
         }
     }
     found
 }
 
-fn range_members(first: RequirementId, rest: &str) -> Vec<RequirementId> {
-    let upper_bound = rest
-        .strip_prefix('…')
-        .or_else(|| rest.strip_prefix(".."))
-        .map(|bound| bound.split(|c: char| !c.is_ascii_digit()).next())
-        .and_then(|digits| digits?.parse().ok());
-    match upper_bound {
-        Some(last) => first.through(last),
-        None => vec![first],
-    }
+pub(crate) fn range_members(
+    first: RequirementId,
+    rest: &str,
+    limit: usize,
+) -> Option<(Vec<RequirementId>, &str)> {
+    let Some(bound) = rest.strip_prefix('…').or_else(|| rest.strip_prefix("..")) else {
+        return Some((vec![first], rest));
+    };
+    let digits = bound.split(|c: char| !c.is_ascii_digit()).next()?;
+    Some((
+        first.through(digits.parse().ok()?, limit)?,
+        bound.get(digits.len()..)?,
+    ))
 }
 
 #[cfg(test)]

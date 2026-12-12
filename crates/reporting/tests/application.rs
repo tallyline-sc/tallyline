@@ -3,16 +3,27 @@
 
 //! Manual application behaviour at its public persistence and reference boundaries.
 
-//! Manual application behaviour at its public persistence and reference boundaries.
-
+#[path = "support/report_repository.rs"]
+mod report_repository;
 mod support;
 
+use std::error::Error;
 use support::{Fixed, Repository, key, snapshot};
 use tallyline_game::api::model::{EnvironmentMapping, GameEnvironment};
 use tallyline_reference_data::api::model::UexEnvironment;
 use tallyline_reporting::api::model::{ReportKey, RowId};
 use tallyline_reporting::api::{ManualEdit, ReportingApplication, RepositoryError};
 use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp, TradeSide};
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_man_1_r_man_6__memory_orders_drafts_by_committed_changes() -> Result<(), Box<dyn Error>> {
+    report_repository::committed_recency(&mut Repository::default())
+}
+
 #[test]
 #[expect(
     non_snake_case,

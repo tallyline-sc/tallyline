@@ -33,7 +33,7 @@ impl ReportRepository for Repository {
         let id = self.0.iter().map(|report| report.id().0).max().unwrap_or(0) + 1;
         let report =
             Report::manual(ReportId(id), key, at, version).map_err(|_| RepositoryError::Invalid)?;
-        self.0.push(report.clone());
+        self.0.insert(0, report.clone());
         Ok(report)
     }
     fn load_draft(&mut self, id: ReportId) -> Result<Option<Report>, RepositoryError> {
@@ -43,10 +43,11 @@ impl ReportRepository for Repository {
         Ok(self.0.clone())
     }
     fn save_draft(&mut self, report: &Report, expected: u64) -> Result<(), RepositoryError> {
-        let stored = self
+        let (index, stored) = self
             .0
-            .iter_mut()
-            .find(|stored| stored.id() == report.id())
+            .iter()
+            .enumerate()
+            .find(|(_, stored)| stored.id() == report.id())
             .ok_or(RepositoryError::Invalid)?;
         if report.version() <= expected {
             return Err(RepositoryError::Invalid);
@@ -54,7 +55,8 @@ impl ReportRepository for Repository {
         if stored.version() != expected {
             return Err(RepositoryError::Conflict);
         }
-        *stored = report.clone();
+        self.0.remove(index);
+        self.0.insert(0, report.clone());
         Ok(())
     }
 }

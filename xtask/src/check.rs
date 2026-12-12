@@ -41,6 +41,11 @@ pub enum Step {
         /// The environment variables set for the invocation.
         env: Vec<(&'static str, &'static str)>,
     },
+    /// A workspace test run that records successful cases for the coverage report.
+    WorkspaceTests {
+        /// Locked test arguments with stable, uncoloured libtest output.
+        args: Vec<String>,
+    },
     /// The requirement-tag check over the test listing printed by the `list` invocation.
     RequirementTags {
         /// The arguments after `cargo` that print the test listing.
@@ -67,6 +72,7 @@ impl Step {
             Self::English => "english",
             Self::Architecture => "architecture",
             Self::Cargo { name, .. } => name,
+            Self::WorkspaceTests { .. } => "tests",
             Self::RequirementTags { .. } => "requirement tags",
         }
     }
@@ -120,7 +126,20 @@ pub fn plan() -> Vec<Step> {
                 .to_vec(),
             env: vec![("RUSTDOCFLAGS", "-D warnings")],
         },
-        cargo("tests", &["test", "--workspace", "--locked"]),
+        Step::WorkspaceTests {
+            args: [
+                "test",
+                "--workspace",
+                "--locked",
+                "--",
+                "--format",
+                "pretty",
+                "--color",
+                "never",
+            ]
+            .map(str::to_owned)
+            .to_vec(),
+        },
         Step::CoreCoverage,
         Step::RequirementTags {
             list: ["test", "--workspace", "--locked", "--", "--list"]
@@ -143,7 +162,9 @@ mod tests {
 
     fn cargo_args(step: &Step) -> Vec<&str> {
         match step {
-            Step::Cargo { args, .. } => args.iter().map(String::as_str).collect(),
+            Step::Cargo { args, .. } | Step::WorkspaceTests { args } => {
+                args.iter().map(String::as_str).collect()
+            }
             Step::RequirementTags { list } => list.iter().map(String::as_str).collect(),
             Step::SupplyChainGuard
             | Step::SqliteNative
@@ -230,7 +251,16 @@ mod tests {
         );
         assert_eq!(
             cargo_args(named(&plan, "tests")),
-            ["test", "--workspace", "--locked"]
+            [
+                "test",
+                "--workspace",
+                "--locked",
+                "--",
+                "--format",
+                "pretty",
+                "--color",
+                "never"
+            ]
         );
         assert_eq!(
             cargo_args(named(&plan, "requirement tags")),

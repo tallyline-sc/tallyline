@@ -3,8 +3,11 @@
 
 //! Core package selection for coverage and mutation gates.
 
+use std::collections::BTreeMap;
+
 use serde_json::Value;
-use std::collections::{BTreeMap, BTreeSet};
+
+use crate::{architecture, workspace};
 
 /// The non-decreasing score floor established by the full core measurement.
 pub const MUTATION_SCORE_FLOOR: f64 = 100.0;
@@ -15,47 +18,11 @@ pub const MUTATION_SCORE_FLOOR: f64 = 100.0;
 /// Returns an error for malformed metadata or ambiguous package identities.
 pub fn core_packages(metadata: &str) -> Result<Vec<String>, String> {
     let document: Value = serde_json::from_str(metadata).map_err(|error| error.to_string())?;
-    let packages = document
-        .get("packages")
-        .unwrap_or(&Value::Null)
-        .as_array()
-        .ok_or("metadata has no packages array")?;
-    let members = document
-        .get("workspace_members")
-        .unwrap_or(&Value::Null)
-        .as_array()
-        .ok_or("metadata has no workspace_members array")?;
-    let mut identities = BTreeMap::new();
-    for package in packages {
-        let id = package
-            .get("id")
-            .unwrap_or(&Value::Null)
-            .as_str()
-            .ok_or("package has no string id")?;
-        let name = package
-            .get("name")
-            .unwrap_or(&Value::Null)
-            .as_str()
-            .ok_or("package has no string name")?;
-        if identities.insert(id, name).is_some() {
-            return Err(format!("duplicate package id {id}"));
-        }
-    }
-    let mut selected = BTreeSet::new();
-    let mut seen = BTreeSet::new();
-    for member in members {
-        let id = member.as_str().ok_or("workspace member is not a string")?;
-        if !seen.insert(id) {
-            return Err(format!("duplicate workspace member {id}"));
-        }
-        let name = identities
-            .get(id)
-            .ok_or_else(|| format!("workspace member {id} has no package"))?;
-        if crate::architecture::is_core(name) && !selected.insert((*name).to_owned()) {
-            return Err(format!("duplicate core package name {name}"));
-        }
-    }
-    Ok(selected.into_iter().collect())
+    Ok(workspace::members(&document)?
+        .into_keys()
+        .filter(|name| architecture::is_core(name))
+        .map(str::to_owned)
+        .collect())
 }
 
 /// Completed mutation counts after validating baseline, totals and outcomes.

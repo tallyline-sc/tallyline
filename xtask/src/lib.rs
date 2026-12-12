@@ -31,6 +31,7 @@ pub mod quality;
 pub mod register;
 pub mod registry;
 pub mod requirement;
+pub mod requirement_coverage;
 pub mod sources;
 pub mod sqlite_native;
 pub mod tags;
@@ -38,6 +39,7 @@ pub mod target_graph;
 pub mod tracked;
 pub mod vendor;
 pub mod work_paths;
+mod workspace;
 
 #[cfg(test)]
 mod denygate;

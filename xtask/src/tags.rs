@@ -9,7 +9,7 @@ use std::iter::Peekable;
 use crate::requirement::RequirementId;
 
 /// One requirement a test is tagged with.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Tag {
     /// The tagged requirement.
     pub id: RequirementId,

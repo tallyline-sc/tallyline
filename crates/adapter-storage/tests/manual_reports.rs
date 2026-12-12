@@ -5,7 +5,11 @@
 
 #[path = "support/numeric_migrations.rs"]
 mod numeric_migrations;
+#[path = "../../reporting/tests/support/report_repository.rs"]
+mod report_repository;
 
+use std::error::Error;
+use std::fs;
 use tallyline_adapter_storage::api::SqliteReferenceCache;
 use tallyline_game::api::model::GameEnvironment;
 use tallyline_reference_data::api::model::{
@@ -345,6 +349,23 @@ fn test_path(name: &str) -> Result<std::path::PathBuf, Box<dyn std::error::Error
             .duration_since(std::time::UNIX_EPOCH)?
             .as_nanos()
     )))
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_man_1_r_man_6__sqlite_preserves_draft_recency_on_reopen() -> Result<(), Box<dyn Error>> {
+    let path = test_path("tallyline-draft-recency")?;
+    let mut store = SqliteReferenceCache::open(&path)?;
+    report_repository::committed_recency(&mut store)?;
+    let committed = store.drafts()?;
+    drop(store);
+    let reopened = SqliteReferenceCache::open(&path)?.drafts()?;
+    fs::remove_file(path)?;
+    assert_eq!(reopened, committed);
+    Ok(())
 }
 
 #[test]

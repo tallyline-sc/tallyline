@@ -46,9 +46,17 @@ A change that contradicts a requirement or an accepted ADR needs @greluc's appro
 ## How was this tested?
 
 <!--
-Be concrete: which tests, on which OS (Windows, Linux), which corpus evaluation, which app launch and what you saw.
+Record the tested revision, environment, corpus or other inputs, app launch and observed outcome. Include the failing case that preceded the fix.
 If something could not be tested, say so explicitly. "Tests pass" is not a description.
 -->
+
+## Evidence by change
+
+| Context and requirement part | Negative test and observed result | Reviewer or pending review | Native checks still open |
+|---|---|---|---|
+| | | | |
+
+For changed screenshot, OCR, model or UEX inputs, give the enforced size, time or work bounds and what happens when an input exceeds them. Keep fixtures synthetic or redacted.
 
 ## Checklist
 

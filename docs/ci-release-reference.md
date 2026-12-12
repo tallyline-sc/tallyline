@@ -1,6 +1,6 @@
 # CI and release reference: P4KX
 
-> **Doc type:** Living reference — reviewed implementation guidance. Last reviewed: 2026-11-01.
+> **Doc type:** Living reference — reviewed implementation guidance. Last reviewed: 2026-12-12.
 
 The owner selected [P4KX](https://github.com/p4kx-org/p4kx) as the build/release reference on 2026-11-01 and requested upstream issues for improvements supported by Tallyline's existing implementation. This comparison inspected P4KX at [`b712ca12a8449e2934de213584b164231f00ac84`](https://github.com/p4kx-org/p4kx/tree/b712ca12a8449e2934de213584b164231f00ac84); the reverse comparison was checked again at [`4d0f5ae52e71f8269c882da72b0e91ad60012a18`](https://github.com/p4kx-org/p4kx/tree/4d0f5ae52e71f8269c882da72b0e91ad60012a18). Recommendations below are implementation work, not evidence of completed or faster Tallyline workflows.
 
@@ -18,7 +18,9 @@ The owner independently selected self-built WiX 7.0.1. P4KX's official-binary in
 
 ## CI reliability and performance
 
-P4KX's [test workflow](https://github.com/p4kx-org/p4kx/blob/b712ca12a8449e2934de213584b164231f00ac84/.github/workflows/tests.yml) builds a nextest archive once per OS and distributes it to test partitions; its [CI workflow](https://github.com/p4kx-org/p4kx/blob/b712ca12a8449e2934de213584b164231f00ac84/.github/workflows/ci.yml) retains doctests and a final aggregate gate. Measure Tallyline compilation, execution, queue and artifact costs before selecting this optimisation or a shard count. Preserve requirement tracing, coverage, mutation testing and same-run/OS/architecture artifact provenance. A future aggregate gate must reject failure, cancellation and unexpected skips of required jobs.
+P4KX's [test workflow](https://github.com/p4kx-org/p4kx/blob/b712ca12a8449e2934de213584b164231f00ac84/.github/workflows/tests.yml) builds a nextest archive once per OS and distributes it to test partitions; its [CI workflow](https://github.com/p4kx-org/p4kx/blob/b712ca12a8449e2934de213584b164231f00ac84/.github/workflows/ci.yml) retains doctests and a final aggregate gate. Measure Tallyline compilation, execution, queue and artifact costs before selecting this optimisation or a shard count. Preserve requirement tracing, coverage, mutation testing and same-run/OS/architecture artifact provenance.
+
+The [platform result](../.github/workflows/ci.yml) runs after the matrix even on failure. Each successful `cargo xtask check` contributes the checked-out revision under a [distinct matrix output](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#using-job-outputs-in-a-matrix-job) for its runner OS and architecture. The aggregate needs a successful matrix and both AMD64 outputs matching the workflow revision. Missing, skipped, cancelled or mismatched checks cannot satisfy this condition. If GitHub cancels the entire workflow there is no success to accept. Keep the two individual branch checks. Package, mutation and other workflow results remain separate.
 
 Retain bounded timeouts, no retry masking and isolation of process/global-state tests. A nextest group coordinates one runner, not other shards. The shared P4KX [linker, cache and Dev Drive setup](https://github.com/p4kx-org/p4kx/blob/b712ca12a8449e2934de213584b164231f00ac84/.github/actions/setup-rust/action.yml) is a performance candidate requiring measurements and source/licence review. S-37 excludes release cache actions, including lookup-only calls. Keep exact compiler/tool pins and the latest-stable update policy; the template's versions are not proof of today's latest releases.
 

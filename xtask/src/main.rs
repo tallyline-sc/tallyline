@@ -8,9 +8,9 @@
 use std::collections::BTreeSet;
 use std::ffi::{OsStr, OsString};
 use std::fs;
-use std::io::{self, Write};
+use std::io::{self, BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
+use std::process::{ExitCode, Stdio};
 
 use xtask::architecture;
 use xtask::check::{Step, plan};
@@ -30,6 +30,7 @@ use xtask::notices::{
 };
 use xtask::osv::{judge, shipped_packages, shipped_roots};
 use xtask::registry::Registry;
+use xtask::requirement_coverage::{self, PassedTests};
 use xtask::sources::collect;
 use xtask::tracked;
 use xtask::vendor::{actual_list, regenerate, verify};
@@ -122,10 +123,11 @@ fn cargo_program() -> OsString {
 }
 
 fn run_check(root: &Path) -> io::Result<ExitCode> {
+    let mut passed = PassedTests::default();
     let mut failed = Vec::new();
     for step in plan() {
         writeln!(io::stderr(), "==> {}", step.name())?;
-        if !run_step(&step, root)? {
+        if !run_step(&step, root, &mut passed)? {
             failed.push(step.name());
             if matches!(
                 step,
@@ -152,7 +154,7 @@ fn run_check(root: &Path) -> io::Result<ExitCode> {
     }
 }
 
-fn run_step(step: &Step, root: &Path) -> io::Result<bool> {
+fn run_step(step: &Step, root: &Path, passed: &mut PassedTests) -> io::Result<bool> {
     match step {
         Step::SupplyChainGuard => guard_passes(root),
         Step::SqliteNative => sqlite_native_passes(root),
@@ -182,7 +184,8 @@ fn run_step(step: &Step, root: &Path) -> io::Result<bool> {
             .current_dir(root)
             .status()?
             .success()),
-        Step::RequirementTags { list } => check_requirement_tags(list, root),
+        Step::WorkspaceTests { args } => workspace_tests(args, root, passed),
+        Step::RequirementTags { list } => check_requirement_tags(list, root, passed),
     }
 }
 
@@ -778,7 +781,32 @@ fn write_notices(root: &Path) -> io::Result<ExitCode> {
     Ok(exit_status(passed))
 }
 
-fn check_requirement_tags(list: &[String], root: &Path) -> io::Result<bool> {
+fn workspace_tests(args: &[String], root: &Path, passed: &mut PassedTests) -> io::Result<bool> {
+    let mut child = work_paths(root)?
+        .check_command(&cargo_program())?
+        .args(args)
+        .current_dir(root)
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let result = child
+        .stdout
+        .take()
+        .ok_or_else(|| io::Error::other("missing workspace test output"))
+        .and_then(|stdout| {
+            let mut output = io::stdout().lock();
+            for line in BufReader::new(stdout).lines() {
+                let line = line?;
+                writeln!(output, "{line}")?;
+                passed.observe(&line);
+            }
+            Ok(())
+        });
+    let status = child.wait()?;
+    result?;
+    Ok(status.success())
+}
+
+fn check_requirement_tags(list: &[String], root: &Path, passed: &PassedTests) -> io::Result<bool> {
     let listing = work_paths(root)?
         .check_command(&cargo_program())?
         .args(list)
@@ -788,15 +816,34 @@ fn check_requirement_tags(list: &[String], root: &Path) -> io::Result<bool> {
         io::stderr().write_all(&listing.stderr)?;
         return Ok(false);
     }
-    let registry = Registry::from_documents(
-        &fs::read_to_string(root.join(REQUIREMENTS))?,
-        &fs::read_to_string(root.join(ROADMAP))?,
-    );
-    let violations = check_listing(&String::from_utf8_lossy(&listing.stdout), &registry);
+    let requirements = fs::read_to_string(root.join(REQUIREMENTS))?;
+    let roadmap = fs::read_to_string(root.join(ROADMAP))?;
+    let registry = Registry::from_documents(&requirements, &roadmap);
+    let listing = String::from_utf8(listing.stdout).map_err(io::Error::other)?;
+    let violations = check_listing(&listing, &registry);
     for violation in &violations {
         writeln!(io::stderr(), "{}: {:?}", violation.test, violation.problem)?;
     }
-    Ok(violations.is_empty())
+    let report = requirement_coverage::assess(&requirements, &roadmap, &listing, passed)
+        .map_err(io::Error::other)?;
+    writeln!(
+        io::stderr(),
+        "mandatory parts: {}, with passing tests: {}, external checks assigned (may overlap): {}, gaps: {}",
+        report.mandatory,
+        report.tested,
+        report.external,
+        report.gaps().count()
+    )?;
+    for gap in report.gaps() {
+        let level = if gap.blocking { "error" } else { "warning" };
+        writeln!(
+            io::stderr(),
+            "{level}: {} {} has no matching passing test",
+            gap.milestone,
+            gap.tag
+        )?;
+    }
+    Ok(violations.is_empty() && report.passes())
 }
 
 fn run_native_assembly(root: &Path, review: &Path) -> io::Result<ExitCode> {

@@ -315,6 +315,7 @@ This project rule is stricter than the global Claude comment rule: technical com
 - **Identity:** Use `lucas.greuloch@gmail.com` for project contact and Git. Verify the configured identity and sign each commit via `git commit -S -s -F <file>`. Let Git generate the DCO trailer.
 - **Agent attribution:** Conventional Commits, commit signing-off and authorship rules above apply to every agent. Add a `Co-Authored-By` trailer only when the active agent platform supplies an attribution identity and its contribution policy calls for one; never guess an address or copy a trailer from another commit. Follow the current session's repository and commit permissions.
 - **Review and verification:** Review the diff for requirement/ADR coverage, privacy and external-write boundaries, docs, tests and generated artefacts. Run checks only when requested or required by a project workflow; report exactly what was and was not run.
+- **Review evidence:** Record the owning context, requirement part, negative test, reviewer and outstanding native checks in the [pull request](.github/PULL_REQUEST_TEMPLATE.md). For new or changed screenshot, OCR, model or UEX input paths, give the resource limits and the observed failure behaviour at a limit. Leave missing review or platform results explicitly pending.
 
 ## When you change…
 

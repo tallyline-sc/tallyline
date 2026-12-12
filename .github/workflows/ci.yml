@@ -23,6 +23,9 @@ jobs:
     name: check (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    outputs:
+      windows_amd64: ${{ runner.os == 'Windows' && runner.arch == 'X64' && steps.gate.outcome == 'success' && steps.checkout.outputs.commit || '' }}
+      linux_amd64: ${{ runner.os == 'Linux' && runner.arch == 'X64' && steps.gate.outcome == 'success' && steps.checkout.outputs.commit || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -39,6 +42,7 @@ jobs:
             deny-sha256: f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c
     steps:
       - name: Check out the repository
+        id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -126,4 +130,28 @@ jobs:
         run: cargo xtask notices
 
       - name: Run the gate
+        id: gate
         run: cargo xtask check
+
+  required-platforms:
+    name: Required platform checks
+    if: always()
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - name: Require both AMD64 checks for this revision
+        shell: pwsh
+        env:
+          CHECK_RESULT: ${{ needs.check.result }}
+          WINDOWS_AMD64: ${{ needs.check.outputs.windows_amd64 }}
+          LINUX_AMD64: ${{ needs.check.outputs.linux_amd64 }}
+        run: |
+          if ($env:CHECK_RESULT -cne 'success') {
+            throw 'The required platform matrix did not succeed'
+          }
+          if (-not $env:GITHUB_SHA -or $env:WINDOWS_AMD64 -cne $env:GITHUB_SHA -or $env:LINUX_AMD64 -cne $env:GITHUB_SHA) {
+            throw 'Missing or mismatched Windows or Linux AMD64 result'
+          }
+          "Windows AMD64 and Linux AMD64 passed at $env:GITHUB_SHA"
