@@ -105,7 +105,7 @@ impl ShellState {
                             .max_height(260.0)
                             .show(ui, |ui| {
                                 ui.add(
-                                    egui::Image::new((texture.id(), texture.size_vec2()))
+                                    egui::Image::new((texture.id(), texture.resolution_vec2()))
                                         .alt_text(catalogue.text("attachment.preview_alt")),
                                 );
                             });

@@ -13,7 +13,7 @@ The owner-supplied archives guide the Tallyline rendition. Accepted requirements
 
 Corrected 2026-11-03: both archives are available as references; earlier absence statements describe the 2026-11-01 recreation. Archive scripts/code are not executed or imported wholesale, and these are not build/runtime inputs.
 
-- Preserve Tallyline, GPL-3.0-or-later, separate-file font delivery, egui/eframe 0.37.0 and current application/command boundaries. Archive titles, placeholder licences and 0.36.2 examples do not supersede those choices.
+- Preserve Tallyline, GPL-3.0-or-later, separate-file font delivery, egui/eframe 0.38.0 and current application/command boundaries. Archive titles, placeholder licences and 0.36.2 examples do not supersede those choices.
 - `ui/design-tokens/` remains authoritative; the different archive schema does not replace the reconciled DTCG documents.
 - O-83/O-112 retain D1–D11, including concept (c), Line. The archive's unselected caption is stale. AppShell specifies no logo inside the application shell; native icon and external brand exports are delivered separately in [branding](../../branding/README.md).
 - Preserve the Fan Kit unit, exact notice bytes, placements, original files and pinning tests.

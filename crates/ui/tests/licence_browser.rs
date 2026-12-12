@@ -251,6 +251,7 @@ fn r_ui_17_r_ui_18__selected_rows_and_legal_type_use_the_semantic_theme_tokens()
                     Some(text)
                 }
                 egui::epaint::Shape::Noop
+                | egui::epaint::Shape::Clear(_)
                 | egui::epaint::Shape::Vec(_)
                 | egui::epaint::Shape::Circle(_)
                 | egui::epaint::Shape::Ellipse(_)

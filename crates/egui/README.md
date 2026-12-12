@@ -3,7 +3,7 @@
 
 # `tallyline-egui`
 
-Tallyline theme tokens and reusable widgets for egui 0.37.0.
+Tallyline theme tokens and reusable widgets for egui 0.38.0.
 
 The crate currently provides dark, light and high-contrast colour palettes;
 theme, density and reduced-motion settings; 156 named Material Symbols Rounded

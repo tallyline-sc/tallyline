@@ -43,29 +43,26 @@
     },
     {
       "name": "getrandom",
-      "version": "0.3.4",
-      "archive_sha256": "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd",
-      "full_features": [],
-      "targets": {
-        "x86_64-pc-windows-msvc": [],
-        "x86_64-unknown-linux-gnu": []
-      },
-      "files": {
-        "src/backends/linux_raw.rs": "2647e9492e46afdb1838c824094f6ab6e14fb4a82fa8274bea8dd2d4151f32dd",
-        "src/backends/rndr.rs": "bc06a88e3314a06494b6fe70bdae684fe45f9a6a63d28c61dbd90f66595424d0"
-      },
-      "licence": "MIT OR Apache-2.0",
-      "scope": "linux_raw syscall and AArch64 RNDR backends. Both inactive: defaults use Windows system RNG or Linux libc getrandom/file fallback. getrandom_backend=linux_raw/rndr overrides are outside this scope."
-    },
-    {
-      "name": "getrandom",
       "version": "0.4.3",
       "archive_sha256": "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099",
       "full_features": [
         "std",
-        "sys_rng"
+        "sys_rng",
+        "wasm_js"
       ],
       "targets": {
+        "x86_64-pc-windows-msvc": [
+          "std",
+          "sys_rng",
+          "wasm_js"
+        ],
+        "x86_64-unknown-linux-gnu": [
+          "std",
+          "sys_rng",
+          "wasm_js"
+        ]
+      },
+      "resolved_targets": {
         "x86_64-pc-windows-msvc": [
           "std",
           "sys_rng"
@@ -80,7 +77,7 @@
         "src/backends/rndr.rs": "edded389094deef0207fdf08acdf9c2e10d9ae8576cc64f7af21333cab0d0448"
       },
       "licence": "MIT OR Apache-2.0",
-      "scope": "linux_raw syscall and AArch64 RNDR backends. Both inactive: defaults use Windows system RNG or Linux libc getrandom/file fallback. getrandom_backend=linux_raw/rndr overrides are outside this scope. Owner-approved 2026-11-03 std,sys_rng test-profile extension; sys_rng only forwards to the existing entropy functions. Archive, backend, assembly and build-script identities remain unchanged; approval provenance is in property-testing.json."
+      "scope": "linux_raw syscall and AArch64 RNDR backends. Both inactive: defaults use Windows system RNG or Linux libc getrandom/file fallback. getrandom_backend=linux_raw/rndr overrides are outside this scope. Owner-approved 2026-11-03 std,sys_rng test-profile extension; sys_rng only forwards to the existing entropy functions. Archive, backend, assembly and build-script identities remain unchanged; approval provenance is in property-testing.json. The wasm32 dependency of ahash adds wasm_js to conservative metadata. Both resolved AMD64 target trees must exclude that feature."
     },
     {
       "name": "half",
@@ -483,8 +480,8 @@
     },
     {
       "name": "zlib-rs",
-      "version": "0.6.8",
-      "archive_sha256": "b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112",
+      "version": "0.6.9",
+      "archive_sha256": "aa76918995d776d9dd34d371030be228d021137449771493d56e29f77e4148ac",
       "full_features": [
         "rust-allocator",
         "std"
@@ -501,7 +498,7 @@
       },
       "files": {
         "src/crc32/acle.rs": "39f76291407a81de27e666dd654538e6a2cdb69287e9a1231d893e8348cc693a",
-        "src/crc32/loongarch.rs": "b7962a29415a9d641b0e365a164a4bc242faf7988c2a1672be5393eed8cd1c3f"
+        "src/crc32/loongarch.rs": "1bb6c3fc77aeb97e480ff863b1843ec91c814c35ea90f388cfed3ed35d9399cd"
       },
       "licence": "Zlib",
       "scope": "CRC assembly only in AArch64 ACLE and LoongArch modules, excluded on both x86_64 targets. x86 CRC uses Rust intrinsics."

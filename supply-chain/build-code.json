@@ -6,16 +6,16 @@
   "entries": [
     {
       "name": "ahash",
-      "version": "0.8.12",
+      "version": "0.8.16",
       "kind": "custom-build",
-      "archive_sha256": "5a15f179cd60c4584b8a8c596927aadc462e27f2ca70c04e0071964a73ba7a75",
-      "source_sha256": "d7dd5428c78b80bb3c99068561641ec661f0f94defbda17f85b443e358ab6396",
-      "behaviour": "Checks compiler support through version_check and target architecture; emits specialise/folded-multiply cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
+      "archive_sha256": "df3ca8d1551af9c10613a1d38022524dc2ea76206f87b36e9d273bbe8e3e8d05",
+      "source_sha256": "87da58f1dd52cb2e5673fe3d9de52eae4554edd94bac6f743802a932d042c8dc",
+      "behaviour": "Cargo declares build.rs as the ahash build script.",
+      "review_scope": "Automated SHA-256 checks only. The archive matches Cargo.lock. The entry point digest differs from the one recorded for 0.8.12.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
-          "sha256": "d7dd5428c78b80bb3c99068561641ec661f0f94defbda17f85b443e358ab6396"
+          "sha256": "87da58f1dd52cb2e5673fe3d9de52eae4554edd94bac6f743802a932d042c8dc"
         }
       ]
     },
@@ -36,20 +36,16 @@
     },
     {
       "name": "anyhow",
-      "version": "1.0.104",
+      "version": "1.0.105",
       "kind": "custom-build",
-      "archive_sha256": "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470",
+      "archive_sha256": "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902",
       "source_sha256": "89d1baedcff59822ed692d3a33f131c211a213bdec33c83f68b54110d9c64223",
-      "behaviour": "Queries rustc version and compiles packaged src/nightly.rs as a metadata-only capability probe; creates and removes OUT_DIR/probe; emits cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
+      "behaviour": "Queries rustc and compiles packaged src/nightly.rs as a metadata probe. Uses OUT_DIR/probe and emits configuration flags.",
+      "review_scope": "Automated SHA-256 checks only. The archive matches Cargo.lock. The entry point digest matches the one recorded for 1.0.104.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
           "sha256": "89d1baedcff59822ed692d3a33f131c211a213bdec33c83f68b54110d9c64223"
-        },
-        {
-          "path": "src/nightly.rs",
-          "sha256": "1c0aeadfcdbe22f8f807b185dec1a7448c378bddb37689714944b60473b58049"
         }
       ]
     },
@@ -195,12 +191,12 @@
     },
     {
       "name": "crc32fast",
-      "version": "1.5.3",
+      "version": "1.5.6",
       "kind": "custom-build",
-      "archive_sha256": "0ba106e844045ddc02c20768ac4b0b7cb45f2cc2ecbd833ac9f5dacb183c2055",
+      "archive_sha256": "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945",
       "source_sha256": "deb6052c4a586e8875ef677fe2d9e9dcfafebfa949803455ea8eff6e7dbde436",
       "behaviour": "Queries rustc --version and emits ARM CRC32 and VPCLMULQDQ intrinsic cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
+      "review_scope": "Automated SHA-256 checks only. The archive matches Cargo.lock. The entry point digest matches the one recorded for 1.5.3.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -307,6 +303,49 @@
       ]
     },
     {
+      "name": "fearless_simd_macros",
+      "version": "0.1.0",
+      "kind": "proc-macro",
+      "archive_sha256": "3e91d94c6885390b81782d7ee60fd6583b33907333a8b340de25ccf468353315",
+      "source_sha256": "81f8d80f6df272e4884a9225b29236319c202b532af964e8cb973071fc4f6530",
+      "behaviour": "The #[simd] attribute checks the annotated function, extracts its SIMD token and emits an inline closure for the fearless_simd dispatcher. The host macro reads only the packaged README for documentation. No build script, native compilation, process, network or environment access found.",
+      "review_scope": "The archive, entry point and packaged support files are identified below. The separate fearless_simd library supplies the target feature dispatch and unsafe entry calls.",
+      "sources_read_or_inspected": [
+        {
+          "path": "src/lib.rs",
+          "sha256": "81f8d80f6df272e4884a9225b29236319c202b532af964e8cb973071fc4f6530"
+        },
+        {
+          "path": ".cargo_vcs_info.json",
+          "sha256": "49bc063200aca1b994e98f9b6d12313c3d339155c39069444be904345d3896ae"
+        },
+        {
+          "path": "Cargo.lock",
+          "sha256": "3d00d9fc163376f34e1c34a00a3f2f0ae680317260e5e697918cc0ee63778968"
+        },
+        {
+          "path": "Cargo.toml",
+          "sha256": "7a9be05b51b256e779a05680c3c89f28f4f5015818764ee115c5648ba7739c84"
+        },
+        {
+          "path": "Cargo.toml.orig",
+          "sha256": "5e4267b81f6aeb1aa175e6d7a50e8b9c452e6360c6e6be5affd86fd6d08077a2"
+        },
+        {
+          "path": "LICENSE-APACHE",
+          "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "sha256": "ff163f86ca3a41820a81c942df2d4324b404d91d2af8824e6f12ce33e01667fa"
+        },
+        {
+          "path": "README.md",
+          "sha256": "0f8203460e0c97cfdcd54ca71e4d303430a218348097be6ef9c5d674e38d24ac"
+        }
+      ]
+    },
+    {
       "name": "foreign-types-macros",
       "version": "0.2.4",
       "kind": "proc-macro",
@@ -346,26 +385,11 @@
     },
     {
       "name": "getrandom",
-      "version": "0.3.4",
-      "kind": "custom-build",
-      "archive_sha256": "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd",
-      "source_sha256": "d542c9c3bbc2f64a26c758eac8af16178aab52464bdd8bf0b9a767ba87665021",
-      "behaviour": "Reads sanitizer cfg; 0.3.4 additionally queries rustc on Windows and chooses legacy backend only for old compiler.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
-      "sources_read_or_inspected": [
-        {
-          "path": "build.rs",
-          "sha256": "d542c9c3bbc2f64a26c758eac8af16178aab52464bdd8bf0b9a767ba87665021"
-        }
-      ]
-    },
-    {
-      "name": "getrandom",
       "version": "0.4.3",
       "kind": "custom-build",
       "archive_sha256": "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099",
       "source_sha256": "662faa06d7b2a9c5bea2c17a127a90e00b9f9b31105b0360da516e47cf816e95",
-      "behaviour": "Reads sanitizer cfg; 0.3.4 additionally queries rustc on Windows and chooses legacy backend only for old compiler.",
+      "behaviour": "Reads the sanitiser configuration.",
       "review_scope": "Complete build-script executable code read; helper scope stated separately.",
       "sources_read_or_inspected": [
         {
@@ -650,12 +674,12 @@
     },
     {
       "name": "naga",
-      "version": "30.0.1",
+      "version": "30.0.2",
       "kind": "custom-build",
-      "archive_sha256": "a616d2fb8c89516ac2723a581f69d6c18576046bed761bd6b305e5618e6ae130",
+      "archive_sha256": "fd0dd362bf26c0ffdd143df6da66a25d287e196eff482f117771010b207ad163",
       "source_sha256": "b1aa8cfbdb081700515ff506517bba2720705db90c7c8e767100a95df998e705",
       "behaviour": "Emits shader-output and std configuration aliases through cfg_aliases.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
+      "review_scope": "Automated SHA-256 checks only. The archive matches Cargo.lock. The entry point digest matches the one recorded for 30.0.1.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -771,44 +795,16 @@
     },
     {
       "name": "pin-project-internal",
-      "version": "1.1.13",
+      "version": "1.2.0",
       "kind": "proc-macro",
-      "archive_sha256": "c96395f0a926bc13b1c17622aaddda1ecb55d49c8f1bf9777e4d877800a43f8b",
-      "source_sha256": "f8eab90ce92544fa4e17ccc91b0e6144e4e4a640c1fb92ba8645144b7bd1b8b0",
-      "behaviour": "Generates pinned projections, Unpin and Drop coordination. Rejects packed types and invalid combinations; pinned fields remain Pin references; replace moves only unpinned fields and drops pinned fields in place with guards. Host crate forbids unsafe; generated unsafe projection/drop code relies on pin-project private helper contracts.",
-      "review_scope": "Production macro entrypoint and implementation modules read for build effects and generated unsafe/powerful imports; embedded tests/documentation not exhaustively reviewed.",
+      "archive_sha256": "358938fd6df944c1e44bb328b60fb275f13c804aac47ba26a1165d45a3f87756",
+      "source_sha256": "1ed840c6cf6fd7ceb468dd9dbbc1aa0846e0cbf1c058ff5c099230e68827045c",
+      "behaviour": "Cargo declares src/lib.rs as the entry point of the pin_project_internal procedural macro crate.",
+      "review_scope": "Automated SHA-256 checks only. The archive matches Cargo.lock. The entry point digest differs from the one recorded for 1.1.13.",
       "sources_read_or_inspected": [
         {
-          "path": "src/error.rs",
-          "sha256": "5aaab68710be59753782cfbb81dd97d61fe2a2e1dace83dce42812d2a867681e"
-        },
-        {
           "path": "src/lib.rs",
-          "sha256": "f8eab90ce92544fa4e17ccc91b0e6144e4e4a640c1fb92ba8645144b7bd1b8b0"
-        },
-        {
-          "path": "src/pin_project/args.rs",
-          "sha256": "9141e1222e9ca4222b228912cefa2dfc09ab5ec5dc4461b9887abeacd9027432"
-        },
-        {
-          "path": "src/pin_project/attribute.rs",
-          "sha256": "df639fe00ee51de986058fc6493f531a2ec44c36d45a0c997372ac2a0d7f31c3"
-        },
-        {
-          "path": "src/pin_project/derive.rs",
-          "sha256": "5f20dd1ffe424cdfebc7b582c1fc3944f2cfead7acc76a49026a5f2bbffe753a"
-        },
-        {
-          "path": "src/pin_project/mod.rs",
-          "sha256": "cf033c5090a7002ab2c8c26876abb53ecaea5429fc40d984dbf8832150d18acd"
-        },
-        {
-          "path": "src/pinned_drop.rs",
-          "sha256": "08d45e0f9402b27790b7d733ce6ed04ace95c1cd9624f80b12044b75832cfd43"
-        },
-        {
-          "path": "src/utils.rs",
-          "sha256": "b6f7a235b5a9bf14db691b45620f55a13c805b78b0c49f2dcc369dbc5c3158fd"
+          "sha256": "1ed840c6cf6fd7ceb468dd9dbbc1aa0846e0cbf1c058ff5c099230e68827045c"
         }
       ]
     },
@@ -1257,12 +1253,12 @@
     },
     {
       "name": "wasm-bindgen",
-      "version": "0.2.129",
+      "version": "0.2.130",
       "kind": "custom-build",
-      "archive_sha256": "9bb54f33acc68fd454578d9820b0bde1a1a3d17aa17bb7b6595806d02886d409",
+      "archive_sha256": "a0181c14ddd6c7b8b0b0132a5f1ea2f32be0d893cd3ea97b6e3b28886b8a3d1c",
       "source_sha256": "363b0c2cf7b1353ff702898612ab98956a87fa85e943b41377627c08a053406a",
-      "behaviour": "Reads target architecture/features and rustversion cfg; emits Wasm reference-type/diagnostic cfgs and Emscripten export linker flag.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
+      "behaviour": "Reads the target architecture, target features and rustversion configuration. Emits Wasm configuration flags and an Emscripten export linker flag.",
+      "review_scope": "Automated SHA-256 checks only. The archive matches Cargo.lock. The entry point digest matches the one recorded for 0.2.129.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1272,12 +1268,12 @@
     },
     {
       "name": "wasm-bindgen-macro",
-      "version": "0.2.129",
+      "version": "0.2.130",
       "kind": "proc-macro",
-      "archive_sha256": "2e29d0c35b16e224a7eeb5cd2d25e3e1968fbd65604117b44d3b789d00ee8535",
+      "archive_sha256": "6e931a02a39abdbf66966fc35902b5ed58344750a70885bed4ebb3d8eaf28ed9",
       "source_sha256": "70fd5a23812befee8ff7cd4f85caf581d38d14d6dcfa77e8c98115d47710b8c2",
-      "behaviour": "Delegates to wasm-bindgen-macro-support for Wasm/JS bindings. Support reads Cargo package variables and caller-selected local JS modules under manifest-relative paths and package.json existence; no download/process found; optional debug cfg prints generated source.",
-      "review_scope": "Entrypoint, imports and ambient capabilities only.",
+      "behaviour": "Delegates Wasm and JavaScript binding generation to wasm-bindgen-macro-support.",
+      "review_scope": "Automated SHA-256 checks only. The archive matches Cargo.lock. The entry point digest matches the one recorded for 0.2.129.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",
@@ -1287,12 +1283,12 @@
     },
     {
       "name": "wasm-bindgen-shared",
-      "version": "0.2.129",
+      "version": "0.2.130",
       "kind": "custom-build",
-      "archive_sha256": "23f0c9c52aa7cd7d77769a4cfe2a9adb1b331f489a41d912ce14513d5ab995c6",
+      "archive_sha256": "3b1f9c3798725016c6ee5f2f57869ec0831e8bbc0ab0310a86e787e97f41389e",
       "source_sha256": "2ad2b0d08ef35c6a9013b5488bdf568630f0fc517d10b47f3851ad5c6ef10da4",
-      "behaviour": "Reads packaged src/lib.rs and src/tys.rs to hash schema; runs local git rev-parse HEAD for optional version identifier; emits compile environment; no fetch.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
+      "behaviour": "Hashes the schema from src/lib.rs and src/tys.rs and sets compile-time environment variables. Invokes local git rev-parse HEAD for an optional revision.",
+      "review_scope": "Automated SHA-256 checks only. The archive matches Cargo.lock. The entry point digest matches the one recorded for 0.2.129.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1398,12 +1394,12 @@
     },
     {
       "name": "wgpu",
-      "version": "30.0.1",
+      "version": "30.0.2",
       "kind": "custom-build",
-      "archive_sha256": "527ccdf43dd5b2e8676eed9984ce00e2bbb0a1b85b70c1969dcb6cd2eb55ab9e",
+      "archive_sha256": "146fc3d654250e6207921a66c87534c621bc886c70df83dcf466c1d66813810e",
       "source_sha256": "18681e37762d3a8e36e04df1b6228a16e93f8b5946f1e1886839c5cab1b034f0",
       "behaviour": "Emits native/Web/backend/atomic/std configuration aliases through cfg_aliases.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
+      "review_scope": "Automated SHA-256 checks only. The archive matches Cargo.lock. The entry point digest matches the one recorded for 30.0.1.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1413,12 +1409,12 @@
     },
     {
       "name": "wgpu-core",
-      "version": "30.0.1",
+      "version": "30.0.2",
       "kind": "custom-build",
-      "archive_sha256": "14c018fce9b6270aa203c2fdd56f3cce996713534bd757e4ea58c8560b121f14",
+      "archive_sha256": "ad661da2ee99f208c30090b585284b2ab5b8bf2358ddf2d2215592808ec62f1a",
       "source_sha256": "f3d39c06752630257f6bf5efe76a61e54b32b354704f7c16c76c8e2128fa6b34",
       "behaviour": "Emits target/backend/atomic configuration aliases through cfg_aliases.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
+      "review_scope": "Automated SHA-256 checks only. The archive matches Cargo.lock. The entry point digest matches the one recorded for 30.0.1.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1428,12 +1424,12 @@
     },
     {
       "name": "wgpu-hal",
-      "version": "30.0.1",
+      "version": "30.0.2",
       "kind": "custom-build",
-      "archive_sha256": "b6b7fb58561a792bc237628ba0792e332de418fefe145f13b5ed8201e6d52f58",
+      "archive_sha256": "a57452fe453658e141aafdb09de1028afa498805fab518238ddf372a518813ff",
       "source_sha256": "001414f5b7dcdbebb18939ef47ab03a36aaf98d92deb4b40af61ab8c9e440bf6",
-      "behaviour": "Emits target/backend/atomic configuration aliases through cfg_aliases; static-dxc here is only a cfg, not a download.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
+      "behaviour": "Emits target/backend/atomic configuration aliases through cfg_aliases.",
+      "review_scope": "Automated SHA-256 checks only. The archive matches Cargo.lock. The entry point digest matches the one recorded for 30.0.1.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
@@ -1611,21 +1607,6 @@
       ]
     },
     {
-      "name": "wit-bindgen",
-      "version": "0.57.1",
-      "kind": "custom-build",
-      "archive_sha256": "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e",
-      "source_sha256": "99b4276049457d3ea1d304277d66b0ff1abba0b9b1f5d60a5e25bdd3fd897a91",
-      "behaviour": "On wasm32 copies packaged libwit_bindgen_cabi.a to version-specific OUT_DIR archive and emits link directives; returns on non-Wasm.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
-      "sources_read_or_inspected": [
-        {
-          "path": "build.rs",
-          "sha256": "99b4276049457d3ea1d304277d66b0ff1abba0b9b1f5d60a5e25bdd3fd897a91"
-        }
-      ]
-    },
-    {
       "name": "x11-dl",
       "version": "2.21.0",
       "kind": "custom-build",
@@ -1657,27 +1638,27 @@
     },
     {
       "name": "zerocopy",
-      "version": "0.8.63",
+      "version": "0.8.66",
       "kind": "custom-build",
-      "archive_sha256": "e5fe1f8f1b06191a00962174c61aa5005e0bb391a6d80d07e24d115c01a92ed8",
-      "source_sha256": "075d31f4f99cf4e42132e9c3652c846de832576e2f18be281b16405235644fcd",
-      "behaviour": "Reads packaged Cargo.toml build-rs metadata, queries rustc version and emits compatibility cfgs.",
-      "review_scope": "Complete build-script executable code read; helper scope stated separately.",
+      "archive_sha256": "cba8a86aee14fc8cc6c208af60854b3d4ab7185a9a369a12c648faa2716ff42a",
+      "source_sha256": "bfad8fb1a042f31388378428f568260ef3060d3f0998f2858fb5a5dfa2c6efaf",
+      "behaviour": "Cargo declares build.rs as the zerocopy build script.",
+      "review_scope": "Automated SHA-256 checks only. The archive matches Cargo.lock. The entry point digest differs from the one recorded for 0.8.63.",
       "sources_read_or_inspected": [
         {
           "path": "build.rs",
-          "sha256": "075d31f4f99cf4e42132e9c3652c846de832576e2f18be281b16405235644fcd"
+          "sha256": "bfad8fb1a042f31388378428f568260ef3060d3f0998f2858fb5a5dfa2c6efaf"
         }
       ]
     },
     {
       "name": "zerocopy-derive",
-      "version": "0.8.63",
+      "version": "0.8.66",
       "kind": "proc-macro",
-      "archive_sha256": "863ad3ac83293fb4d740aedbfdc9240dd8d1a50c1099acd76ce80ce7c7230c7f",
+      "archive_sha256": "f89bca3b96ceb3cfcb4572790402f977442270d252b9a8504ebc258760c55f94",
       "source_sha256": "ddf22139f2bfb423a59f8d09e5805aa72623159657a1238e376514b2ca16e11c",
-      "behaviour": "Generates validated layout/byte-conversion traits and related derives; output test blessing writes are cfg(test)-only. Existing audit retained.",
-      "review_scope": "Entrypoint, imports and ambient capabilities only.",
+      "behaviour": "Generates derives for layout validation and byte conversions.",
+      "review_scope": "Automated SHA-256 checks only. The archive matches Cargo.lock. The entry point digest matches the one recorded for 0.8.63.",
       "sources_read_or_inspected": [
         {
           "path": "src/lib.rs",

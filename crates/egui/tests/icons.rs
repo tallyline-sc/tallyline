@@ -63,6 +63,7 @@ fn state_icons_render_the_approved_named_glyphs_without_missing_boxes() {
                 .filter_map(|shape| match &shape.shape {
                     Shape::Text(text) => Some(text),
                     Shape::Noop
+                    | Shape::Clear(_)
                     | Shape::Vec(_)
                     | Shape::Circle(_)
                     | Shape::Ellipse(_)

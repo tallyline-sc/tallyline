@@ -5,6 +5,8 @@
 
 #![cfg(target_os = "linux")]
 
+mod linux_peer;
+
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::fs::{PermissionsExt, symlink};
@@ -12,6 +14,7 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::Path;
 use std::time::Duration;
 
+use linux_peer::Error;
 use tallyline_adapter_platform::api::LinuxCredentialBus;
 use tallyline_submission::api::model::StorageFailure;
 
@@ -21,14 +24,8 @@ fn address(path: &Path) -> String {
     format!("unix:path={}", path.display())
 }
 
-fn peer(
-    listener: UnixListener,
-    accept_auth: bool,
-) -> std::thread::JoinHandle<Result<(), Box<dyn std::error::Error + Send + Sync>>> {
-    std::thread::spawn(move || {
-        let (stream, _) = listener.accept()?;
-        stream.set_read_timeout(Some(Duration::from_secs(3)))?;
-        let mut stream = BufReader::new(stream);
+fn peer(listener: UnixListener, accept_auth: bool) -> tokio::task::JoinHandle<Result<(), Error>> {
+    linux_peer::spawn(listener, Duration::from_secs(3), move |mut stream| {
         let mut line = String::new();
         stream.read_line(&mut line)?;
         assert!(line.starts_with("\0AUTH EXTERNAL "), "{line:?}");
@@ -45,10 +42,7 @@ fn peer(
     })
 }
 
-fn hello(
-    stream: &mut BufReader<UnixStream>,
-    accept_auth: bool,
-) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+fn hello(stream: &mut BufReader<UnixStream>, accept_auth: bool) -> Result<(), Error> {
     let mut header = [0; 16];
     stream.read_exact(&mut header)?;
     assert_eq!(&header[..4], b"l\x01\0\x01");
@@ -114,7 +108,7 @@ async fn r_nf_4__private_same_uid_socket_completes_external_and_hello_with_guid(
         .unwrap();
     assert!(bus.is_connected());
     drop(bus);
-    server.join().unwrap().unwrap();
+    server.await.unwrap().unwrap();
 }
 
 #[tokio::test]
@@ -134,7 +128,7 @@ async fn r_nf_4__anonymous_authentication_and_wrong_guids_are_never_accepted() {
                 .err(),
             Some(StorageFailure::Unavailable)
         );
-        server.join().unwrap().unwrap();
+        server.await.unwrap().unwrap();
     }
 }
 
@@ -193,7 +187,7 @@ async fn r_nf_4__percent_encoded_filesystem_paths_use_the_same_validated_socket(
         .unwrap();
     assert!(bus.is_connected());
     drop(bus);
-    server.join().unwrap().unwrap();
+    server.await.unwrap().unwrap();
 }
 
 #[tokio::test]

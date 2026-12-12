@@ -26,6 +26,29 @@ pub fn violations(
     target: &str,
     source_trees: &BTreeMap<String, String>,
 ) -> Result<Vec<String>, String> {
+    check(
+        metadata,
+        lock,
+        review,
+        target,
+        source_trees,
+        Graph::Metadata,
+    )
+}
+
+pub(crate) enum Graph {
+    Metadata,
+    TestTree,
+}
+
+pub(crate) fn check(
+    metadata: &str,
+    lock: &str,
+    review: Option<&str>,
+    target: &str,
+    source_trees: &BTreeMap<String, String>,
+    graph: Graph,
+) -> Result<Vec<String>, String> {
     let document: Value = serde_json::from_str(metadata).map_err(|error| error.to_string())?;
     crate::native::violations(metadata)?;
     let reached = native_assembly::reachable(&document)?;
@@ -112,8 +135,12 @@ pub fn violations(
                 key.0, key.1
             ));
         }
+        let selector = match graph {
+            Graph::Metadata if entry.get("full_features").is_some() => "full_features",
+            Graph::Metadata | Graph::TestTree => "features",
+        };
         if feature_set(native_assembly::array(node, "features")?)?
-            != feature_set(native_assembly::array(entry, "features")?)?
+            != feature_set(native_assembly::array(entry, selector)?)?
         {
             findings.push(format!("{} {}: property features changed", key.0, key.1));
         }
@@ -274,11 +301,21 @@ pub fn release_violations(metadata: &str, tree: &str, target: &str) -> Result<Ve
     }
     let resolved = crate::target_graph::resolved_metadata(metadata, tree)?;
     let document: Value = serde_json::from_str(&resolved).map_err(|error| error.to_string())?;
-    Ok(native_assembly::reachable(&document)?
-        .keys()
-        .filter(|(name, version)| restricted(name, version))
-        .map(|(name, version)| {
-            format!("{target}: {name} {version} must be absent from the normal/build release graph")
-        })
-        .collect())
+    let mut findings = Vec::new();
+    for ((name, version), node) in native_assembly::reachable(&document)? {
+        if restricted(name, version) {
+            findings.push(format!(
+                "{target}: {name} {version} must be absent from the normal/build release graph"
+            ));
+        }
+        if name == "getrandom"
+            && !feature_set(native_assembly::array(node, "features")?)?
+                .is_subset(&BTreeSet::from(["std"]))
+        {
+            findings.push(format!(
+                "{target}: {name} {version} may enable at most std in the release graph"
+            ));
+        }
+    }
+    Ok(findings)
 }

@@ -5,15 +5,18 @@
 
 #![cfg(target_os = "linux")]
 
+mod linux_peer;
+
 use std::collections::HashMap;
 use std::fs;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, Read, Write};
 use std::num::NonZeroU32;
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use linux_peer::Error;
 use serde::{Deserialize, Serialize};
 use tallyline_adapter_platform::api::{LinuxCredentialBus, LinuxCredentialStore};
 use tallyline_shared_kernel::api::model::Timestamp;
@@ -33,7 +36,6 @@ const ACCESS_DENIED: &str = "org.freedesktop.DBus.Error.AccessDenied";
 const IS_LOCKED: &str = "org.freedesktop.Secret.Error.IsLocked";
 const FAILED: &str = "org.freedesktop.DBus.Error.Failed";
 const BUNDLE: &[u8] = b"TLCR\x01\x09\x00\x0b\x00\x0c\x00\x39\x30\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00dummy-keydummy-tokendummy-runner";
-type Error = Box<dyn std::error::Error + Send + Sync>;
 type Header = (u8, u8, u8, u8, u32, u32, HashMap<u8, OwnedVariant>);
 
 #[derive(Clone, Serialize, Deserialize, Type)]
@@ -125,11 +127,8 @@ enum Fault {
 fn serve(
     listener: UnixListener,
     fault: Arc<Mutex<Fault>>,
-) -> std::thread::JoinHandle<Result<(), Error>> {
-    std::thread::spawn(move || {
-        let (stream, _) = listener.accept()?;
-        stream.set_read_timeout(Some(Duration::from_secs(10)))?;
-        let mut stream = BufReader::new(stream);
+) -> tokio::task::JoinHandle<Result<(), Error>> {
+    linux_peer::spawn(listener, Duration::from_secs(10), move |mut stream| {
         let mut line = String::new();
         stream.read_line(&mut line)?;
         assert!(line.starts_with("\0AUTH EXTERNAL "));
@@ -343,7 +342,7 @@ async fn r_nf_4__encrypted_record_survives_save_load_replace_and_remove() {
     store.remove().await.unwrap();
     assert!(store.load().await.unwrap().is_none());
     drop(store);
-    server.join().unwrap().unwrap();
+    server.await.unwrap().unwrap();
 }
 
 #[tokio::test]
@@ -437,7 +436,7 @@ async fn r_nf_4__locked_ambiguous_missing_and_corrupt_records_fail_closed_withou
         "dummy-runner"
     );
     drop(store);
-    server.join().unwrap().unwrap();
+    server.await.unwrap().unwrap();
 }
 
 #[tokio::test]
@@ -460,7 +459,7 @@ async fn r_nf_4__unsupported_dh_is_unavailable_without_plain_fallback() {
         LinuxCredentialStore::connect(bus).await.err(),
         Some(StorageFailure::Unavailable)
     );
-    server.join().unwrap().unwrap();
+    server.await.unwrap().unwrap();
 }
 
 #[tokio::test]
@@ -506,7 +505,7 @@ async fn r_nf_4__session_only_acceptance_remains_possible_while_the_store_is_loc
         }
     ));
     drop(store);
-    server.join().unwrap().unwrap();
+    server.await.unwrap().unwrap();
 }
 
 #[tokio::test]
@@ -570,7 +569,7 @@ async fn r_nf_4__committed_mutations_without_replies_are_uncertain_and_reconcile
     *fault.lock().unwrap() = Fault::None;
     assert!(store.load().await.unwrap().is_none());
     drop(store);
-    server.join().unwrap().unwrap();
+    server.await.unwrap().unwrap();
 }
 
 #[tokio::test]
@@ -667,5 +666,5 @@ async fn r_api_7_r_nf_4_r_ui_16__startup_revalidation_updates_existing_encrypted
     assert_eq!(reconciled.validated_at(), Timestamp::from_seconds(4));
     assert_eq!(reconciled.refusal(), None);
     drop(store);
-    server.join().unwrap().unwrap();
+    server.await.unwrap().unwrap();
 }

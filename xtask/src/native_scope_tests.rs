@@ -354,6 +354,20 @@ fn credential_runtime_excludes_event_listener_and_resolved_signal_hooks() {
 }
 
 #[test]
+fn inactive_windows_sdk_declarations_cannot_enter_either_target_tree() {
+    for name in ["windows-sys", "windows-link"] {
+        let input = metadata(name, "0.101.0", &[], true).to_string();
+        assert!(violations(&input).unwrap().is_empty());
+        assert!(
+            crate::native::resolved_credential_violations(&input)
+                .unwrap()
+                .iter()
+                .any(|finding| finding.contains(name))
+        );
+    }
+}
+
+#[test]
 fn off_target_zbus_windows_helpers_cannot_activate_in_resolved_target_units() {
     for feature in [
         "Win32_NetworkManagement",

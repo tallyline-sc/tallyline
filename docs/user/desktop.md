@@ -2,6 +2,8 @@
 
 > **Doc type:** Living reference — M1 foundation. Last reviewed: 2026-12-12.
 
+The desktop still uses English. The update to egui 0.38 retains the existing themes, keyboard controls and attachment preview. See [Languages and accessibility](languages-and-accessibility.md) for the planned German catalogue and pending screen-reader checks.
+
 Tallyline starts with the onboarding welcome screen and its coupled Star Citizen Fan Kit unit. Choose **Continue** to acknowledge it and open the workspace. The workspace shows its empty capture state and keeps Settings and Help available. That acknowledgement and the selected theme survive a restart; subsequent starts open the workspace. **Done** or **Home** leaves Settings. If Settings was opened before the start-screen acknowledgement, Done returns to onboarding. The shell includes reviewed manual submission; capture and OCR workflows remain in progress. Account setup is available below the welcome acknowledgement and in Settings.
 
 Settings groups Theme, SCU review tolerance, Submission mode and observation age, Release updates, UEX environment mapping and Game log witness in one scrollable column of named topic panels. The safety controls are directly available. SCU tolerance changes apply only through **Save SCU tolerance**; an invalid save reveals its inline explanation and preserves the saved settings. Selecting a game channel and enabling the read-only witness remain separate explicit actions.
@@ -38,7 +40,7 @@ Corrected 2026-11-04: image recognition must stay entirely on this computer. Pre
 
 ## Running a source build
 
-Keep the committed lockfile when building. The [dependency adoption record](../../supply-chain/latest-stable-adoption.json) and [image intake record](../../supply-chain/image-intake-adoption.json) document the reviewed stable selections, retained upstream constraints and native boundaries; complete third-party legal texts remain available offline.
+Keep the committed lockfile when building. See the [desktop dependency selection](../dependency-pins.md#desktop-dependency-selection) for current versions and compatibility limits. Complete third-party legal texts remain available offline.
 
 Run `cargo build --locked -p tallyline-app`, followed by `target/debug/tallyline --assets crates/ui/assets` (Windows: `target/debug/tallyline.exe --assets crates/ui/assets`). The `--assets` argument selects the asset directory for a source build. Packaged images keep the same `fonts/` subtree under `assets/` next to the executable; font files and their OFL texts stay separate and unmodified.
 

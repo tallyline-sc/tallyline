@@ -155,11 +155,13 @@ Missing/empty output is never evidence of exclusion. Host and target occurrences
 are conservatively unioned. A Linux target tree collected on Windows therefore
 includes Windows host units and is not evidence of a matching-host Linux build.
 
-This distinguishes inactive optional feature-union edges without silently
-redefining existing approvals. Baseline tree features differ from metadata for
-Windows getrandom 0.3.4 and for half 2.7.1 and zlib-rs 0.6.8 on both targets; their
-existing metadata selectors remain exact. Cargo documents the tree as an
-approximation of compilation, not a unit-plan or emitted-code proof. The
+The optional `full_features` field binds the exact Cargo metadata union.
+The resolved test tree must match `features` independently. For getrandom
+0.4.3 the union includes `wasm_js` through ahash's wasm32 declaration.
+Both desktop test trees require exactly `std,sys_rng`. Release trees allow
+at most `std` because jobserver requests it only on a Windows host. The Windows SDK
+0.101 declarations from polling must stay inactive on both targets.
+Cargo documents the tree as an approximation of compilation, not a unit-plan or emitted-code proof. The
 source-bound collection is an additional activation guard; matching-host builds
 and practical native acceptance remain separate requirements.
 
@@ -202,7 +204,7 @@ Corrected 2026-11-02: the package subcommand provides version/archive/tool/sourc
 
 The preparation commands are package prepare windows|linux vMAJOR.MINOR.PATCH PAYLOAD TOOLS FRESH-STAGE and package verify STAGE SEAL. Package legal-verify PAYLOAD independently checks physical notice bytes, registry index and catalogue correspondence. Prepare verifies the native x64 application header and fixed baseline resource identities without running supplied application code, excludes mutable data and existing token files, and seals the currently running helper. It reads no fixture. Protected injection/backends and complete source-duty verification remain #97 work.
 
-The strict target form package legal-verify windows|linux PAYLOAD verifies the intrinsic profiles in supply-chain/package-legal-profiles.json in addition to physical notice binding. The form without a target checks general consistency only. Source-only profiles currently contain 219 Windows and 273 Linux components; they do not complete installer acceptance. Regenerate/review current notices and profile source hashes before compiling a replacement helper after a legal/dependency change.
+The strict `package legal-verify windows|linux PAYLOAD` form checks physical notice binding against the [target profiles](../supply-chain/package-legal-profiles.json). The profiles record component counts and source hashes. Running without a target checks general consistency only. Neither check establishes installer acceptance. Regenerate notices and verify the source hashes before building a replacement helper after a legal or dependency change.
 
 Secret-free package source-map PAYLOAD UNPACKED-SOURCE ARCHIVE FRESH-OUTPUT binds source evidence to the pinned deterministic tar.gz archive (tallyline/ root) and rejects mismatched source before creating output. It streams the archive hash with bounded working memory. Current registry scopes fail closed for unreviewed component layouts; complete native scopes and protected map use remain in progress.
 

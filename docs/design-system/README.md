@@ -26,7 +26,7 @@ The Claude Design artifacts (system and screens canvas) are private references; 
 
 ## egui rendition (ADR-0005)
 
-Added 2026-10-12; implementation recreated 2026-11-01 for issue #32. [ADR-0005](../adr/0005-rust-and-egui.md) D6 keeps Tallyline and replaces its JavaFX CSS handoff by an egui rendition. The crate `tallyline-egui` v0.1.0 is in `crates/egui/`. Corrected 2026-11-01: it uses the eligible stable egui 0.37.0; the original recreation used 0.36.2.
+Added 2026-10-12; implementation recreated 2026-11-01 for issue #32. [ADR-0005](../adr/0005-rust-and-egui.md) D6 keeps Tallyline and replaces its JavaFX CSS handoff by an egui rendition. The crate `tallyline-egui` v0.1.0 is in `crates/egui/`. It uses egui 0.38.0. The original recreation used 0.36.2.
 
 **What the recreated crate provides:**
 - resolved named colours for the dark, light and high-contrast themes;

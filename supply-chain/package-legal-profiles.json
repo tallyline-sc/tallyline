@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "source_inputs": {
-    "Cargo.lock": "61060baf22e56bec08c37909ef43de29e1a90bbc6fc1f14be62a19cc20f7e30f",
-    "NOTICE": "5bb12d019d6a23f52ffed270af43681676df9488853abaaaa3d2d6a3a7c624c1",
+    "Cargo.lock": "362f0d3706c55a8e0bf29daec276b2b40a380598502a39fc94078ba125483826",
+    "NOTICE": "ed35a8f5444df53bff15866cdb990abbbf6a0b663fd79dfd38b91a0f63872059",
     "supply-chain/notices.toml": "bf77d1a8e57b3c536a22585da66471a942d8386dd4ce0a377740d05a99deeafd",
-    "Cargo.toml": "1d19c5e14285a7dad064983aeaaa7f16530248db4afd127f28443392bea80116",
+    "Cargo.toml": "f68caf2888ef05141c5b79431f1d70505b3cadd5ba173bfb9cc3c3a3904632f1",
     "crates/adapter-files/Cargo.toml": "a1b47d81c64d797149d68d9b9a6f8fc359144cc317fbdc435d0c32e0071a4aa8",
     "crates/adapter-ocr/Cargo.toml": "be7c86c279822954cf8b6610d79bc631d1e7bbb57702f2178e8ee0384ee6b435",
     "crates/adapter-platform/Cargo.toml": "2e89bbe3782d268e78b48b77f23afa6bb6873b311cdd389c7a1f114371fdd04d",
@@ -27,12 +27,12 @@
   "targets": {
     "windows": {
       "target": "x86_64-pc-windows-msvc",
-      "catalogue_sha256": "53fb0711d1f68872629f88a4b44aa61e089b0b94bcda97b3b0a89dce4b54d622",
-      "components": 219
+      "catalogue_sha256": "6436ef8880cf8498a9167ac23086ca456d7e04173272ce0d5b5cff7f7ae4b0f8",
+      "components": 220
     },
     "linux": {
       "target": "x86_64-unknown-linux-gnu",
-      "catalogue_sha256": "f882d58ea16983f800077c7c5078af30f974f38a3e3926bb698d35768fd9daeb",
+      "catalogue_sha256": "8f0b0a8cd282144fa98a412ccf3b5cdc8270fc92c6af3ab375e3ff31c9ffeb62",
       "components": 260
     }
   }

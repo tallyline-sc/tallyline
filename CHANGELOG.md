@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Update the desktop to egui 0.38 and wgpu 30.0.2. Preserve preview dimensions, text alternatives and the pixel checks for Fan Kit artwork (R-UI-7, R-UI-17a, R-UI-19).
+
 - Update the Linux Secret Service client and exclude its background runtime from credential logging. Keep uncertain writes visible for review (R-NF-4).
 - Require British English and German language packs, keyboard alternatives and screen-reader checks in the desktop plan. The language switcher and native reader checks remain outstanding (R-L10N-1, R-UI-17, R-UI-17a).
 - Update the bundled IBM Plex Sans fonts, TLS libraries and SQLite bindings. Retain the bundled SQLite engine and the existing per-client certificate policy (R-API-3, R-UI-7).
