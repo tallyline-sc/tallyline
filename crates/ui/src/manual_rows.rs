@@ -6,16 +6,13 @@
 use crate::api::{Catalogue, ShellState};
 use crate::catalogue::Message;
 use crate::manual_frame::ManualFrame;
-use crate::number_text::DecimalInput;
-use crate::{manual_frame, number_text};
+use crate::{manual_frame, manual_input, number_text};
 use std::collections::BTreeMap;
 use tallyline_egui::NumericUnit;
 use tallyline_reference_data::api::model::{PriorValues, ReferenceSnapshot};
 use tallyline_reporting::api::ManualEdit;
 use tallyline_reporting::api::model::Report;
-use tallyline_shared_kernel::api::model::{CommodityId, TradeSide};
-
-const FIELD_WIDTH: f32 = 130.0;
+use tallyline_shared_kernel::api::model::CommodityId;
 
 pub(crate) fn show(
     ui: &mut egui::Ui,
@@ -72,19 +69,24 @@ pub(crate) fn show(
         actions.push(ManualEdit::AddCommodity(commodity));
     }
     let mut frame = ManualFrame::new(actions);
-    if field(
+    let affinity = manual_input::field(
         ui,
         &mut state.manual_mut().faction_affinity,
+        || report.faction_affinity(),
         "manual-affinity",
         catalogue.label(Message::ManualAffinity).to_owned(),
+    );
+    if let Some(issue) = affinity.record(
+        ui,
+        &mut frame,
+        manual_frame::optional(&state.manual().faction_affinity).map(ManualEdit::FactionAffinity),
+        Message::ManualInvalidAffinity,
     ) {
-        match manual_frame::optional(&state.manual().faction_affinity) {
-            Ok(value) => frame.edits.push(ManualEdit::FactionAffinity(value)),
-            Err(()) => frame.invalid = true,
-        }
+        issue.show(ui, catalogue, theme, None);
     }
     ui.label(catalogue.label(Message::ManualAffinityHelp));
     for row in &mut state.manual_mut().rows {
+        let stored = || report.rows().iter().find(|saved| saved.id() == row.id);
         ui.push_id(row.id.0, |ui| {
             ui.separator();
             ui.label(name(&names, row.commodity, catalogue));
@@ -104,65 +106,83 @@ pub(crate) fn show(
                     theme,
                 );
             }
-            ui.horizontal_wrapped(|ui| {
-                if numeric_field(
-                    ui,
-                    &mut row.price,
-                    catalogue,
-                    "manual-price",
-                    NumericUnit::AuecPerScu,
-                    format!(
-                        "{} {}",
-                        catalogue.label(Message::ManualPriceFor),
-                        row.commodity.0
-                    ),
-                ) {
-                    match row.price.parsed() {
-                        Ok(value) => frame.edits.push(ManualEdit::Price(row.id, value)),
-                        Err(()) => frame.invalid = true,
-                    }
-                }
-                if numeric_field(
-                    ui,
-                    &mut row.stock,
-                    catalogue,
-                    "manual-stock",
-                    NumericUnit::Scu,
-                    format!(
-                        "{} {}",
-                        catalogue.label(Message::ManualScuFor),
-                        row.commodity.0
-                    ),
-                ) {
-                    match row.stock.parsed() {
-                        Ok(value) => frame.edits.push(ManualEdit::Stock(row.id, value)),
-                        Err(()) => frame.invalid = true,
-                    }
-                }
-                if field(
-                    ui,
-                    &mut row.status,
-                    "manual-status",
-                    format!(
-                        "{} {}",
-                        catalogue.label(Message::ManualStatusFor),
-                        row.commodity.0
-                    ),
-                ) {
-                    match manual_frame::optional(&row.status) {
-                        Ok(value) => frame.edits.push(ManualEdit::Status(row.id, value)),
-                        Err(()) => frame.invalid = true,
-                    }
-                }
-            });
+            let issues = ui
+                .horizontal_wrapped(|ui| {
+                    let price = manual_input::numeric_field(
+                        ui,
+                        &mut row.price,
+                        || stored().and_then(|saved| saved.price()),
+                        catalogue,
+                        "manual-price",
+                        NumericUnit::AuecPerScu,
+                        format!(
+                            "{} {}",
+                            catalogue.label(Message::ManualPriceFor),
+                            row.commodity.0
+                        ),
+                    );
+                    let stock = manual_input::numeric_field(
+                        ui,
+                        &mut row.stock,
+                        || stored().and_then(|saved| saved.stock()),
+                        catalogue,
+                        "manual-stock",
+                        NumericUnit::Scu,
+                        format!(
+                            "{} {}",
+                            catalogue.label(Message::ManualScuFor),
+                            row.commodity.0
+                        ),
+                    );
+                    let status = manual_input::field(
+                        ui,
+                        &mut row.status,
+                        || stored().and_then(|saved| saved.status()),
+                        "manual-status",
+                        format!(
+                            "{} {}",
+                            catalogue.label(Message::ManualStatusFor),
+                            row.commodity.0
+                        ),
+                    );
+                    [
+                        price.record(
+                            ui,
+                            &mut frame,
+                            manual_frame::price(&row.price).map(|p| ManualEdit::Price(row.id, p)),
+                            Message::ManualInvalidPrice,
+                        ),
+                        stock.record(
+                            ui,
+                            &mut frame,
+                            row.stock.parsed().map(|s| ManualEdit::Stock(row.id, s)),
+                            Message::ManualInvalidStock,
+                        ),
+                        status.record(
+                            ui,
+                            &mut frame,
+                            manual_frame::status(
+                                &row.status,
+                                || stored().and_then(|saved| saved.status()),
+                                snapshot,
+                                side,
+                            )
+                            .map(|s| ManualEdit::Status(row.id, s)),
+                            Message::ManualInvalidStatus,
+                        ),
+                    ]
+                })
+                .inner;
+            for issue in issues.into_iter().flatten() {
+                issue.show(ui, catalogue, theme, Some(row.commodity));
+            }
         });
     }
-    frame.finish(state.manual_mut(), &report, snapshot);
+    if frame.finish(state.manual_mut(), &report, snapshot) {
+        ui.label(catalogue.label(Message::ManualInvalid));
+    }
     if let Some(levels) = snapshot.status_levels() {
-        let levels = match side {
-            TradeSide::Buy => &levels.buy,
-            TradeSide::Sell => &levels.sell,
-        };
+        let levels = levels.for_side(side);
         ui.label(
             levels
                 .iter()
@@ -261,35 +281,4 @@ fn name(
         Some(name) => format!("{name} · {id} {}", commodity.0),
         None => format!("{id} {}", commodity.0),
     }
-}
-
-fn field(ui: &mut egui::Ui, input: &mut String, id_salt: &str, label: String) -> bool {
-    ui.allocate_ui_with_layout(
-        egui::vec2(FIELD_WIDTH, 0.0),
-        egui::Layout::top_down(egui::Align::Min),
-        |ui| {
-            ui.label(&label);
-            let response = ui.add(
-                egui::TextEdit::singleline(input)
-                    .desired_width(FIELD_WIDTH)
-                    .id_salt(id_salt),
-            );
-            response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, &label));
-            crate::control_focus::reveal(ui, &response);
-            response.lost_focus() && ui.is_enabled()
-        },
-    )
-    .inner
-}
-fn numeric_field(
-    ui: &mut egui::Ui,
-    input: &mut DecimalInput,
-    catalogue: &Catalogue,
-    id_salt: &str,
-    unit: NumericUnit,
-    label: String,
-) -> bool {
-    let response = input.show(ui, catalogue, id_salt, &label, unit);
-    crate::control_focus::reveal(ui, &response);
-    response.lost_focus() && ui.is_enabled()
 }

@@ -13,8 +13,7 @@ use tallyline_game::api::model::GameEnvironment;
 use tallyline_reference_data::api::model::ReferenceSnapshot;
 use tallyline_shared_kernel::api::model::SubmissionJobId;
 use tallyline_shared_kernel::api::model::{
-    AgeValidity, ObservationAgeSettings, RowId, SubmissionMode, Timestamp, TradeSide,
-    UexEnvironment,
+    AgeValidity, ObservationAgeSettings, RowId, SubmissionMode, Timestamp, UexEnvironment,
 };
 
 /// Accepted account identity supplied by the credential-owning workflow.
@@ -356,13 +355,7 @@ impl SubmissionGate {
             blocks.push(ReleaseBlockReason::UnknownTerminal);
         }
         let commodities = self.snapshot.commodities("");
-        let statuses = self
-            .snapshot
-            .status_levels()
-            .map(|levels| match report.key().side() {
-                TradeSide::Buy => &levels.buy,
-                TradeSide::Sell => &levels.sell,
-            });
+        let statuses = self.snapshot.status_levels();
         if statuses.is_none() {
             blocks.push(ReleaseBlockReason::StatusVocabularyUnavailable);
         }
@@ -380,7 +373,7 @@ impl SubmissionGate {
                 blocks.push(ReleaseBlockReason::UnknownCommodity(row.id()));
             }
             if let Some(status) = row.status()
-                && statuses.is_some_and(|levels| !levels.iter().any(|level| level.code == status))
+                && statuses.is_some_and(|levels| !levels.contains(report.key().side(), status))
             {
                 blocks.push(ReleaseBlockReason::UnknownStatus(row.id()));
             }

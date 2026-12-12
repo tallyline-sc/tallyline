@@ -207,7 +207,14 @@ pub fn harness(
     shell: tallyline_ui::api::ShellState,
 ) -> Result<egui_kittest::Harness<'static, tallyline_ui::api::ShellState>, Box<dyn std::error::Error>>
 {
-    let catalogue = tallyline_ui::api::Catalogue::english()?;
+    localised_harness(shell, tallyline_ui::api::Catalogue::english()?)
+}
+
+pub fn localised_harness(
+    shell: tallyline_ui::api::ShellState,
+    catalogue: tallyline_ui::api::Catalogue,
+) -> Result<egui_kittest::Harness<'static, tallyline_ui::api::ShellState>, Box<dyn std::error::Error>>
+{
     let mut fonts = Some(fonts()?);
     Ok(egui_kittest::Harness::builder()
         .with_size(egui::vec2(1200.0, 1900.0))

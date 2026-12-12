@@ -255,6 +255,7 @@ fn decision(
             response.scroll_to_me(Some(egui::Align::Center));
         }
         if response.clicked() {
+            response.request_focus();
             *command = state.confirm(field);
         } else if response.gained_focus() && command.is_none() {
             *command = state.focus(field);

@@ -15,7 +15,7 @@ pub(crate) use message::Message;
 use pack::Pack;
 use std::io;
 use std::sync::Arc;
-use tallyline_shared_kernel::api::model::RowId;
+use tallyline_shared_kernel::api::model::{CommodityId, RowId};
 use tallyline_submission::api::model::JobId;
 use tallyline_workflows::api::model::UiLanguage;
 
@@ -132,6 +132,12 @@ impl Catalogue {
             args.set("count", count.to_string());
         }
         self.format(Message::ReviewElapsed, &args)
+    }
+
+    pub(crate) fn manual_commodity(&self, message: Message, commodity: CommodityId) -> String {
+        let mut args = FluentArgs::new();
+        args.set("commodity", commodity.0.to_string());
+        self.format(message, &args)
     }
 
     pub(crate) fn queue_job(&self, message: Message, job: JobId) -> String {

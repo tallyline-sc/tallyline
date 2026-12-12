@@ -38,6 +38,7 @@ mod reference_browser;
 mod manual_age;
 mod manual_editor;
 mod manual_frame;
+mod manual_input;
 mod manual_rows;
 mod manual_views;
 mod reference_views;

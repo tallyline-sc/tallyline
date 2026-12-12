@@ -1,6 +1,6 @@
 # Accessibility report
 
-> **Doc type:** Living reference — acceptance protocol, current checks and historical measurements. Last reviewed: 2026-12-12.
+> **Doc type:** Living reference — acceptance protocol, current checks and historical measurements. Last reviewed: 2026-12-13.
 
 **Status on 2026-12-12.** Both R-UI-17 and R-UI-17a are mandatory under [ADR-0016](../adr/0016-language-and-accessibility.md). No Windows or Linux release result or manual tester availability is recorded here. [ADR-0005](../adr/0005-rust-and-egui.md) replaced JavaFX with egui. Keep historical token calculations and headless checks separate from installed application and screen-reader evidence.
 
@@ -59,6 +59,8 @@ Apply [ADR-0016](../adr/0016-language-and-accessibility.md) to R-UI-17, R-UI-17a
 On 12 December 2026 both tests passed on Windows AMD64 using egui 0.38.0. The [language failure test](../../crates/ui/tests/shell_layout/save_failure.rs) uses both bundled languages at 800 × 640. An unsuccessful save leaves the previous language active. The error appears as a persistent live label, its identity survives a repaint and the focused option accepts one explicit Space retry.
 
 The [manual price test](../../crates/ui/tests/shell_layout/price_focus.rs) uses High contrast at 200% in the same window size. Shift+Tab reaches the second row’s price from its SCU field. AccessKit SetValue preserves the German decimal text `9007199254740993,125` with the full frame and value visible. Tab queues the exact value for that row. These tests inspect the internal egui tree. Spoken output, native action delivery and other combinations require separate checks.
+
+On 13 December 2026 the Windows AMD64 editor tests also exercised [field-level messages and Escape](../../crates/ui/tests/manual_reports/batches/interactions.rs). The invalid input points to its own polite live label. The German test above checks that correcting a price removes that relationship and leaves the full frame visible at 200%. The [confirmation tests](../../crates/ui/tests/manual_review/integration.rs) exercise both languages, initial focus on Cancel, Escape, keyboard dismissal, return to the requesting button and a reference change while approval has focus. These results cover the internal accessibility tree.
 
 ### Known gap in the secondary window
 

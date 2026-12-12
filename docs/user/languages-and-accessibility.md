@@ -1,6 +1,6 @@
 # Languages and accessibility
 
-> **Doc type:** User guide — current limits and planned workflows. Last reviewed: 2026-12-12.
+> **Doc type:** User guide — current limits and planned workflows. Last reviewed: 2026-12-13.
 
 ## Choose the interface language
 
@@ -17,6 +17,8 @@ If saving fails, the previous language stays active. Check folder permissions an
 ### Reading and entering values
 
 The same price appears as `1,234.56` in English and `1.234,56` in German. In a price or SCU field, leave out thousands separators. Enter `1234.56` in English or `1234,56` in German. If you switch languages during an edit, finish it with the decimal separator you started with.
+
+In a manual Draft, press Escape to restore the saved price, quantity, status or faction affinity in the focused field. Tab checks the value as you leave the field. Read the message below the affected row or below faction affinity, correct the entry and press Tab again.
 
 A queue timestamp such as `2026-12-12 14:30:00 UTC` appears as `12.12.2026 14:30:00 UTC` in German. The time stays in UTC. The Star Citizen Fan Kit notices stay in English.
 

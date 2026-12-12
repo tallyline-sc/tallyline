@@ -3,11 +3,13 @@
 
 //! Atomic admission of typed field commits and explicit manual actions.
 
-use crate::catalogue::Message;
 use crate::manual_editor::ManualEditor;
+use crate::number_text::DecimalInput;
+use std::num::NonZeroU8;
 use tallyline_reference_data::api::model::ReferenceSnapshot;
 use tallyline_reporting::api::ManualEdit;
 use tallyline_reporting::api::model::Report;
+use tallyline_shared_kernel::api::model::{PricePerScu, TradeSide};
 
 pub(crate) struct ManualFrame {
     pub(crate) edits: Vec<ManualEdit>,
@@ -28,7 +30,7 @@ impl ManualFrame {
         editor: &mut ManualEditor,
         report: &Report,
         snapshot: &ReferenceSnapshot,
-    ) {
+    ) -> bool {
         if !self.actions.is_empty() {
             self.edits.clear();
             if !self.actions.iter().any(|action| matches!(action, ManualEdit::ChangeKey(key) if key.terminal() != report.key().terminal())) {
@@ -44,7 +46,7 @@ impl ManualFrame {
                 }
                 if let Some(stored) = report.rows().iter().find(|stored| stored.id() == row.id) {
                     collect(
-                        row.price.parsed(),
+                        price(&row.price),
                         stored.price(),
                         |value| ManualEdit::Price(row.id, value),
                         &mut self.edits,
@@ -58,7 +60,12 @@ impl ManualFrame {
                         &mut self.invalid,
                     );
                     collect(
-                        optional(&row.status),
+                        status(
+                            &row.status,
+                            || stored.status(),
+                            snapshot,
+                            editor.side.unwrap_or(report.key().side()),
+                        ),
                         stored.status(),
                         |value| ManualEdit::Status(row.id, value),
                         &mut self.edits,
@@ -97,10 +104,33 @@ impl ManualFrame {
         if !context.is_empty() {
             editor.queue_edits(context, snapshot.clone());
         }
-        if self.invalid {
-            editor.notice = Some(Message::ManualInvalid);
-        }
+        self.invalid
     }
+}
+
+pub(crate) fn price(input: &DecimalInput) -> Result<Option<PricePerScu>, ()> {
+    let value = input.parsed()?;
+    if value.is_some_and(PricePerScu::is_zero) {
+        return Err(());
+    }
+    Ok(value)
+}
+
+pub(crate) fn status(
+    text: &str,
+    stored: impl FnOnce() -> Option<NonZeroU8>,
+    snapshot: &ReferenceSnapshot,
+    side: TradeSide,
+) -> Result<Option<NonZeroU8>, ()> {
+    let value = optional(text)?;
+    if let Some(code) = value
+        && !snapshot
+            .status_levels()
+            .map_or_else(|| value == stored(), |levels| levels.contains(side, code))
+    {
+        return Err(());
+    }
+    Ok(value)
 }
 
 pub(crate) fn optional<T: std::str::FromStr>(text: &str) -> Result<Option<T>, ()> {

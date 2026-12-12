@@ -4,23 +4,34 @@
 //! Numeric review through the composed manual editor.
 
 use super::support;
-use egui_kittest::{Harness, kittest::Queryable};
+use egui_kittest::kittest::Queryable;
 use tallyline_reference_data::api::model::UexEnvironment;
 use tallyline_reporting::api::model::ReviewField;
 use tallyline_shared_kernel::api::model::Timestamp;
 use tallyline_ui::api::model::{BackgroundEvent, ManualCommand, ManualReviewAction};
-use tallyline_ui::api::{Catalogue, ShellState, show_manual_editor};
+use tallyline_ui::api::{Catalogue, ShellState};
 
 #[test]
 #[expect(
     non_snake_case,
     reason = "Requirement tags use a double underscore separator."
 )]
-fn r_ui_10_q_manual_r_ui_11_q_manual_r_ui_12_q_manual_r_ui_16__manual_editor_passively_requests_review_and_keyboard_confirmation_is_explicit()
- {
-    let (review, snapshot) = support::review().unwrap();
+fn r_ui_10_q_manual_r_ui_11_q_manual_r_ui_12_q_manual_r_ui_16_r_ui_17a_q_tree__manual_editor_passively_requests_review_and_keyboard_confirmation_is_explicit()
+-> Result<(), Box<dyn std::error::Error>> {
+    for catalogue in [Catalogue::english()?, Catalogue::german()?] {
+        keyboard_confirmation(&catalogue, false)?;
+        keyboard_confirmation(&catalogue, true)?;
+    }
+    Ok(())
+}
+
+fn keyboard_confirmation(
+    catalogue: &Catalogue,
+    refresh: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let (review, snapshot) = support::review()?;
     let report = review.report().clone();
-    let row = report.rows()[0].id();
+    let row = report.rows().first().ok_or("Missing test row")?.id();
     let mut shell = ShellState::default();
     shell.receive(BackgroundEvent::ReportsLoaded {
         reports: vec![report.clone()],
@@ -28,26 +39,14 @@ fn r_ui_10_q_manual_r_ui_11_q_manual_r_ui_12_q_manual_r_ui_16__manual_editor_pas
     });
     shell.receive(BackgroundEvent::ReferenceUpdated {
         live: snapshot.clone(),
-        ptu: support::empty_snapshot(UexEnvironment::Ptu).unwrap(),
+        ptu: support::empty_snapshot(UexEnvironment::Ptu)?,
         observed_at: Timestamp::from_seconds(1000),
     });
-    let catalogue = Catalogue::english().unwrap();
-    let mut fonts = Some(support::fonts().unwrap());
-    let mut harness = Harness::builder()
-        .with_size(egui::vec2(1200.0, 1900.0))
-        .build_ui_state(
-            move |ui, state| {
-                if let Some(fonts) = fonts.take() {
-                    tallyline_ui::api::configure_fonts(ui.ctx(), fonts);
-                }
-                show_manual_editor(ui, state, &catalogue);
-            },
-            shell,
-        );
+    let mut harness = support::localised_harness(shell, catalogue.clone())?;
     harness.run();
     let Some(ManualCommand::Review(request)) = harness.state_mut().manual_mut().take_command()
     else {
-        panic!("expected passive reassessment");
+        return Err("expected passive reassessment".into());
     };
     assert_eq!(request.action, ManualReviewAction::Reassess);
     assert_eq!(request.expected, report.version());
@@ -62,19 +61,35 @@ fn r_ui_10_q_manual_r_ui_11_q_manual_r_ui_12_q_manual_r_ui_16__manual_editor_pas
     assert!(!harness.state().dialogs().manual_confirmation_open());
     assert!(
         harness
-            .query_by_label("Price, stock and status review")
+            .query_by_label(catalogue.text("review.title"))
             .is_some()
     );
+    let price = format!("{} 42 (aUEC/SCU)", catalogue.text("manual.price_for"));
+    let input = harness.get_by_role_and_label(egui::Role::TextInput, &price);
+    input.focus();
+    harness.run();
+    harness
+        .get_by_role_and_label(egui::Role::TextInput, &price)
+        .set_text_value_accesskit("228");
+    harness.run();
+    assert!(harness.state().manual().review().is_none());
+    harness.key_press(egui::Key::Escape);
+    harness.run();
+    assert_eq!(
+        harness.state().manual().review().map(|r| r.report()),
+        Some(review.report())
+    );
+    assert!(harness.state_mut().manual_mut().take_command().is_none());
     harness.key_press(egui::Key::F8);
     harness.run();
     let Some(ManualCommand::Review(focus)) = harness.state_mut().manual_mut().take_command() else {
-        panic!("expected durable keyboard focus");
+        return Err("expected durable keyboard focus".into());
     };
     assert_eq!(
         focus.action,
         ManualReviewAction::Focus(ReviewField::Price(row))
     );
-    let focused = support::execute(review, focus.clone()).unwrap();
+    let focused = support::execute(review, focus.clone())?;
     harness
         .state_mut()
         .receive(BackgroundEvent::ReportReviewed {
@@ -83,6 +98,27 @@ fn r_ui_10_q_manual_r_ui_11_q_manual_r_ui_12_q_manual_r_ui_16__manual_editor_pas
             snapshot: snapshot.clone(),
         });
     harness.run();
+    let trigger = format!("{} 42", catalogue.text("review.confirm_price"));
+    let origin = harness
+        .ctx
+        .memory(|memory| memory.focused())
+        .ok_or("Missing review button")?;
+    for cancel in [egui::Key::Escape, egui::Key::Enter] {
+        assert!(harness.get_by_label(&trigger).is_focused());
+        harness.key_press(egui::Key::Enter);
+        harness.run();
+        assert!(harness.state().dialogs().manual_confirmation_open());
+        assert!(
+            harness
+                .get_by_label(catalogue.text("review.cancel"))
+                .is_focused()
+        );
+        harness.key_press(cancel);
+        harness.run();
+        assert!(!harness.state().dialogs().manual_confirmation_open());
+        assert_eq!(harness.ctx.memory(|memory| memory.focused()), Some(origin));
+        assert!(harness.state_mut().manual_mut().take_command().is_none());
+    }
     harness.key_press(egui::Key::Enter);
     harness.run();
     assert!(harness.state().dialogs().manual_confirmation_open());
@@ -91,18 +127,46 @@ fn r_ui_10_q_manual_r_ui_11_q_manual_r_ui_12_q_manual_r_ui_16__manual_editor_pas
     harness.run();
     assert!(harness.state().dialogs().manual_confirmation_open());
     assert!(harness.state_mut().manual_mut().take_command().is_none());
-    harness.get_by_label("Approve this exact value").focus();
+    assert!(
+        harness
+            .get_by_label(catalogue.text("review.cancel"))
+            .is_focused()
+    );
+    harness.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::Tab);
     harness.run();
+    assert!(
+        harness
+            .get_by_label(catalogue.text("review.approve"))
+            .is_focused()
+    );
+    if refresh {
+        harness
+            .state_mut()
+            .receive(BackgroundEvent::ReferenceUpdated {
+                live: support::empty_snapshot(UexEnvironment::Live)?,
+                ptu: support::empty_snapshot(UexEnvironment::Ptu)?,
+                observed_at: Timestamp::from_seconds(1100),
+            });
+        harness.key_press(egui::Key::Enter);
+        harness.run();
+        assert!(!harness.state().dialogs().manual_confirmation_open());
+        assert!(matches!(harness.state_mut().manual_mut().take_command(),
+            Some(ManualCommand::Review(request)) if request.action == ManualReviewAction::Reassess
+        ));
+        assert!(harness.state_mut().manual_mut().take_command().is_none());
+        return Ok(());
+    }
     harness.key_press(egui::Key::Enter);
     harness.run();
     let Some(ManualCommand::Review(approval)) = harness.state_mut().manual_mut().take_command()
     else {
-        panic!("expected explicit exact-value approval");
+        return Err("expected explicit exact-value approval".into());
     };
     assert_eq!(
         approval.action,
         ManualReviewAction::Confirm(ReviewField::Price(row))
     );
+    Ok(())
 }
 
 #[test]
@@ -417,6 +481,18 @@ fn r_val_7_q_manual_r_ui_16__invalid_uncommitted_optional_input_delays_passive_r
             .stock()
             .is_none()
     );
+    harness.key_press(egui::Key::Escape);
+    harness.run();
+    let Some(ManualCommand::Review(request)) = harness.state_mut().manual_mut().take_command()
+    else {
+        panic!("expected reassessment against the changed reference");
+    };
+    assert_eq!(request.action, ManualReviewAction::Reassess);
+    assert_eq!(
+        request.snapshot,
+        support::empty_snapshot(UexEnvironment::Live).unwrap()
+    );
+    assert!(!harness.state().dialogs().manual_confirmation_open());
 }
 
 #[test]

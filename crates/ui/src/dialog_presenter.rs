@@ -15,7 +15,7 @@ pub struct DialogPresenter {
     licences: bool,
     licence_browser: crate::licence_browser::LicenceBrowser,
     catalogue: Option<crate::api::model::LicenceCatalogue>,
-    pub(crate) manual_confirmation: Option<crate::api::model::ManualReviewCommand>,
+    pub(crate) manual_confirmation: Option<crate::manual_confirmation::Confirmation>,
 }
 
 impl DialogPresenter {

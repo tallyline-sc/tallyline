@@ -10,6 +10,7 @@ use crate::catalogue::Message;
 impl ShellState {
     pub(crate) fn show_review(&mut self, ui: &mut egui::Ui, catalogue: &Catalogue) {
         let Some(report) = self.manual.selected() else {
+            self.dialogs.manual_confirmation = None;
             return;
         };
         let environment = self
@@ -19,7 +20,9 @@ impl ShellState {
             .environment(report.key().environment());
         let snapshot = self.references.snapshot(environment).cloned();
         if self.manual.inputs_pending() {
-            self.manual.review.invalidate();
+            self.dialogs.manual_confirmation = None;
+            ui.label(catalogue.label(Message::ReviewPending));
+            return;
         }
         if !self.manual.busy
             && let Some(command) = self.manual.review.take_deferred_focus()
@@ -30,19 +33,17 @@ impl ShellState {
             self.manual.request_review(snapshot);
         }
         let theme = crate::api::resolve_theme(self.settings.theme(), ui.ctx().system_theme());
-        ui.add_enabled_ui(!self.manual.inputs_pending(), |ui| {
-            if let Some(command) = crate::manual_review_views::show_manual_review(
-                ui,
-                &mut self.manual.review,
-                catalogue,
-                theme,
-            ) {
-                if self.manual.busy {
-                    if let ManualReviewAction::Focus(field) = command.action {
-                        self.manual.review.defer_focus(field);
-                    }
-                    return;
+        if let Some(command) = crate::manual_review_views::show_manual_review(
+            ui,
+            &mut self.manual.review,
+            catalogue,
+            theme,
+        ) {
+            if self.manual.busy {
+                if let ManualReviewAction::Focus(field) = command.action {
+                    self.manual.review.defer_focus(field);
                 }
+            } else {
                 match command.action {
                     ManualReviewAction::Confirm(field) => self
                         .dialogs
@@ -52,7 +53,7 @@ impl ShellState {
                     }
                 }
             }
-        });
+        }
         let entered = self.manual.selected().is_some_and(|report| {
             report
                 .rows()
@@ -61,7 +62,7 @@ impl ShellState {
         });
         if ui
             .add_enabled(
-                snapshot.is_some() && entered && !self.manual.busy && !self.manual.inputs_pending(),
+                snapshot.is_some() && entered && !self.manual.busy,
                 egui::Button::new(tallyline_egui::button_text(
                     catalogue.label(Message::ReviewRetry),
                 )),

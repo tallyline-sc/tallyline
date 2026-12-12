@@ -14,15 +14,29 @@ use tallyline_reporting::api::model::{ManualReview, ReportRow, ReviewField};
 const MAX_WIDTH: f32 = 700.0;
 const DIALOG_INSET: f32 = 8.0;
 
+pub(crate) struct Confirmation {
+    request: ManualReviewCommand,
+    focus: DialogFocus,
+}
+
+enum DialogFocus {
+    Opening,
+    Active(Option<Id>),
+    Returning(Id),
+}
+
 impl DialogPresenter {
     /// Opens a confirmation only after an explicit action on a current required decision.
     pub fn open_manual_confirmation(&mut self, state: &ManualReviewState, field: ReviewField) {
-        self.manual_confirmation = state.confirm(field);
+        self.manual_confirmation = state.confirm(field).map(|request| Confirmation {
+            request,
+            focus: DialogFocus::Opening,
+        });
     }
     /// Reports whether the user has requested a manual value confirmation.
     #[must_use]
     pub const fn manual_confirmation_open(&self) -> bool {
-        self.manual_confirmation.is_some()
+        matches!(&self.manual_confirmation, Some(dialog) if !matches!(dialog.focus, DialogFocus::Returning(_)))
     }
     /// Draws exact value and reference details before returning an explicit approval request.
     /// Evidence must be the selected Report's already redacted attachment preview.
@@ -34,13 +48,27 @@ impl DialogPresenter {
         theme: Theme,
         evidence: impl FnOnce(&mut Ui),
     ) -> Option<ManualReviewCommand> {
-        let request = self.manual_confirmation.take()?;
+        let Confirmation { request, focus } = self.manual_confirmation.take()?;
         let ManualReviewAction::Confirm(field) = request.action else {
             return None;
         };
         if !state.is_current(&request) || !state.needs_confirmation(field) {
             return None;
         }
+        let origin = match focus {
+            DialogFocus::Opening => context.memory(|memory| memory.focused()),
+            DialogFocus::Active(origin) => origin,
+            DialogFocus::Returning(id) => {
+                if let Some(trigger) = context.read_response(id)
+                    && trigger.enabled()
+                {
+                    trigger.request_focus();
+                    trigger.scroll_to_me(None);
+                }
+                context.request_repaint();
+                return None;
+            }
+        };
         let review = state.review()?;
         let row = review
             .report()
@@ -90,26 +118,37 @@ impl DialogPresenter {
                             catalogue.label(Message::ReviewApprove),
                         ))
                         .clicked();
-                    if ui
-                        .button(tallyline_egui::button_text(
-                            catalogue.label(Message::ReviewCancel),
-                        ))
-                        .clicked()
-                    {
+                    let cancel = ui.button(tallyline_egui::button_text(
+                        catalogue.label(Message::ReviewCancel),
+                    ));
+                    if matches!(focus, DialogFocus::Opening) {
+                        cancel.request_focus();
+                    }
+                    if cancel.clicked() {
                         ui.close();
                     }
                     approved
                 })
                 .inner
             });
-        if modal.inner {
-            Some(request)
-        } else {
-            if !modal.should_close() {
-                self.manual_confirmation = Some(request);
+        if modal.should_close() {
+            if let Some(id) = origin {
+                self.manual_confirmation = Some(Confirmation {
+                    request,
+                    focus: DialogFocus::Returning(id),
+                });
             }
-            None
+            context.request_repaint();
+            return None;
         }
+        if modal.inner {
+            return Some(request);
+        }
+        self.manual_confirmation = Some(Confirmation {
+            request,
+            focus: DialogFocus::Active(origin),
+        });
+        None
     }
 }
 

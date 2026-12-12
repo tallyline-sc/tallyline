@@ -104,7 +104,10 @@ impl Message {
     pub(super) fn dynamic(self) -> bool {
         matches!(
             self,
-            Self::QueueOverview
+            Self::ManualInvalidPrice
+                | Self::ManualInvalidStock
+                | Self::ManualInvalidStatus
+                | Self::QueueOverview
                 | Self::QueueWithdrawRow
                 | Self::QueueWithdrawing
                 | Self::QueueWithdrawn

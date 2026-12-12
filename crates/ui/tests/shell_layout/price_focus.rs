@@ -5,7 +5,7 @@
 
 use std::error::Error;
 
-use egui::accesskit::{Action, Role};
+use egui::accesskit::{Action, Invalid, Live, Role};
 use egui::{Key, Modifiers};
 use tallyline_game::api::model::GameEnvironment;
 use tallyline_reporting::api::ManualEdit;
@@ -20,7 +20,7 @@ use tallyline_workflows::api::model::{AppSettings, Theme, UiLanguage, UiScale};
     non_snake_case,
     reason = "Requirement tags use a double underscore separator."
 )]
-fn r_ui_17_q_automated__tab_commits_the_focused_accesskit_price_at_double_scale()
+fn r_ui_17_q_automated_r_ui_17a_q_tree__tab_commits_the_focused_accesskit_price_at_double_scale()
 -> Result<(), Box<dyn Error>> {
     use egui_kittest::kittest::{NodeT, Queryable};
 
@@ -63,12 +63,55 @@ fn r_ui_17_q_automated__tab_commits_the_focused_accesskit_price_at_double_scale(
             .supports_action(Action::SetValue)
     );
 
+    input.set_text_value_accesskit("1.2,3");
+    harness.run();
+    harness.key_press(Key::Tab);
+    harness.run();
+    assert!(
+        harness
+            .state_mut()
+            .shell
+            .manual_mut()
+            .take_command()
+            .is_none()
+    );
+    let input = harness.get_by_role_and_label(Role::TextInput, &price);
+    let node = input.accesskit_node().data();
+    assert_eq!(node.invalid(), Some(Invalid::True));
+    let issue_id = node.error_message().ok_or("Missing price error")?;
+    let error = harness
+        .query_by(|n| n.locate().0 == issue_id)
+        .ok_or("Missing error node")?;
+    assert_eq!(error.accesskit_node().role(), Role::Label);
+    assert_eq!(error.accesskit_node().live(), Live::Polite);
+    let issue = error
+        .accesskit_node()
+        .value()
+        .ok_or("Missing translated price error")?;
+    assert!(issue.contains("Ware 43") && issue.contains("Preis"));
+    let other = format!("{} 42 (aUEC/SCU)", catalogue.text("manual.price_for"));
+    for label in [&other, &stock] {
+        let field = harness.get_by_role_and_label(Role::TextInput, label);
+        assert!(field.accesskit_node().data().invalid().is_none());
+        assert!(field.accesskit_node().data().error_message().is_none());
+    }
+    input.focus();
+    harness.run();
+    let input = harness.get_by_role_and_label(Role::TextInput, &price);
     let entered = "9007199254740993,125";
     input.set_text_value_accesskit(entered);
     harness.run();
     let input = harness.get_by_role_and_label(Role::TextInput, &price);
     assert!(input.is_focused());
     assert_eq!(input.accesskit_node().value().as_deref(), Some(entered));
+    assert!(input.accesskit_node().data().invalid().is_none());
+    assert!(input.accesskit_node().data().error_message().is_none());
+    assert!(harness.query_by_label(&issue).is_none());
+    assert!(
+        harness
+            .query_by_label(catalogue.text("manual.invalid"))
+            .is_none()
+    );
     let viewport = harness.ctx.input(|input| input.content_rect());
     assert_eq!(viewport.size(), egui::vec2(400.0, 320.0));
     assert!(viewport.contains_rect(input.rect()));

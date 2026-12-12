@@ -292,6 +292,24 @@ pub struct StatusLevels {
     /// Sell-side labels in server order.
     pub sell: Vec<StatusLevel>,
 }
+
+impl StatusLevels {
+    /// Returns the ordered status vocabulary for one trade side.
+    #[must_use]
+    pub fn for_side(&self, side: TradeSide) -> &[StatusLevel] {
+        match side {
+            TradeSide::Buy => &self.buy,
+            TradeSide::Sell => &self.sell,
+        }
+    }
+
+    /// Checks the code against the selected side's vocabulary.
+    #[must_use]
+    pub fn contains(&self, side: TradeSide, code: std::num::NonZeroU8) -> bool {
+        self.for_side(side).iter().any(|entry| entry.code == code)
+    }
+}
+
 pub use crate::local_priors::{
     AcceptedLocalPrior, AcceptedPriorContext, PriorReference, PriorReferenceSource,
 };

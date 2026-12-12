@@ -10,7 +10,8 @@ impl ManualEditor {
     /// Returns the committed numerical review for the selected Draft.
     #[must_use]
     pub fn review(&self) -> Option<&ManualReview> {
-        self.review.review()
+        let review = self.review.review()?;
+        (!self.inputs_pending()).then_some(review)
     }
     pub(super) fn review_or_attachment_pending(&self, id: ReportId) -> bool {
         self.pending_attachments

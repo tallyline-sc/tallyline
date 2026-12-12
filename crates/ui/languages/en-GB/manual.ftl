@@ -85,6 +85,18 @@ manual-scu_for = SCU for commodity
 # Manual Report editor. Trading status label prefix followed by a commodity identifier.
 manual-status_for = Status code for commodity
 
+# Manual price input. $commodity is the numeric commodity identifier.
+manual-invalid_price = Invalid price for commodity { $commodity }. Enter an amount greater than zero.
+
+# Manual stock input. $commodity is the numeric commodity identifier.
+manual-invalid_stock = Invalid quantity for commodity { $commodity }. Enter zero or a positive number of SCU.
+
+# Manual trading status. $commodity is the numeric commodity identifier.
+manual-invalid_status = Invalid status for commodity { $commodity }. Enter a listed code or clear the field.
+
+# Manual faction affinity is optional and accepts whole numbers only.
+manual-invalid_affinity = Enter a whole number from -100 to 100 for faction affinity or clear the field.
+
 # Manual Report editor. Validation rules for traded prices and optional faction affinity.
 manual-invalid = Enter valid numbers. A traded price must be positive; faction affinity must be an integer from -100 to 100.
 

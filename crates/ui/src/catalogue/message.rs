@@ -163,6 +163,10 @@ messages! {
     ManualScuFor => "manual-scu_for",
     ManualStatusFor => "manual-status_for",
     ManualInvalid => "manual-invalid",
+    ManualInvalidPrice => "manual-invalid_price",
+    ManualInvalidStock => "manual-invalid_stock",
+    ManualInvalidStatus => "manual-invalid_status",
+    ManualInvalidAffinity => "manual-invalid_affinity",
     ManualWorking => "manual-working",
 
     MenuHelp => "menu-help",

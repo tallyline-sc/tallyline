@@ -76,6 +76,34 @@ impl ReferenceDataCache for Cache {
     }
 }
 
+pub(super) struct SellStatusOnly;
+impl ReferenceDataCache for SellStatusOnly {
+    type Error = Box<dyn std::error::Error>;
+
+    fn load(&mut self) -> Result<Vec<CachedReference>, Self::Error> {
+        use tallyline_reference_data::api::model::{StatusLevel, StatusLevels};
+        let mut records = Cache("100").load()?;
+        let sell = StatusLevel {
+            code: std::num::NonZeroU8::new(3).ok_or("Missing status")?,
+            name: "Medium".to_owned(),
+            short_name: "Med".to_owned(),
+            abbreviation: "M".to_owned(),
+        };
+        records.push(CachedReference::new(
+            Timestamp::from_seconds(130),
+            EndpointData::StatusLevels(StatusLevels {
+                buy: Vec::new(),
+                sell: vec![sell],
+            }),
+        ));
+        Ok(records)
+    }
+
+    fn replace(&mut self, _: &CachedReference) -> Result<(), Self::Error> {
+        Err("Read-only references".into())
+    }
+}
+
 pub(super) fn harness(
     order: &[u32],
 ) -> Result<Harness<'static, ShellState>, Box<dyn std::error::Error>> {

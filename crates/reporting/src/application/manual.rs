@@ -8,7 +8,6 @@ use crate::api::model::{Report, ReportId};
 use crate::api::{ReportRepository, RepositoryError};
 use tallyline_reference_data::api::model::ReferenceSnapshot;
 use tallyline_shared_kernel::api::Clock;
-use tallyline_shared_kernel::api::model::TradeSide;
 
 impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
     /// Validates and persists an explicit user edit against its expected version.
@@ -98,11 +97,7 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
             ManualEdit::Status(row, value) => {
                 if let Some(value) = value {
                     let levels = snapshot.status_levels().ok_or(RepositoryError::Invalid)?;
-                    let statuses = match key.side() {
-                        TradeSide::Buy => &levels.buy,
-                        TradeSide::Sell => &levels.sell,
-                    };
-                    if !statuses.iter().any(|level| level.code == value) {
+                    if !levels.contains(key.side(), value) {
                         return Err(RepositoryError::Invalid);
                     }
                 }

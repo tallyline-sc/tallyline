@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Restore a single manual input with Escape. Identify the invalid field and commodity in the accessibility tree. Start exact-value confirmation on Cancel and return focus to the requesting control on dismissal (R-MAN-2, R-UI-12, R-UI-16, R-UI-17, R-UI-17a).
+
 - Check the account again after a new refusal, even when two attempts finish in the same second. A blocked receipt lookup leaves account checks available. Neither check resends a Report (R-SUB-9, R-SUB-11).
 
 - A failed language change keeps the saved language and lets you retry by keyboard. The in-app accessibility tree marks the error as a polite update. Native screen-reader support remains open (R-L10N-1, R-UI-17a).
