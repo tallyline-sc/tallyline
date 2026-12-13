@@ -269,6 +269,86 @@ fn nested_alias_and_direct_import_report_the_cycle_in_dependency_order() {
 }
 
 #[test]
+fn explicit_relative_imports_resolve_from_the_declaring_module_even_in_a_group() {
+    let member = metadata("tallyline-game");
+    let mut files = [
+        source("lib.rs", "mod shop; mod ledger;"),
+        source("shop.rs", "mod screen;"),
+        source(
+            "shop/screen.rs",
+            "use super::super::{ledger::{self as book, Entry}}; pub struct Panel;",
+        ),
+        source(
+            "ledger.rs",
+            "use self::detail::Cell; pub struct Entry; mod detail;",
+        ),
+        source(
+            "ledger/detail.rs",
+            "use super::super::shop::screen::Panel; pub struct Cell;",
+        ),
+    ];
+    let mut absolute = files.clone();
+    absolute[2].text = "use crate::ledger::Entry; pub struct Panel;".to_owned();
+    absolute[3].text = "use crate::ledger::detail::Cell; pub struct Entry; mod detail;".to_owned();
+    absolute[4].text = "use crate::shop::screen::Panel; pub struct Cell;".to_owned();
+    let expected = module_cycles::violations(&member, &absolute);
+    assert_eq!(expected.len(), 1, "{expected:?}");
+    assert!(
+        expected[0]
+            .0
+            .contains("ledger -> ledger::detail -> shop::screen -> ledger"),
+        "{expected:?}"
+    );
+    assert_eq!(module_cycles::violations(&member, &files), expected);
+    files[4].text = "use other::shop::screen::Panel; pub struct Cell;".to_owned();
+    assert!(module_cycles::violations(&member, &files).is_empty());
+}
+
+#[test]
+fn relative_imports_stay_in_their_branch_and_ignore_reexports_and_test_code() {
+    let member = metadata("tallyline-game");
+    let mut files = [
+        source("lib.rs", "mod entry; mod shop { mod entry; mod prices; }"),
+        source(
+            "entry.rs",
+            "use self::nested::Top; mod nested { pub struct Top; }",
+        ),
+        source("shop/entry.rs", "use super::prices::*; pub struct Row;"),
+        source(
+            "shop/prices.rs",
+            "#[cfg(test)] use super::entry::Row; pub(crate) use super::entry as other;",
+        ),
+    ];
+    assert!(module_cycles::violations(&member, &files).is_empty());
+    files[3].text = "use super::entry::{self as items, Row};".to_owned();
+    let findings = module_cycles::violations(&member, &files);
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(
+        findings[0]
+            .0
+            .contains("shop::entry -> shop::prices -> shop::entry"),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn relative_import_from_a_child_can_reach_a_declared_root_type() {
+    let files = [
+        source(
+            "lib.rs",
+            "use self::entry::Value; mod entry; pub struct Root(Value);",
+        ),
+        source("entry.rs", "use super::Root; pub struct Value(Box<Root>);"),
+    ];
+    let findings = module_cycles::violations(&metadata("tallyline-game"), &files);
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(
+        findings[0].0.contains("crate -> entry -> crate"),
+        "{findings:?}"
+    );
+}
+
+#[test]
 fn targets_follow_inline_modules_directory_roots_and_explicit_paths_without_test_edges() {
     let member = metadata("tallyline-game");
     let mut files = [

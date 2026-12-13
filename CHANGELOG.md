@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Check explicit `self` and `super` imports for module cycles in the architecture gate. Submission results use the shared job identifier directly.
+
 - Export the commented British English translation template, manifest and licence offline with `tallyline --export-language-template <absolute-directory>`. An existing `en-GB` folder stays untouched.
 
 - Inspect wide or tall manual screenshot regions at full size, even when they exceed a single texture. Privacy confirmation stays unavailable if the entire region cannot be displayed.

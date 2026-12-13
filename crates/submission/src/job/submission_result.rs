@@ -3,10 +3,9 @@
 
 //! Closed transport results and durable recovery reasons.
 
-use super::submission_job::JobId;
 use crate::api::model::{SubmissionAccountCheck, SubmissionAccountEvidence, SubmissionRejection};
 use crate::api::model::{UexErrorCode, VerifiedUexReport};
-use tallyline_shared_kernel::api::model::UexReportId;
+use tallyline_shared_kernel::api::model::{SubmissionJobId, UexReportId};
 
 /// A closed transport result without speculative UEX row identities.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -32,7 +31,7 @@ pub enum SubmissionResult {
         reason: SubmissionPauseReason,
     },
     /// A duplicate is evidence that this earlier uncertain attempt may have arrived.
-    DuplicateEvidence(JobId),
+    DuplicateEvidence(SubmissionJobId),
     /// An unlisted HTTP-429 status remains visible while processing was excluded.
     RateLimitedCode(UexErrorCode),
     /// A held refusal was resolved by a later read-only receipt check.

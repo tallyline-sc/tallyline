@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Module dependencies collected from private crate-root imports in each Cargo target.
+//! Dependencies from private module imports with explicit roots in each Cargo target.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -13,7 +13,7 @@ use crate::guard::SourceFile;
 use crate::module_sources::{Files, Imports, ROOT};
 use crate::{dependency_cycles, module_sources, workspace};
 
-/// Checks private `use crate::…` imports between modules of each library and binary.
+/// Checks private module imports rooted at `crate`, `self` or `super` in each library and binary.
 #[must_use]
 pub fn violations(metadata: &str, files: &[SourceFile]) -> Vec<Violation> {
     let document = match serde_json::from_str::<Value>(metadata) {

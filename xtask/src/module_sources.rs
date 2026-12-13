@@ -83,7 +83,7 @@ impl Target<'_> {
                 && !test_only(&item.attrs)
             {
                 rust_items::for_each_import(&item.tree, &mut Vec::new(), &mut |path, name, _| {
-                    if let Some(target) = import_path(path, name) {
+                    if let Some(target) = import_path(module, path, name) {
                         dependencies.insert(target);
                     }
                     Ok(())
@@ -178,18 +178,47 @@ fn explicit_path(attrs: &[Attribute]) -> Result<Option<PathBuf>, String> {
     Err("expected literal module path".to_owned())
 }
 
-fn import_path(path: &[&Ident], name: Option<&Ident>) -> Option<String> {
+fn import_path(module: &str, path: &[&Ident], name: Option<&Ident>) -> Option<String> {
     let (head, tail) = path.split_first()?;
-    if *head != "crate" {
-        return None;
-    }
-    Some(
-        tail.iter()
+    let (base, suffix) = if *head == ROOT {
+        (ROOT, tail)
+    } else if *head == "self" {
+        (module, tail)
+    } else if *head == "super" {
+        let levels = path
+            .iter()
             .copied()
-            .chain(name)
-            .filter(|ident| *ident != "self")
-            .map(|ident| ident.unraw().to_string())
-            .collect::<Vec<_>>()
-            .join("::"),
-    )
+            .take_while(|ident| *ident == "super")
+            .count();
+        (ancestor(module, levels)?, path.get(levels..)?)
+    } else {
+        return None;
+    };
+    let mut target = if base == ROOT {
+        String::new()
+    } else {
+        base.to_owned()
+    };
+    for ident in suffix
+        .iter()
+        .copied()
+        .chain(name)
+        .filter(|ident| *ident != "self")
+    {
+        if !target.is_empty() {
+            target.push_str("::");
+        }
+        target.push_str(&ident.unraw().to_string());
+    }
+    Some(target)
+}
+
+fn ancestor(mut module: &str, levels: usize) -> Option<&str> {
+    for _ in 0..levels {
+        if module == ROOT {
+            return None;
+        }
+        module = module.rsplit_once("::").map_or(ROOT, |(parent, _)| parent);
+    }
+    Some(module)
 }
