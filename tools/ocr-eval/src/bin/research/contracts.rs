@@ -3,7 +3,7 @@
 
 //! Recorded own-process lifecycle fixtures without native readers.
 
-use super::{docker, files};
+use super::{docker, files, workers};
 use std::{
     path::PathBuf,
     process::Command,
@@ -52,7 +52,38 @@ pub(super) fn fixture(mode: &str) -> Result<String, String> {
     }
 }
 
+fn worker_shutdown() -> Result<(), String> {
+    const BUDGET: Duration = Duration::from_secs(2);
+    const EXIT_DELAY: Duration = Duration::from_millis(50);
+    let (result, observed) = std::sync::mpsc::sync_channel(0);
+    let (release, held) = std::sync::mpsc::sync_channel(1);
+    let worker = std::thread::spawn(move || {
+        result.send(())?;
+        held.recv_timeout(BUDGET)
+            .map_err(|_| std::sync::mpsc::SendError(()))?;
+        std::thread::sleep(EXIT_DELAY);
+        Ok(())
+    });
+    observed
+        .recv_timeout(BUDGET)
+        .map_err(|_| "worker result unavailable")?;
+    let premature = workers::finished_by(&worker, Instant::now());
+    release.send(()).map_err(|_| "worker release failed")?;
+    let mut failure = None;
+    workers::join_pipe(worker, "recorded", Instant::now() + BUDGET, &mut failure)?;
+    if premature {
+        return Err("result acknowledged as thread exit".to_owned());
+    }
+    match failure {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
+}
+
 pub(super) fn run(mode: &str) -> Result<(), String> {
+    if mode == "worker-shutdown" {
+        return worker_shutdown();
+    }
     if !matches!(
         mode,
         "deadline"
@@ -165,7 +196,10 @@ pub(super) fn run(mode: &str) -> Result<(), String> {
         _ => false,
     };
     if !passed {
-        return Err(format!("recorded lifecycle contract failed: {mode}"));
+        return Err(format!(
+            "recorded lifecycle contract failed: {mode}, failure={:?}, exit={:?}, input bytes={:?}",
+            output.failure, output.code, output.input_bytes
+        ));
     }
     Ok(())
 }

@@ -12,6 +12,7 @@ mod formats;
 mod native;
 mod plan;
 mod probe;
+mod workers;
 
 use std::path::Path;
 

@@ -3,7 +3,8 @@
 
 //! Fixed local Docker endpoint and bounded owned-process lifecycle.
 
-use super::{files, plan};
+use super::workers::POLL;
+use super::{files, plan, workers};
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -19,8 +20,8 @@ const DOCKER: &str = "C:/Program Files/Docker/Docker/resources/bin/docker.exe";
 const WSL: &str = "C:/Windows/System32/wsl.exe";
 const ENDPOINT: &str = "npipe:////./pipe/dockerDesktopLinuxEngine";
 const KERNEL: &str = "6.18.33.2-microsoft-standard-WSL2";
-const POLL: Duration = Duration::from_millis(25);
 const CONTROL_TIMEOUT: Duration = Duration::from_secs(15);
+const PIPE_SHUTDOWN: Duration = Duration::from_secs(1);
 
 pub(super) struct Output {
     pub(super) bytes: Vec<u8>,
@@ -287,8 +288,10 @@ pub(super) fn bounded(
             failure = Some("private stdin admission refused".to_owned());
         }
         reap(&mut child)?;
+        let shutdown = Instant::now() + PIPE_SHUTDOWN;
+        let remaining = || shutdown.saturating_duration_since(Instant::now());
         if output.is_none() {
-            match receiver.recv_timeout(Duration::from_secs(1)) {
+            match receiver.recv_timeout(remaining()) {
                 Ok((bytes, error)) => {
                     output = Some(bytes);
                     if failure.is_none() {
@@ -299,7 +302,7 @@ pub(super) fn bounded(
             }
         }
         if !written {
-            match write_receiver.recv_timeout(Duration::from_secs(1)) {
+            match write_receiver.recv_timeout(remaining()) {
                 Ok(Ok(InputWritten::Complete(count))) => input_bytes = Some(count),
                 Ok(Ok(InputWritten::Refused)) => {
                     input_bytes = Some(0);
@@ -316,7 +319,7 @@ pub(super) fn bounded(
             }
         }
         if diagnostic.is_none() {
-            match diagnostic_receiver.recv_timeout(Duration::from_secs(1)) {
+            match diagnostic_receiver.recv_timeout(remaining()) {
                 Ok((bytes, error)) => {
                     diagnostic = Some(bytes);
                     if failure.is_none() {
@@ -326,32 +329,11 @@ pub(super) fn bounded(
                 Err(_) => failure = Some("source build stderr drain did not terminate".to_owned()),
             }
         }
-        if let Some(reader) = diagnostic_reader {
-            if reader.is_finished() {
-                reader
-                    .join()
-                    .map_err(|_| "source build stderr worker panicked")?
-                    .map_err(|_| "source build stderr receiver unavailable")?;
-            } else {
-                failure = Some("source build stderr worker shutdown incomplete".to_owned());
-            }
+        if let Some(stderr) = diagnostic_reader {
+            workers::join_pipe(stderr, "source build stderr", shutdown, &mut failure)?;
         }
-        if reader.is_finished() {
-            reader
-                .join()
-                .map_err(|_| "stdout worker panicked")?
-                .map_err(|_| "stdout result receiver unavailable")?;
-        } else {
-            failure = Some("stdout worker shutdown incomplete".to_owned());
-        }
-        if writer.is_finished() {
-            writer
-                .join()
-                .map_err(|_| "stdin worker panicked")?
-                .map_err(|_| "stdin result receiver unavailable")?;
-        } else {
-            failure = Some("stdin worker shutdown incomplete".to_owned());
-        }
+        workers::join_pipe(reader, "stdout", shutdown, &mut failure)?;
+        workers::join_pipe(writer, "stdin", shutdown, &mut failure)?;
         Ok(Output {
             bytes: output.unwrap_or_default(),
             stderr: diagnostic.unwrap_or_default(),
@@ -617,10 +599,7 @@ impl Docker {
         }
 
         let sample_end = Instant::now() + Duration::from_secs(50);
-        while !sampler.is_finished() && Instant::now() < sample_end {
-            thread::sleep(POLL);
-        }
-        if !sampler.is_finished() {
+        if !workers::finished_by(&sampler, sample_end) {
             return Err("owned resource sampler exceeded its shutdown deadline".to_owned());
         }
         sampler.join().map_err(|_| "resource sampler panicked")?;
