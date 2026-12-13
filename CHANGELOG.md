@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Exclude clipped cards from row extraction and assess supplied price and location ink heights in decoded pixels, even on magnified or tilted panels (R-OCR-11, R-OCR-17).
+
 - Recognise outlined cargo sizes as a second terminal clue and distinguish missing English labels from a screen without terminal clues after an unsuccessful fit (R-OCR-16).
 
 - Check the repository’s Git LFS exclusion during builds so a missing or narrowed rule cannot silently enable automatic corpus downloads (O-43).

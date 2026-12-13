@@ -66,6 +66,16 @@ Each upright panel has its own fixed 256-bin histogram. For each filtered RGB pi
 
 `normalised_luma()` streams the masked raster in row-major order for layout work. It clamps to the measured interval and maps it linearly onto 0–255 with the same rounding rule. Equal levels or absent measurements yield no stream. The recogniser and crop dump keep the original masked RGB samples. Synthetic tests in [panel_tone.rs](../crates/recognition/tests/panel_tone.rs) cover separate panel levels, rank boundaries, colour weights, masked filter footprints and the flat case.
 
+## Card completeness and text size
+
+[`assess_layout`](../crates/recognition/src/card_layout.rs) evaluates one prepared capture and up to 128 supplied candidates. `ListViewport` starts below the tabs and ends at the lower shop frame. Use a positive clearance of 1–499 thousandths of the larger of the two side heights. The caller supplies the fraction explicitly. The 50 used in [tests](../crates/recognition/tests/card_layout.rs) is a synthetic example. The production profile still needs calibration.
+
+Supply border heights at both rectified panel edges. Both borders must be detected and both ends must clear the viewport by at least the margin. An estimated border or insufficient clearance gives `PartialCard`, even with legible fields. A partial can provide only a gap hint when its whole name, including any second line, fits between both borders and clears the viewport margin. No price measurements from partials enter the result. Decisions keep their input indices. Only complete cards appear in `complete_indices()`, ordered by upper border at the centre of the panel.
+
+[Text size](../crates/recognition/src/text_height.rs) uses independently supplied ink spans at the actual digit columns, strictly inside the interpolated card edges. Use an empty slice for an unavailable measurement. A detector box, a resized line or a CTC interval cannot establish ink height. The projective displacement between the top and bottom is calculated before rounding the two absolute positions. Both source axes contribute to the distance in the decoded raster, including when intake reduced its resolution. [Tests](../crates/recognition/tests/card_layout/text_height.rs) exercise perspective, magnification, tilted borders and exact threshold neighbours.
+
+The smallest observed complete-card height below 6 px means `TextTooSmall` and requires correction. Otherwise, a missing complete-card measurement or no complete cards gives `Unmeasured`. Missing evidence cannot qualify a field for automatic acceptance. With all measurements present, a minimum below 8 px gives `SmallText` and requires at least confirmation. At 8 px and above `Normal` removes only the size restriction. `location_text_size` applies the same thresholds to the separate location panel. An invalid viewport, contradictory borders, invalid measured spans or more than 128 spans in one assessed field refuse the whole respective assessment. The result contains no recognised values or pixels.
+
 ## Offline crop dump
 
 Run the existing eval package with explicit files and a new absolute output directory:
@@ -104,6 +114,6 @@ Each invocation admits exactly one capture, two crops and one metadata file. Geo
 
 The tool explicitly reports text size as unavailable/not measured and tone as unavailable/uncalibrated. Missing source price-cap measurements, profile SDR references and paired tone thresholds cannot become absolute-RGB classifications, clipped-highlight findings on ordinary SDR glyphs, resolution coverage or confidence changes. Images, Golden values, verified flags, Fan Kit assets, licences and dependency pins are unchanged.
 
-Inventory cap measurement in the reader, anchor-constrained luma-gradient frame fitting, profile target-size selection, viewport and card layout, and complete-card text measurements remain open. Tone calibration, confidence, repair, fusion, stitching, Scan persistence and capture lifecycle are outside this source slice.
+Inventory cap measurement in the reader, anchor-constrained luma-gradient frame fitting, profile target-size selection and automatic viewport, border and glyph detection remain open. The layout assessment uses supplied geometry. Tone calibration, confidence, repair, fusion, stitching, Scan persistence and capture lifecycle remain open.
 
 Before a new raw-read sweep, independently place/review geometry and inspect dumps for **all 174 available public captures**, recording missing/failed/refused cases rather than selecting successful crops. Start development review with all 89 complete/partial observations in the 19 MIC-L2/Orbituary additions (62 complete, 27 partial); they are inspected development data, not an untouched holdout. Cargo-only clipping stays partial. No corpus-wide crop review or model inference has been performed by this implementation, and no geometry proposal is automatically promoted to verified Golden data.
