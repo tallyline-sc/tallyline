@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_inputs": {
-    "Cargo.lock": "e281db62fb23ad93e602b2e1c797c86da77a1588d91aedfd676bd5fe3751e65a",
+    "Cargo.lock": "c296203e63d7368fc412e7b1b8886e70126862444a602d14ab2e98bc89e4a330",
     "NOTICE": "9ff446b92ef0748e1e31150a8f8a826cd6de3d04017fa932bb555c7a60262456",
     "supply-chain/notices.toml": "853c70ed7e6f8f62a14b84820ed164b163ae0b3114bd87512811bd35699c3784",
     "Cargo.toml": "16d068ae7b87a3c3cbe6f773f0428c80cdc5feb35f69ab866ad591cba304f8b0",
@@ -17,7 +17,7 @@
     "crates/egui/assets/tabler.svg": "a27383199a6877fba6d6a80ba0028f185f76a525acf8a89c94550599699b069d",
     "crates/game/Cargo.toml": "13c7f3f89c6f97b7acb978f1e60fedbee078aa6965f35469ee19dc9f4deb9d64",
     "crates/reference-data/Cargo.toml": "5637afce81ff3272b6d91fbed5a5ae582556558945400008ed9959baf2b30fd3",
-    "crates/reporting/Cargo.toml": "24b7c64490023815d8f1c83d56e586e352390f8b8658395fab2a32b01f5bee13",
+    "crates/reporting/Cargo.toml": "4a6c9ddda388c3c483944340170badaf3345b750ff0295617e2fcc2e4ea8d1d0",
     "crates/shared-kernel/Cargo.toml": "191aed52719cb99e10366c9f8a497be0b56c6aeec823b01cf09ef5e38ce6596d",
     "crates/submission/Cargo.toml": "8a04bf0e4db0354f3707ac97be94c1f21f9deec6ad507c0ec1a3d6e6831905e0",
     "crates/ui/Cargo.toml": "3cda8056a5a9df182efe6518a3c818824a9a50244f127d67768f917bb18a69e1",

@@ -587,8 +587,19 @@ fn r_api_6__environment_snapshots_physically_remove_live_averages_and_remain_imm
     assert!(ptu.commodities("unmatched").is_empty());
     let live = application.snapshot(UexEnvironment::Live);
     assert_eq!(live.commodities("").len(), 1);
+    assert!(live.commodity(CommodityId(7)).is_none());
     assert_eq!(
-        live.commodities("")[0].average_price(UexEnvironment::Live, TradeSide::Buy),
+        ptu.commodity(CommodityId(7)),
+        Some(ptu.commodities("TEST")[0])
+    );
+    assert_eq!(
+        ptu.commodity(CommodityId(8))
+            .and_then(|item| item.average_price(UexEnvironment::Live, TradeSide::Buy)),
+        None
+    );
+    assert_eq!(
+        live.commodity(CommodityId(8))
+            .and_then(|item| item.average_price(UexEnvironment::Live, TradeSide::Buy)),
         Some("120".parse().unwrap())
     );
     application
@@ -601,6 +612,14 @@ fn r_api_6__environment_snapshots_physically_remove_live_averages_and_remain_imm
         )]))
         .unwrap();
     application.refresh_failed(Endpoint::Commodities);
+    assert!(live.commodity(CommodityId(8)).is_some());
+    assert!(live.commodity(CommodityId(9)).is_none());
+    assert!(
+        application
+            .snapshot(UexEnvironment::Live)
+            .commodity(CommodityId(9))
+            .is_some()
+    );
     assert_eq!(ptu.commodities("same").len(), 2);
     assert_eq!(
         ptu.fetched_at(Endpoint::Commodities),

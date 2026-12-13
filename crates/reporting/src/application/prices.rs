@@ -20,15 +20,17 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
         snapshot: &ReferenceSnapshot,
     ) -> Result<Vec<PriceAssessment>, RepositoryError> {
         let report = self.draft_for_reference(id, snapshot)?;
-        Ok(self.price_assessments(&report, snapshot))
+        self.price_assessments(&report, snapshot)
     }
     pub(super) fn price_assessments(
         &self,
         report: &Report,
         snapshot: &ReferenceSnapshot,
-    ) -> Vec<PriceAssessment> {
-        self.manual_reviewer()
-            .price_assessments(report, snapshot, self.clock.now())
+    ) -> Result<Vec<PriceAssessment>, RepositoryError> {
+        let assessor =
+            self.manual_reviewer()
+                .deviations(report.key(), snapshot, self.clock.now())?;
+        Ok(assessor.prices(report.rows()))
     }
 }
 
@@ -49,7 +51,7 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
             return Err(RepositoryError::Conflict);
         }
         let assessment = self
-            .price_assessments(&report, snapshot)
+            .price_assessments(&report, snapshot)?
             .into_iter()
             .find(|assessment| assessment.row() == row)
             .ok_or(RepositoryError::Invalid)?;
@@ -79,7 +81,7 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
         if report.version() != expected {
             return Err(RepositoryError::Conflict);
         }
-        let assessments = self.price_assessments(&report, snapshot);
+        let assessments = self.price_assessments(&report, snapshot)?;
         if assessments
             .iter()
             .any(|assessment| assessment.unavailable().is_some())

@@ -3,14 +3,11 @@
 
 //! Repository-independent numeric review with one explicit policy and assessment time.
 
-use crate::api::RepositoryError;
-use crate::api::model::{
-    ManualReview, PriceAssessment, Report, ReportKey, StockAssessment, StockSettings,
-};
-use crate::price_assessment::PriceReference;
+use crate::api::model::{ManualReview, Report, ReportKey, StockSettings};
+use crate::api::{DeviationAssessor, RepositoryError};
 use tallyline_game::api::model::EnvironmentMapping;
 use tallyline_reference_data::api::model::{ReferenceSnapshot, ScuTolerance};
-use tallyline_shared_kernel::api::model::{CommodityId, Percent, Timestamp};
+use tallyline_shared_kernel::api::model::{Percent, Timestamp};
 
 /// Immutable review policy shared by Draft editing and atomic release/send workflows.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,25 +40,22 @@ impl ManualReviewer {
         snapshot: &ReferenceSnapshot,
         now: Timestamp,
     ) -> Result<ManualReview, RepositoryError> {
-        if self.mapping.environment(report.key().environment()) != snapshot.environment() {
-            return Err(RepositoryError::Invalid);
-        }
-        let prices = self.price_assessments(&report, snapshot, now);
+        let assessor = self.deviations(report.key(), snapshot, now)?;
+        let prices = assessor.prices(report.rows());
         if prices
             .iter()
             .any(|assessment| assessment.unavailable().is_some())
         {
             return Err(RepositoryError::AssessmentUnavailable);
         }
-        let stocks =
-            self.stock_assessments(&report, snapshot, now, self.stock_settings.tolerance());
+        let stocks = assessor.stocks(report.rows());
         if stocks
             .iter()
             .any(|assessment| assessment.unavailable().is_some())
         {
             return Err(RepositoryError::AssessmentUnavailable);
         }
-        let statuses = self.status_assessments(&report, snapshot, now);
+        let statuses = assessor.statuses(report.rows());
         let next = report
             .reassess_prices(&prices, snapshot.environment())
             .and_then(|report| report.reassess_stocks(&stocks, snapshot.environment()))
@@ -70,20 +64,14 @@ impl ManualReviewer {
         let accepted_references = next
             .rows()
             .iter()
-            .filter_map(|row| {
-                match snapshot.prior_reference(
-                    next.key().terminal(),
-                    row.commodity(),
-                    next.key().side(),
-                ) {
-                    Some(tallyline_reference_data::api::model::PriorReference::AcceptedLocal(
-                        prior,
-                    )) => Some(crate::manual_review::AcceptedReference {
-                        row: row.id(),
-                        prior: prior.clone(),
-                    }),
-                    _ => None,
-                }
+            .filter_map(|row| match assessor.prior(row) {
+                Some(tallyline_reference_data::api::model::PriorReference::AcceptedLocal(
+                    prior,
+                )) => Some(crate::manual_review::AcceptedReference {
+                    row: row.id(),
+                    prior: prior.clone(),
+                }),
+                _ => None,
             })
             .collect();
         Ok(ManualReview::new(
@@ -103,116 +91,35 @@ impl ManualReviewer {
     ) -> tallyline_reference_data::api::model::UexEnvironment {
         self.mapping.environment(channel)
     }
-    pub(crate) fn price_assessments(
+    /// Binds observed and user-entered values to the same reference policy.
+    ///
+    /// # Errors
+    /// Refuses a snapshot from a different mapped environment.
+    pub fn deviations<'a>(
         &self,
-        report: &Report,
-        snapshot: &ReferenceSnapshot,
+        key: ReportKey,
+        snapshot: &'a ReferenceSnapshot,
         now: Timestamp,
-    ) -> Vec<PriceAssessment> {
-        let tolerance = snapshot.effective_price_tolerance(self.price_tolerance_override);
-        let staleness = snapshot.effective_staleness(None);
-        report
-            .rows()
-            .iter()
-            .filter_map(|row| {
-                let value = row.price()?;
-                Some(PriceAssessment::assess(
-                    row.id(),
-                    value,
-                    reference_price(snapshot, report.key(), row.commodity()),
-                    tolerance,
-                    now,
-                    staleness,
-                ))
-            })
-            .collect()
+    ) -> Result<DeviationAssessor<'a>, RepositoryError> {
+        self.with_stock_tolerance(key, snapshot, now, self.stock_settings.tolerance())
     }
 
-    pub(crate) fn stock_assessments(
+    pub(crate) fn with_stock_tolerance<'a>(
         &self,
-        report: &Report,
-        snapshot: &ReferenceSnapshot,
+        key: ReportKey,
+        snapshot: &'a ReferenceSnapshot,
         now: Timestamp,
-        tolerance: ScuTolerance,
-    ) -> Vec<StockAssessment> {
-        let staleness = snapshot.effective_staleness(None);
-        report
-            .rows()
-            .iter()
-            .filter_map(|row| {
-                let value = row.stock()?;
-                let prior = snapshot.prior_reference(
-                    report.key().terminal(),
-                    row.commodity(),
-                    report.key().side(),
-                );
-                Some(StockAssessment::assess(
-                    row.id(),
-                    value,
-                    prior,
-                    tolerance,
-                    now,
-                    staleness,
-                ))
-            })
-            .collect()
-    }
-
-    pub(crate) fn status_assessments(
-        &self,
-        report: &Report,
-        snapshot: &ReferenceSnapshot,
-        now: Timestamp,
-    ) -> Vec<crate::api::model::StatusAssessment> {
-        report
-            .rows()
-            .iter()
-            .filter_map(|row| {
-                let value = row.status()?;
-                let prior = snapshot.prior_reference(
-                    report.key().terminal(),
-                    row.commodity(),
-                    report.key().side(),
-                );
-                let reference = prior.and_then(|prior| prior.values().status);
-                let age = prior
-                    .filter(|_| reference.is_some())
-                    .and_then(|prior| now.millis().checked_sub(prior.modified_at().millis()));
-                Some(crate::api::model::StatusAssessment::assess(
-                    row.id(),
-                    value,
-                    reference,
-                    age,
-                    snapshot.effective_staleness(None).days(),
-                ))
-            })
-            .collect()
-    }
-}
-
-fn reference_price(
-    snapshot: &ReferenceSnapshot,
-    key: ReportKey,
-    commodity: CommodityId,
-) -> Option<PriceReference> {
-    snapshot
-        .prior_reference(key.terminal(), commodity, key.side())
-        .map(PriceReference::terminal)
-        .or_else(|| {
-            snapshot
-                .commodities("")
-                .into_iter()
-                .find(|item| item.id() == commodity)
-                .and_then(|item| item.average_price(snapshot.environment(), key.side()))
-                .map(PriceReference::average)
-        })
-}
-
-impl ManualReviewer {
-    pub(crate) fn environment(
-        &self,
-        channel: tallyline_game::api::model::GameEnvironment,
-    ) -> tallyline_shared_kernel::api::model::UexEnvironment {
-        self.mapping.environment(channel)
+        stock_tolerance: ScuTolerance,
+    ) -> Result<DeviationAssessor<'a>, RepositoryError> {
+        if self.environment_for(key.environment()) != snapshot.environment() {
+            return Err(RepositoryError::Invalid);
+        }
+        Ok(DeviationAssessor::new(
+            key,
+            snapshot,
+            now,
+            self.price_tolerance_override,
+            stock_tolerance,
+        ))
     }
 }

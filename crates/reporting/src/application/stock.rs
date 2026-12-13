@@ -21,16 +21,21 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
         tolerance: ScuTolerance,
     ) -> Result<Vec<StockAssessment>, RepositoryError> {
         let report = self.draft_for_reference(id, snapshot)?;
-        Ok(self.stock_assessments(&report, snapshot, tolerance))
+        self.stock_assessments(&report, snapshot, tolerance)
     }
     pub(super) fn stock_assessments(
         &self,
         report: &Report,
         snapshot: &ReferenceSnapshot,
         tolerance: ScuTolerance,
-    ) -> Vec<StockAssessment> {
-        self.manual_reviewer()
-            .stock_assessments(report, snapshot, self.clock.now(), tolerance)
+    ) -> Result<Vec<StockAssessment>, RepositoryError> {
+        let assessor = self.manual_reviewer().with_stock_tolerance(
+            report.key(),
+            snapshot,
+            self.clock.now(),
+            tolerance,
+        )?;
+        Ok(assessor.stocks(report.rows()))
     }
 }
 
@@ -51,7 +56,7 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
             return Err(RepositoryError::Conflict);
         }
         let assessment = self
-            .stock_assessments(&report, snapshot, self.stock_settings.tolerance())
+            .stock_assessments(&report, snapshot, self.stock_settings.tolerance())?
             .into_iter()
             .find(|assessment| assessment.row() == row)
             .ok_or(RepositoryError::Invalid)?;
@@ -82,7 +87,7 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
             return Err(RepositoryError::Conflict);
         }
         let assessments =
-            self.stock_assessments(&report, snapshot, self.stock_settings.tolerance());
+            self.stock_assessments(&report, snapshot, self.stock_settings.tolerance())?;
         if assessments
             .iter()
             .any(|assessment| assessment.unavailable().is_some())

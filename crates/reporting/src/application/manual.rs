@@ -72,10 +72,7 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
         }
         let result = match *edit {
             ManualEdit::AddCommodity(commodity) => {
-                let known = snapshot
-                    .commodities("")
-                    .iter()
-                    .any(|item| item.id() == commodity)
+                let known = snapshot.commodity(commodity).is_some()
                     || snapshot
                         .terminal_priors(key.terminal())
                         .is_some_and(|priors| {

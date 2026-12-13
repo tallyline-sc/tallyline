@@ -10,6 +10,7 @@ mod application;
 mod assessment;
 mod attachment;
 mod confirmation;
+mod deviation_assessor;
 mod price_assessment;
 mod report;
 

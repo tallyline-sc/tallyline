@@ -188,7 +188,7 @@ impl ManualReviewer {
     ) -> SubmissionGate {
         let running_mismatch = context
             .running_channel
-            .is_some_and(|channel| self.environment(channel) != snapshot.environment());
+            .is_some_and(|channel| self.environment_for(channel) != snapshot.environment());
         let (reviewed, review, error) = match self.reassess(report.clone(), snapshot, now) {
             Ok(review) => (review.report().clone(), Some(review), None),
             Err(error) => (report.clone(), None, Some(error)),
@@ -354,7 +354,6 @@ impl SubmissionGate {
         {
             blocks.push(ReleaseBlockReason::UnknownTerminal);
         }
-        let commodities = self.snapshot.commodities("");
         let statuses = self.snapshot.status_levels();
         if statuses.is_none() {
             blocks.push(ReleaseBlockReason::StatusVocabularyUnavailable);
@@ -366,10 +365,7 @@ impl SubmissionGate {
             {
                 blocks.push(ReleaseBlockReason::UnsupportedStock(row.id()));
             }
-            if !commodities
-                .iter()
-                .any(|commodity| commodity.id() == row.commodity())
-            {
+            if self.snapshot.commodity(row.commodity()).is_none() {
                 blocks.push(ReleaseBlockReason::UnknownCommodity(row.id()));
             }
             if let Some(status) = row.status()

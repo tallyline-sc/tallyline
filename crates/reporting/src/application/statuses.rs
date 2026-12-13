@@ -18,15 +18,17 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
         snapshot: &ReferenceSnapshot,
     ) -> Result<Vec<crate::api::model::StatusAssessment>, RepositoryError> {
         let report = self.draft_for_reference(id, snapshot)?;
-        Ok(self.status_assessments(&report, snapshot))
+        self.status_assessments(&report, snapshot)
     }
     pub(super) fn status_assessments(
         &self,
         report: &Report,
         snapshot: &ReferenceSnapshot,
-    ) -> Vec<crate::api::model::StatusAssessment> {
-        self.manual_reviewer()
-            .status_assessments(report, snapshot, self.clock.now())
+    ) -> Result<Vec<crate::api::model::StatusAssessment>, RepositoryError> {
+        let assessor =
+            self.manual_reviewer()
+                .deviations(report.key(), snapshot, self.clock.now())?;
+        Ok(assessor.statuses(report.rows()))
     }
 }
 
@@ -47,7 +49,7 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
             return Err(RepositoryError::Conflict);
         }
         let assessment = self
-            .status_assessments(&report, snapshot)
+            .status_assessments(&report, snapshot)?
             .into_iter()
             .find(|item| item.row() == row)
             .ok_or(RepositoryError::Invalid)?;
@@ -74,7 +76,7 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
         if report.version() != expected {
             return Err(RepositoryError::Conflict);
         }
-        let assessments = self.status_assessments(&report, snapshot);
+        let assessments = self.status_assessments(&report, snapshot)?;
         let next = report
             .reassess_status(&assessments, snapshot.environment())
             .map_err(|_| RepositoryError::Invalid)?;

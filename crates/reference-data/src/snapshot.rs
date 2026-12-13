@@ -87,25 +87,37 @@ impl ReferenceSnapshot {
         self.environment
     }
 
+    /// Returns one commodity from this environment's immutable vocabulary.
+    #[must_use]
+    pub fn commodity(
+        &self,
+        id: tallyline_shared_kernel::api::model::CommodityId,
+    ) -> Option<&Commodity> {
+        self.commodity_entries().find(|item| item.id() == id)
+    }
+
     /// Returns matching commodities with no LIVE average retained in a PTU snapshot.
     #[must_use]
     pub fn commodities(&self, query: &str) -> Vec<&Commodity> {
         let query = query.to_lowercase();
-        self.entries
-            .iter()
-            .flat_map(|entry| match entry.data() {
-                EndpointData::Commodities(items) => items.as_slice(),
-                EndpointData::Terminals(_)
-                | EndpointData::GameVersions(_)
-                | EndpointData::StatusLevels(_)
-                | EndpointData::Parameters(_)
-                | EndpointData::TerminalPriors(_) => &[],
-            })
+        self.commodity_entries()
             .filter(|item| {
-                item.name().to_lowercase().contains(&query)
+                query.is_empty()
+                    || item.name().to_lowercase().contains(&query)
                     || item.code().to_lowercase().contains(&query)
             })
             .collect()
+    }
+
+    fn commodity_entries(&self) -> impl Iterator<Item = &Commodity> {
+        self.entries.iter().flat_map(|entry| match entry.data() {
+            EndpointData::Commodities(items) => items.as_slice(),
+            EndpointData::Terminals(_)
+            | EndpointData::GameVersions(_)
+            | EndpointData::StatusLevels(_)
+            | EndpointData::Parameters(_)
+            | EndpointData::TerminalPriors(_) => &[],
+        })
     }
 
     /// Searches selectable terminal labels and location context for this environment.
