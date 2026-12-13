@@ -17,19 +17,15 @@ use tallyline_submission::api::model::{
 use tallyline_ui::api::Catalogue;
 use tallyline_ui::api::model::{QueueCommand, SubmissionQueue, WithdrawalSnapshot};
 
+#[path = "../resources/translation.rs"]
+mod translation;
+
 pub(super) fn german_row(id: &str) -> Option<String> {
-    use fluent_bundle::{FluentArgs, FluentBundle, FluentResource};
-    let resource =
-        FluentResource::try_new(include_str!("../../languages/de-DE/queue.ftl").to_owned()).ok()?;
-    let mut bundle = FluentBundle::new(vec!["de-DE".parse().ok()?]);
-    bundle.set_use_isolating(false);
-    bundle.add_resource(resource).ok()?;
-    let mut args = FluentArgs::new();
-    args.set("job", "9");
-    args.set("row", "1");
-    let mut errors = Vec::new();
-    let value = bundle.format_pattern(bundle.get_message(id)?.value()?, Some(&args), &mut errors);
-    errors.is_empty().then(|| value.into_owned())
+    translation::german(
+        include_str!("../../languages/de-DE/queue.ftl"),
+        id,
+        &[("job", "9"), ("row", "1")],
+    )
 }
 
 struct Fixed;

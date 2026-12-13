@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Announce new price, stock and status decisions in the internal accessibility tree. Keep typing and F8 navigation available across reference changes and discard superseded decision notices (R-UI-12, R-UI-16, R-UI-17a).
+
 - Show UEX staff guidance in the status bar and in Manual Report for the chosen environment. Keep the active search or price field visible when the message changes (R-UI-8, R-UI-16).
 
 - Identify blocked rows and their commodities in both interface languages. Keep review actions bound to the selected Draft and destination. Explain invalid screenshot times at the field and show newly uncertain submissions without taking focus (R-VAL-8, R-UI-16, R-UI-17, R-UI-17a).

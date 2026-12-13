@@ -6,6 +6,7 @@
 #[path = "../resources/reporting.rs"]
 mod shared;
 
+use egui_kittest::kittest::Queryable;
 use shared::{Cache, Fixed, Repository};
 pub use shared::{empty_snapshot, outdated, review_prices};
 use tallyline_reference_data::api::ReferenceApplication;
@@ -15,6 +16,7 @@ use tallyline_reference_data::api::model::{
 use tallyline_reporting::api::ReportingApplication;
 use tallyline_reporting::api::model::{ManualReview, Report, ReportId};
 use tallyline_shared_kernel::api::model::{CommodityId, Timestamp};
+use tallyline_ui::api::{Catalogue, ShellState};
 
 pub fn review() -> Result<(ManualReview, ReferenceSnapshot), Box<dyn std::error::Error>> {
     review_prices("200", "100")
@@ -73,17 +75,15 @@ pub fn execute(
 }
 
 pub fn harness(
-    shell: tallyline_ui::api::ShellState,
-) -> Result<egui_kittest::Harness<'static, tallyline_ui::api::ShellState>, Box<dyn std::error::Error>>
-{
-    localised_harness(shell, tallyline_ui::api::Catalogue::english()?)
+    shell: ShellState,
+) -> Result<egui_kittest::Harness<'static, ShellState>, Box<dyn std::error::Error>> {
+    localised_harness(shell, Catalogue::english()?)
 }
 
 pub fn localised_harness(
-    shell: tallyline_ui::api::ShellState,
-    catalogue: tallyline_ui::api::Catalogue,
-) -> Result<egui_kittest::Harness<'static, tallyline_ui::api::ShellState>, Box<dyn std::error::Error>>
-{
+    shell: ShellState,
+    catalogue: Catalogue,
+) -> Result<egui_kittest::Harness<'static, ShellState>, Box<dyn std::error::Error>> {
     let mut fonts = Some(fonts()?);
     Ok(egui_kittest::Harness::builder()
         .with_size(egui::vec2(1200.0, 1900.0))
@@ -106,6 +106,49 @@ pub fn review_report(
     let version = report.version();
     Ok(ReportingApplication::new(Repository(report), Fixed::RECENT)
         .review_manual(id, version, snapshot)?)
+}
+
+pub fn reviewed_editor(
+    catalogue: &Catalogue,
+    review: &ManualReview,
+    snapshot: &ReferenceSnapshot,
+) -> Result<egui_kittest::Harness<'static, ShellState>, Box<dyn std::error::Error>> {
+    use tallyline_ui::api::model::{BackgroundEvent, ManualCommand, ManualReviewAction};
+
+    let report = review.report();
+    let mut shell = ShellState::default();
+    shell.receive(BackgroundEvent::ReportsLoaded {
+        reports: vec![report.clone()],
+        selected: Some(report.id()),
+    });
+    shell.receive(BackgroundEvent::ReferenceUpdated {
+        live: snapshot.clone(),
+        ptu: empty_snapshot(UexEnvironment::Ptu)?,
+        observed_at: Timestamp::from_seconds(1000),
+    });
+    let mut harness = localised_harness(shell, catalogue.clone())?;
+    harness.run();
+    let Some(ManualCommand::Review(request)) = harness.state_mut().manual_mut().take_command()
+    else {
+        return Err("expected passive reassessment".into());
+    };
+    assert_eq!(request.action, ManualReviewAction::Reassess);
+    assert_eq!(request.expected, report.version());
+    harness
+        .state_mut()
+        .receive(BackgroundEvent::ReportReviewed {
+            expected: request.expected,
+            review: review.clone().into(),
+            snapshot: snapshot.clone(),
+        });
+    harness.run();
+    assert!(!harness.state().dialogs().manual_confirmation_open());
+    assert!(
+        harness
+            .query_by_label(catalogue.text("review.title"))
+            .is_some()
+    );
+    Ok(harness)
 }
 
 pub fn stock_review() -> Result<(ManualReview, ReferenceSnapshot), Box<dyn std::error::Error>> {

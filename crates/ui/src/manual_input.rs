@@ -33,6 +33,7 @@ impl Input {
         parsed: Result<ManualEdit, ()>,
         message: Message,
     ) -> Option<Issue> {
+        frame.editing |= self.focused;
         let marker = self.id.with("manual-invalid");
         let flagged = ui.data(|data| data.get_temp::<bool>(marker).unwrap_or_default());
         if let Ok(edit) = parsed {

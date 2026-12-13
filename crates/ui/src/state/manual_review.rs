@@ -8,7 +8,7 @@ use crate::api::Catalogue;
 use crate::api::model::{ManualCommand, ManualReviewAction};
 use crate::catalogue::Message;
 impl ShellState {
-    pub(crate) fn show_review(&mut self, ui: &mut egui::Ui, catalogue: &Catalogue) {
+    pub(crate) fn show_review(&mut self, ui: &mut egui::Ui, catalogue: &Catalogue, editing: bool) {
         let Some(report) = self.manual.selected() else {
             self.dialogs.manual_confirmation = None;
             return;
@@ -19,7 +19,7 @@ impl ShellState {
             .environment_mapping
             .environment(report.key().environment());
         let snapshot = self.references.snapshot(environment).cloned();
-        if self.manual.inputs_pending() {
+        if self.manual.inputs_pending() || (editing && self.manual.review.updating()) {
             self.dialogs.manual_confirmation = None;
             ui.label(catalogue.label(Message::ReviewPending));
             return;

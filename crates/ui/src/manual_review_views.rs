@@ -11,6 +11,7 @@ use crate::catalogue::Message;
 use crate::manual_review_details;
 use tallyline_egui::TypeStyle;
 use tallyline_reporting::api::model::ReviewField;
+use tallyline_shared_kernel::api::model::CommodityId;
 
 /// Draws committed manual assessments and returns explicit focus or confirmation intent.
 /// Confirmation intent must pass through the user-requested confirmation dialog before dispatch.
@@ -111,7 +112,7 @@ pub fn show_manual_review(
                     state,
                     Decision {
                         field: ReviewField::Price(row.id()),
-                        commodity: row.commodity().0,
+                        commodity: row.commodity(),
                         approved: row.price_confirmation().is_some(),
                         revoked: row.price_confirmation_revoked(),
                         unreviewed: row.price_unreviewed(),
@@ -144,7 +145,7 @@ pub fn show_manual_review(
                     state,
                     Decision {
                         field: ReviewField::Stock(row.id()),
-                        commodity: row.commodity().0,
+                        commodity: row.commodity(),
                         approved: row.stock_confirmation().is_some(),
                         revoked: row.stock_confirmation_revoked(),
                         unreviewed: row.stock_unreviewed(),
@@ -176,7 +177,7 @@ pub fn show_manual_review(
                     state,
                     Decision {
                         field: ReviewField::Status(row.id()),
-                        commodity: row.commodity().0,
+                        commodity: row.commodity(),
                         approved: row.status_confirmation().is_some(),
                         revoked: row.status_confirmation_revoked(),
                         unreviewed: row.status_unreviewed(),
@@ -193,7 +194,7 @@ pub fn show_manual_review(
 
 struct Decision {
     field: ReviewField,
-    commodity: u32,
+    commodity: CommodityId,
     approved: bool,
     revoked: bool,
     unreviewed: bool,
@@ -231,32 +232,43 @@ fn decision(
         ui.label(catalogue.label(Message::ReviewConfirmed));
     }
     if state.needs_confirmation(field) {
-        ui.label(TypeStyle::BODY_STRONG.text(catalogue.label(Message::ReviewRequired)));
-        let key = match field {
-            ReviewField::Price(_) => Message::ReviewConfirmPrice,
-            ReviewField::Status(_) => Message::ReviewConfirmStatus,
-            ReviewField::Stock(_) => Message::ReviewConfirmStock,
-        };
         let Some(report) = state.review().map(|review| review.report().id()) else {
             return;
         };
-        let kind = match field {
-            ReviewField::Price(_) => "price",
-            ReviewField::Status(_) => "status",
-            ReviewField::Stock(_) => "stock",
+        let (key, message) = match field {
+            ReviewField::Price(_) => (Message::ReviewConfirmPrice, Message::ReviewNewPrice),
+            ReviewField::Status(_) => (Message::ReviewConfirmStatus, Message::ReviewNewStatus),
+            ReviewField::Stock(_) => (Message::ReviewConfirmStock, Message::ReviewNewStock),
         };
+        if state.announce(field) {
+            let id = egui::Id::unique(("manual-required", report.0, message, field.row().0));
+            ui.scope_builder(egui::UiBuilder::new().scope_id(id), |ui| {
+                let text = catalogue.manual_commodity(message, commodity);
+                let notice = ui.add(
+                    egui::Label::new(TypeStyle::BODY_STRONG.text(text))
+                        .selectable(false)
+                        .wrap(),
+                );
+                ui.ctx().accesskit_node_builder(notice.id, |node| {
+                    node.set_live(egui::accesskit::Live::Polite)
+                });
+            });
+        } else {
+            ui.label(TypeStyle::BODY_STRONG.text(catalogue.label(Message::ReviewRequired)));
+        }
         let response = ui
             .scope_builder(
                 egui::UiBuilder::new().scope_id(egui::Id::unique((
                     "manual-review-action",
                     report.0,
-                    kind,
+                    key,
                     field.row().0,
                 ))),
                 |ui| {
                     ui.button(tallyline_egui::button_text(format!(
-                        "{} {commodity}",
-                        catalogue.label(key)
+                        "{} {}",
+                        catalogue.label(key),
+                        commodity.0
                     )))
                 },
             )

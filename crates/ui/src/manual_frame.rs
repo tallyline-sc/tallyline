@@ -15,6 +15,7 @@ pub(crate) struct ManualFrame {
     pub(crate) edits: Vec<ManualEdit>,
     pub(crate) actions: Vec<ManualEdit>,
     pub(crate) invalid: bool,
+    pub(crate) editing: bool,
 }
 
 impl ManualFrame {
@@ -23,6 +24,7 @@ impl ManualFrame {
             edits: Vec::new(),
             actions,
             invalid: false,
+            editing: false,
         }
     }
     pub(crate) fn finish(

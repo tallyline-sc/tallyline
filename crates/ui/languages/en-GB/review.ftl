@@ -115,6 +115,15 @@ review-unreviewed = Unreviewed
 # Value review. A decision must be made before the Report can be released.
 review-required = Confirmation required
 
+# Review update. $commodity is the numeric commodity ID. F8 navigates to a decision.
+review-new_price = The price for commodity { $commodity } needs confirmation. Press F8 to review.
+
+# Review update. $commodity is the numeric commodity ID. Stock is a quantity in SCU.
+review-new_stock = The stock for commodity { $commodity } needs confirmation. Press F8 to review.
+
+# Review update. $commodity is the numeric commodity ID. Status is the inventory level.
+review-new_status = The status for commodity { $commodity } needs confirmation. Press F8 to review.
+
 # Value review. Fallback when a value or its comparison is unavailable.
 review-unavailable = Unavailable
 

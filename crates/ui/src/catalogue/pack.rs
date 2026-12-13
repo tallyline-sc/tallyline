@@ -135,6 +135,9 @@ impl Message {
             Self::ManualInvalidPrice
                 | Self::ManualInvalidStock
                 | Self::ManualInvalidStatus
+                | Self::ReviewNewPrice
+                | Self::ReviewNewStatus
+                | Self::ReviewNewStock
                 | Self::ReleaseBlockedRow
                 | Self::QueueOverview
                 | Self::QueueUnknownNotice

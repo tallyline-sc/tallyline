@@ -5,8 +5,8 @@
 
 use super::support;
 use egui_kittest::kittest::{NodeT, Queryable};
-use tallyline_reference_data::api::model::{ReferenceSnapshot, UexEnvironment};
-use tallyline_reporting::api::model::{ManualReview, ReviewField};
+use tallyline_reference_data::api::model::UexEnvironment;
+use tallyline_reporting::api::model::ReviewField;
 use tallyline_shared_kernel::api::model::{CommodityId, RowId, Timestamp};
 use tallyline_ui::api::model::{BackgroundEvent, ManualCommand, ManualReviewAction};
 use tallyline_ui::api::{Catalogue, ShellState};
@@ -26,47 +26,6 @@ fn r_ui_10_q_manual_r_ui_11_q_manual_r_ui_12_q_manual_r_ui_16_r_ui_17a_q_tree__m
     Ok(())
 }
 
-fn reviewed_editor(
-    catalogue: &Catalogue,
-    review: &ManualReview,
-    snapshot: &ReferenceSnapshot,
-) -> Result<egui_kittest::Harness<'static, ShellState>, Box<dyn std::error::Error>> {
-    let report = review.report();
-    let mut shell = ShellState::default();
-    shell.receive(BackgroundEvent::ReportsLoaded {
-        reports: vec![report.clone()],
-        selected: Some(report.id()),
-    });
-    shell.receive(BackgroundEvent::ReferenceUpdated {
-        live: snapshot.clone(),
-        ptu: support::empty_snapshot(UexEnvironment::Ptu)?,
-        observed_at: Timestamp::from_seconds(1000),
-    });
-    let mut harness = support::localised_harness(shell, catalogue.clone())?;
-    harness.run();
-    let Some(ManualCommand::Review(request)) = harness.state_mut().manual_mut().take_command()
-    else {
-        return Err("expected passive reassessment".into());
-    };
-    assert_eq!(request.action, ManualReviewAction::Reassess);
-    assert_eq!(request.expected, report.version());
-    harness
-        .state_mut()
-        .receive(BackgroundEvent::ReportReviewed {
-            expected: request.expected,
-            review: review.clone().into(),
-            snapshot: snapshot.clone(),
-        });
-    harness.run();
-    assert!(!harness.state().dialogs().manual_confirmation_open());
-    assert!(
-        harness
-            .query_by_label(catalogue.text("review.title"))
-            .is_some()
-    );
-    Ok(harness)
-}
-
 fn comparison(harness: &egui_kittest::Harness<'_, ShellState>, field: &str) -> Option<String> {
     harness
         .get_by_role_and_label(egui::Role::TextInput, field)
@@ -83,7 +42,7 @@ fn price_descriptions_only_include_displayed_average_differences()
         let price = format!("{} 42 (aUEC/SCU)", catalogue.text("manual.price_for"));
         for (value, major) in [("101", false), ("200", true)] {
             let (review, snapshot) = support::average(value)?;
-            let harness = reviewed_editor(&catalogue, &review, &snapshot)?;
+            let harness = support::reviewed_editor(&catalogue, &review, &snapshot)?;
             let description = comparison(&harness, &price).ok_or("Missing average")?;
             assert!(description.contains(catalogue.text("review.average")));
             assert!(!description.contains(catalogue.text("review.age")));
@@ -137,7 +96,7 @@ fn accepted_prices_have_their_own_source_in_the_field_review_and_dialog()
         (Catalogue::english()?, "Your accepted report"),
         (Catalogue::german()?, "Deine angenommene Meldung"),
     ] {
-        let mut harness = reviewed_editor(&catalogue, &review, &snapshot)?;
+        let mut harness = support::reviewed_editor(&catalogue, &review, &snapshot)?;
         let price = format!("{} 42 (aUEC/SCU)", catalogue.text("manual.price_for"));
         let accepted = format!("{source}: 135");
         let remote = format!("{}: 100", catalogue.text("manual.reference"));
@@ -182,7 +141,7 @@ fn keyboard_confirmation(
         .first()
         .ok_or("Missing test row")?
         .id();
-    let mut harness = reviewed_editor(catalogue, &review, &snapshot)?;
+    let mut harness = support::reviewed_editor(catalogue, &review, &snapshot)?;
     let price = format!("{} 42 (aUEC/SCU)", catalogue.text("manual.price_for"));
     let other = format!("{} 43 (aUEC/SCU)", catalogue.text("manual.price_for"));
     let initial = comparison(&harness, &price).ok_or("Missing price comparison")?;

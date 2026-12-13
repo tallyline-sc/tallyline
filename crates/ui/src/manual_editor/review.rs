@@ -49,12 +49,13 @@ impl ManualEditor {
         {
             return;
         }
-        if self
-            .review_attempt
-            .as_ref()
-            .is_some_and(|(id, version, prior)| {
-                *id == report.id() && *version == report.version() && prior == snapshot
-            })
+        if !self.review.updating()
+            && self
+                .review_attempt
+                .as_ref()
+                .is_some_and(|(id, version, prior)| {
+                    *id == report.id() && *version == report.version() && prior == snapshot
+                })
         {
             return;
         }
@@ -77,6 +78,7 @@ impl ManualEditor {
         expected: u64,
         review: ManualReview,
         snapshot: ReferenceSnapshot,
+        current: Option<&ReferenceSnapshot>,
     ) {
         let id = review.report().id();
         if !self.pending_reviews.contains(&(id, expected)) {
@@ -97,9 +99,14 @@ impl ManualEditor {
             self.input_version = Some(review.report().version());
         }
         if self.selected == Some(id) && review.stock_settings() == self.stock_settings {
-            self.review_attempt = Some((id, review.report().version(), snapshot.clone()));
-            self.review.received(review, snapshot);
-            self.notice = None;
+            if current == Some(&snapshot) {
+                self.review_attempt = Some((id, review.report().version(), snapshot.clone()));
+                self.review.received(review, snapshot);
+                self.notice = None;
+            } else {
+                self.review.suspend();
+                self.review_attempt = None;
+            }
         }
         self.refresh_busy();
     }

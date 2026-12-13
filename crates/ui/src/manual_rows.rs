@@ -3,6 +3,7 @@
 
 //! Keyboard entry with aged UEX references beside empty manual inputs.
 
+use crate::api::model::ManualEditor;
 use crate::api::{Catalogue, ShellState};
 use crate::catalogue::Message;
 use crate::manual_frame::ManualFrame;
@@ -21,9 +22,9 @@ pub(crate) fn show(
     snapshot: &ReferenceSnapshot,
     mut actions: Vec<ManualEdit>,
     theme: tallyline_egui::Theme,
-) {
+) -> bool {
     let Some(report) = state.manual().selected().cloned() else {
-        return;
+        return false;
     };
     ui.separator();
     ui.label(format!(
@@ -59,7 +60,7 @@ pub(crate) fn show(
         .collect();
     if let Some(commodity) = commodity_search(
         ui,
-        &mut state.manual_mut().commodity_query,
+        state.manual_mut(),
         catalogue,
         snapshot,
         &report,
@@ -67,6 +68,9 @@ pub(crate) fn show(
         references.keys().copied(),
     ) {
         actions.push(ManualEdit::AddCommodity(commodity));
+    }
+    if state.manual().busy {
+        ui.disable();
     }
     let mut frame = ManualFrame::new(actions);
     let affinity = manual_input::field(
@@ -184,6 +188,7 @@ pub(crate) fn show(
             }
         });
     }
+    let editing = frame.editing;
     if frame.finish(state.manual_mut(), &report, snapshot) {
         ui.label(catalogue.label(Message::ManualInvalid));
     }
@@ -205,6 +210,7 @@ pub(crate) fn show(
                 .join(" · "),
         );
     }
+    editing
 }
 
 fn prior_text(values: &PriorValues, age: Option<u128>, catalogue: &Catalogue) -> String {
@@ -235,13 +241,14 @@ fn prior_text(values: &PriorValues, age: Option<u128>, catalogue: &Catalogue) ->
 
 fn commodity_search(
     ui: &mut egui::Ui,
-    query: &mut String,
+    editor: &mut ManualEditor,
     catalogue: &Catalogue,
     snapshot: &ReferenceSnapshot,
     report: &Report,
     names: &BTreeMap<CommodityId, &str>,
     suggestions: impl Iterator<Item = CommodityId>,
 ) -> Option<CommodityId> {
+    let query = &mut editor.commodity_query;
     let label = ui.label(catalogue.label(Message::ManualAddSearch));
     let response = ui
         .add(egui::TextEdit::singleline(query).id_salt("manual-commodity"))
@@ -255,11 +262,14 @@ fn commodity_search(
             return;
         }
         available = true;
-        let response = ui.button(tallyline_egui::button_text(format!(
-            "{} {}",
-            catalogue.label(Message::ManualAdd),
-            name(names, id, catalogue)
-        )));
+        let response = ui.add_enabled(
+            !editor.busy,
+            egui::Button::new(tallyline_egui::button_text(format!(
+                "{} {}",
+                catalogue.label(Message::ManualAdd),
+                name(names, id, catalogue)
+            ))),
+        );
         crate::control_focus::reveal(ui, &response);
         if response.clicked() {
             selected = Some(id);

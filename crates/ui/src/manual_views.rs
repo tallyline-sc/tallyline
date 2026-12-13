@@ -77,53 +77,61 @@ fn show_contents(
         ui.label(context_label(report.key(), catalogue));
     }
     let editor = ui.make_persistent_id(("manual-editor", state.manual().selected.map(|id| id.0)));
-    ui.scope_builder(egui::UiBuilder::new().scope_id(editor), |ui| {
-        if state.manual().busy || !state.manual().ready {
-            ui.disable();
-        }
-        let mut actions = Vec::new();
-        let theme = crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
-        if scope == EditorScope::Full {
-            ui.add(tallyline_egui::Panel {
-                theme,
-                content: &mut |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.heading(
-                        tallyline_egui::TypeStyle::HEADING_3
-                            .text(catalogue.label(Message::ManualContext)),
-                    );
-                    context(ui, state, catalogue, &mut actions);
-                },
-            });
-        }
-        let snapshot = state
-            .manual()
-            .environment
-            .and_then(|channel| references(state, channel))
-            .cloned();
-        if let Some(snapshot) = snapshot {
-            crate::staff_notice::banner(
-                ui,
-                &snapshot,
-                crate::reference_views::environment_name(snapshot.environment(), catalogue),
-                catalogue,
-                theme,
-            );
+    let editing = ui
+        .scope_builder(egui::UiBuilder::new().scope_id(editor), |ui| {
+            if !state.manual().ready || (state.manual().busy && !state.manual().review.updating()) {
+                ui.disable();
+            }
+            let mut actions = Vec::new();
+            let theme =
+                crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
             if scope == EditorScope::Full {
-                terminals(ui, state, catalogue, &snapshot, &mut actions);
+                ui.add(tallyline_egui::Panel {
+                    theme,
+                    content: &mut |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.heading(
+                            tallyline_egui::TypeStyle::HEADING_3
+                                .text(catalogue.label(Message::ManualContext)),
+                        );
+                        if state.manual().busy {
+                            ui.disable();
+                        }
+                        context(ui, state, catalogue, &mut actions);
+                    },
+                });
             }
-            if state.manual().selected().is_some() {
-                crate::manual_rows::show(ui, state, catalogue, &snapshot, actions, theme);
-            } else {
+            let snapshot = state
+                .manual()
+                .environment
+                .and_then(|channel| references(state, channel))
+                .cloned();
+            if let Some(snapshot) = snapshot {
+                crate::staff_notice::banner(
+                    ui,
+                    &snapshot,
+                    crate::reference_views::environment_name(snapshot.environment(), catalogue),
+                    catalogue,
+                    theme,
+                );
+                if scope == EditorScope::Full {
+                    terminals(ui, state, catalogue, &snapshot, &mut actions);
+                }
+                if state.manual().selected().is_some() {
+                    return crate::manual_rows::show(
+                        ui, state, catalogue, &snapshot, actions, theme,
+                    );
+                }
                 create(ui, state, catalogue, &snapshot);
+            } else if state.manual().environment.is_none() {
+                ui.label(catalogue.label(Message::ManualChooseEnvironment));
+            } else if state.manual().selected().is_none() {
+                ui.label(catalogue.label(Message::ReferenceNoData));
             }
-        } else if state.manual().environment.is_none() {
-            ui.label(catalogue.label(Message::ManualChooseEnvironment));
-        } else if state.manual().selected().is_none() {
-            ui.label(catalogue.label(Message::ReferenceNoData));
-        }
-    });
-    state.show_review(ui, catalogue);
+            false
+        })
+        .inner;
+    state.show_review(ui, catalogue, editing);
     if scope == EditorScope::Full {
         let account = state.credentials().account().clone();
         crate::attachment_views::show_manual_attachment_editor(ui, state, catalogue, &account);
@@ -295,6 +303,9 @@ fn terminals(
         .id_salt("manual-terminal-results")
         .max_height(180.0)
         .show(ui, |ui| {
+            if state.manual().busy {
+                ui.disable();
+            }
             for terminal in terminals {
                 let label = format!(
                     "{} · {} · {} {}",

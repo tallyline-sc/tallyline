@@ -365,7 +365,15 @@ impl ShellState {
                 expected,
                 review,
                 snapshot,
-            } => self.manual.reviewed(expected, *review, snapshot),
+            } => {
+                let environment = self
+                    .game_witness
+                    .settings
+                    .environment_mapping
+                    .environment(review.report().key().environment());
+                let current = self.references.snapshot(environment);
+                self.manual.reviewed(expected, *review, snapshot, current);
+            }
             BackgroundEvent::ReviewFailed {
                 id,
                 expected,

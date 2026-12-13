@@ -49,6 +49,7 @@ pub struct ManualReviewState {
     deferred_focus: Option<ReviewField>,
     continuation: Option<ApprovalFocus>,
     current: bool,
+    notices: Vec<ReviewField>,
 }
 enum ApprovalFocus {
     Waiting(ReviewField),
@@ -75,18 +76,41 @@ impl ManualReviewState {
             self.focused = None;
             self.deferred_focus = None;
         }
+        self.update_notices(&review);
         self.in_flight_focus = None;
         self.current = true;
         self.report = Some(review.report().id());
         self.review = Some(review);
         self.snapshot = Some(snapshot);
     }
+    fn update_notices(&mut self, review: &ManualReview) {
+        let Some(previous) = self.review.as_ref().filter(|previous| {
+            previous.report().id() == review.report().id()
+                && previous.report().key() == review.report().key()
+                && previous.stock_settings() == review.stock_settings()
+        }) else {
+            self.notices.clear();
+            return;
+        };
+        let prior = previous.confirmation_fields();
+        self.notices = review
+            .confirmation_fields()
+            .into_iter()
+            .filter(|field| !prior.contains(field) || self.notices.contains(field))
+            .collect();
+    }
+
+    pub(crate) fn announce(&self, field: ReviewField) -> bool {
+        self.notices.contains(&field)
+    }
+
     /// Hides stale assessment data until a new committed review arrives.
     pub fn invalidate(&mut self) {
         self.current = false;
         self.continuation = None;
         self.in_flight_focus = None;
         self.deferred_focus = None;
+        self.notices.clear();
         self.review = None;
         self.snapshot = None;
     }
