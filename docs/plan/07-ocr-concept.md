@@ -1,6 +1,6 @@
 # OCR concept
 
-> **Doc type:** Living spec — binding. Last reviewed: 2026-12-12.
+> **Doc type:** Living spec — binding. Last reviewed: 2026-12-13.
 
 Corrected 2026-12-12: the pipeline below separates evidence for card completeness, unit, reader identity, confidence and release. It applies the monitored clipboard privacy decision, O-104 and O-132 throughout. The dated implementation checkpoints retain their original scope. Automatic location, end-to-end resolution, fusion and native acceptance remain open.
 
@@ -151,6 +151,10 @@ For file-backed input, verify the registered identity against the actual bytes d
 - **Currency glyph separation:** inside the price token, the character boxes are split at gaps; a leading box whose width/height ratio and position match the `¤` glyph profile (calibrated on the corpus) is marked as the currency glyph. The box keeps its x-span. It is the witness for a strip in §2.4 step 3, not an instruction to strip.
 
 ### 2.4 Field parsers (pure, property-tested)
+
+**Implementation boundary.** The public `recognition` functions `parse_price_token` and `parse_quantity_token` take a single OCR box already assigned to its field. They accept up to 128 UTF-8 bytes including the unit. Price geometry uses half-open horizontal spans in the same rectified coordinates. Quantity layout may supply the exact matched name fragments on either side of the reading. An excluded size group is a finding. Confusable positions count characters from the start of the corresponding numeric span. The unit-free entry points remain available for VLM text. All four entry points return evidence only. They do not determine card completeness, locate a glyph, prove a VLM cell's field role, score a repair or approve a value.
+
+`ocr-eval` tests synthetic terminal spellings of verified whole price and SCU pairs from complete public cards. The test only reads the checked-in annotations. Image recognition and accuracy measurement are separate.
 
 The parsers get a **field-typed raw string** per card field. Deciding which token is the price or the quantity, and the unit and currency-glyph handling, are OCR-specific (Layout §2.3, price steps 1 and 3). Price steps 2, 4 and 5 form the **shared number parser**, which also reads the VLM's table cells (§2.7). A literal `?` or another unreadable mark gives `Unreadable`.
 

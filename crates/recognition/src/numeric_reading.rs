@@ -36,7 +36,10 @@ pub enum NumericReading<T> {
 /// Parses unit-free quantity text through the shared structural number parser.
 #[must_use]
 pub fn parse_quantity_text(text: &RawField<String>) -> NumericReading<ScuQuantity> {
-    parse(text, DecimalPrices::WholeOnly, QuantityKind::Scu)
+    match text {
+        RawField::Read(number) => quantity(number),
+        RawField::Unreadable => NumericReading::Unreadable,
+    }
 }
 
 /// Parses glyph-free and unit-free price text through the shared number parser.
@@ -45,6 +48,17 @@ pub fn parse_price_text(
     text: &RawField<String>,
     decimals: DecimalPrices,
 ) -> NumericReading<PricePerScu> {
+    match text {
+        RawField::Read(number) => price(number, decimals),
+        RawField::Unreadable => NumericReading::Unreadable,
+    }
+}
+
+pub(crate) fn quantity(text: &str) -> NumericReading<ScuQuantity> {
+    parse(text, DecimalPrices::WholeOnly, QuantityKind::Scu)
+}
+
+pub(crate) fn price(text: &str, decimals: DecimalPrices) -> NumericReading<PricePerScu> {
     parse(text, decimals, QuantityKind::Price)
 }
 
@@ -55,13 +69,10 @@ enum QuantityKind {
 }
 
 fn parse<T: std::str::FromStr>(
-    text: &RawField<String>,
+    text: &str,
     decimals: DecimalPrices,
     kind: QuantityKind,
 ) -> NumericReading<T> {
-    let RawField::Read(text) = text else {
-        return NumericReading::Unreadable;
-    };
     let Some(NormalisedNumber {
         spelling,
         positions,
@@ -105,8 +116,21 @@ struct NormalisedNumber {
     magnitude: u8,
 }
 
+pub(crate) fn confusable_digit(character: char) -> Option<char> {
+    match character {
+        'B' => Some('8'),
+        'O' | 'D' | 'Q' => Some('0'),
+        'S' => Some('5'),
+        'I' | 'l' | '|' => Some('1'),
+        'Z' => Some('2'),
+        'G' => Some('6'),
+        _ => None,
+    }
+}
+
+pub(crate) const MAX_NUMBER_BYTES: usize = 128;
+
 fn normalise(text: &str) -> Option<NormalisedNumber> {
-    const MAX_NUMBER_BYTES: usize = 128;
     if text.is_empty() || text.len() > MAX_NUMBER_BYTES {
         return None;
     }
@@ -121,50 +145,44 @@ fn normalise(text: &str) -> Option<NormalisedNumber> {
     let mut positions = Vec::new();
     for (position, character) in body.chars().enumerate() {
         let digit = match character {
-            'B' => '8',
-            'O' | 'D' | 'Q' => '0',
-            'S' => '5',
-            'I' | 'l' | '|' => '1',
-            'Z' => '2',
-            'G' => '6',
             '0'..='9' | ',' | '.' | ' ' => character,
-            _ => return None,
+            _ => confusable_digit(character)?,
         };
         if digit != character {
             positions.push(position);
         }
         mapped.push(digit);
     }
-    let groups: Vec<_> = mapped.split([',', '.', ' ']).collect();
-    let first = groups.first()?;
-    if first.is_empty() || !first.bytes().all(|byte| byte.is_ascii_digit()) {
+    let mut groups = mapped.split([',', '.', ' ']).peekable();
+    let first = groups.next()?;
+    if first.is_empty() {
         return None;
     }
-    let mut normalised = (*first).to_owned();
+    let mut spelling = String::with_capacity(mapped.len() + 2);
+    spelling.push_str(first);
     let mut decimal = false;
-    if first.len() > 3 && (groups.len() > 2 || groups.get(1).is_some_and(|group| group.len() == 3))
-    {
-        return None;
-    }
-    for (index, group) in groups.iter().enumerate().skip(1) {
-        if group.is_empty() || !group.bytes().all(|byte| byte.is_ascii_digit()) {
-            return None;
-        }
+    let mut grouping = None;
+    let mut separators = mapped.bytes().filter(|byte| !byte.is_ascii_digit());
+    while let Some(group) = groups.next() {
+        let separator = separators.next()?;
         match group.len() {
-            3 => normalised.push_str(group),
-            1 | 2 if index + 1 == groups.len() => {
+            3 if first.len() <= 3 && *grouping.get_or_insert(separator) == separator => (),
+            1 | 2
+                if groups.peek().is_none() && separator != b' ' && grouping != Some(separator) =>
+            {
+                spelling.push('.');
                 decimal = true;
-                normalised.push('.');
-                normalised.push_str(group);
             }
             _ => return None,
         }
+        spelling.push_str(group);
     }
     if magnitude > 0 {
-        normalised.push_str(&format!("e{magnitude}"));
+        spelling.push('e');
+        spelling.push(char::from(b'0' + magnitude));
     }
     Some(NormalisedNumber {
-        spelling: normalised,
+        spelling,
         positions,
         decimal,
         magnitude,

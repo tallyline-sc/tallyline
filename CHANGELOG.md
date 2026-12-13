@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Parse OCR price and quantity tokens separately. Retain uncertain currency prefixes and ambiguous digits for review, reject unsupported units and keep neighbouring size labels out of the quantity. Both numeric readers reject contradictory grouping and decimal separators (R-OCR-5).
+
 - Share the price, stock and status deviation rules between manual review and observed candidates. Assessing a candidate leaves the Draft and its approvals unchanged (R-MAN-4, R-VAL-2).
 
 - Reject directories and linked files when reading the game manifest and log. Keep the witness off until explicitly enabled (R-NF-8, R-OCR-20).

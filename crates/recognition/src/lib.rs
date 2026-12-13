@@ -8,5 +8,7 @@ mod metadata_ownership_session;
 mod numeric_reading;
 mod panel_geometry;
 mod panel_preparation;
+mod price_token;
 mod privacy_mask;
+mod quantity_token;
 mod raw_transcription;

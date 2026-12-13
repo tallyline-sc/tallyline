@@ -132,7 +132,10 @@ pub fn validate_json(text: &str) -> Result<(), String> {
 }
 
 #[cfg(test)]
-fn public_entries(root: &Path) -> Result<(), String> {
+fn public_entries(
+    root: &Path,
+    mut check: impl FnMut(&str) -> Result<(), String>,
+) -> Result<(), String> {
     let public = root.join("../../corpus/public");
     for entry in fs::read_dir(&public).map_err(|error| error.to_string())? {
         let entry = entry.map_err(|error| error.to_string())?;
@@ -146,7 +149,7 @@ fn public_entries(root: &Path) -> Result<(), String> {
         let path = entry.path().join("expected.json");
         let text =
             fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
-        validate_json(&text).map_err(|error| format!("{}: {error}", path.display()))?;
+        check(&text).map_err(|error| format!("{}: {error}", path.display()))?;
     }
     Ok(())
 }
@@ -164,7 +167,7 @@ mod tests {
     #[test]
     fn r_qa_1__every_public_corpus_entry_matches_its_schema() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf();
-        let result = public_entries(&root);
+        let result = public_entries(&root, validate_json);
         assert!(result.is_ok(), "{result:?}");
     }
 
@@ -182,6 +185,9 @@ mod tests {
 )]
 #[path = "corpus/tests.rs"]
 mod inspection_tests;
+
+#[cfg(test)]
+mod numeric_tokens;
 
 mod inspect;
 pub use inspect::inspect;

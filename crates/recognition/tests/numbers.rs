@@ -8,6 +8,11 @@
     reason = "Requirement tags contain a double underscore."
 )]
 
+#[path = "numbers/prices.rs"]
+mod prices;
+#[path = "numbers/quantities.rs"]
+mod quantities;
+
 use proptest::test_runner::{Config, RngAlgorithm, RngSeed, TestError, TestRng, TestRunner};
 
 use tallyline_recognition::api as recognition_api;
