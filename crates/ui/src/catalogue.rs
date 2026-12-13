@@ -13,6 +13,7 @@ use fluent_bundle::FluentArgs;
 pub use invalid_setting::InvalidSetting;
 pub(crate) use message::Message;
 use pack::Pack;
+pub use pack::language_template;
 use std::io;
 use std::sync::Arc;
 use tallyline_shared_kernel::api::model::{CommodityId, RowId};

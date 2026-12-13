@@ -18,6 +18,7 @@ pub use crate::image_intake::read_image_file;
 pub use crate::manual_attachment::{encode_manual_attachment, prepare_manual_attachment_file};
 
 pub use crate::private_artifact::write_private_artifact;
+pub use crate::template_directory::create_template_directory;
 
 pub use crate::png_output::encode_raster_png;
 pub use crate::working_copies::{ManualWorkingCopies, restore_manual_attachment};

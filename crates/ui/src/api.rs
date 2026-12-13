@@ -5,7 +5,7 @@
 
 pub mod model;
 
-pub use crate::catalogue::Catalogue;
+pub use crate::catalogue::{Catalogue, language_template};
 pub use crate::dialog_presenter::DialogPresenter;
 pub use crate::fan_kit::FanKitUnit;
 pub use crate::fonts::configure_fonts;

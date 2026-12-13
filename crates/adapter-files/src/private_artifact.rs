@@ -17,6 +17,16 @@ pub enum PrivateArtifactError {
     Write,
 }
 
+impl PrivateArtifactError {
+    pub(crate) fn from_creation(error: std::io::Error) -> Self {
+        if error.kind() == std::io::ErrorKind::AlreadyExists {
+            Self::AlreadyExists
+        } else {
+            Self::Write
+        }
+    }
+}
+
 /// Creates one private byte artifact without replacing an existing file or following its link.
 /// Unix files are owner-only; Windows inherits the caller-selected private directory's ACL.
 /// A write failure may leave an incomplete new file, which must not be treated as evidence.
@@ -34,13 +44,9 @@ pub fn write_private_artifact(path: &Path, bytes: &[u8]) -> Result<(), PrivateAr
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    let mut file = options.open(path).map_err(|error| {
-        if error.kind() == std::io::ErrorKind::AlreadyExists {
-            PrivateArtifactError::AlreadyExists
-        } else {
-            PrivateArtifactError::Write
-        }
-    })?;
+    let mut file = options
+        .open(path)
+        .map_err(PrivateArtifactError::from_creation)?;
     file.write_all(bytes)
         .and_then(|()| file.sync_all())
         .map_err(|_| PrivateArtifactError::Write)

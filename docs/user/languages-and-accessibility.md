@@ -26,9 +26,17 @@ A queue timestamp such as `2026-12-12 14:30:00 UTC` appears as `12.12.2026 14:30
 
 ## Adding a language
 
-The following workflow is planned. It will work offline with a text editor, without a compiler, translation service or account. A language pack changes the interface. It cannot change the game language, OCR anchors, UEX destinations or permission to send a Report.
+Export a translation template offline with the Tallyline executable. You need a text editor to translate the files. No compiler, account or translation service is required. In-app validation, installation, updates and removal are planned. A language pack changes the interface. It cannot change the game language, OCR anchors, UEX destinations or permission to send a Report.
 
-1. **Start from the template.** Export the British English (`en-GB`) source, translator comments, manifest template and `GPL-3.0-or-later` licence text to a new folder. Use a BCP 47 language tag for its name. For example, a regional `de-AT` pack can inherit `de-DE` and supply just the terms that differ.
+Choose an existing, trusted local folder with no `en-GB` child. Use an absolute path without links. For example, in PowerShell on Windows run
+
+```powershell
+.\tallyline.exe --export-language-template "D:\Translations"
+```
+
+On Linux the equivalent command is `./tallyline --export-language-template "$HOME/Translations"`. The command exits without opening the desktop. On success it creates `en-GB` and prints nothing. Tallyline never replaces an existing folder. An interrupted export can leave incomplete files. Choose a fresh destination before retrying.
+
+1. **Start from the template.** Keep the exported British English (`en-GB`) source, translator comments, manifest template and `GPL-3.0-or-later` licence text together. Copy the folder and name the copy with a BCP 47 language tag. For example, a regional `de-AT` pack can inherit `de-DE` and supply just the terms that differ.
 2. **Describe your pack.** In `language.toml`, keep the template’s schema version, match the folder tag and give the language’s native and English names, pack version, fallback languages, number, date and time conventions, and optional licence information and credits. Avoid circular fallbacks. If a script needs another font, name a local system font or choose a supported font file for the pack.
 3. **Translate by area.** Edit the UTF-8 Fluent Syntax 1.0 `.ftl` files. Keep message IDs and named variables intact. Translate each sentence as a whole, including plurals, controls, errors and accessible descriptions. Leave the Star Citizen Fan Kit unit and third-party notices untouched. Use invented examples without credentials, screenshots or personal data.
 4. **Check the pack.** Use the planned validator to find syntax errors, missing or obsolete messages and variable mismatches by file and line. Check text direction, glyphs and numbers in context. A warning about right-to-left text means that layout and editing are unverified. A valid file alone cannot prove readability.

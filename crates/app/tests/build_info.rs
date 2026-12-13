@@ -8,6 +8,11 @@
     reason = "Requirement tags use the prescribed separator."
 )]
 
+#[path = "support/language_export.rs"]
+mod language_export;
+#[path = "support/test_directory.rs"]
+mod test_directory;
+
 use tallyline_app::api::model::{BuildInformation, BuildKind, BuildTarget};
 
 #[test]
@@ -196,21 +201,14 @@ fn r_nf_11_r_sec_8__invalid_metadata_or_query_never_enters_native_bootstrap() {
     }
 }
 
-#[test]
-fn r_nf_11_r_sec_8__actual_headless_process_needs_no_resources_or_user_state() {
-    let unique = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    let directory = std::env::temp_dir().join(format!(
-        "tallyline-build-info-{}-{unique}",
-        std::process::id()
-    ));
-    std::fs::create_dir(&directory).unwrap();
+fn run_headless(
+    directory: &std::path::Path,
+    arguments: &[&std::ffi::OsStr],
+) -> std::io::Result<std::process::Output> {
     let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_tallyline"));
     command
-        .arg("--build-info")
-        .current_dir(&directory)
+        .args(arguments)
+        .current_dir(directory)
         .env_clear()
         .env("PATH", "")
         .env("TALLYLINE_RELEASE_TAG", "v99.98.97")
@@ -219,8 +217,8 @@ fn r_nf_11_r_sec_8__actual_headless_process_needs_no_resources_or_user_state() {
             "TALLYLINE_RELEASE_COMMIT",
             "ffffffffffffffffffffffffffffffffffffffff",
         )
-        .env("HOME", &directory)
-        .env("USERPROFILE", &directory)
+        .env("HOME", directory)
+        .env("USERPROFILE", directory)
         .env("LOCALAPPDATA", directory.join("local"))
         .env("APPDATA", directory.join("roaming"))
         .env("XDG_DATA_HOME", directory.join("data"))
@@ -238,20 +236,30 @@ fn r_nf_11_r_sec_8__actual_headless_process_needs_no_resources_or_user_state() {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
     }
-    let mut child = command.spawn().unwrap();
+    let mut child = command.spawn()?;
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
-        if child.try_wait().unwrap().is_some() {
+        if child.try_wait()?.is_some() {
             break;
         }
         if std::time::Instant::now() >= deadline {
-            child.kill().unwrap();
-            child.wait().unwrap();
-            panic!("Owned headless build-info process exceeded its deadline");
+            child.kill()?;
+            child.wait()?;
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                "headless process exceeded its deadline",
+            ));
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
-    let output = child.wait_with_output().unwrap();
+    child.wait_with_output()
+}
+
+#[test]
+fn r_nf_11_r_sec_8__actual_headless_process_needs_no_resources_or_user_state() {
+    let scratch = test_directory::TestDirectory::new().unwrap();
+    let directory = &scratch.0;
+    let output = run_headless(directory, &["--build-info".as_ref()]).unwrap();
     assert!(
         output.status.success(),
         "{}",
@@ -267,5 +275,5 @@ fn r_nf_11_r_sec_8__actual_headless_process_needs_no_resources_or_user_state() {
     assert_eq!(output.stdout, format!("{report}\n").as_bytes());
     assert_eq!(report["version"], info.version());
     assert_eq!(report["target"], info.target().triple());
-    assert_eq!(std::fs::read_dir(&directory).unwrap().count(), 0);
+    assert_eq!(std::fs::read_dir(directory).unwrap().count(), 0);
 }

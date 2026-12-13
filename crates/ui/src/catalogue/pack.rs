@@ -9,37 +9,53 @@ use fluent_syntax::ast::Entry;
 use std::collections::BTreeMap;
 use std::io;
 
-macro_rules! pack {
-    ($tag:literal) => {
-        &[
-            include_str!(concat!("../../languages/", $tag, "/about.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/action.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/app.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/attachment.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/credentials.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/fan_kit.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/feedback.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/gallery.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/home.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/instance.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/manual.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/menu.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/onboarding.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/queue.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/reference.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/release.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/review.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/settings.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/shell.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/status.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/update.ftl")),
-            include_str!(concat!("../../languages/", $tag, "/witness.ftl")),
-        ]
+macro_rules! areas {
+    ($($name:literal),+ $(,)?) => {
+        pub(super) const ENGLISH: &[&str] = &[
+            $(include_str!(concat!("../../languages/en-GB/", $name))),+
+        ];
+        pub(super) const GERMAN: &[&str] = &[
+            $(include_str!(concat!("../../languages/de-DE/", $name))),+
+        ];
+        const FILES: &[&str] = &[$($name),+];
     };
 }
 
-pub(super) const ENGLISH: &[&str] = pack!("en-GB");
-pub(super) const GERMAN: &[&str] = pack!("de-DE");
+areas!(
+    "about.ftl",
+    "action.ftl",
+    "app.ftl",
+    "attachment.ftl",
+    "credentials.ftl",
+    "fan_kit.ftl",
+    "feedback.ftl",
+    "gallery.ftl",
+    "home.ftl",
+    "instance.ftl",
+    "manual.ftl",
+    "menu.ftl",
+    "onboarding.ftl",
+    "queue.ftl",
+    "reference.ftl",
+    "release.ftl",
+    "review.ftl",
+    "settings.ftl",
+    "shell.ftl",
+    "status.ftl",
+    "update.ftl",
+    "witness.ftl",
+);
+
+/// Returns the commented British English sources, project licence and final template manifest.
+pub fn language_template() -> impl Iterator<Item = (&'static str, &'static str)> {
+    FILES.iter().copied().zip(ENGLISH.iter().copied()).chain([
+        ("LICENSE", include_str!("../../../../LICENSE")),
+        (
+            "language.toml",
+            include_str!("../../languages/en-GB/language.toml"),
+        ),
+    ])
+}
 
 pub(super) struct Pack {
     bundle: FluentBundle<FluentResource>,

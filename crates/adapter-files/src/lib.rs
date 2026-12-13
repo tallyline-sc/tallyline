@@ -24,6 +24,7 @@ mod image_intake;
 mod manual_attachment;
 
 mod private_artifact;
+mod template_directory;
 
 mod diagnostic_logs;
 mod diagnostics;
