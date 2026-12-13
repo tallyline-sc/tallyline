@@ -6,11 +6,11 @@
 use crate::panel_tone::{self, Histogram};
 use tallyline_shared_kernel::api::model::ImageRaster;
 
-const PROBES: u32 = 32;
+pub(crate) const PROBES: u32 = 32;
 const MAX_RADIUS: u32 = 512;
-const PEAK_PER_MILLE: u32 = 500;
+pub(crate) const PEAK_PER_MILLE: u32 = 500;
 const MAX_SPAN: u32 = 4096;
-const RESIDUAL_FRACTION: f64 = 0.0075;
+pub(crate) const RESIDUAL_FRACTION: f64 = 0.0075;
 
 /// The varying coordinate is slope times the scan coordinate plus intercept.
 pub(crate) struct Line {
@@ -101,7 +101,7 @@ impl Axis {
             return None;
         }
         let points = strips.iter().filter_map(|(at, first, strip)| {
-            unique_edge(*first, strip, threshold, 2. * residual).map(|across| (*at, across))
+            unique_edge(*first, strip, threshold, 2. * residual).map(|edge| (*at, edge.centre))
         });
         let line = fit_line(points, start, span, probes, residual)?;
         self.supported(image, &line, start, span, threshold, residual)
@@ -149,7 +149,29 @@ impl Axis {
     }
 }
 
-fn unique_edge(first: u32, strip: &[u8], threshold: u8, stroke_span: f64) -> Option<f64> {
+pub(crate) struct Edge {
+    pub(crate) centre: f64,
+    pub(crate) stroke: Option<Stroke>,
+}
+
+pub(crate) struct Stroke {
+    first: u32,
+    end: u32,
+    rising: bool,
+}
+
+impl Stroke {
+    pub(crate) fn touches(&self, adjacent: &Self) -> bool {
+        self.rising == adjacent.rising && self.first <= adjacent.end && adjacent.first <= self.end
+    }
+}
+
+pub(crate) fn unique_edge(
+    first: u32,
+    strip: &[u8],
+    threshold: u8,
+    stroke_span: f64,
+) -> Option<Edge> {
     let separation = threshold.div_ceil(2);
     let mut candidates = (first..)
         .zip(strip.array_windows())
@@ -173,11 +195,17 @@ fn unique_edge(first: u32, strip: &[u8], threshold: u8, stroke_span: f64) -> Opt
         end = x;
         peak = peak.max(strength);
     }
-    (peak >= threshold && f64::from(end - edge) <= stroke_span.ceil())
-        .then_some(f64::midpoint(f64::from(edge), f64::from(end)))
+    (peak >= threshold && f64::from(end - edge) <= stroke_span.ceil()).then_some(Edge {
+        centre: f64::midpoint(f64::from(edge), f64::from(end)),
+        stroke: reversed.then_some(Stroke {
+            first: edge,
+            end,
+            rising,
+        }),
+    })
 }
 
-fn fit_line(
+pub(crate) fn fit_line(
     points: impl Iterator<Item = (f64, f64)>,
     start: f64,
     span: f64,

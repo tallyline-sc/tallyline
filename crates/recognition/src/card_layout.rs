@@ -10,7 +10,7 @@ use crate::panel_geometry::PreparedPanels;
 use crate::text_height::{GlyphSpan, Measurements, TextSize};
 
 const CARD_LIMIT: usize = 128;
-const PER_MILLE: u16 = 1_000;
+pub(crate) const PER_MILLE: u16 = 1_000;
 
 /// Top and bottom of the visible list with a relative safety margin.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -41,7 +41,17 @@ impl ListViewport {
         })
     }
 
-    fn contains(self, top: f64, bottom: f64, margin: f64) -> bool {
+    pub(crate) fn validate(self, height: u32, candidates: usize) -> Result<(), LayoutRefusal> {
+        if candidates > CARD_LIMIT {
+            return Err(LayoutRefusal::CardLimit);
+        }
+        if self.bottom > f64::from(height) {
+            return Err(LayoutRefusal::Viewport);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn contains(self, top: f64, bottom: f64, margin: f64) -> bool {
         top - self.top >= margin && self.bottom - bottom >= margin
     }
 }
@@ -61,7 +71,7 @@ impl CardBorder {
         (right - left).mul_add(fraction, left)
     }
 
-    fn ends(self) -> [f64; 2] {
+    pub(crate) fn ends(self) -> [f64; 2] {
         match self {
             Self::Detected(ends) | Self::Estimated(ends) => ends,
         }
@@ -79,6 +89,18 @@ pub struct CardGeometry<'a> {
     pub name: Option<Range<f64>>,
     /// Measured price digit ink spans, empty when the measurement is unavailable.
     pub price_digits: &'a [GlyphSpan],
+}
+
+impl CardGeometry<'_> {
+    pub(crate) fn heights(&self) -> Result<[f64; 2], LayoutRefusal> {
+        let [a, b] = self.top.ends();
+        let [c, d] = self.bottom.ends();
+        let heights = [c - a, d - b];
+        if heights.iter().any(|&h| !h.is_finite() || h <= 0.) {
+            return Err(LayoutRefusal::Card);
+        }
+        Ok(heights)
+    }
 }
 
 /// Permitted use of one candidate before field assignment.
@@ -163,13 +185,8 @@ pub fn assess_layout(
     viewport: ListViewport,
     cards: &[CardGeometry<'_>],
 ) -> Result<CaptureLayout, LayoutRefusal> {
-    if cards.len() > CARD_LIMIT {
-        return Err(LayoutRefusal::CardLimit);
-    }
     let raster = panels.shop().raster();
-    if viewport.bottom > f64::from(raster.height()) {
-        return Err(LayoutRefusal::Viewport);
-    }
+    viewport.validate(raster.height(), cards.len())?;
     let mut layout = CaptureLayout {
         cards: Vec::with_capacity(cards.len()),
         complete: Vec::with_capacity(cards.len()),
@@ -209,11 +226,8 @@ pub fn assess_layout(
 fn classify(viewport: ListViewport, card: &CardGeometry<'_>) -> Result<CardLayout, LayoutRefusal> {
     let [a, b] = card.top.ends();
     let [c, d] = card.bottom.ends();
-    let height = (c - a).max(d - b);
-    if ![a, b, c, d, height].into_iter().all(f64::is_finite) || a >= c || b >= d {
-        return Err(LayoutRefusal::Card);
-    }
-    let margin = height * viewport.margin;
+    let [left, right] = card.heights()?;
+    let margin = left.max(right) * viewport.margin;
     if margin <= 0. {
         return Err(LayoutRefusal::Card);
     }

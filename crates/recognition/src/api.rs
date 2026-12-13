@@ -6,6 +6,7 @@
 pub mod model;
 
 pub use crate::anchor_labels::{TextDetector, find_text_anchors};
+pub use crate::card_borders::measure_card_borders;
 pub use crate::card_layout::assess_layout;
 pub use crate::metadata_ownership_session::MetadataOwnershipSession;
 pub use crate::numeric_reading::{parse_price_text, parse_quantity_text};

@@ -10,6 +10,8 @@ pub enum LayoutRefusal {
     Viewport,
     /// More than 128 candidates in one capture.
     CardLimit,
+    /// Border measurement would exceed the sample or working memory budget.
+    BorderLimit,
     /// Non-finite, inconsistent or overlapping card extents.
     Card,
     /// A measured glyph lies outside its field or cannot be projected.

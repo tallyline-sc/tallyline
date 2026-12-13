@@ -376,6 +376,8 @@ Corrected 2026-11-04: the [model-free supplied-geometry slice](../panel-preparat
 
 2026-12-13 — [Card completeness and text size](../panel-preparation.md#card-completeness-and-text-size) use supplied border and glyph positions from a single capture. Tests cover partial cards, tilted borders, perspective, measurement gaps and separate location text. Automatic detection, stitching, confidence integration and calibration remain open (R-OCR-11, R-OCR-17).
 
+2026-12-13 — [Card border measurement](../panel-preparation.md#card-completeness-and-text-size) checks both predicted edges in the prepared shop. Synthetic tests reject clipped, ambiguous and disconnected strokes. Finding the viewport and candidate bands, calibrating them and evaluating real captures remain open (R-OCR-2, R-OCR-17).
+
 2026-12-13 — [Price clues](../panel-preparation.md#price-clues) distinguish separate price lines from overlapping detections in the final search pass. The [cargo row check and recovery rule](../panel-preparation.md#cargo-rows-and-recovery) distinguish missing layout labels from a screen without terminal clues after an unsuccessful fit (R-OCR-16). Real-frame calibration, detector-based header validation, clipboard intake and the manual recovery UI remain open.
 
 2026-12-13 — [Working-panel luma](../panel-preparation.md#working-panel-luma) covers the supplied shop and location panels. [Tone comparisons](../panel-preparation.md#comparing-tones-with-an-sdr-reference) cover supplied regions, stroke masks, SDR references and the numeric cap in isolation. Automatic masks, release calibration, paired capture sweeps, integration with fusion and non-modal advice remain open under R-OCR-18.

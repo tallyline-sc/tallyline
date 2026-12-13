@@ -9,6 +9,7 @@ mod anchor_labels;
 mod anchor_raster;
 mod anchor_search;
 pub mod api;
+mod card_borders;
 mod card_layout;
 mod cargo_outline;
 mod cargo_row;

@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Check proposed card borders against the rectified shop image. Keep clipped, ambiguous or unsupported cards out of numeric assignment (R-OCR-2, R-OCR-17).
+
 - Give stock and status fields their own reference and confirmation descriptions. If the selected trade side has no status codes, the editor explains how to refresh the list or clear the field (R-MAN-2, R-UI-11, R-UI-17a).
 
 - Announce new price, stock and status decisions in the internal accessibility tree. Keep typing and F8 navigation available across reference changes and discard superseded decision notices (R-UI-12, R-UI-16, R-UI-17a).
