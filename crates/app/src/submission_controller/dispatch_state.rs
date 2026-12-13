@@ -9,25 +9,30 @@ use super::queue_state::QueueState;
 use crate::api::{PendingSubmission, PendingSubmissionReservation, SubmissionSlot};
 use tallyline_adapter_storage::api::SqliteReferenceCache;
 use tallyline_shared_kernel::api::Clock;
+use tallyline_shared_kernel::api::model::ReleaseVersion;
 use tallyline_submission::api::model::{
-    JobId, ReleaseToken, SubmissionCommand, SubmissionJob, SubmissionResult,
+    JobId, ReleaseToken, SubmissionChange, SubmissionJob, SubmissionResult, SubmissionReturnReason,
 };
 use tallyline_submission::api::{CredentialApplication, SubmissionJobRepository};
 
-struct ActiveSubmission {
-    sending: SubmissionJob,
-    pending: Option<PendingSubmission>,
-    completion: Option<(
-        SubmissionResult,
-        tallyline_shared_kernel::api::model::Timestamp,
-    )>,
+enum ActiveSubmission {
+    Waiting {
+        sending: SubmissionJob,
+        reply: PendingSubmission,
+    },
+    Ready(SubmissionChange),
+}
+
+enum PollMode {
+    Running,
+    Shutdown,
 }
 
 #[derive(Default)]
 pub(super) struct DispatchState {
     reservation: Option<(JobId, PendingSubmissionReservation)>,
     active: Option<ActiveSubmission>,
-    client_version: Option<tallyline_shared_kernel::api::model::ReleaseVersion>,
+    client_version: Option<ReleaseVersion>,
 }
 pub(super) enum DispatchProgress {
     Idle,
@@ -35,9 +40,7 @@ pub(super) enum DispatchProgress {
     Scheduled,
 }
 impl DispatchState {
-    pub(super) fn new(
-        client_version: Option<tallyline_shared_kernel::api::model::ReleaseVersion>,
-    ) -> Self {
+    pub(super) fn new(client_version: Option<ReleaseVersion>) -> Self {
         Self {
             client_version,
             ..Self::default()
@@ -90,34 +93,24 @@ impl DispatchState {
         token: Option<&ReleaseToken>,
     ) -> Result<(), SubmissionControlError> {
         let sending = context.begin_attempt(&work)?;
-        self.active = Some(ActiveSubmission {
-            sending: sending.clone(),
-            pending: None,
-            completion: Some((
-                SubmissionResult::Returned(
-                    tallyline_submission::api::model::SubmissionReturnReason::PreflightChanged,
-                ),
-                context.now(),
-            )),
-        });
-        let pending = context.dispatch_if_current(work, slot.bind_origin(&sending), token)?;
-        let completion = if pending.is_none() {
-            Some((
-                SubmissionResult::Returned(
-                    tallyline_submission::api::model::SubmissionReturnReason::PreflightChanged,
-                ),
-                context.now(),
-            ))
-        } else {
-            None
-        };
-        context.publish_started(sending.clone());
-        self.active = Some(ActiveSubmission {
-            sending,
-            pending,
-            completion,
-        });
-        Ok(())
+        match context.dispatch_if_current(work, slot.bind_origin(&sending), token) {
+            Ok(Some(reply)) => {
+                self.active = Some(ActiveSubmission::Waiting { sending, reply });
+                Ok(())
+            }
+            outcome => {
+                let change = sending
+                    .complete_dispatch(
+                        SubmissionResult::Returned(SubmissionReturnReason::PreflightChanged),
+                        context.now(),
+                        &[],
+                        self.client_version,
+                    )
+                    .map_err(|_| SubmissionControlError::Invalid)?;
+                self.active = Some(ActiveSubmission::Ready(change));
+                outcome.map(|_| ())
+            }
+        }
     }
     pub(super) fn commit_completion(
         &mut self,
@@ -125,48 +118,37 @@ impl DispatchState {
         clock: &dyn Clock,
         queue: &mut QueueState,
     ) -> Result<Option<SubmissionJob>, SubmissionControlError> {
-        let Some(mut active) = self.active.take() else {
+        self.poll_completion(store, clock, queue, PollMode::Running)
+    }
+
+    fn poll_completion(
+        &mut self,
+        store: &mut SqliteReferenceCache,
+        clock: &dyn Clock,
+        queue: &mut QueueState,
+        mode: PollMode,
+    ) -> Result<Option<SubmissionJob>, SubmissionControlError> {
+        let Some(active) = self.active.take() else {
             return Ok(None);
         };
-        if active.completion.is_none() {
-            active.completion = active
-                .pending
-                .as_mut()
-                .and_then(PendingSubmission::poll_result)
-                .map(|result| (result, clock.now()));
-        }
-        let Some((result, at)) = active.completion.as_ref() else {
-            self.active = Some(active);
-            return Ok(None);
+        let change = match active {
+            ActiveSubmission::Ready(change) => change,
+            ActiveSubmission::Waiting { sending, mut reply } => {
+                let result = match reply.poll_result() {
+                    Some(result) => result,
+                    None if matches!(mode, PollMode::Shutdown) => SubmissionResult::Unknown,
+                    None => {
+                        self.active = Some(ActiveSubmission::Waiting { sending, reply });
+                        return Ok(None);
+                    }
+                };
+                sending
+                    .complete_dispatch(result, clock.now(), queue.jobs(), self.client_version)
+                    .map_err(|_| SubmissionControlError::Invalid)?
+            }
         };
-        let result = if matches!(
-            result,
-            SubmissionResult::Paused(
-                tallyline_submission::api::model::SubmissionPauseReason::UpdateRequired
-            )
-        ) {
-            SubmissionResult::VersionLockedOut(self.client_version)
-        } else if matches!(
-            result,
-            SubmissionResult::Held(
-                tallyline_submission::api::model::SubmissionHoldReason::Cooldown
-            )
-        ) {
-            tallyline_submission::api::SubmissionEvidence::duplicate_after_unknown(
-                &active.sending,
-                queue.jobs(),
-                *at,
-            )
-            .map_or_else(|| result.clone(), SubmissionResult::DuplicateEvidence)
-        } else {
-            result.clone()
-        };
-        let change = active
-            .sending
-            .apply(SubmissionCommand::Complete { result, at: *at })
-            .map_err(|_| SubmissionControlError::Invalid)?;
         if let Err(error) = SubmissionJobRepository::save(store, &change) {
-            self.active = Some(active);
+            self.active = Some(ActiveSubmission::Ready(change));
             return Err(SubmissionControlError::Repository(error));
         }
         let committed = change.into_state();
@@ -181,17 +163,7 @@ impl DispatchState {
         queue: &mut QueueState,
     ) -> Result<(), SubmissionControlError> {
         self.release_reservation();
-        if let Some(active) = &mut self.active
-            && active.completion.is_none()
-        {
-            let result = active
-                .pending
-                .as_mut()
-                .and_then(PendingSubmission::poll_result)
-                .unwrap_or(SubmissionResult::Unknown);
-            active.completion = Some((result, clock.now()));
-        }
-        self.commit_completion(store, clock, queue)?;
+        self.poll_completion(store, clock, queue, PollMode::Shutdown)?;
         Ok(())
     }
 }

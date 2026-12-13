@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Preserve the original submission result and completion time when saving fails. Treat contradictory replies as unknown outcomes requiring review.
+
 - Check the declared public modules of core libraries, the shared kernel’s exported names and the modules in the application entry point in `cargo xtask architecture`.
 
 - Explore the manual price editor, confirmation dialogue and submission queue in a [native offline gallery](docs/design-system/README.md#native-widgets). Try both languages, all three themes, two spacing presets and all six interface sizes with synthetic data.

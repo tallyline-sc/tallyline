@@ -76,58 +76,65 @@ impl SecretStore for Store {
     non_snake_case,
     reason = "Requirement tags use a double underscore separator."
 )]
-fn r_sub_2_r_sub_8_r_sub_9_r_nf_11__controller_retains_a_known_result_after_failed_save_and_never_repeats_the_post()
+fn r_sub_2_r_sub_8_r_sub_9_r_nf_11__controller_retains_the_original_decision_and_never_repeats_the_post()
  {
-    tallyline_app::api::CpuWorker::start("tallyline-queue-contract",||{
-        use tallyline_app::api::{SubmissionQueueController,SubmissionQueuePreferences};
-        use tallyline_game::api::model::EnvironmentMapping;
-        use tallyline_reporting::api::ManualReviewer;
-        use tallyline_reporting::api::model::StockSettings;
-        use tallyline_reference_data::api::ReferenceDataCache;
-        use tallyline_reference_data::api::model::{AcceptanceSwitch,CommodityConstraints,ReferenceParameters,SubmissionAcceptance,CachedReference};
-        use tallyline_shared_kernel::api::model::{ObservationAgeSettings,SubmissionMode,Timestamp};
-        use tallyline_submission::api::{CredentialApplication,SubmissionJobRepository};
-        use tallyline_submission::api::model::{CredentialCandidate,Persistence,JobPhase};
-        let path=std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("tallyline-controller-{}.db",std::process::id()));
-        let (mut database,draft)=support::stored_gate(&path).unwrap();
-        database.replace(&CachedReference::new(Timestamp::from_seconds(950),EndpointData::Parameters(ReferenceParameters::new(SubmissionAcceptance{datacenter:AcceptanceSwitch::Enabled,reports:AcceptanceSwitch::Enabled,commodity:AcceptanceSwitch::Enabled,ptu:AcceptanceSwitch::Disabled},CommodityConstraints{price_variation_percent:20,prior_ttl_days:std::num::NonZeroU32::new(15).unwrap(),scu_variation_percent:20},None)))).unwrap();
-        let posts=Arc::new(AtomicUsize::new(0));
-        let recorded=Arc::clone(&posts);
-        let (driver,client)=HttpDriver::start(move ||Ok::<_,()>(Backend(recorded))).unwrap();
-        let mut application=CredentialApplication::default();
-        let request=application.begin(CredentialCandidate::new(CredentialValues::new("dummy-key".to_owned(),Some("dummy-token".to_owned())).unwrap(),Persistence::Session));
-        tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(application.accept(request,Ok(ValidatedAccount::new("dummy-a".to_owned())),Timestamp::from_seconds(1000),&mut Store)).unwrap();
-        let mut controller=SubmissionQueueController::new(database,client,move ||Ok(SubmissionQueuePreferences{reviewer:ManualReviewer::new(EnvironmentMapping::default(),StockSettings::default(),None),age:ObservationAgeSettings::default(),mode:SubmissionMode::DryRun}),None,support::Fixed).unwrap();
-        let released=controller.release_manual(draft.source().id(),draft.source().version(),SubmissionMode::DryRun,&application).unwrap();
-        let failure=rusqlite::Connection::open(&path).unwrap();
-        failure.execute_batch("CREATE TRIGGER fail_outcome BEFORE INSERT ON domain_outbox WHEN NEW.event_source='submission' BEGIN SELECT RAISE(ABORT,'test outcome save'); END;").unwrap();
-        let deadline=std::time::Instant::now()+std::time::Duration::from_secs(5);
+    use tallyline_adapter_storage::api::SqliteReferenceCache;
+    use tallyline_app::api::{CpuWorker, SubmissionControlError};
+    use tallyline_shared_kernel::api::model::{SubmissionMode, Timestamp};
+    use tallyline_submission::api::SubmissionJobRepository;
+    use tallyline_submission::api::model::JobPhase;
 
-        loop {
-            let result=controller.tick(&application,None);
-
-            if result.is_err(){break;}
-            assert!(std::time::Instant::now()<deadline);
-            std::thread::sleep(std::time::Duration::from_millis(5));
+    CpuWorker::start("tallyline-queue-contract", || {
+        for (name, result, phase, expected) in [
+            ("dry-success", SubmissionResult::DryRunSucceeded, JobPhase::Succeeded, SubmissionResult::DryRunSucceeded),
+            ("inconsistent", SubmissionResult::ProductionAccepted(Vec::new()), JobPhase::OutcomeUnknown, SubmissionResult::Unknown),
+        ] {
+            let posts = Arc::new(AtomicUsize::new(0));
+            let recorded = Arc::clone(&posts);
+            let (driver, client) = HttpDriver::start(move || {
+                Ok::<_, ()>(recovery::RecoveryBackend { posts: recorded, result })
+            }).unwrap();
+            let clock = quota::Clock(Arc::new(std::sync::atomic::AtomicU64::new(1_000_000)));
+            let controller_support::Fixture { mut controller, application, report, path } =
+                controller_support::fixture_with_clock(client, SubmissionMode::DryRun, name, clock.clone()).unwrap();
+            let released = controller.release_manual(report.id(), report.version(), SubmissionMode::DryRun, &application).unwrap();
+            let failure = rusqlite::Connection::open(&path).unwrap();
+            failure.execute_batch("CREATE TRIGGER fail_outcome BEFORE INSERT ON domain_outbox WHEN NEW.event_source='submission' BEGIN SELECT RAISE(ABORT,'test outcome save'); END;").unwrap();
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            loop {
+                match controller.tick(&application, None) {
+                    Err(SubmissionControlError::Repository(_)) => break,
+                    result => { result.unwrap(); }
+                }
+                assert!(std::time::Instant::now() < deadline);
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            clock.0.store(1_001_000, Ordering::SeqCst);
+            assert!(matches!(controller.tick(&application, None), Err(SubmissionControlError::Repository(_))));
+            assert_eq!(posts.load(Ordering::SeqCst), 1);
+            assert_eq!(controller.jobs()[0].phase(), JobPhase::Sending);
+            let mut observer = SqliteReferenceCache::open(&path).unwrap();
+            let id = released.job().id();
+            let sending = SubmissionJobRepository::load(&mut observer, id).unwrap().unwrap();
+            assert_eq!(sending.phase(), JobPhase::Sending);
+            assert_eq!(sending.attempts().len(), 1);
+            failure.execute_batch("DROP TRIGGER fail_outcome").unwrap();
+            clock.0.store(1_002_000, Ordering::SeqCst);
+            controller.tick(&application, None).unwrap();
+            let saved = &controller.jobs()[0];
+            assert_eq!(saved.phase(), phase);
+            assert_eq!(saved.result(), Some(&expected));
+            assert_eq!(saved.attempts().len(), 1);
+            assert_eq!(saved.attempts()[0].ended_at(), Some(Timestamp::from_seconds(1000)));
+            assert_eq!(SubmissionJobRepository::load(&mut observer, id).unwrap().as_ref(), Some(saved));
+            controller.shutdown().unwrap();
+            drop(controller);
+            drop(observer);
+            drop(failure);
+            driver.finish().unwrap();
+            assert_eq!(posts.load(Ordering::SeqCst), 1);
+            std::fs::remove_file(path).unwrap();
         }
-        assert_eq!(posts.load(Ordering::SeqCst),1);
-        assert_eq!(controller.jobs()[0].phase(),JobPhase::Sending);
-        let mut observer=tallyline_adapter_storage::api::SqliteReferenceCache::open(&path).unwrap();
-        let sending=SubmissionJobRepository::load(&mut observer,released.job().id()).unwrap().unwrap();
-        assert_eq!(sending.phase(),JobPhase::Sending);
-        assert_eq!(sending.attempts().len(),1);
-        failure.execute_batch("DROP TRIGGER fail_outcome").unwrap();
-        controller.tick(&application,None).unwrap();
-        assert_eq!(controller.jobs()[0].phase(),JobPhase::Succeeded);
-        assert_eq!(posts.load(Ordering::SeqCst),1);
-        assert_eq!(controller.jobs()[0].result(),Some(&SubmissionResult::DryRunSucceeded));
-        assert_eq!(controller.jobs()[0].attempts().len(),1);
-        controller.shutdown().unwrap();
-        drop(controller);
-        drop(observer);
-        drop(failure);
-        driver.finish().unwrap();
-        std::fs::remove_file(path).unwrap();
     }).unwrap().finish().unwrap();
 }
 #[test]

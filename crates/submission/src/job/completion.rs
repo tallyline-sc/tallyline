@@ -5,11 +5,13 @@
 
 use super::submission_job::{AttemptOutcome, JobPhase, QueueRefusal, SubmissionJob};
 use super::submission_result::{
-    NotProcessed, SubmissionPauseReason, SubmissionResult, SubmissionReturnReason,
+    NotProcessed, SubmissionHoldReason, SubmissionPauseReason, SubmissionResult,
+    SubmissionReturnReason,
 };
-use crate::api::model::SubmissionAccountCheck;
+use crate::api::SubmissionEvidence;
+use crate::api::model::{SubmissionAccountCheck, SubmissionChange, SubmissionCommand};
 use std::collections::BTreeSet;
-use tallyline_shared_kernel::api::model::{SubmissionMode, Timestamp};
+use tallyline_shared_kernel::api::model::{ReleaseVersion, SubmissionMode, Timestamp};
 
 pub(super) struct CompletionDisposition {
     pub(super) phase: JobPhase,
@@ -22,6 +24,59 @@ impl SubmissionJob {
     pub const fn result(&self) -> Option<&SubmissionResult> {
         self.result.as_ref()
     }
+
+    /// Binds a transport reply to local dispatch evidence before producing its atomic change.
+    ///
+    /// An inconsistent reply leaves an active attempt with an unknown outcome.
+    ///
+    /// # Errors
+    /// Refuses an inactive job or an attempt that cannot advance.
+    pub fn complete_dispatch(
+        &self,
+        reply: SubmissionResult,
+        at: Timestamp,
+        history: &[SubmissionJob],
+        client_version: Option<ReleaseVersion>,
+    ) -> Result<SubmissionChange, QueueRefusal> {
+        let result = match reply {
+            SubmissionResult::VersionLockedOut(_) | SubmissionResult::DuplicateEvidence(_) => {
+                SubmissionResult::Unknown
+            }
+            SubmissionResult::Paused(SubmissionPauseReason::UpdateRequired) => {
+                SubmissionResult::VersionLockedOut(client_version)
+            }
+            SubmissionResult::Held(SubmissionHoldReason::Cooldown) => {
+                SubmissionEvidence::duplicate_after_unknown(self, history, at)
+                    .map_or(reply, SubmissionResult::DuplicateEvidence)
+            }
+            SubmissionResult::AccountRefusal { .. }
+            | SubmissionResult::PausedCode { .. }
+            | SubmissionResult::RateLimitedCode(_)
+            | SubmissionResult::Rechecked { .. }
+            | SubmissionResult::PartialError { .. }
+            | SubmissionResult::NeedsOutcomeCheck { .. }
+            | SubmissionResult::Rejected(_)
+            | SubmissionResult::ProductionSucceeded(_)
+            | SubmissionResult::ProductionAccepted(_)
+            | SubmissionResult::DryRunSucceeded
+            | SubmissionResult::Partial(_)
+            | SubmissionResult::NotProcessed(_)
+            | SubmissionResult::Paused(_)
+            | SubmissionResult::Held(_)
+            | SubmissionResult::Returned(_)
+            | SubmissionResult::Unknown => reply,
+        };
+        match self.apply(SubmissionCommand::Complete { result, at }) {
+            Err(QueueRefusal::InvalidTransition) if self.phase == JobPhase::Sending => {
+                self.apply(SubmissionCommand::Complete {
+                    result: SubmissionResult::Unknown,
+                    at,
+                })
+            }
+            change => change,
+        }
+    }
+
     /// Closes one sending attempt exactly once.
     ///
     /// # Errors

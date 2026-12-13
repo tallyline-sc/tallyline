@@ -1445,3 +1445,6 @@ mod duplicate_row_proof;
 
 #[path = "queue/rejected_copy.rs"]
 mod rejected_copy;
+
+#[path = "queue/transport_result.rs"]
+mod transport_result;

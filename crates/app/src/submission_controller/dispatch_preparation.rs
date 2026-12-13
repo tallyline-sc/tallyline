@@ -231,9 +231,6 @@ impl<'a> DispatchPreparation<'a> {
     pub(super) fn now(&self) -> Timestamp {
         self.clock.now()
     }
-    pub(super) fn publish_started(&mut self, sending: SubmissionJob) {
-        self.queue.update(sending);
-    }
     pub(super) fn dispatch_if_current(
         &mut self,
         work: PreparedDispatch<'_>,
