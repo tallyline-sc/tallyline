@@ -661,6 +661,16 @@ Commodity, terminal and daily endpoint freshness remain independent; an unrelate
 **Manual price assessment source slice (2026-11-02):** `ReferenceSnapshot::effective_price_tolerance` selects validated cached UEX constraints or the documented 25 % `SourcedPriceFallback`, preserving their distinct successful fetch time or verification date/public source URL. Overrides can only tighten and expose an ignored relaxation. Reference Data owns both the normal and doubled commodity-average bands through `PriceTolerance::exceeded_by`; Reporting assigns the four domain deviation levels, so repair scoring can consume the same policy without duplicating the band calculation.
 
 `ReportingApplication::review_prices` assesses only entered prices, using an immutable matching-environment snapshot and one injected-clock reading. It returns exact unit differences, separate approximate percentage text, reference origin and age, unlowered/display levels and closed precision failures without writing the Draft. A missing terminal prior may use only that environment's side-specific nonzero commodity average: outside twice the effective band is `MAJOR`, otherwise `NO_REFERENCE`; the average never gains a terminal age. PTU snapshots contain no LIVE average. This source work changes no persistence format and enables no release, send or UI action; confirmations and the SCU calibration evidence remain open.
+### Capture dating from refresh events
+
+The [workflow](../../crates/workflows/src/observe_game_versions.rs) consumes committed game-version refresh events. The [in-memory history](../../crates/game/src/game_version_history.rs) records runs of identical responses separately for LIVE and PTU. An identical pair at the same millisecond is idempotent. A clock regression, a conflicting pair at one instant or a mismatched endpoint and payload rejects the entire observation. Reopening the reference cache or reporting a failed refresh contributes no evidence.
+
+Before the first successful fetch a capture waits. A missing version breaks a run. Until a label appears, the result for that gap is unknown. Its next publication supplies an uncertain candidate for review. A capture before the first observation also needs review. A reliable time inside a published run, including either endpoint, is certain. After the last observation a reliable time is provisional. An uncertain time cannot become certain or provisional.
+
+Between two published runs the earlier label remains the candidate and only the immediately following label is an alternative, even after another patch. The Report still has to enforce I5. For R-OCR-19 an earlier label must have its last observation strictly before the first observation of the later label in the same environment. A rollback can remove that evidence. Label spelling never determines order.
+
+The [tests](../../crates/workflows/tests/version_history.rs) cover the event boundary and classification. Durable history, desktop event delivery, the extra refresh triggers, Capture and Report transitions and the OCR confidence cap remain open.
+
 ## 6. Submission (`reporting` gate, `submission` queue, HTTP in `adapter-uex`, persistence in `adapter-storage`)
 
 - **Responsibilities:**

@@ -21,7 +21,7 @@
     "crates/shared-kernel/Cargo.toml": "191aed52719cb99e10366c9f8a497be0b56c6aeec823b01cf09ef5e38ce6596d",
     "crates/submission/Cargo.toml": "8a04bf0e4db0354f3707ac97be94c1f21f9deec6ad507c0ec1a3d6e6831905e0",
     "crates/ui/Cargo.toml": "3cda8056a5a9df182efe6518a3c818824a9a50244f127d67768f917bb18a69e1",
-    "crates/workflows/Cargo.toml": "7d0455b2fab63605b68a3c70320ccb62c96fecd3b97ad7e6c8abc94bc755c9b0",
+    "crates/workflows/Cargo.toml": "2565b345089af156f8594cd0d589a802b500638934781e88cd5f4a41118faf41",
     "tools/ocr-eval/Cargo.toml": "f150e29f8c12c6c31c262253095cca031a2f84fa9aac7d775ee311b53128b2ca",
     "xtask/Cargo.toml": "a53eaf41a73f400d14a6d10e23abbf2ef1a5ece5fe2da6ffd4b96a4b6d255b46",
     "crates/recognition/Cargo.toml": "831534172ae613ebb85aba6b1dc99c41e4dbb0f317c55595de741754ed67e0e6",

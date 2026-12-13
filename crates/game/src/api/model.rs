@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Game witness preferences and privacy-safe results.
+//! Game version evidence, witness preferences and privacy-safe results.
 
 pub use crate::environment_mapping::{EnvironmentMapping, GameEnvironment};
+pub use crate::game_version_history::{CaptureInstant, ObservationError, VersionAtCapture};
 
 use std::collections::BTreeSet;
 use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp};

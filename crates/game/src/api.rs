@@ -5,6 +5,8 @@
 
 pub mod model;
 
+pub use crate::game_version_history::GameVersionHistory;
+
 use model::{GameSettings, WitnessMode, WitnessSnapshot};
 
 /// Supplies sanitised facts without exposing raw game data.

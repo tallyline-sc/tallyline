@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Classify capture times against separate in-memory LIVE and PTU version histories. Keep patch gaps uncertain and restrict review to adjacent versions. Desktop import and persistence remain open (R-CAP-3b).
+
 - Match terminal layouts by shop and inventory selector geometry across colours. A tie leaves the layout open. A unique estimate still needs a masked preview (R-OCR-3).
 
 - Read shop sections and compare the Buy and Local Market Value tabs on a prepared panel. Keep the trade side undecided when witnesses disagree, and exclude stock messages on cards from header evidence (R-OCR-4).

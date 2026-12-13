@@ -10,6 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+tallyline-game = { path = "../game" }
 tallyline-shared-kernel.workspace = true
 tallyline-reference-data.workspace = true
 tallyline-reporting.workspace = true
@@ -19,7 +20,6 @@ tallyline-submission.workspace = true
 tempfile = { version = "=3.27.0", default-features = false }
 rusqlite.workspace = true
 tallyline-adapter-storage = { path = "../adapter-storage" }
-tallyline-game = { path = "../game" }
 tallyline-adapter-files = { path = "../adapter-files" }
 tallyline-adapter-platform = { path = "../adapter-platform" }
 wiremock.workspace = true
