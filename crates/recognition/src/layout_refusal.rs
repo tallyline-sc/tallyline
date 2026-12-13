@@ -10,10 +10,14 @@ pub enum LayoutRefusal {
     Viewport,
     /// More than 128 candidates in one capture.
     CardLimit,
-    /// Non-finite or inconsistent card extents.
+    /// Non-finite, inconsistent or overlapping card extents.
     Card,
     /// A measured glyph lies outside its field or cannot be projected.
     Glyph,
     /// Too many glyphs for a single field.
     GlyphLimit,
+    /// Invalid extent of an observation in the shop panel.
+    Field,
+    /// Too many lines or too many UTF-8 bytes in one line.
+    FieldLimit,
 }

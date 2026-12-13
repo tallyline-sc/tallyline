@@ -56,7 +56,7 @@ pub enum CardBorder {
 }
 
 impl CardBorder {
-    fn at(self, fraction: f64) -> f64 {
+    pub(crate) fn at(self, fraction: f64) -> f64 {
         let [left, right] = self.ends();
         (right - left).mul_add(fraction, left)
     }
@@ -93,15 +93,43 @@ pub enum CardLayout {
     },
 }
 
+#[derive(Debug, PartialEq)]
+pub(crate) struct CompleteCard {
+    pub(crate) index: usize,
+    pub(crate) top: CardBorder,
+    pub(crate) bottom: CardBorder,
+}
+
+impl CompleteCard {
+    fn overlaps(&self, index: usize, other: &CardGeometry<'_>) -> bool {
+        self.index != index && !above(self.bottom, other.top) && !above(other.bottom, self.top)
+    }
+}
+
+fn above(bottom: CardBorder, top: CardBorder) -> bool {
+    let [bottom_left, bottom_right] = bottom.ends();
+    let [top_left, top_right] = top.ends();
+    bottom_left <= top_left && bottom_right <= top_right
+}
+
 /// One layout decision per candidate in the supplied order.
 #[derive(Debug, PartialEq)]
 pub struct CaptureLayout {
     cards: Vec<CardLayout>,
-    complete: Vec<(usize, f64)>,
+    complete: Vec<CompleteCard>,
+    overlaps: bool,
+    pub(crate) dimensions: [u32; 2],
     prices: Measurements,
 }
 
 impl CaptureLayout {
+    pub(crate) fn separated_cards(&self) -> Result<&[CompleteCard], LayoutRefusal> {
+        if self.overlaps {
+            return Err(LayoutRefusal::Card);
+        }
+        Ok(&self.complete)
+    }
+
     /// Returns both complete and clipped candidates.
     #[must_use]
     pub fn cards(&self) -> &[CardLayout] {
@@ -122,7 +150,7 @@ impl CaptureLayout {
 
     /// Yields complete candidate indices from top to bottom at the panel centre.
     pub fn complete_indices(&self) -> impl ExactSizeIterator<Item = usize> + '_ {
-        self.complete.iter().map(|(index, _)| *index)
+        self.complete.iter().map(|card| card.index)
     }
 }
 
@@ -138,19 +166,26 @@ pub fn assess_layout(
     if cards.len() > CARD_LIMIT {
         return Err(LayoutRefusal::CardLimit);
     }
-    if viewport.bottom > f64::from(panels.shop().raster().height()) {
+    let raster = panels.shop().raster();
+    if viewport.bottom > f64::from(raster.height()) {
         return Err(LayoutRefusal::Viewport);
     }
     let mut layout = CaptureLayout {
         cards: Vec::with_capacity(cards.len()),
         complete: Vec::with_capacity(cards.len()),
+        dimensions: [raster.width(), raster.height()],
+        overlaps: false,
         prices: Measurements::default(),
     };
     for (index, card) in cards.iter().enumerate() {
         let decision = classify(viewport, card)?;
         if decision == CardLayout::Complete {
-            layout.complete.push((index, card.top.at(0.5)));
-            let width = f64::from(panels.shop().raster().width());
+            layout.complete.push(CompleteCard {
+                index,
+                top: card.top,
+                bottom: card.bottom,
+            });
+            let width = f64::from(raster.width());
             layout.prices.observe(
                 panels.shop(),
                 |x| card.top.at(x / width)..card.bottom.at(x / width),
@@ -161,7 +196,13 @@ pub fn assess_layout(
     }
     layout
         .complete
-        .sort_by(|(_, top), (_, other)| top.total_cmp(other));
+        .sort_by(|a, b| a.top.at(0.5).total_cmp(&b.top.at(0.5)));
+    layout.overlaps = layout.complete.iter().any(|complete| {
+        cards
+            .iter()
+            .enumerate()
+            .any(|(index, other)| complete.overlaps(index, other))
+    });
     Ok(layout)
 }
 

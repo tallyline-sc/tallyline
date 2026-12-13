@@ -13,6 +13,8 @@ pub use crate::metadata_ownership_session::{
     LoopbackConnection, MetadataAttempt, MetadataGeneration, MetadataOwnership, MetadataRefusal,
     MetadataSessionState,
 };
+pub use crate::numeric_fields::{CardNumbers, FieldMatch, NumericBox};
+pub use crate::numeric_profile::NumericProfile;
 pub use crate::numeric_reading::{DecimalPrices, NumericReading};
 pub use crate::panel_geometry::{
     GeometryProvenance, InvalidPanelLimits, PanelGeometry, PanelLimits, PanelRefusal,

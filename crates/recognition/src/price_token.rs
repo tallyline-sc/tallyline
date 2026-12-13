@@ -43,11 +43,7 @@ pub fn parse_price_token(
     if text.len() > numeric_reading::MAX_NUMBER_BYTES {
         return PriceToken::AsRead(NumericReading::Unreadable);
     }
-    let Some(number) = text
-        .strip_suffix("/SCU")
-        .or_else(|| text.strip_suffix("/5CU"))
-        .or_else(|| text.strip_suffix("SCU"))
-    else {
+    let Some(number) = number_before_unit(text) else {
         return PriceToken::AsRead(NumericReading::Unreadable);
     };
     if let Some(stripped) = number.strip_prefix('¤') {
@@ -79,4 +75,13 @@ pub fn parse_price_token(
         as_read,
         without_glyph,
     }
+}
+
+pub(crate) fn number_before_unit(text: &str) -> Option<&str> {
+    text.strip_suffix("/SCU")
+        .or_else(|| text.strip_suffix("/5CU"))
+        .or_else(|| {
+            text.strip_suffix("SCU")
+                .filter(|number| numeric_reading::scu_body(number))
+        })
 }

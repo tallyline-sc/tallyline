@@ -9,11 +9,10 @@ use crate::anchor_search::{AnchorPass, AnchorRefusal, AnchorSettings, AnchorTile
 use crate::cargo_row::{self, CargoRow};
 use crate::inventory_ink::{self, CapHeight};
 use crate::terminal_structure::{self, PriceOverlap};
-use tallyline_shared_kernel::api::model::{ImageRaster, ProjectiveMap};
+use crate::text_line;
+use tallyline_shared_kernel::api::model::ImageRaster;
 
-const MAX_TILE_LINES: usize = 1_000;
 const MAX_PASS_LINES: usize = 4_096;
-const MAX_LINE_BYTES: usize = 4_096;
 const MAX_INVENTORY_PIXELS: usize = 1_048_576;
 
 enum CapEvidence<'a> {
@@ -97,7 +96,7 @@ impl AnchorLines<'_> {
         corners: [[f64; 2]; 4],
         evidence: CapEvidence<'_>,
     ) -> Result<(), AnchorReadError> {
-        if self.tile_remaining == 0 || *self.remaining == 0 || text.len() > MAX_LINE_BYTES {
+        if self.tile_remaining == 0 || *self.remaining == 0 || text.len() > text_line::MAX_BYTES {
             return Err(AnchorReadError::Limit);
         }
         self.tile_remaining -= 1;
@@ -173,12 +172,9 @@ fn decoded_corners(
     tile: &AnchorTile,
     mut corners: [[f64; 2]; 4],
 ) -> Result<[[f64; 2]; 4], AnchorReadError> {
-    let [a, b, c, d] = corners;
-    if a[0] >= b[0] || d[0] >= c[0] || a[1] >= d[1] || b[1] >= c[1] {
+    if !text_line::valid_corners(corners, tile.dimensions()) {
         return Err(AnchorReadError::Geometry);
     }
-    ProjectiveMap::new(corners, tile.dimensions(), [1, 1])
-        .map_err(|_| AnchorReadError::Geometry)?;
     for point in &mut corners {
         *point = tile.source_point(*point).ok_or(AnchorReadError::Geometry)?;
     }
@@ -242,7 +238,7 @@ fn read_pass(
             cargo: &mut cargo,
             remaining: &mut remaining,
             remaining_ink: &mut remaining_ink,
-            tile_remaining: MAX_TILE_LINES,
+            tile_remaining: text_line::MAX_PER_RASTER,
             refusal: None,
         };
         detector.read_tile(&raster, &mut lines)?;

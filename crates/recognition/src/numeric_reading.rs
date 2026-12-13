@@ -130,6 +130,10 @@ pub(crate) fn confusable_digit(character: char) -> Option<char> {
 
 pub(crate) const MAX_NUMBER_BYTES: usize = 128;
 
+pub(crate) fn scu_body(body: &str) -> bool {
+    !body.ends_with(['c', 'µ', 'μ'])
+}
+
 fn normalise(text: &str) -> Option<NormalisedNumber> {
     if text.is_empty() || text.len() > MAX_NUMBER_BYTES {
         return None;

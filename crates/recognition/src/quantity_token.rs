@@ -41,7 +41,10 @@ pub struct QuantityToken {
 /// Parses a single quantity box with its printed unit.
 #[must_use]
 pub fn parse_quantity_token(text: &str, layout: QuantityLayout<'_>) -> QuantityToken {
-    let Some(body) = number_before_unit(text, layout) else {
+    let Some(body) = (text.len() <= numeric_reading::MAX_NUMBER_BYTES)
+        .then(|| number_before_unit(text, layout))
+        .flatten()
+    else {
         return QuantityToken {
             reading: NumericReading::Unreadable,
             boundary: QuantityBoundary::Intact,
@@ -54,8 +57,8 @@ pub fn parse_quantity_token(text: &str, layout: QuantityLayout<'_>) -> QuantityT
     }
 }
 
-fn number_before_unit<'a>(text: &'a str, layout: QuantityLayout<'_>) -> Option<&'a str> {
-    if text.len() > numeric_reading::MAX_NUMBER_BYTES || text.contains(['¤', '/']) {
+pub(crate) fn number_before_unit<'a>(text: &'a str, layout: QuantityLayout<'_>) -> Option<&'a str> {
+    if text.contains(['¤', '/']) {
         return None;
     }
     let field = match layout {
@@ -64,7 +67,9 @@ fn number_before_unit<'a>(text: &'a str, layout: QuantityLayout<'_>) -> Option<&
             name_prefix,
             name_suffix,
         } => {
-            if name_prefix.trim().is_empty()
+            if name_prefix.len() > text.len()
+                || name_suffix.len() > text.len()
+                || name_prefix.trim().is_empty()
                 || !name_prefix
                     .chars()
                     .chain(name_suffix.chars())
@@ -79,6 +84,7 @@ fn number_before_unit<'a>(text: &'a str, layout: QuantityLayout<'_>) -> Option<&
         .strip_suffix("SCU")
         .or_else(|| field.strip_suffix("5CU"))
         .or_else(|| field.strip_suffix("SCLI"))
+        .filter(|number| numeric_reading::scu_body(number))
 }
 
 fn quantity_span(body: &str) -> (&str, QuantityBoundary) {

@@ -136,6 +136,16 @@ Supply border heights at both rectified panel edges. Both borders must be detect
 
 The smallest observed complete-card height below 6 px means `TextTooSmall` and requires correction. Otherwise, a missing complete-card measurement or no complete cards gives `Unmeasured`. Missing evidence cannot qualify a field for automatic acceptance. With all measurements present, a minimum below 8 px gives `SmallText` and requires at least confirmation. At 8 px and above `Normal` removes only the size restriction. `location_text_size` applies the same thresholds to the separate location panel. An invalid viewport, contradictory borders, invalid measured spans or more than 128 spans in one assessed field refuse the whole respective assessment. The result contains no recognised values or pixels.
 
+## Numeric field assignment
+
+Call [`CaptureLayout::assign_numbers`](../crates/recognition/src/numeric_fields.rs) on the assessed shop layout. Supply a [`NumericProfile`](../crates/recognition/src/numeric_profile.rs) with the minimum horizontal centre as a fraction of panel width, the two lower field boundaries as fractions of local card height and the price precision policy. The fractions are strictly between zero and one. The quantity ends above the price. Production calibration remains open.
+
+Supply up to 1,000 observations in the same rectified panel, with at most 4,096 UTF-8 bytes per line. A candidate for a glued quantity uses the four corners of its numeric segment and the full original spelling with independently matched name fragments. Invalid quadrilaterals, excessive input or any overlap between a complete card and another candidate refuse assignment. A shared card edge is allowed. Each corner must fall strictly inside the same field band at its own column, with a round-off allowance of eight machine epsilons times panel height. Touching a separator gives no assignment.
+
+Only complete cards get results, in screen order with their original indices. Position and the printed unit select at most one role per observation. A missing unit gives no match. Currency evidence excludes a quantity. A recognised unit on an unreadable number still competes for its field. Multiple matches stay ambiguous regardless of order. Only a sole match reaches its parser, with its input index retained. The result carries no image or original text. It cannot approve a value.
+
+[Tests](../crates/recognition/tests/card_layout/fields.rs) exercise sloping boundaries, clipped and overlapping cards, competing boxes, attached names, unit variants, currency evidence and resource limits. The [annotation test](../tools/ocr-eval/src/corpus/numeric_tokens.rs) places verified price and quantity pairs on a synthetic card. This checks assignment and parsing independently of detector accuracy.
+
 ## Offline crop dump
 
 Run the existing eval package with explicit files and a new absolute output directory:
