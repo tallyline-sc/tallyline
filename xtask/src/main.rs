@@ -442,8 +442,10 @@ fn architecture_passes(root: &Path) -> io::Result<bool> {
         .into_iter()
         .filter(|path| path.starts_with("crates/") && path.ends_with(".rs"))
         .collect();
+    let files = tracked::read_text(root, &paths)?;
+    findings.extend(xtask::public_api::violations(&metadata, &files));
     findings.extend(
-        xtask::reconstitution::violations(&tracked::read_text(root, &paths)?)
+        xtask::reconstitution::violations(&files)
             .into_iter()
             .map(architecture::Violation),
     );

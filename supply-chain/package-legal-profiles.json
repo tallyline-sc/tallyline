@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "source_inputs": {
-    "Cargo.lock": "c296203e63d7368fc412e7b1b8886e70126862444a602d14ab2e98bc89e4a330",
+    "Cargo.lock": "f18420359d763f18264ad3ecd3b3ce9f935335980400ad78743cf164812b8c9b",
     "NOTICE": "9ff446b92ef0748e1e31150a8f8a826cd6de3d04017fa932bb555c7a60262456",
     "supply-chain/notices.toml": "853c70ed7e6f8f62a14b84820ed164b163ae0b3114bd87512811bd35699c3784",
-    "Cargo.toml": "16d068ae7b87a3c3cbe6f773f0428c80cdc5feb35f69ab866ad591cba304f8b0",
+    "Cargo.toml": "27aaa7c01231dedc6626515de1133b9f2dc2b7c681eb12c77060d4fc8ae2afba",
     "crates/adapter-files/Cargo.toml": "a1b47d81c64d797149d68d9b9a6f8fc359144cc317fbdc435d0c32e0071a4aa8",
     "crates/adapter-ocr/Cargo.toml": "be7c86c279822954cf8b6610d79bc631d1e7bbb57702f2178e8ee0384ee6b435",
     "crates/adapter-platform/Cargo.toml": "2b87c2c92ae408efe5da273937a66d5d728408638705cd9faa2575aae7ecec08",
@@ -23,7 +23,7 @@
     "crates/ui/Cargo.toml": "3cda8056a5a9df182efe6518a3c818824a9a50244f127d67768f917bb18a69e1",
     "crates/workflows/Cargo.toml": "7d0455b2fab63605b68a3c70320ccb62c96fecd3b97ad7e6c8abc94bc755c9b0",
     "tools/ocr-eval/Cargo.toml": "f150e29f8c12c6c31c262253095cca031a2f84fa9aac7d775ee311b53128b2ca",
-    "xtask/Cargo.toml": "897bdf75a3ce0302be974425fb808084b88784326592eb38cf7c1e4d107ead97",
+    "xtask/Cargo.toml": "a53eaf41a73f400d14a6d10e23abbf2ef1a5ece5fe2da6ffd4b96a4b6d255b46",
     "crates/recognition/Cargo.toml": "831534172ae613ebb85aba6b1dc99c41e4dbb0f317c55595de741754ed67e0e6",
     "crates/adapter-vlm/Cargo.toml": "3344d8bc0bac0d7bedc8291c5f25ce198cb09915b53d5c458ca45198539fa8ba"
   },

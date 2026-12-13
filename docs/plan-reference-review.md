@@ -1,6 +1,6 @@
 # What Tallyline can use from P4KX and Spurwerk
 
-> **Doc type:** Living reference — comparative review and proposed acceptance checks. Last reviewed: 2026-12-12.
+> **Doc type:** Living reference — comparative review and proposed acceptance checks. Last reviewed: 2026-12-13.
 
 Start with the review table and submission queue. P4KX shows how to verify the values that the application actually renders. Spurwerk describes how each component should behave and how to record toolkit limitations. Together these approaches can help a reviewer answer a practical question. Can a user see why a row is blocked, correct it with the keyboard and tell whether it reached UEX?
 
@@ -32,7 +32,9 @@ The [shared ReportRepository contract](../crates/reporting/tests/support/report_
 
 The [reviewed engineering principles §2](https://github.com/tallyline-sc/tallyline/blob/ab7b8e09e5bce0141ce7c385e0e82d589dada341/docs/plan/09-engineering-principles.md#L20-L33) also describe checks for module cycles, public exports, the shared kernel and application layout. The [reviewed xtask sources](https://github.com/tallyline-sc/tallyline/tree/ab7b8e09e5bce0141ce7c385e0e82d589dada341/xtask/src) lack those checks. The [application already owns workers and HTTP coordination](https://github.com/tallyline-sc/tallyline/tree/ab7b8e09e5bce0141ce7c385e0e82d589dada341/crates/app/src). Document the boundary between worker lifetime, transport and domain decisions. Identify each rule as automated, reviewed manually or outstanding. Require a failing fixture before claiming automatic enforcement.
 
-For refusal recovery, [Submission](../crates/submission/src/job/refusal_check.rs) selects eligible reads and deadlines. The [application](../crates/app/src/submission_controller/refusal_recovery.rs) owns the pending worker reply, session timers and local save retries. The [UEX adapter](../crates/adapter-uex/src/submission_refusal.rs) checks the selected operation against the job before issuing the read. [Controller tests](../crates/app/tests/submission_controller/quota_recheck.rs) cover independent checks under quota. The wider module layout still needs manual review.
+The [public API tests](../xtask/tests/public_api.rs) now exercise extra exports and module placement in core libraries. A [separate snapshot](../xtask/src/kernel_api.rs) binds shared kernel names to their declaring API module. A rename, addition or removal requires review. This check covers declared names. Type ownership, expanded macros, signatures and associated methods still need manual review.
+
+For refusal recovery, [Submission](../crates/submission/src/job/refusal_check.rs) selects eligible reads and deadlines. The [application](../crates/app/src/submission_controller/refusal_recovery.rs) owns the pending worker reply, session timers and local save retries. The [UEX adapter](../crates/adapter-uex/src/submission_refusal.rs) checks the selected operation against the job before issuing the read. [Controller tests](../crates/app/tests/submission_controller/quota_recheck.rs) cover independent checks under quota. The [entry point check](../xtask/src/public_api.rs) limits module declarations in the desktop binary. The wider library layout and worker responsibilities still need manual review.
 
 ## Connect changes to evidence and safety reviews
 
