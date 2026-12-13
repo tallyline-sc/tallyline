@@ -138,7 +138,8 @@ impl<'a> SmallOcrReader<'a> {
             );
         }
         self.last_used = Some((self.clock)());
-        let input = self
+        let guard = self.buffer.worker_input();
+        let input = guard
             .buffer
             .recognition(image, width)
             .map_err(SmallReaderError::Input)?;
@@ -214,6 +215,12 @@ impl<'a> SmallOcrReader<'a> {
     #[must_use]
     pub const fn profile(&self) -> SmallReaderProfile {
         SmallReaderProfile::PortableDbBilinearV1
+    }
+
+    /// Reports whether the reusable input still contains nonzero tensor values.
+    #[must_use]
+    pub fn has_retained_input(&self) -> bool {
+        self.buffer.has_input()
     }
 
     /// Reports native session residency for bounded lifecycle diagnostics.

@@ -4,7 +4,9 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
-- Prepare overlapping OCR search windows across the whole desktop. Retry at decoded resolution when inventory labels are missing or small. These steps have synthetic coverage and await integration with the detector (R-OCR-17).
+- Connect the local Small reader to terminal label searches. Keep only recognised label geometry and clear the worker’s input tensor after use, including on failure (R-OCR-17).
+
+- Prepare overlapping OCR search windows across the whole desktop. Retry at decoded resolution when inventory labels are missing or small. The Small reader retries every reduced search until it can measure letter height independently (R-OCR-17).
 
 - Report cycles between modules in each workspace library and binary for private module-level `use crate::…` imports.
 

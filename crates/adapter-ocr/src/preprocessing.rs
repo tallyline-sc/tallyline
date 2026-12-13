@@ -4,6 +4,7 @@
 //! Bounded reusable recognition tensor storage.
 
 use tallyline_shared_kernel::api::model::ImageRaster;
+use zeroize::Zeroize;
 
 mod linear;
 
@@ -19,6 +20,17 @@ const CHANNEL_SHIFTS: [u32; 3] = [0, 8, 16];
 #[derive(Default)]
 pub struct OcrTensorBuffer {
     values: Vec<f32>,
+}
+
+/// Erases the active input before the worker can shrink or reuse its allocation.
+pub(crate) struct WorkerInput<'a> {
+    pub(crate) buffer: &'a mut OcrTensorBuffer,
+}
+
+impl Drop for WorkerInput<'_> {
+    fn drop(&mut self) {
+        self.buffer.values.as_mut_slice().zeroize();
+    }
 }
 
 /// A borrowed batch-one tensor in BGR channel-first order.
@@ -38,6 +50,14 @@ pub struct OcrInputTensor<'a> {
 pub struct TensorInputError;
 
 impl OcrTensorBuffer {
+    pub(crate) fn worker_input(&mut self) -> WorkerInput<'_> {
+        WorkerInput { buffer: self }
+    }
+
+    pub(crate) fn has_input(&self) -> bool {
+        self.values.iter().any(|value| value.to_bits() != 0)
+    }
+
     /// Builds height-48 recognition input with pixel-centre linear resize and zero padding.
     ///
     /// # Errors

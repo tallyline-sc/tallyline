@@ -3714,8 +3714,10 @@ version = "0.1.0"
 dependencies = [
  "ort",
  "sha2",
+ "tallyline-recognition",
  "tallyline-shared-kernel",
  "tracing",
+ "zeroize",
 ]
 
 [[package]]

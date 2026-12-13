@@ -533,7 +533,7 @@ The domain model (Bounded Contexts, aggregates, invariants I1–I7, events, Ubiq
 
 Details and derivation are in [07-ocr-concept.md](07-ocr-concept.md). Short version:
 
-Locate needs a coarse OCR for the text anchors. So that `recognition` does not depend on `adapter-ocr`, the port `TextDetector` (in `recognition`) is injected into it for this purpose.
+The [terminal label search](../panel-preparation.md#terminal-labels) in `recognition` receives an injected `TextDetector`. The Small reader in `adapter-ocr` implements this port and streams one transient line at a time.
 
 | Stage | Input → output | Key techniques |
 |---|---|---|

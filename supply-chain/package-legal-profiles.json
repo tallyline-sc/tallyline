@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "source_inputs": {
-    "Cargo.lock": "f18420359d763f18264ad3ecd3b3ce9f935335980400ad78743cf164812b8c9b",
+    "Cargo.lock": "7ef5cf7f5f59df24fabd68f0021d7f2c7705b48e32b83da88a0c1a0bb62e0ef8",
     "NOTICE": "9ff446b92ef0748e1e31150a8f8a826cd6de3d04017fa932bb555c7a60262456",
     "supply-chain/notices.toml": "853c70ed7e6f8f62a14b84820ed164b163ae0b3114bd87512811bd35699c3784",
     "Cargo.toml": "27aaa7c01231dedc6626515de1133b9f2dc2b7c681eb12c77060d4fc8ae2afba",
     "crates/adapter-files/Cargo.toml": "a1b47d81c64d797149d68d9b9a6f8fc359144cc317fbdc435d0c32e0071a4aa8",
-    "crates/adapter-ocr/Cargo.toml": "be7c86c279822954cf8b6610d79bc631d1e7bbb57702f2178e8ee0384ee6b435",
+    "crates/adapter-ocr/Cargo.toml": "46a2b8cd1a0d2c00c3ebdd2874d3f131152d7b7f490ed9ce85913c2d3eae5423",
     "crates/adapter-platform/Cargo.toml": "2b87c2c92ae408efe5da273937a66d5d728408638705cd9faa2575aae7ecec08",
     "crates/adapter-storage/Cargo.toml": "7d9955872d65e94cd9d2fc3780e0244f630309591cab747e4fac33630442c5de",
     "crates/adapter-uex/Cargo.toml": "cb0c60e031d9fe851ad219c7ab599bb07c30007b311d305f99eb895ab8374420",

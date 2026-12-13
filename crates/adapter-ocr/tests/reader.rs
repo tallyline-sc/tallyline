@@ -107,3 +107,33 @@ fn r_ocr_1__raw_reader_identifies_its_portable_geometry_and_crop_profile() {
         "ppocr-small-portable-db-bilinear-v1"
     );
 }
+
+#[test]
+fn r_ocr_17__anchor_port_reports_the_initialiser_refusal_without_publishing_a_partial_scan() {
+    use std::cell::Cell;
+    use tallyline_adapter_ocr::api::model::RuntimeLoadError;
+    use tallyline_recognition::api;
+    use tallyline_recognition::api::model::{AnchorReadError, AnchorSettings};
+    use tallyline_shared_kernel::api::model::ImageRaster;
+
+    let assets =
+        SmallOcrAssets::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/small")).unwrap();
+    let attempts = Cell::new(0);
+    let mut reader = SmallOcrReader::new(
+        &assets,
+        OcrRuntimeSettings::default(),
+        || Duration::ZERO,
+        || {
+            attempts.set(attempts.get() + 1);
+            Err(RuntimeLoadError::Location)
+        },
+    );
+    let source = ImageRaster::new(736, 736, vec![0; 736 * 736]).unwrap();
+    assert_eq!(
+        api::find_text_anchors(&source, AnchorSettings::default(), &mut reader),
+        Err(AnchorReadError::Detector)
+    );
+    assert_eq!(attempts.get(), 1);
+    assert_eq!(reader.session_state(), SmallSessionState::Empty);
+    assert!(!reader.has_retained_input());
+}

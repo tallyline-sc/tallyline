@@ -358,9 +358,11 @@ Corrected 2026-11-04 (issue #88): R-SUB-9, R-UI-1 `:reports` and R-SUB-4 now hav
 
 ### M2 supplied-panel progress (2026-11-04)
 
-Corrected 2026-11-04: the [model-free supplied-geometry slice](../panel-preparation.md) adds the public Recognition preparation seam, pre-filter geometric privacy, shared projective maps/sampling and an exclusive real-file eval dump. This is partial source progress for R-OCR-2/R-CAP-7/R-SUB-7, not completion of automatic locate, R-OCR-17/R-OCR-18 measurements or M2. Reader integration, anchor and frame fitting, calibrated target size and text and tone evidence remain open. Independently reviewed crop dumps over all 174 available public captures are still required before the next raw-read sweep; the 19 additions remain inspected development data and clipped cargo-only cards stay partial.
+Corrected 2026-11-04: the [model-free supplied-geometry slice](../panel-preparation.md) adds the public Recognition preparation seam, pre-filter geometric privacy, shared projective maps/sampling and an exclusive real-file eval dump. This is partial source progress for R-OCR-2/R-CAP-7/R-SUB-7, not completion of automatic locate, R-OCR-17/R-OCR-18 measurements or M2. Frame fitting, calibrated target size and text and tone evidence remain open. Independently reviewed crop dumps over all 174 available public captures are still required before the next raw-read sweep; the 19 additions remain inspected development data and clipped cargo-only cards stay partial.
 
 2026-12-13 — [Anchor search windows](../panel-preparation.md#anchor-search-windows) cover the full decoded raster, including ultrawide and multi-monitor captures. Synthetic tests exercise area filtering, seams, scaling, resource refusal and the native retry decision. Automatic location and the end-to-end memory measurement remain open under R-OCR-17.
+
+2026-12-13 — [Terminal labels](../panel-preparation.md#terminal-labels) connect the Small reader to the search windows. Every reduced search retries at decoded resolution pending independent inventory cap measurement. Frame fitting and price-digit legibility remain open under R-OCR-17.
 
 2026-12-13 — [Working-panel luma](../panel-preparation.md#working-panel-luma) covers the supplied shop and location panels. Geometry-dependent card measurements, SDR references, paired capture sweeps and the effect on recognition and review remain open under R-OCR-18.
 

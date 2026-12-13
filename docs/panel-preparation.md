@@ -16,6 +16,18 @@ The model-free `recognition::api::prepare_panels` application interface accepts 
 
 The planner refuses an impossible overlap, more than 64 windows or more than 128 million source-cell visits per pass before allocating any window pixels. It includes repeated filter visits across seams. For example, 1452×12960 would read 368,831,232 cells and fails with `TileLimit`. Each ARGB window uses at most 16 MiB. These limits cover window production. Detector tensors, model execution and peak process memory require separate measurement. The [synthetic tests](../crates/recognition/tests/anchor_search.rs) run without model inference or corpus downloads.
 
+## Terminal labels
+
+`recognition::api::find_text_anchors` takes the decoded frame, search settings and a local `TextDetector`. The Small reader detects regions once per window and passes each recognised line directly to the search. Only complete English labels match. The search ignores ASCII case and repeated spaces. It accepts `SHOP INVENTORY`, `YOUR INVENTORIES`, `COMMODITIES` and `AVAILABLE CARGO SIZE` with or without the trailing `(SCU)` on the cargo label. Extra words, digits, line breaks and lookalike characters invalidate a match.
+
+The result exposes typed labels and clockwise corners in decoded coordinates. It retains no free text or pixels. The header label `COMMODITIES` helps locate the terminal. It cannot authorise a crop, clipboard admission, storage or upload. The reader overwrites the active input tensor before reusing its allocation, including on an initialisation error. This guarantee covers the worker's input buffer only.
+
+A window may supply at most 1,000 lines. A pass may supply at most 4,096 lines. Each line may contain at most 4,096 UTF-8 bytes. Ignored text counts towards all three limits. A limit breach, invalid label geometry or a reader error discards the entire result, including provisional matches from a reduced pass.
+
+The retry decision uses the smallest independently measured inventory cap height in window pixels. A sloping baseline cannot increase the permitted height beyond the longer side edge. The Small reader provides expanded detection boxes and has no independent glyph measurement yet. It therefore retries **every reduced search** at decoded resolution. That costs up to two complete passes. Only the second result survives. A search already at decoded resolution runs once.
+
+The [search tests](../crates/recognition/tests/anchor_labels.rs) use synthetic observations. The [reader tests](../crates/adapter-ocr/tests/reader.rs) exercise a failed load without running a model. Neither measures recognition quality or sets the price-digit readability threshold.
+
 ## Coordinates, filtering and privacy
 
 Coordinates describe the raster actually decoded, including any intake reduction. Corners are clockwise top-left, top-right, bottom-right and bottom-left in raster-edge coordinates; the full raster has edges `(0,0)` through `(width,height)`. Output pixel centres are half-integers. The returned transforms map output-edge coordinates to source-edge coordinates and back. Tall panels remain upright. Working dimensions describe layout pixels, never physical resolution, source glyph height or improved recognition detail.
@@ -74,6 +86,6 @@ Each invocation admits exactly one capture, two crops and one metadata file. Geo
 
 The tool explicitly reports text size as unavailable/not measured and tone as unavailable/uncalibrated. Missing source price-cap measurements, profile SDR references and paired tone thresholds cannot become absolute-RGB classifications, clipped-highlight findings on ordinary SDR glyphs, resolution coverage or confidence changes. Images, Golden values, verified flags, Fan Kit assets, licences and dependency pins are unchanged.
 
-Automatic label reading, anchor-constrained luma-gradient frame fitting, profile target-size selection, viewport and card layout, and complete-card text measurements remain open. Tone calibration, confidence, repair, fusion, stitching, Scan persistence and capture lifecycle are outside this source slice.
+Inventory cap measurement in the reader, anchor-constrained luma-gradient frame fitting, profile target-size selection, viewport and card layout, and complete-card text measurements remain open. Tone calibration, confidence, repair, fusion, stitching, Scan persistence and capture lifecycle are outside this source slice.
 
 Before a new raw-read sweep, independently place/review geometry and inspect dumps for **all 174 available public captures**, recording missing/failed/refused cases rather than selecting successful crops. Start development review with all 89 complete/partial observations in the 19 MIC-L2/Orbituary additions (62 complete, 27 partial); they are inspected development data, not an untouched holdout. Cargo-only clipping stays partial. No corpus-wide crop review or model inference has been performed by this implementation, and no geometry proposal is automatically promoted to verified Golden data.

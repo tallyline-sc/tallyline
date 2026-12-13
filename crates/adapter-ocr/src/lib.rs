@@ -12,3 +12,4 @@ mod preprocessing;
 mod detection;
 mod research;
 mod runtime;
+mod text_detector;

@@ -19,7 +19,8 @@ impl SmallOcrReader<'_> {
     /// output, DB geometry, runtime/model or monotonic-clock state.
     pub fn detect(&mut self, image: &ImageRaster) -> Result<Vec<DetectionBox>, SmallReaderError> {
         self.close_if_idle()?;
-        let input = self
+        let guard = self.buffer.worker_input();
+        let input = guard
             .buffer
             .detection(image, DETECTOR_TILE_LIMIT)
             .map_err(SmallReaderError::Input)?;
@@ -106,12 +107,19 @@ impl SmallOcrReader<'_> {
         image: &ImageRaster,
     ) -> Result<Vec<SmallTextLine>, SmallReaderError> {
         let boxes = self.detect(image)?;
-        let mut lines = Vec::with_capacity(boxes.len());
-        for region in boxes {
-            let crop = region.rectify(image).map_err(SmallReaderError::Detection)?;
-            let reading = self.read_line(&crop)?;
-            lines.push(SmallTextLine { region, reading });
-        }
-        Ok(lines)
+        boxes
+            .into_iter()
+            .map(|region| self.read_region(image, region))
+            .collect()
+    }
+
+    pub(crate) fn read_region(
+        &mut self,
+        image: &ImageRaster,
+        region: DetectionBox,
+    ) -> Result<SmallTextLine, SmallReaderError> {
+        let crop = region.rectify(image).map_err(SmallReaderError::Detection)?;
+        let reading = self.read_line(&crop)?;
+        Ok(SmallTextLine { region, reading })
     }
 }
