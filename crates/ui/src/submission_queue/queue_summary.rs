@@ -3,7 +3,7 @@
 
 //! Passive summary of outstanding queue decisions and the earliest cooldown.
 
-use super::SubmissionQueue;
+use super::{SubmissionQueue, delivery_notices};
 use tallyline_shared_kernel::api::model::Timestamp;
 use tallyline_submission::api::model::{
     JobPhase, SendHoldReason, SubmissionHoldReason, SubmissionJob, SubmissionPauseReason,
@@ -90,12 +90,6 @@ pub(super) fn quota_attempts_exhausted(
         && job.attempts().len() >= retry.maximum_attempts()
 }
 
-pub(super) fn uncertain_delivery(job: &SubmissionJob) -> bool {
-    job.phase() == JobPhase::OutcomeUnknown
-        && job.unknown_decision().is_none()
-        && job.verified_row_receipts().count() < job.request().rows().len()
-}
-
 fn needs_review(
     job: &SubmissionJob,
     retry: &SubmissionRetrySettings,
@@ -113,7 +107,7 @@ fn needs_review(
                 || job.result().and_then(SubmissionResult::account_pause)
                     == Some(SubmissionPauseReason::UpdateRequired)
         }
-        JobPhase::OutcomeUnknown => uncertain_delivery(job),
+        JobPhase::OutcomeUnknown => delivery_notices::uncertain_delivery(job),
         JobPhase::PartiallyAccepted => job
             .request()
             .rows()

@@ -94,6 +94,15 @@ queue-unknown = Outcome unknown
 # Global submission notice. $job is the local job ID. Ask the user to check whether UEX received it.
 queue-unknown_notice = The outcome of submission { $job } is unknown. Check the receipt in the queue.
 
+# Global rejection notice. $job is the local submission ID. The queue holds the technical code.
+queue-rejected_review_notice = UEX rejected submission { $job }. Check the error code in the queue.
+
+# Global rejection notice. $job is the local submission ID. The captured game version is obsolete.
+queue-rejected_capture_notice = UEX rejected submission { $job }. Make a new observation with a supported game version.
+
+# Global notice button. Hide only the rejection notice for local submission $job.
+queue-dismiss_rejection = Dismiss rejection notice for submission { $job }
+
 # Submission queue. The Report needs a new review and release.
 queue-returned = Returned to Draft
 

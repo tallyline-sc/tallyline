@@ -170,7 +170,7 @@ fn r_man_2_r_man_3__cross_row_focus_commit_and_takeover_share_one_request_in_bot
         let mut harness = support::harness(&order).unwrap();
         support::enter(&mut harness, 43, "12345678901234567890.125");
         harness
-            .get_by_label("Take over UEX values explicitly")
+            .get_by_label("Take over UEX values for commodity 42")
             .click();
         harness.run();
         let command = harness.state_mut().manual_mut().take_command().unwrap();
@@ -211,7 +211,7 @@ fn r_man_2_r_man_3__unrelated_invalid_input_survives_a_successful_takeover_recei
     let mut harness = support::harness(&[42, 43]).unwrap();
     support::enter(&mut harness, 43, "-");
     harness
-        .get_by_label("Take over UEX values explicitly")
+        .get_by_label("Take over UEX values for commodity 42")
         .click();
     harness.run();
     let command = harness.state_mut().manual_mut().take_command().unwrap();
@@ -236,7 +236,7 @@ fn r_man_2_r_man_3__explicit_row_takeover_replaces_its_uncommitted_invalid_price
     let mut harness = support::harness(&[42, 43]).unwrap();
     support::enter(&mut harness, 42, "0");
     harness
-        .get_by_label("Take over UEX values explicitly")
+        .get_by_label("Take over UEX values for commodity 42")
         .click();
     harness.run();
     let command = harness.state_mut().manual_mut().take_command().unwrap();
@@ -309,7 +309,7 @@ fn r_man_2_r_man_3__add_commodity_and_context_changes_include_uncommitted_numeri
 fn r_man_2_r_val_7_q_manual__reference_refresh_keeps_the_requested_snapshot_and_user_values() {
     let mut harness = support::harness(&[42, 43]).unwrap();
     harness
-        .get_by_label("Take over UEX values explicitly")
+        .get_by_label("Take over UEX values for commodity 42")
         .click();
     harness.run();
     let command = harness.state_mut().manual_mut().take_command().unwrap();
@@ -471,7 +471,7 @@ fn r_ui_17_q_automated_r_ui_17a_q_tree_r_man_2__escape_restores_only_the_focused
     let mut harness = support::harness(&[42, 43]).expect("two manual rows");
     support::enter(&mut harness, 43, "-");
     harness
-        .get_by_label("Take over UEX values explicitly")
+        .get_by_label("Take over UEX values for commodity 42")
         .click();
     harness.run();
     let command = harness

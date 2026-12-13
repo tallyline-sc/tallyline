@@ -108,7 +108,7 @@ pub(crate) fn show(
             if let Some((values, age)) = references.get(&row.commodity) {
                 ui.label(prior_text(values, *age, catalogue));
                 let takeover = ui.button(tallyline_egui::button_text(
-                    catalogue.label(Message::ManualTakeover),
+                    catalogue.manual_commodity(Message::ManualTakeoverCommodity, row.commodity),
                 ));
                 crate::control_focus::reveal(ui, &takeover);
                 if takeover.clicked() {

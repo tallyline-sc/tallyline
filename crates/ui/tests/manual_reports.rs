@@ -219,7 +219,7 @@ fn r_man_3_r_ui_2__resumed_draft_keeps_empty_inputs_until_keyboard_entry_and_que
             .is_some()
     );
     harness
-        .get_by_label("Take over UEX values explicitly")
+        .get_by_label("Take over UEX values for commodity 42")
         .click();
     harness.run();
     assert!(matches!(

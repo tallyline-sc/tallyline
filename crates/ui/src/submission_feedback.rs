@@ -6,7 +6,10 @@
 use crate::api::Catalogue;
 use crate::api::model::SubmissionFeedback;
 use crate::catalogue::Message;
-use tallyline_reporting::api::model::{NumericBlock, ReleaseBlockReason, Report, RowId};
+use egui::accesskit::Live;
+use tallyline_reporting::api::model::{
+    NumericBlock, ReleaseBlockReason, Report, ReviewField, RowId,
+};
 
 pub(crate) fn show(
     ui: &mut egui::Ui,
@@ -22,15 +25,19 @@ pub(crate) fn show(
             for block in blocks {
                 let (message, row) = block_message(*block);
                 let reason = catalogue.label(message);
-                if let (Some(report), Some(id)) = (report, row) {
-                    if let Some(row) = report.rows().iter().find(|row| row.id() == id) {
-                        ui.label(catalogue.blocked_row(id, row.commodity(), reason));
-                    } else {
-                        ui.label(catalogue.label(Message::ReleaseChanged));
+                let label = match (report, row) {
+                    (Some(report), Some(id)) => {
+                        if let Some(row) = report.rows().iter().find(|row| row.id() == id) {
+                            ui.label(catalogue.blocked_row(id, row.commodity(), reason))
+                        } else {
+                            ui.label(catalogue.label(Message::ReleaseChanged))
+                        }
                     }
-                } else {
-                    ui.label(reason);
-                }
+                    _ => ui.label(reason),
+                };
+                ui.ctx().accesskit_node_builder(label.id, |node| {
+                    node.set_live(Live::Polite);
+                });
             }
         }
         SubmissionFeedback::Changed => {
@@ -61,15 +68,34 @@ pub(crate) fn show(
     }
 }
 
+fn numeric_message(block: NumericBlock) -> (Message, Option<RowId>) {
+    match block {
+        NumericBlock::NoEnteredRows => (Message::ReleaseNoEnteredRows, None),
+        NumericBlock::MissingValue(field) => {
+            let message = match field {
+                ReviewField::Price(_) => Message::ReleaseMissingPrice,
+                ReviewField::Stock(_) => Message::ReleaseMissingStock,
+                ReviewField::Status(_) => Message::ReleaseMissingStatus,
+            };
+            (message, Some(field.row()))
+        }
+        NumericBlock::NeedsConfirmation(field) => {
+            let message = match field {
+                ReviewField::Price(_) => Message::ReleaseConfirmPrice,
+                ReviewField::Stock(_) => Message::ReleaseConfirmStock,
+                ReviewField::Status(_) => Message::ReleaseConfirmStatus,
+            };
+            (message, Some(field.row()))
+        }
+    }
+}
+
 fn block_message(block: ReleaseBlockReason) -> (Message, Option<RowId>) {
     match block {
         ReleaseBlockReason::StaleReview | ReleaseBlockReason::InvalidState => {
             (Message::ReleaseChanged, None)
         }
-        ReleaseBlockReason::Numeric(NumericBlock::NoEnteredRows) => (Message::ReleaseNumeric, None),
-        ReleaseBlockReason::Numeric(
-            NumericBlock::MissingValue(field) | NumericBlock::NeedsConfirmation(field),
-        ) => (Message::ReleaseNumeric, Some(field.row())),
+        ReleaseBlockReason::Numeric(block) => numeric_message(block),
         ReleaseBlockReason::TooManyRows => (Message::ReleaseRows, None),
         ReleaseBlockReason::ReferenceMismatch
         | ReleaseBlockReason::AssessmentUnavailable

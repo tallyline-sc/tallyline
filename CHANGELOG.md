@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Name the commodity on each UEX takeover button. Blocked releases identify the field to fill in or confirm. A new UEX rejection shows the next step on every page and can be dismissed independently of its queue entry (R-UI-17, R-UI-17a).
+
 - Check proposed card borders against the rectified shop image. Keep clipped, ambiguous or unsupported cards out of numeric assignment (R-OCR-2, R-OCR-17).
 
 - Give stock and status fields their own reference and confirmation descriptions. If the selected trade side has no status codes, the editor explains how to refresh the list or clear the field (R-MAN-2, R-UI-11, R-UI-17a).

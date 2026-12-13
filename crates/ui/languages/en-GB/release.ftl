@@ -19,8 +19,26 @@ release-changed = The displayed account, Report or settings changed. Review the 
 # Report release. $row identifies the local row, $commodity is its UEX ID and $reason is the translated warning.
 release-blocked_row = Row { $row } · Commodity { $commodity } – { $reason }
 
-# Report release. Incomplete numeric rows or outstanding decisions prevent release.
-release-numeric = Complete every entered row and confirm all required numerical decisions in review.
+# Report release. No row contains an entered value.
+release-no_entered_rows = Enter values for at least one commodity before releasing the Report.
+
+# Report release. The entered price still requires approval.
+release-confirm_price = Confirm the price in review.
+
+# Report release. The entered stock still requires approval.
+release-confirm_stock = Confirm the stock in review.
+
+# Report release. The selected status still requires approval.
+release-confirm_status = Confirm the status in review.
+
+# Report release. The row has no price.
+release-missing_price = Enter the price per SCU.
+
+# Report release. The row has no stock quantity. A known zero counts as entered.
+release-missing_stock = Enter the stock in SCU.
+
+# Report release. The row has no status.
+release-missing_status = Select a status.
 
 # Report release. The row limit never authorises silent omission.
 release-rows = A Report can contain at most 500 entered rows. Split and review it explicitly; no rows are omitted automatically.

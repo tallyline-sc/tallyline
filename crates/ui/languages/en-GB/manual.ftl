@@ -73,8 +73,8 @@ manual-reference = UEX reference
 # Manual Report editor. No value is available for comparison.
 manual-no_reference = No reference value
 
-# Manual Report editor. Explicit action to copy available reference values into the Draft.
-manual-takeover = Take over UEX values explicitly
+# Manual Report editor. $commodity is the UEX ID of the row that receives the reference values.
+manual-takeover_commodity = Take over UEX values for commodity { $commodity }
 
 # Manual Report editor. Label prefix followed by a commodity identifier and unit.
 manual-price_for = Price per SCU for commodity

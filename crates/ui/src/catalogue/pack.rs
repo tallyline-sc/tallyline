@@ -136,12 +136,16 @@ impl Message {
                 | Self::ManualInvalidStock
                 | Self::ManualInvalidStatus
                 | Self::ManualStatusUnavailable
+                | Self::ManualTakeoverCommodity
                 | Self::ReviewNewPrice
                 | Self::ReviewNewStatus
                 | Self::ReviewNewStock
                 | Self::ReleaseBlockedRow
                 | Self::QueueOverview
                 | Self::QueueUnknownNotice
+                | Self::QueueRejectedReviewNotice
+                | Self::QueueRejectedCaptureNotice
+                | Self::QueueDismissRejection
                 | Self::QueueWithdrawRow
                 | Self::QueueWithdrawing
                 | Self::QueueWithdrawn

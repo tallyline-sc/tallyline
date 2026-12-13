@@ -40,6 +40,22 @@ impl ReferenceDataCache for Cache {
                 true,
             )
         };
+        let prior = |commodity| -> Result<PricePrior, Self::Error> {
+            Ok(PricePrior::new(
+                CommodityId(commodity),
+                TradeSide::Buy,
+                PriorValues {
+                    price: self.0.parse()?,
+                    stock: "0".parse()?,
+                    status: std::num::NonZeroU8::new(3),
+                    container_sizes: vec![],
+                },
+                PriorProvenance {
+                    game_version: "4.10.2".to_owned(),
+                    modified_at: Timestamp::from_seconds(100),
+                },
+            )?)
+        };
         Ok(vec![
             EndpointData::Terminals(vec![terminal(11), terminal(12)]),
             EndpointData::Commodities(vec![Commodity::new(
@@ -51,20 +67,7 @@ impl ReferenceDataCache for Cache {
             )]),
             EndpointData::TerminalPriors(TerminalPriors::new(
                 TerminalId(11),
-                vec![PricePrior::new(
-                    CommodityId(42),
-                    TradeSide::Buy,
-                    PriorValues {
-                        price: self.0.parse()?,
-                        stock: "0".parse()?,
-                        status: std::num::NonZeroU8::new(3),
-                        container_sizes: vec![],
-                    },
-                    PriorProvenance {
-                        game_version: "4.10.2".to_owned(),
-                        modified_at: Timestamp::from_seconds(100),
-                    },
-                )?],
+                vec![prior(42)?, prior(77)?],
             )?),
         ]
         .into_iter()

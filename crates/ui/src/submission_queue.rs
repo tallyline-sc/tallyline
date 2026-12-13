@@ -3,6 +3,7 @@
 
 //! Committed submission history and version-bound queue actions.
 
+use self::delivery_notices::DeliveryNotices;
 use crate::api::Catalogue;
 use crate::catalogue::Message;
 use crate::resolution_queue_action::ResolutionQueueAction;
@@ -133,7 +134,7 @@ pub struct SubmissionQueue {
     authenticated_quotas: Vec<tallyline_submission::api::model::TokenQuotaObservation>,
     jobs: Vec<SubmissionJob>,
     history_loaded: bool,
-    unknown_notices: std::collections::BTreeSet<JobId>,
+    pub(crate) notices: DeliveryNotices,
     partial_selection: crate::submission_partial::CopySelection,
     copy_sources: std::collections::BTreeMap<JobId, u64>,
     job_summary: queue_summary::QueueSummary,
@@ -185,34 +186,30 @@ impl SubmissionQueue {
         self.has_copy_source(job.id(), job.revision())
     }
 
-    pub(crate) fn unknown_notices(&self) -> impl Iterator<Item = JobId> + '_ {
-        self.unknown_notices.iter().copied()
-    }
-
     /// Retains the newest committed version of every received job.
     pub fn received(&mut self, jobs: Vec<SubmissionJob>) {
         let mut changed = false;
         for job in jobs {
-            if let Some(old) = self.jobs.iter_mut().find(|old| old.id() == job.id()) {
-                if job.revision() > old.revision() {
-                    if !queue_summary::uncertain_delivery(&job) {
-                        self.unknown_notices.remove(&job.id());
-                    } else if old.phase() != JobPhase::OutcomeUnknown {
-                        self.unknown_notices.insert(job.id());
-                    }
-                    self.partial_selection.clear(job.id());
-                    self.copy_sources.remove(&job.id());
-                    self.waiting.retain(|wait| wait.job != job.id());
-                    *old = job;
-                    changed = true;
-                }
-            } else {
-                if self.history_loaded && queue_summary::uncertain_delivery(&job) {
-                    self.unknown_notices.insert(job.id());
-                }
-                self.jobs.push(job);
-                changed = true;
+            let previous = self.jobs.iter_mut().find(|old| old.id() == job.id());
+            if previous
+                .as_ref()
+                .is_some_and(|old| job.revision() <= old.revision())
+            {
+                continue;
             }
+            if self.history_loaded {
+                self.notices
+                    .observe(previous.as_deref().map(SubmissionJob::phase), &job);
+            }
+            if let Some(old) = previous {
+                self.partial_selection.clear(job.id());
+                self.copy_sources.remove(&job.id());
+                self.waiting.retain(|wait| wait.job != job.id());
+                *old = job;
+            } else {
+                self.jobs.push(job);
+            }
+            changed = true;
         }
         self.history_loaded = true;
         if changed {
@@ -968,6 +965,7 @@ impl SubmissionQueue {
     }
 }
 
+mod delivery_notices;
 mod lifecycle;
 mod queue_summary;
 mod withdrawal;

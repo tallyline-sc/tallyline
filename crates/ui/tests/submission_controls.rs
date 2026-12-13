@@ -3,7 +3,9 @@
 
 //! Explicit manual and onboarding release intents through the drawn UI.
 
-use egui_kittest::{Harness, kittest::Queryable};
+use egui::accesskit::Live;
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
 use tallyline_game::api::model::GameEnvironment;
 use tallyline_reporting::api::model::{ReleaseBlockReason, Report, ReportId, ReportKey};
 use tallyline_shared_kernel::api::model::{
@@ -19,6 +21,10 @@ use tallyline_workflows::api::model::{AppSettings, Theme};
 
 #[path = "resources/fonts.rs"]
 mod fonts;
+#[path = "resources/translation.rs"]
+mod translation;
+
+const GERMAN_RELEASE: &str = include_str!("../languages/de-DE/release.ftl");
 
 fn account(name: &str) -> BackgroundEvent {
     BackgroundEvent::CredentialsUpdated {
@@ -210,14 +216,27 @@ fn r_ui_17__blocked_rows_identify_the_commodity_and_reason_in_each_language() {
             true,
         ));
         harness.run();
-        harness.get_by_label(&format!(
-            "{first_label} – {}",
-            catalogue.text("release.stock")
-        ));
-        harness.get_by_label(&format!(
-            "{third_label} – {}",
-            catalogue.text("release.reference")
-        ));
+        let stock = format!("{first_label} – {}", catalogue.text("release.stock"));
+        let reference = format!("{third_label} – {}", catalogue.text("release.reference"));
+        let stock_notice = harness.get_by_label(&stock).accesskit_node();
+        let other_notice = harness.get_by_label(&reference).accesskit_node();
+        assert_eq!(stock_notice.live(), Live::Polite);
+        assert_eq!(other_notice.live(), Live::Polite);
+        let ids = (stock_notice.id(), other_notice.id());
+        assert_ne!(ids.0, ids.1);
+        let release = catalogue.text("release.test");
+        harness.get_by_label(release).focus();
+        harness.run();
+        harness
+            .state_mut()
+            .receive(update(vec![report.clone()], None, false));
+        harness.run();
+        assert!(harness.get_by_label(release).is_focused());
+        assert_eq!(harness.get_by_label(&stock).accesskit_node().id(), ids.0);
+        assert_eq!(
+            harness.get_by_label(&reference).accesskit_node().id(),
+            ids.1
+        );
         assert!(harness.state_mut().take_submission_command().is_none());
     }
 }
@@ -388,4 +407,123 @@ fn r_sub_4_r_ui_16__committed_split_shows_two_released_reports_without_opening_a
     harness.get_by_label("Split into two released Reports. Each repeats the normal send checks.");
     assert!(!harness.state().submission_busy());
     assert!(!harness.state().dialogs().about_open());
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_ui_17_q_automated_r_ui_17a_q_tree__release_names_missing_fields_and_pending_decisions() {
+    use tallyline_reporting::api::model::{NumericBlock, ReviewField};
+
+    let (mut report, first) = report_with_row(7, 42).expect("complete first row");
+    let second = report.add_commodity(CommodityId(56)).expect("second row");
+    report
+        .set_price(second, Some("112.34".parse().expect("price")))
+        .expect("price only");
+    let third = report.add_commodity(CommodityId(98)).expect("third row");
+    report
+        .set_stock(third, Some("0".parse().expect("stock")))
+        .expect("known zero");
+    let german = [
+        ("1", "42", "release-confirm_price"),
+        ("1", "42", "release-confirm_stock"),
+        ("1", "42", "release-confirm_status"),
+        ("2", "56", "release-missing_stock"),
+        ("2", "56", "release-missing_status"),
+        ("3", "98", "release-missing_price"),
+    ]
+    .map(|(row, commodity, id)| {
+        let reason = translation::german(GERMAN_RELEASE, id, &[]).expect("German reason");
+        translation::german(
+            GERMAN_RELEASE,
+            "release-blocked_row",
+            &[("row", row), ("commodity", commodity), ("reason", &reason)],
+        )
+        .expect("German row message")
+    });
+    for (catalogue, expected) in [
+        (
+            Catalogue::english().expect("English catalogue"),
+            [
+                "Row 1 · Commodity 42 – Confirm the price in review.",
+                "Row 1 · Commodity 42 – Confirm the stock in review.",
+                "Row 1 · Commodity 42 – Confirm the status in review.",
+                "Row 2 · Commodity 56 – Enter the stock in SCU.",
+                "Row 2 · Commodity 56 – Select a status.",
+                "Row 3 · Commodity 98 – Enter the price per SCU.",
+            ],
+        ),
+        (
+            Catalogue::german().expect("German catalogue"),
+            german.each_ref().map(String::as_str),
+        ),
+    ] {
+        let mut harness = request_test(&report, catalogue).expect("release request");
+        let reasons = [
+            NumericBlock::NeedsConfirmation(ReviewField::Price(first)),
+            NumericBlock::NeedsConfirmation(ReviewField::Stock(first)),
+            NumericBlock::NeedsConfirmation(ReviewField::Status(first)),
+            NumericBlock::MissingValue(ReviewField::Stock(second)),
+            NumericBlock::MissingValue(ReviewField::Status(second)),
+            NumericBlock::MissingValue(ReviewField::Price(third)),
+        ];
+        harness.state_mut().receive(update(
+            vec![report.clone()],
+            Some(SubmissionFeedback::Blocked(
+                reasons
+                    .into_iter()
+                    .map(ReleaseBlockReason::Numeric)
+                    .collect(),
+            )),
+            true,
+        ));
+        harness.run();
+        for label in expected {
+            let node = harness.get_by_label(label).accesskit_node();
+            assert_eq!(node.live(), Live::Polite);
+        }
+        assert!(harness.state_mut().take_submission_command().is_none());
+    }
+}
+
+#[test]
+fn empty_release_requests_an_entry_without_inventing_a_row() {
+    use tallyline_reporting::api::model::NumericBlock;
+
+    let report = Report::manual(
+        ReportId(2),
+        ReportKey::new(TerminalId(11), TradeSide::Buy, GameEnvironment::Live).expect("key"),
+        Timestamp::from_seconds(900),
+        Some("4.10.2"),
+    )
+    .expect("empty manual Report");
+    let german = translation::german(GERMAN_RELEASE, "release-no_entered_rows", &[])
+        .expect("German empty Report message");
+    for (catalogue, label) in [
+        (
+            Catalogue::english().expect("English catalogue"),
+            "Enter values for at least one commodity before releasing the Report.",
+        ),
+        (
+            Catalogue::german().expect("German catalogue"),
+            german.as_str(),
+        ),
+    ] {
+        let mut harness = request_test(&report, catalogue).expect("release request");
+        harness.state_mut().receive(update(
+            vec![report.clone()],
+            Some(SubmissionFeedback::Blocked(vec![
+                ReleaseBlockReason::Numeric(NumericBlock::NoEnteredRows),
+            ])),
+            true,
+        ));
+        harness.run();
+        assert_eq!(
+            harness.get_by_label(label).accesskit_node().live(),
+            Live::Polite
+        );
+        assert!(harness.state_mut().take_submission_command().is_none());
+    }
 }

@@ -11,3 +11,7 @@ mod receipts;
 mod status;
 #[path = "batches/support.rs"]
 mod support;
+#[path = "batches/takeover.rs"]
+mod takeover;
+#[path = "../resources/translation.rs"]
+mod translation;

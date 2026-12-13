@@ -3,10 +3,7 @@
 
 //! Localised recovery when only the other side has status codes.
 
-#[path = "../../resources/translation.rs"]
-mod translation;
-
-use super::support;
+use super::{support, translation};
 use egui::accesskit::{Invalid, Live, Role};
 use egui_kittest::kittest::{NodeT, Queryable};
 use tallyline_reference_data::api::ReferenceApplication;

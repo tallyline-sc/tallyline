@@ -9,9 +9,10 @@ use tallyline_shared_kernel::api::model::{
 };
 use tallyline_submission::api::model::{
     AccountState, InvalidSubmission, JobId, NotProcessed, PayloadHash, Persistence,
-    ReceiptDecision, SubmissionHeader, SubmissionJob, SubmissionPauseReason, SubmissionRequest,
-    SubmissionResolutionAction, SubmissionResult, SubmissionRow, SubmissionServiceCause,
-    SubmissionServiceFence, SubmissionWait, SubmissionWaitReason,
+    ReceiptDecision, SubmissionCorrection, SubmissionHeader, SubmissionJob, SubmissionPauseReason,
+    SubmissionRejection, SubmissionRequest, SubmissionResolutionAction, SubmissionResult,
+    SubmissionRow, SubmissionServiceCause, SubmissionServiceFence, SubmissionWait,
+    SubmissionWaitReason, UexErrorCode,
 };
 use tallyline_ui::api::model::{
     BackgroundEvent, BackgroundFailure, InvalidSetting, SettingsCommand, SubmissionUpdate, View,
@@ -117,12 +118,23 @@ fn an_uncertain_earlier_attempt_replaces_the_automatic_timer_with_review() {
     );
 }
 
-fn completed(id: u64, result: SubmissionResult) -> Result<SubmissionJob, String> {
+fn sending(id: u64) -> Result<SubmissionJob, String> {
     queued(id)
         .map_err(|error| format!("{error:?}"))?
         .begin(Timestamp::from_seconds(110), PayloadHash::new([1; 32]))
-        .and_then(|job| job.complete(result, Timestamp::from_seconds(115)))
         .map_err(|error| format!("{error:?}"))
+}
+
+fn completed(id: u64, result: SubmissionResult) -> Result<SubmissionJob, String> {
+    sending(id)?
+        .complete(result, Timestamp::from_seconds(115))
+        .map_err(|error| format!("{error:?}"))
+}
+
+fn rejected(id: u64, correction: SubmissionCorrection) -> Result<SubmissionJob, String> {
+    let code = UexErrorCode::new("opaque_refusal".to_owned()).ok_or("invalid refusal fixture")?;
+    let result = SubmissionResult::Rejected(SubmissionRejection::new(code, correction));
+    completed(id, result)
 }
 
 fn update(jobs: Vec<SubmissionJob>) -> SubmissionUpdate {
@@ -148,18 +160,8 @@ fn update(jobs: Vec<SubmissionJob>) -> SubmissionUpdate {
 
 #[test]
 fn unavailable_copy_shows_its_own_reason_until_the_private_crop_recovers() {
-    use tallyline_submission::api::model::{
-        SubmissionCorrection, SubmissionRejection, UexErrorCode,
-    };
     use tallyline_ui::api::model::{ResolutionQueueAction, SubmissionControl, SubmissionFeedback};
-    let job = completed(
-        88,
-        SubmissionResult::Rejected(SubmissionRejection::new(
-            UexErrorCode::new("opaque_refusal".to_owned()).unwrap(),
-            SubmissionCorrection::ReviewClient,
-        )),
-    )
-    .unwrap();
+    let job = rejected(88, SubmissionCorrection::ReviewClient).unwrap();
     let snapshot = || {
         let mut current = update(vec![job.clone()]);
         current.copy_sources.insert(job.id(), job.revision());
@@ -483,10 +485,8 @@ fn r_ui_17_q_automated_r_ui_17a_q_tree__unknown_delivery_is_a_stable_passive_not
     use egui_kittest::kittest::NodeT;
 
     let mut harness = super::shell(egui::vec2(1000.0, 800.0)).unwrap();
-    let sending = queued(42)
-        .unwrap()
-        .begin(Timestamp::from_seconds(110), PayloadHash::new([1; 32]))
-        .unwrap();
+    let sending_earlier_revision = sending(44).unwrap();
+    let sending = sending(42).unwrap();
     let unknown = completed(42, SubmissionResult::Unknown).unwrap();
     let second = completed(43, SubmissionResult::Unknown).unwrap();
     let historic = completed(44, SubmissionResult::Unknown).unwrap();
@@ -497,6 +497,7 @@ fn r_ui_17_q_automated_r_ui_17a_q_tree__unknown_delivery_is_a_stable_passive_not
     harness.state_mut().shell.receive(snapshot(vec![
         sending.clone(),
         queued(43).unwrap(),
+        sending_earlier_revision,
         historic,
     ]));
     harness.run();
@@ -562,3 +563,6 @@ fn the_first_result_after_an_empty_snapshot_can_already_need_review() {
             .is_none()
     );
 }
+
+#[path = "rejections.rs"]
+mod rejections;
