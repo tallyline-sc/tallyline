@@ -76,25 +76,26 @@ impl ReferenceDataCache for Cache {
     }
 }
 
-pub(super) struct SellStatusOnly;
-impl ReferenceDataCache for SellStatusOnly {
+pub(super) struct StatusFor(pub(super) TradeSide);
+impl ReferenceDataCache for StatusFor {
     type Error = Box<dyn std::error::Error>;
 
     fn load(&mut self) -> Result<Vec<CachedReference>, Self::Error> {
         use tallyline_reference_data::api::model::{StatusLevel, StatusLevels};
         let mut records = Cache("100").load()?;
-        let sell = StatusLevel {
+        let level = StatusLevel {
             code: std::num::NonZeroU8::new(3).ok_or("Missing status")?,
             name: "Medium".to_owned(),
             short_name: "Med".to_owned(),
             abbreviation: "M".to_owned(),
         };
+        let (buy, sell) = match self.0 {
+            TradeSide::Buy => (vec![level], Vec::new()),
+            TradeSide::Sell => (Vec::new(), vec![level]),
+        };
         records.push(CachedReference::new(
             Timestamp::from_seconds(130),
-            EndpointData::StatusLevels(StatusLevels {
-                buy: Vec::new(),
-                sell: vec![sell],
-            }),
+            EndpointData::StatusLevels(StatusLevels { buy, sell }),
         ));
         Ok(records)
     }
@@ -107,7 +108,14 @@ impl ReferenceDataCache for SellStatusOnly {
 pub(super) fn harness(
     order: &[u32],
 ) -> Result<Harness<'static, ShellState>, Box<dyn std::error::Error>> {
-    let mut harness = without_references(order)?;
+    localised_harness(order, Catalogue::english()?)
+}
+
+pub(super) fn localised_harness(
+    order: &[u32],
+    catalogue: Catalogue,
+) -> Result<Harness<'static, ShellState>, Box<dyn std::error::Error>> {
+    let mut harness = localised(order, catalogue)?;
     let reference = ReferenceApplication::load(Cache("100"), Fixed)?;
     harness
         .state_mut()
@@ -123,6 +131,13 @@ pub(super) fn harness(
 pub(super) fn without_references(
     order: &[u32],
 ) -> Result<Harness<'static, ShellState>, Box<dyn std::error::Error>> {
+    localised(order, Catalogue::english()?)
+}
+
+fn localised(
+    order: &[u32],
+    catalogue: Catalogue,
+) -> Result<Harness<'static, ShellState>, Box<dyn std::error::Error>> {
     let key = ReportKey::new(TerminalId(11), TradeSide::Buy, GameEnvironment::Live)?;
     let mut report = Report::manual(ReportId(1), key, Timestamp::from_seconds(100), None)?;
     for commodity in order {
@@ -135,7 +150,6 @@ pub(super) fn without_references(
         reports: vec![report, other],
         selected: Some(ReportId(1)),
     });
-    let catalogue = Catalogue::english()?;
     let mut fonts = Some(crate::font_files()?);
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1400.0, 1500.0))

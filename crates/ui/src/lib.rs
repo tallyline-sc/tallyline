@@ -55,6 +55,7 @@ mod attachment_views;
 
 mod credentials;
 mod manual_confirmation;
+mod manual_decision;
 mod manual_review;
 mod manual_review_details;
 mod manual_review_text;

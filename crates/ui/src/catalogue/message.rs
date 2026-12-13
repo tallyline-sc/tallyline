@@ -187,6 +187,7 @@ messages! {
     ManualInvalidPrice => "manual-invalid_price",
     ManualInvalidStock => "manual-invalid_stock",
     ManualInvalidStatus => "manual-invalid_status",
+    ManualStatusUnavailable => "manual-status_unavailable",
     ManualInvalidAffinity => "manual-invalid_affinity",
     ManualWorking => "manual-working",
 

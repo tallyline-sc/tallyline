@@ -533,8 +533,8 @@ fn r_ui_17_q_automated_r_ui_17a_q_tree_r_man_2__escape_restores_only_the_focused
         assert_eq!(harness.state().manual().selected(), Some(&saved));
     }
 
-    let refreshed =
-        ReferenceApplication::load(support::SellStatusOnly, Fixed).expect("changed catalogue");
+    let refreshed = ReferenceApplication::load(support::StatusFor(TradeSide::Sell), Fixed)
+        .expect("changed catalogue");
     harness
         .state_mut()
         .receive(BackgroundEvent::ReferenceUpdated {
@@ -550,6 +550,14 @@ fn r_ui_17_q_automated_r_ui_17a_q_tree_r_man_2__escape_restores_only_the_focused
         Some(egui::accesskit::Invalid::True)
     );
     assert_eq!(status.accesskit_node().value().as_deref(), Some("3"));
+    let notice = harness.get_by_role_and_label(
+        egui::Role::Label,
+        "No status codes are available for commodity 42 on this side. Refresh reference data or clear the field.",
+    );
+    assert_eq!(
+        status.accesskit_node().data().error_message(),
+        Some(notice.accesskit_node().locate().0)
+    );
     assert_eq!(harness.state().manual().selected(), Some(&saved));
     assert!(harness.state_mut().manual_mut().take_command().is_none());
 }
@@ -577,7 +585,7 @@ fn r_ui_17a_q_tree_r_man_2__invalid_inputs_stay_bound_to_their_fields_until_canc
         (
             "Status code for commodity 43",
             "9",
-            "Invalid status for commodity 43. Enter a listed code or clear the field.",
+            "No status codes are available for commodity 43 on this side. Refresh reference data or clear the field.",
         ),
         (
             "Faction affinity (optional, -100 to 100)",

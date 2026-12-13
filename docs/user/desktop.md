@@ -173,6 +173,10 @@ Press **F8** or **Shift+F8** to visit required decisions, or use the Previous/Ne
 
 When new reference data arrives, the editor waits for you to leave an active value field before reassessing the Draft. You can keep typing in the search fields during a refresh. Previously saved comparisons cannot authorise approval while the review updates. A new confirmation notice names the commodity and the affected price, stock or status. Press **F8** to visit the next decision. If the review fails, choose **Review latest saved values** to retry.
 
+The price, stock and status fields identify the reference and approval state for the last saved comparison. Editing a value hides those descriptions until the comparison is current again. A reference stock of zero has no percentage difference. Status codes have no quantity or percentage difference.
+
+If the selected side has no status codes, refresh the reference data or clear the optional status field. When the list is available, choose a code shown for that side. Refreshing the list keeps your input.
+
 Each approval applies to the exact value, mapped UEX environment and deviation level before age adjustments. Changing the value or context clears approval. A worse deviation level revokes it, including when a tighter tolerance changes that level. Larger differences within the same Major level and the passage of time alone leave approval intact. Focusing a revoked decision leaves it open. Broader SCU validation remains open.
 
 Recognition integration now has a fixed hash-bound Small baseline, private native-loading guards and complete upstream legal texts. A separate synthetic Windows diagnostic checks model output classes; the desktop does not yet perform recognition. Linux, the full pipeline and installation-profile acceptance remain in progress (R-OCR-1, R-SEC-7).

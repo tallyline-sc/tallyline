@@ -94,6 +94,9 @@ manual-invalid_stock = Invalid quantity for commodity { $commodity }. Enter zero
 # Manual trading status. $commodity is the numeric commodity identifier.
 manual-invalid_status = Invalid status for commodity { $commodity }. Enter a listed code or clear the field.
 
+# No status list for the selected trade side. $commodity is the numeric commodity identifier.
+manual-status_unavailable = No status codes are available for commodity { $commodity } on this side. Refresh reference data or clear the field.
+
 # Manual faction affinity is optional and accepts whole numbers only.
 manual-invalid_affinity = Enter a whole number from -100 to 100 for faction affinity or clear the field.
 

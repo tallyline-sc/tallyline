@@ -6,6 +6,7 @@
 use crate::api::model::ManualEditor;
 use crate::api::{Catalogue, ShellState};
 use crate::catalogue::Message;
+use crate::manual_decision::Decision;
 use crate::manual_frame::ManualFrame;
 use crate::{manual_frame, manual_input, number_text};
 use std::collections::BTreeMap;
@@ -41,6 +42,15 @@ pub(crate) fn show(
     ));
     let terminal = state.manual().terminal.unwrap_or(report.key().terminal());
     let side = state.manual().side.unwrap_or(report.key().side());
+    let codes = snapshot
+        .status_levels()
+        .map(|levels| levels.for_side(side))
+        .unwrap_or_default();
+    let status_error = if codes.is_empty() {
+        Message::ManualStatusUnavailable
+    } else {
+        Message::ManualInvalidStatus
+    };
     let priors = snapshot.terminal_priors(terminal);
     let names = snapshot
         .commodities("")
@@ -89,9 +99,9 @@ pub(crate) fn show(
         issue.show(ui, catalogue, theme, None);
     }
     ui.label(catalogue.label(Message::ManualAffinityHelp));
-    let mut price_fields = Vec::new();
+    let mut fields = Vec::new();
     for row in &mut state.manual_mut().rows {
-        let stored = || report.rows().iter().find(|saved| saved.id() == row.id);
+        let stored = report.rows().iter().find(|saved| saved.id() == row.id);
         ui.push_id(row.id.0, |ui| {
             ui.separator();
             ui.label(name(&names, row.commodity, catalogue));
@@ -116,7 +126,7 @@ pub(crate) fn show(
                     let price = manual_input::numeric_field(
                         ui,
                         &mut row.price,
-                        || stored().and_then(|saved| saved.price()),
+                        || stored.and_then(|saved| saved.price()),
                         catalogue,
                         "manual-price",
                         NumericUnit::AuecPerScu,
@@ -126,15 +136,10 @@ pub(crate) fn show(
                             row.commodity.0
                         ),
                     );
-                    if let Some(id) = price.accessible_id(ui)
-                        && let Some(saved) = stored()
-                    {
-                        price_fields.push((saved, id));
-                    }
                     let stock = manual_input::numeric_field(
                         ui,
                         &mut row.stock,
-                        || stored().and_then(|saved| saved.stock()),
+                        || stored.and_then(|saved| saved.stock()),
                         catalogue,
                         "manual-stock",
                         NumericUnit::Scu,
@@ -147,7 +152,7 @@ pub(crate) fn show(
                     let status = manual_input::field(
                         ui,
                         &mut row.status,
-                        || stored().and_then(|saved| saved.status()),
+                        || stored.and_then(|saved| saved.status()),
                         "manual-status",
                         format!(
                             "{} {}",
@@ -155,6 +160,17 @@ pub(crate) fn show(
                             row.commodity.0
                         ),
                     );
+                    if let Some(saved) = stored {
+                        for (input, decision) in [
+                            (&price, Decision::price(saved)),
+                            (&stock, Decision::stock(saved)),
+                            (&status, Decision::status(saved)),
+                        ] {
+                            if let Some(id) = input.accessible_id(ui) {
+                                fields.push((decision, id));
+                            }
+                        }
+                    }
                     [
                         price.record(
                             ui,
@@ -173,12 +189,12 @@ pub(crate) fn show(
                             &mut frame,
                             manual_frame::status(
                                 &row.status,
-                                || stored().and_then(|saved| saved.status()),
+                                || stored.and_then(|saved| saved.status()),
                                 snapshot,
                                 side,
                             )
                             .map(|s| ManualEdit::Status(row.id, s)),
-                            Message::ManualInvalidStatus,
+                            status_error,
                         ),
                     ]
                 })
@@ -192,18 +208,17 @@ pub(crate) fn show(
     if frame.finish(state.manual_mut(), &report, snapshot) {
         ui.label(catalogue.label(Message::ManualInvalid));
     }
-    crate::manual_review_text::describe_prices(
+    crate::manual_review_text::describe_fields(
         ui,
         state.manual(),
         &report,
         snapshot,
-        &price_fields,
+        &fields,
         catalogue,
     );
-    if let Some(levels) = snapshot.status_levels() {
-        let levels = levels.for_side(side);
+    if !codes.is_empty() {
         ui.label(
-            levels
+            codes
                 .iter()
                 .map(|level| format!("{}: {}", level.code, level.name))
                 .collect::<Vec<_>>()

@@ -7,5 +7,7 @@
 mod interactions;
 #[path = "batches/receipts.rs"]
 mod receipts;
+#[path = "batches/status.rs"]
+mod status;
 #[path = "batches/support.rs"]
 mod support;

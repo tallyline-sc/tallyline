@@ -377,6 +377,8 @@ fn r_val_2a_q_manual_r_ui_11_q_manual__missing_prior_is_informational_and_never_
 }
 #[path = "manual_review/integration.rs"]
 mod integration;
+#[path = "manual_review/inventory_descriptions.rs"]
+mod inventory_descriptions;
 
 #[path = "manual_review/notices.rs"]
 mod notices;

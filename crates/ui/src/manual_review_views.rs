@@ -8,10 +8,10 @@ use crate::api::model::{
     ManualReviewAction, ManualReviewCommand, ManualReviewState, ReviewDirection,
 };
 use crate::catalogue::Message;
+use crate::manual_decision::Decision;
 use crate::manual_review_details;
 use tallyline_egui::TypeStyle;
 use tallyline_reporting::api::model::ReviewField;
-use tallyline_shared_kernel::api::model::CommodityId;
 
 /// Draws committed manual assessments and returns explicit focus or confirmation intent.
 /// Confirmation intent must pass through the user-requested confirmation dialog before dispatch.
@@ -110,13 +110,7 @@ pub fn show_manual_review(
                 decision(
                     ui,
                     state,
-                    Decision {
-                        field: ReviewField::Price(row.id()),
-                        commodity: row.commodity(),
-                        approved: row.price_confirmation().is_some(),
-                        revoked: row.price_confirmation_revoked(),
-                        unreviewed: row.price_unreviewed(),
-                    },
+                    Decision::price(row),
                     focus,
                     catalogue,
                     &mut command,
@@ -143,13 +137,7 @@ pub fn show_manual_review(
                 decision(
                     ui,
                     state,
-                    Decision {
-                        field: ReviewField::Stock(row.id()),
-                        commodity: row.commodity(),
-                        approved: row.stock_confirmation().is_some(),
-                        revoked: row.stock_confirmation_revoked(),
-                        unreviewed: row.stock_unreviewed(),
-                    },
+                    Decision::stock(row),
                     focus,
                     catalogue,
                     &mut command,
@@ -175,13 +163,7 @@ pub fn show_manual_review(
                 decision(
                     ui,
                     state,
-                    Decision {
-                        field: ReviewField::Status(row.id()),
-                        commodity: row.commodity(),
-                        approved: row.status_confirmation().is_some(),
-                        revoked: row.status_confirmation_revoked(),
-                        unreviewed: row.status_unreviewed(),
-                    },
+                    Decision::status(row),
                     focus,
                     catalogue,
                     &mut command,
@@ -192,13 +174,6 @@ pub fn show_manual_review(
     command
 }
 
-struct Decision {
-    field: ReviewField,
-    commodity: CommodityId,
-    approved: bool,
-    revoked: bool,
-    unreviewed: bool,
-}
 fn decision(
     ui: &mut egui::Ui,
     state: &mut ManualReviewState,

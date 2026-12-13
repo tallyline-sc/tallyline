@@ -1,24 +1,25 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Localised comparisons shared by review, confirmation and accessible price fields.
+//! Localised comparisons shared by review, confirmation and accessible manual fields.
 
 use crate::api::Catalogue;
 use crate::api::model::ManualEditor;
 use crate::catalogue::Message;
+use crate::manual_decision::Decision;
 use crate::{manual_age, number_text};
 use tallyline_reference_data::api::model::ReferenceSnapshot;
 use tallyline_reporting::api::model::{
-    Deviation, ManualReview, PriceAssessment, PriceReferenceSource, Report, ReportRow,
+    Deviation, ManualReview, PriceReferenceSource, Report, ReviewField,
 };
 use tallyline_shared_kernel::api::model::{Delta, RowId};
 
-pub(crate) fn describe_prices(
+pub(crate) fn describe_fields(
     ui: &egui::Ui,
     editor: &ManualEditor,
     report: &Report,
     snapshot: &ReferenceSnapshot,
-    fields: &[(&ReportRow, egui::Id)],
+    fields: &[(Decision, egui::Id)],
     catalogue: &Catalogue,
 ) {
     if fields.is_empty() || editor.busy || editor.review.updating() {
@@ -30,12 +31,26 @@ pub(crate) fn describe_prices(
     if review.report() != report || !editor.review.reference_matches(snapshot) {
         return;
     }
-    for &(row, field) in fields {
-        if let Some(assessment) = review.prices().iter().find(|value| value.row() == row.id()) {
-            let text = price_description(*assessment, row, review, catalogue);
-            ui.ctx()
-                .accesskit_node_builder(field, |node| node.set_description(text));
+    for (decision, id) in fields {
+        let Some(mut text) = comparison(review, decision.field, catalogue) else {
+            continue;
+        };
+        for (present, message) in [
+            (decision.unreviewed, Message::ReviewUnreviewed),
+            (decision.revoked, Message::ReviewRevoked),
+            (decision.approved, Message::ReviewConfirmed),
+            (
+                editor.review.needs_confirmation(decision.field),
+                Message::ReviewRequired,
+            ),
+        ] {
+            if present {
+                text.push_str(" · ");
+                text.push_str(catalogue.label(message));
+            }
         }
+        ui.ctx()
+            .accesskit_node_builder(*id, |node| node.set_description(text));
     }
 }
 
@@ -47,52 +62,67 @@ pub(crate) fn terminal_source(review: &ManualReview, row: RowId) -> Message {
     }
 }
 
-fn price_description(
-    assessment: PriceAssessment,
-    row: &ReportRow,
-    review: &ManualReview,
-    catalogue: &Catalogue,
-) -> String {
-    let mut text = price_comparison(assessment, review, catalogue);
-    for (present, message) in [
-        (row.price_unreviewed(), Message::ReviewUnreviewed),
-        (row.price_confirmation_revoked(), Message::ReviewRevoked),
-        (row.price_confirmation().is_some(), Message::ReviewConfirmed),
-        (row.price_needs_confirmation(), Message::ReviewRequired),
-    ] {
-        if present {
-            text.push_str(" · ");
-            text.push_str(catalogue.label(message));
+fn comparison(review: &ManualReview, field: ReviewField, catalogue: &Catalogue) -> Option<String> {
+    let source = terminal_source(review, field.row());
+    let missing = || catalogue.label(Message::ManualNoReference).to_owned();
+    let (mut text, outdated, deviation, difference) = match field {
+        ReviewField::Price(id) => {
+            let price = review.prices().iter().find(|value| value.row() == id)?;
+            let Some(value) = price.reference() else {
+                return Some(missing());
+            };
+            let value = number_text::price(value, catalogue);
+            let text = if price.reference_source() == Some(PriceReferenceSource::CommodityAverage) {
+                format!("{}: {value}", catalogue.label(Message::ReviewAverage))
+            } else {
+                terminal_text(source, value, price.reference_age_millis(), catalogue)
+            };
+            (
+                text,
+                price.reference_outdated(),
+                price.display_deviation(),
+                price
+                    .difference()
+                    .map(|delta| (delta, Message::ReviewPerScu)),
+            )
         }
-    }
-    text
-}
-
-fn price_comparison(
-    assessment: PriceAssessment,
-    review: &ManualReview,
-    catalogue: &Catalogue,
-) -> String {
-    let Some(value) = assessment.reference() else {
-        return catalogue.label(Message::ManualNoReference).to_owned();
+        ReviewField::Stock(id) => {
+            let stock = review.stocks().iter().find(|value| value.row() == id)?;
+            let Some(value) = stock.reference() else {
+                return Some(missing());
+            };
+            let text = terminal_text(
+                source,
+                number_text::quantity(value, catalogue),
+                stock.reference_age_millis(),
+                catalogue,
+            );
+            (
+                text,
+                stock.reference_outdated(),
+                stock.display_deviation(),
+                stock.difference().map(|delta| (delta, Message::ReviewScu)),
+            )
+        }
+        ReviewField::Status(id) => {
+            let status = review.statuses().iter().find(|value| value.row() == id)?;
+            let Some(value) = status.reference() else {
+                return Some(missing());
+            };
+            let text = terminal_text(source, value, status.reference_age_millis(), catalogue);
+            (
+                text,
+                status.reference_outdated(),
+                Some(status.display_deviation()),
+                None,
+            )
+        }
     };
-    let price = number_text::price(value, catalogue);
-    let mut text = if assessment.reference_source() == Some(PriceReferenceSource::CommodityAverage)
-    {
-        format!("{}: {price}", catalogue.label(Message::ReviewAverage))
-    } else {
-        terminal_text(
-            terminal_source(review, assessment.row()),
-            price,
-            assessment.reference_age_millis(),
-            catalogue,
-        )
-    };
-    if assessment.reference_outdated() {
+    if outdated {
         text.push_str(" · ");
         text.push_str(catalogue.label(Message::ReviewOutdated));
     }
-    let label = match assessment.display_deviation() {
+    let label = match deviation {
         Some(Deviation::Major) => Some(Message::ReviewMajor),
         Some(Deviation::Minor) => Some(Message::ReviewMinor),
         Some(Deviation::NoReference) => Some(Message::ReviewNoTerminal),
@@ -103,17 +133,13 @@ fn price_comparison(
         text.push_str(" · ");
         text.push_str(catalogue.label(label));
     }
-    if assessment.display_deviation() != Some(Deviation::NoReference)
-        && let Some(delta) = assessment.difference()
+    if deviation != Some(Deviation::NoReference)
+        && let Some((delta, unit)) = difference
     {
         text.push_str(" · ");
-        text.push_str(&difference_text(
-            delta,
-            catalogue.label(Message::ReviewPerScu),
-            catalogue,
-        ));
+        text.push_str(&difference_text(delta, catalogue.label(unit), catalogue));
     }
-    text
+    Some(text)
 }
 
 pub(crate) fn terminal_text(

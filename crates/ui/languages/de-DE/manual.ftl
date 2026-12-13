@@ -30,6 +30,7 @@ manual-status_for = Statuscode für Ware
 manual-invalid_price = Ungültiger Preis für Ware { $commodity }. Gib einen Betrag über null ein.
 manual-invalid_stock = Ungültige Menge für Ware { $commodity }. Gib null oder eine positive Anzahl SCU ein.
 manual-invalid_status = Ungültiger Status für Ware { $commodity }. Gib einen der aufgeführten Codes ein oder leere das Feld.
+manual-status_unavailable = Für Ware { $commodity } sind in dieser Handelsrichtung keine Statuscodes verfügbar. Aktualisiere die Referenzdaten oder leere das Feld.
 manual-invalid_affinity = Gib für das Fraktionsansehen eine ganze Zahl von -100 bis 100 ein oder leere das Feld.
 manual-invalid = Gib gültige Zahlen ein. Der Handelspreis muss positiv sein. Das Fraktionsansehen muss eine ganze Zahl zwischen -100 und 100 sein.
 manual-working = Entwurf wird bearbeitet …

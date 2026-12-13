@@ -26,15 +26,6 @@ fn r_ui_10_q_manual_r_ui_11_q_manual_r_ui_12_q_manual_r_ui_16_r_ui_17a_q_tree__m
     Ok(())
 }
 
-fn comparison(harness: &egui_kittest::Harness<'_, ShellState>, field: &str) -> Option<String> {
-    harness
-        .get_by_role_and_label(egui::Role::TextInput, field)
-        .accesskit_node()
-        .data()
-        .description()
-        .map(str::to_owned)
-}
-
 #[test]
 fn price_descriptions_only_include_displayed_average_differences()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -43,7 +34,7 @@ fn price_descriptions_only_include_displayed_average_differences()
         for (value, major) in [("101", false), ("200", true)] {
             let (review, snapshot) = support::average(value)?;
             let harness = support::reviewed_editor(&catalogue, &review, &snapshot)?;
-            let description = comparison(&harness, &price).ok_or("Missing average")?;
+            let description = support::comparison(&harness, &price).ok_or("Missing average")?;
             assert!(description.contains(catalogue.text("review.average")));
             assert!(!description.contains(catalogue.text("review.age")));
             assert_eq!(
@@ -68,7 +59,7 @@ fn accepted_prices_have_their_own_source_in_the_field_review_and_dialog()
     use tallyline_reporting::api::model::ReportId;
     use tallyline_shared_kernel::api::model::SubmissionJobId;
 
-    let (review, snapshot) = support::review()?;
+    let (review, snapshot) = support::stock_review()?;
     let report = review.report();
     let local = AcceptedLocalPrior::new(
         std::sync::Arc::new(AcceptedPriorContext {
@@ -100,9 +91,20 @@ fn accepted_prices_have_their_own_source_in_the_field_review_and_dialog()
         let price = format!("{} 42 (aUEC/SCU)", catalogue.text("manual.price_for"));
         let accepted = format!("{source}: 135");
         let remote = format!("{}: 100", catalogue.text("manual.reference"));
-        let description = comparison(&harness, &price).ok_or("Missing accepted price")?;
+        let description = support::comparison(&harness, &price).ok_or("Missing accepted price")?;
         assert!(description.contains(&accepted), "{description}");
         assert!(!description.contains(catalogue.text("manual.reference")));
+        let stock = format!("{} 42 (SCU)", catalogue.text("manual.scu_for"));
+        let status = format!("{} 42", catalogue.text("manual.status_for"));
+        for (field, value) in [(stock, "17"), (status, "4")] {
+            let comparison =
+                support::comparison(&harness, &field).ok_or("Missing accepted value")?;
+            assert!(
+                comparison.contains(&format!("{source}: {value}")),
+                "{comparison}"
+            );
+            assert!(!comparison.contains(catalogue.text("manual.reference")));
+        }
         let drawn = |output: &egui::FullOutput, prefix: &str| {
             output.shapes.iter().filter(|shape| matches!(
                 &shape.shape, egui::Shape::Text(text) if text.galley.job.text.starts_with(prefix)
@@ -144,8 +146,9 @@ fn keyboard_confirmation(
     let mut harness = support::reviewed_editor(catalogue, &review, &snapshot)?;
     let price = format!("{} 42 (aUEC/SCU)", catalogue.text("manual.price_for"));
     let other = format!("{} 43 (aUEC/SCU)", catalogue.text("manual.price_for"));
-    let initial = comparison(&harness, &price).ok_or("Missing price comparison")?;
-    let unrelated = comparison(&harness, &other).ok_or("Missing second price description")?;
+    let initial = support::comparison(&harness, &price).ok_or("Missing price comparison")?;
+    let unrelated =
+        support::comparison(&harness, &other).ok_or("Missing second price description")?;
     assert_eq!(unrelated, catalogue.text("manual.no_reference"));
     for label in [
         "review.required",
@@ -169,15 +172,15 @@ fn keyboard_confirmation(
         .set_text_value_accesskit("228");
     harness.run();
     assert!(harness.state().manual().review().is_none());
-    assert_eq!(comparison(&harness, &price), None);
-    assert_eq!(comparison(&harness, &other), None);
+    assert_eq!(support::comparison(&harness, &price), None);
+    assert_eq!(support::comparison(&harness, &other), None);
     harness.key_press(egui::Key::Escape);
     harness.run();
     assert_eq!(
         harness.state().manual().review().map(|r| r.report()),
         Some(review.report())
     );
-    assert_eq!(comparison(&harness, &price), Some(initial));
+    assert_eq!(support::comparison(&harness, &price), Some(initial));
     assert!(harness.state_mut().manual_mut().take_command().is_none());
     harness.key_press(egui::Key::F8);
     harness.run();
@@ -248,7 +251,7 @@ fn keyboard_confirmation(
             });
         harness.key_press(egui::Key::Enter);
         harness.run();
-        assert_eq!(comparison(&harness, &price), None);
+        assert_eq!(support::comparison(&harness, &price), None);
         assert!(!harness.state().dialogs().manual_confirmation_open());
         assert!(matches!(harness.state_mut().manual_mut().take_command(),
             Some(ManualCommand::Review(request)) if request.action == ManualReviewAction::Reassess
@@ -288,10 +291,11 @@ fn keyboard_confirmation(
     } else {
         verify_next_decision(&mut harness, catalogue, row)?;
     }
-    let confirmed = comparison(&harness, &price).ok_or("Missing confirmed price comparison")?;
+    let confirmed =
+        support::comparison(&harness, &price).ok_or("Missing confirmed price comparison")?;
     assert!(confirmed.contains(catalogue.text("review.confirmed")));
     assert!(!confirmed.contains(catalogue.text("review.required")));
-    assert_eq!(comparison(&harness, &other), Some(unrelated));
+    assert_eq!(support::comparison(&harness, &other), Some(unrelated));
     Ok(())
 }
 

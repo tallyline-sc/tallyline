@@ -6,7 +6,7 @@
 #[path = "../resources/reporting.rs"]
 mod shared;
 
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use shared::{Cache, Fixed, Repository};
 pub use shared::{empty_snapshot, outdated, review_prices};
 use tallyline_reference_data::api::ReferenceApplication;
@@ -149,6 +149,15 @@ pub fn reviewed_editor(
             .is_some()
     );
     Ok(harness)
+}
+
+pub fn comparison(harness: &egui_kittest::Harness<'_, ShellState>, field: &str) -> Option<String> {
+    harness
+        .get_by_role_and_label(egui::Role::TextInput, field)
+        .accesskit_node()
+        .data()
+        .description()
+        .map(str::to_owned)
 }
 
 pub fn stock_review() -> Result<(ManualReview, ReferenceSnapshot), Box<dyn std::error::Error>> {
