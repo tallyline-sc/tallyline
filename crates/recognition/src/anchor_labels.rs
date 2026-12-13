@@ -4,6 +4,7 @@
 //! Transient detector input and whitelisted geometry for terminal location.
 
 use crate::anchor_search::{AnchorPass, AnchorRefusal, AnchorSettings, AnchorTile};
+use crate::terminal_structure::{self, PriceOverlap};
 use tallyline_shared_kernel::api::model::{ImageRaster, ProjectiveMap};
 
 const MAX_TILE_LINES: usize = 1_000;
@@ -79,10 +80,11 @@ impl TextAnchor {
     }
 }
 
-/// Label evidence without a panel, readability or intake decision.
+/// Label and structural evidence without a panel, readability or intake decision.
 #[derive(Debug, PartialEq)]
 pub struct AnchorEvidence {
     anchors: Vec<TextAnchor>,
+    separate_prices: bool,
 }
 
 impl AnchorEvidence {
@@ -95,6 +97,12 @@ impl AnchorEvidence {
             }
         }
         minimum
+    }
+
+    /// Returns whether two separate price-shaped regions survived the final pass.
+    #[must_use]
+    pub const fn has_separate_prices(&self) -> bool {
+        self.separate_prices
     }
 
     /// Returns observations in tile and detector order.
@@ -111,16 +119,17 @@ pub enum AnchorReadError {
     Window(AnchorRefusal),
     /// The local reader could not process a window.
     Detector,
-    /// A tile, pass or individual line exceeded its observation budget.
+    /// A window, pass, line or group of overlapping prices exceeded its budget.
     Limit,
-    /// A detected label has invalid geometry.
+    /// A label or structural clue has invalid geometry.
     Geometry,
 }
 
 /// A transient sink for one window on the local OCR worker.
 pub struct AnchorLines<'a> {
     tile: &'a AnchorTile,
-    evidence: &'a mut AnchorEvidence,
+    anchors: &'a mut Vec<TextAnchor>,
+    prices: &'a mut PriceOverlap,
     remaining: &'a mut usize,
     tile_remaining: usize,
     refusal: Option<AnchorReadError>,
@@ -131,7 +140,7 @@ impl AnchorLines<'_> {
     /// The detector's expanded box height is not a measurement of the glyphs.
     ///
     /// # Errors
-    /// Refuses invalid label geometry or excessive input and invalidates the entire pass.
+    /// Refuses invalid observation geometry or excessive input and invalidates the entire pass.
     pub fn observe(
         &mut self,
         text: &str,
@@ -158,30 +167,40 @@ impl AnchorLines<'_> {
         self.tile_remaining -= 1;
         *self.remaining -= 1;
         let Some(label) = AnchorLabel::recognise(text) else {
+            if terminal_structure::literal_price(text) {
+                self.prices
+                    .observe(decoded_corners(self.tile, corners)?)
+                    .map_err(|_| AnchorReadError::Limit)?;
+            }
             return Ok(());
         };
         let mapped = decoded_corners(self.tile, corners)?;
         let inventory_cap = if label.inventory() {
-            let [a, b, c, d] = corners;
-            let left_height = (d[0] - a[0]).hypot(d[1] - a[1]);
-            let right_height = (c[0] - b[0]).hypot(c[1] - b[1]);
-            let extent = left_height.max(right_height);
-            if measured_cap
-                .is_some_and(|height| !height.is_finite() || height <= 0.0 || height > extent)
-            {
-                return Err(AnchorReadError::Geometry);
-            }
-            measured_cap
+            checked_cap(corners, measured_cap)?
         } else {
             None
         };
-        self.evidence.anchors.push(TextAnchor {
+        self.anchors.push(TextAnchor {
             label,
             corners: mapped,
             inventory_cap,
         });
         Ok(())
     }
+}
+
+fn checked_cap(
+    [a, b, c, d]: [[f64; 2]; 4],
+    measured: Option<f64>,
+) -> Result<Option<f64>, AnchorReadError> {
+    let left = (d[0] - a[0]).hypot(d[1] - a[1]);
+    let right = (c[0] - b[0]).hypot(c[1] - b[1]);
+    if measured
+        .is_some_and(|height| !height.is_finite() || height <= 0.0 || height > left.max(right))
+    {
+        return Err(AnchorReadError::Geometry);
+    }
+    Ok(measured)
 }
 
 fn decoded_corners(
@@ -213,7 +232,7 @@ pub trait TextDetector {
     ) -> Result<(), AnchorReadError>;
 }
 
-/// Reads the full frame for terminal labels, keeping only recognised geometry.
+/// Reads the full frame for label geometry and structural clues, discarding the text.
 ///
 /// # Errors
 /// Discards incomplete results on a window, detector or geometry failure.
@@ -239,15 +258,15 @@ fn read_pass(
     pass: &AnchorPass,
     detector: &mut dyn TextDetector,
 ) -> Result<AnchorEvidence, AnchorReadError> {
-    let mut evidence = AnchorEvidence {
-        anchors: Vec::new(),
-    };
+    let mut anchors = Vec::new();
+    let mut prices = PriceOverlap::default();
     let mut remaining = MAX_PASS_LINES;
     for tile in pass.tiles() {
         let raster = tile.raster(source).map_err(AnchorReadError::Window)?;
         let mut lines = AnchorLines {
             tile,
-            evidence: &mut evidence,
+            anchors: &mut anchors,
+            prices: &mut prices,
             remaining: &mut remaining,
             tile_remaining: MAX_TILE_LINES,
             refusal: None,
@@ -257,5 +276,8 @@ fn read_pass(
             return Err(reason);
         }
     }
-    Ok(evidence)
+    Ok(AnchorEvidence {
+        anchors,
+        separate_prices: prices.separated(),
+    })
 }

@@ -16,3 +16,4 @@ mod price_token;
 mod privacy_mask;
 mod quantity_token;
 mod raw_transcription;
+mod terminal_structure;

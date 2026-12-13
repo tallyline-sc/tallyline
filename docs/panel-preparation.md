@@ -28,6 +28,14 @@ The retry decision uses the smallest independently measured inventory cap height
 
 The [search tests](../crates/recognition/tests/anchor_labels.rs) use synthetic observations. The [reader tests](../crates/adapter-ocr/tests/reader.rs) exercise a failed load without running a model. Neither measures recognition quality or sets the price-digit readability threshold.
 
+## Price clues
+
+`AnchorEvidence::has_separate_prices` reports whether the final pass saw two spatially separate price tokens. Their amounts can be equal. An eligible token starts with the literal `¤`, contains a whole price with valid grouping and ends with the exact `/SCU` suffix. The existing field parser checks the number within its 128-byte limit. Digit repairs, missing slashes, alternative units and magnitude suffixes do not count during location.
+
+Each price region maps back to the same decoded frame. A separating edge between two clockwise quadrilaterals proves that the observations are distinct, including on sloped lines. Touching or overlapping regions cannot establish a pair. The check holds at most 256 distinct unresolved quadrilaterals per pass. A further distinct region that leaves the overlap unresolved rejects the pass. After a match the reader still validates later observations and the line budget. The result carries one flag and no price text, amount or price coordinates.
+
+The [synthetic cases](../crates/recognition/tests/terminal_structure.rs) cover window seams, repeated amounts, tilted rows, retry replacement, malformed late geometry and the overlap limit. This clue alone cannot admit a clipboard image. Cargo-box rows, frame fitting and the final recovery message still need separate evidence.
+
 ## Coordinates, filtering and privacy
 
 Coordinates describe the raster actually decoded, including any intake reduction. Corners are clockwise top-left, top-right, bottom-right and bottom-left in raster-edge coordinates; the full raster has edges `(0,0)` through `(width,height)`. Output pixel centres are half-integers. The returned transforms map output-edge coordinates to source-edge coordinates and back. Tall panels remain upright. Working dimensions describe layout pixels, never physical resolution, source glyph height or improved recognition detail.

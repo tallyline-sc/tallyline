@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Recognise separate terminal price lines across overlapping search windows without retaining their values. The clue alone cannot admit clipboard content (R-OCR-16).
+
 - Connect the local Small reader to terminal label searches. Keep only recognised label geometry and clear the worker’s input tensor after use, including on failure (R-OCR-17).
 
 - Prepare overlapping OCR search windows across the whole desktop. Retry at decoded resolution when inventory labels are missing or small. The Small reader retries every reduced search until it can measure letter height independently (R-OCR-17).
