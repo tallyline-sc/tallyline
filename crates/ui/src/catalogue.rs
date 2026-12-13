@@ -6,6 +6,9 @@
 mod invalid_setting;
 mod message;
 mod pack;
+mod template;
+mod template_issue;
+mod template_syntax;
 #[cfg(test)]
 mod tests;
 
@@ -13,12 +16,14 @@ use fluent_bundle::FluentArgs;
 pub use invalid_setting::InvalidSetting;
 pub(crate) use message::Message;
 use pack::Pack;
-pub use pack::language_template;
+pub use pack::{language_template, template_areas};
 use std::io;
 use std::sync::Arc;
 use tallyline_shared_kernel::api::model::{CommodityId, RowId};
 use tallyline_submission::api::model::JobId;
 use tallyline_workflows::api::model::UiLanguage;
+pub use template::TemplateArea;
+pub use template_issue::TemplateIssue;
 
 struct Packs {
     english: Pack,

@@ -39,10 +39,27 @@ On Linux the equivalent command is `./tallyline --export-language-template "$HOM
 1. **Start from the template.** Keep the exported British English (`en-GB`) source, translator comments, manifest template and `GPL-3.0-or-later` licence text together. Copy the folder and name the copy with a BCP 47 language tag. For example, a regional `de-AT` pack can inherit `de-DE` and supply just the terms that differ.
 2. **Describe your pack.** In `language.toml`, keep the template’s schema version, match the folder tag and give the language’s native and English names, pack version, fallback languages, number, date and time conventions, and optional licence information and credits. Avoid circular fallbacks. If a script needs another font, name a local system font or choose a supported font file for the pack.
 3. **Translate by area.** Edit the UTF-8 Fluent Syntax 1.0 `.ftl` files. Keep message IDs and named variables intact. Translate each sentence as a whole, including plurals, controls, errors and accessible descriptions. Leave the Star Citizen Fan Kit unit and third-party notices untouched. Use invented examples without credentials, screenshots or personal data.
-4. **Check the pack.** Use the planned validator to find syntax errors, missing or obsolete messages and variable mismatches by file and line. Check text direction, glyphs and numbers in context. A warning about right-to-left text means that layout and editing are unverified. A valid file alone cannot prove readability.
+4. **Check the messages.** Run the [offline message check](#check-an-edited-template) on a complete working copy. Review punctuation, number conventions and accessible descriptions in context. The planned pack validator will also check the manifest, fallbacks and fonts. Right-to-left layout and editing still need testing.
 5. **Install and try it.** Choose the local folder or ZIP. The app will check it before installing a user copy under `languages/<BCP47-tag>/` in your data folder. Keep the bundled files intact. Select the language, check its coverage before fallback, then try a long label and an unsaved decimal edit. Reload an edited pack without restarting. Updates use the same local checks and leave the previous copy in place on failure.
 6. **Recover or remove.** Each missing message falls back through the bundled copy for that tag, declared parents and finally British English. Removing an override restores the underlying text. If a translation makes the interface hard to use, return to bundled English with user overrides disabled.
 7. **Share only the pack.** Leave out settings, logs and other app data. For [contributions to Tallyline](../../CONTRIBUTING.md#translations), keep the `GPL-3.0-or-later` identifier and licence text for the translation. Include only approved redistributable font files with their own SPDX identifiers and licence texts.
+
+### Check an edited template
+
+Pass the absolute path of the folder **containing** the edited `.ftl` files. For a copy called `fr-FR` on Windows run
+
+```powershell
+.\tallyline.exe --check-language-template "D:\Translations\fr-FR"
+```
+
+On Linux run `./tallyline --check-language-template "$HOME/Translations/fr-FR"`. Use a trusted local folder and finish saving edits first. The command reads the messages, prints nothing on success and exits with status 0. It opens no window and leaves the folder and profile untouched.
+
+An error such as `queue.ftl:437: variable mismatch` means that the message starting on that line uses different named variables from the English source. Compare it with the original, including every plural form. Correct the first reported problem and run the check again. For a missing message, look up the reported English ID in the source. The reported line is the last line of the edited file.
+
+- Keep all 22 area files with their exact names. Only `LICENSE` and `language.toml` may sit alongside them. The command ignores their contents. Keep editor backups outside the copy you check. Links and extra entries fail the check.
+- Use UTF-8. Each area can contain up to 64 KiB and the messages together up to 512 KiB. See [the input limits](../plan/02-architecture.md#template-message-check) for the line and nesting limits.
+- Use plain text, named variables and selectors with one default at each level. Keep the product name, language names and protected About text unchanged. The two Fan Kit values can be omitted from their file or repeated exactly in English.
+- This command checks complete message sets. It cannot certify a partial regional pack, a ZIP, the manifest, fonts, glyph coverage or layout. It never installs or activates the submitted translation.
 
 ## Accessibility
 

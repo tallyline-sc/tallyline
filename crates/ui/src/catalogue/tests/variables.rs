@@ -3,10 +3,9 @@
 
 //! Fluent parameter contracts for bundled translations and source comments.
 
+use super::super::template_syntax;
 use super::{Message, pack};
-use fluent_syntax::ast::{
-    CallArguments, Entry, Expression, InlineExpression, Pattern, PatternElement,
-};
+use fluent_syntax::ast::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
 type Variables = BTreeSet<&'static str>;
@@ -31,11 +30,9 @@ fn parameters(tag: &str, sources: &[&'static str]) -> BTreeMap<&'static str, Var
                 continue;
             };
             let id = message.id.name;
-            let mut variables = Variables::new();
-            pattern(
-                message.value.as_ref().expect("message value"),
-                &mut variables,
-            );
+            let variables =
+                template_syntax::variables(message.value.as_ref().expect("message value"))
+                    .expect("supported variable syntax");
             if tag == "en-GB" {
                 let comment = message.comment.expect("translator guidance");
                 assert!(
@@ -61,55 +58,4 @@ fn parameters(tag: &str, sources: &[&'static str]) -> BTreeMap<&'static str, Var
         }
     }
     result
-}
-
-fn pattern(value: &Pattern<&'static str>, variables: &mut Variables) {
-    for element in &value.elements {
-        if let PatternElement::Placeable { expression } = element {
-            expression_variables(expression, variables);
-        }
-    }
-}
-
-fn expression_variables(value: &Expression<&'static str>, variables: &mut Variables) {
-    match value {
-        Expression::Inline(item) => inline(item, variables),
-        Expression::Select { selector, variants } => {
-            inline(selector, variables);
-            for variant in variants {
-                pattern(&variant.value, variables);
-            }
-        }
-    }
-}
-
-fn inline(item: &InlineExpression<&'static str>, variables: &mut Variables) {
-    match item {
-        InlineExpression::VariableReference { id } => {
-            variables.insert(id.name);
-        }
-        InlineExpression::Placeable { expression } => expression_variables(expression, variables),
-        InlineExpression::FunctionReference { arguments, .. }
-        | InlineExpression::TermReference {
-            arguments: Some(arguments),
-            ..
-        } => {
-            argument_variables(arguments, variables);
-        }
-        InlineExpression::StringLiteral { .. }
-        | InlineExpression::NumberLiteral { .. }
-        | InlineExpression::MessageReference { .. }
-        | InlineExpression::TermReference {
-            arguments: None, ..
-        } => {}
-    }
-}
-
-fn argument_variables(arguments: &CallArguments<&'static str>, variables: &mut Variables) {
-    for item in &arguments.positional {
-        inline(item, variables);
-    }
-    for named in &arguments.named {
-        inline(&named.value, variables);
-    }
 }

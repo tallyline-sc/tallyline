@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Destination checks shared by explicit local exports.
+//! Directory checks for explicit local exports and template reads.
 
 use crate::api::model::PrivateArtifactError;
 use crate::file_metadata;

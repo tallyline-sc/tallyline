@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Headless identity and translation export before the native bootstrap port.
+//! Headless identity and translation tools before the native bootstrap port.
 
 use crate::api::model::{BuildInformation, BuildInformationError};
 use std::ffi::OsString;
@@ -13,14 +13,15 @@ use tallyline_ui::api as ui;
 
 const BUILD_INFO: &str = "--build-info";
 const EXPORT_TEMPLATE: &str = "--export-language-template";
+const CHECK_TEMPLATE: &str = "--check-language-template";
 
 const MAX_ARGUMENTS: usize = 64;
 const MAX_REPORT_BYTES: usize = 1024;
 
-/// Handles public build information and offline translation export before desktop startup.
+/// Handles public build information and offline translation tools before desktop startup.
 ///
-/// The identity query reads no files. The template uses only bundled sources and a new
-/// en-GB directory under the caller's explicit destination.
+/// The identity query reads no files. The template commands use only bundled sources
+/// and the caller’s explicit directory.
 ///
 /// # Errors
 /// Returns invalid metadata or arguments, output or export failures, or desktop errors.
@@ -44,10 +45,13 @@ pub fn enter_application(
         [option, directory] if option == EXPORT_TEMPLATE => {
             export_template(Path::new(directory))?;
         }
+        [option, directory] if option == CHECK_TEMPLATE => {
+            return Ok(check_template(Path::new(directory), output)?);
+        }
         args if args.iter().any(|argument| headless_argument(argument)) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "usage: tallyline --build-info | --export-language-template <absolute directory>",
+                "usage: tallyline --build-info | --export-language-template <absolute directory> | --check-language-template <absolute directory>",
             )
             .into());
         }
@@ -57,13 +61,15 @@ pub fn enter_application(
 }
 
 fn headless_argument(argument: &std::ffi::OsStr) -> bool {
-    [BUILD_INFO, EXPORT_TEMPLATE].iter().any(|option| {
-        let bytes = argument.as_encoded_bytes();
-        bytes == option.as_bytes()
-            || bytes
-                .strip_prefix(option.as_bytes())
-                .is_some_and(|rest| rest.starts_with(b"="))
-    })
+    [BUILD_INFO, EXPORT_TEMPLATE, CHECK_TEMPLATE]
+        .iter()
+        .any(|option| {
+            let bytes = argument.as_encoded_bytes();
+            bytes == option.as_bytes()
+                || bytes
+                    .strip_prefix(option.as_bytes())
+                    .is_some_and(|rest| rest.starts_with(b"="))
+        })
 }
 
 fn export_template(parent: &Path) -> Result<(), files::model::PrivateArtifactError> {
@@ -72,6 +78,35 @@ fn export_template(parent: &Path) -> Result<(), files::model::PrivateArtifactErr
         files::write_private_artifact(&directory.join(name), source.as_bytes())?;
     }
     Ok(())
+}
+
+fn check_template(directory: &Path, output: &mut impl Write) -> io::Result<ExitCode> {
+    let names = ui::template_areas().map(|area| area.name());
+    let Ok(mut sources) = files::TemplateSources::open(directory, names) else {
+        writeln!(output, "invalid template directory")?;
+        return Ok(ExitCode::FAILURE);
+    };
+    for area in ui::template_areas() {
+        let name = area.name();
+        let source = match sources.read(name, ui::TemplateArea::MAX_BYTES) {
+            Ok(source) => source,
+            Err(error) => {
+                let reason = match error {
+                    files::model::TemplateReadError::Missing => "missing file",
+                    files::model::TemplateReadError::Limit => "template limit exceeded",
+                    files::model::TemplateReadError::File => "unreadable UTF-8 file",
+                    files::model::TemplateReadError::Folder => "invalid template directory",
+                };
+                writeln!(output, "{name}: {reason}")?;
+                return Ok(ExitCode::FAILURE);
+            }
+        };
+        if let Err(issue) = area.check(&source) {
+            writeln!(output, "{name}:{issue}")?;
+            return Ok(ExitCode::FAILURE);
+        }
+    }
+    Ok(ExitCode::SUCCESS)
 }
 
 fn write_information(information: &BuildInformation, output: &mut impl Write) -> io::Result<()> {

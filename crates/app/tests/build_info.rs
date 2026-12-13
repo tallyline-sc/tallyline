@@ -8,6 +8,8 @@
     reason = "Requirement tags use the prescribed separator."
 )]
 
+#[path = "support/language_check.rs"]
+mod language_check;
 #[path = "support/language_export.rs"]
 mod language_export;
 #[path = "support/test_directory.rs"]
@@ -214,6 +216,22 @@ fn r_nf_11_r_sec_8__invalid_metadata_or_query_never_enters_native_bootstrap() {
         (
             Vec::<std::ffi::OsString>::new(),
             BuildInformation::new(Some("v9.8.7"), None, BuildTarget::WindowsX64),
+        ),
+        (
+            vec!["--check-language-template".into()],
+            BuildInformation::new(None, None, BuildTarget::WindowsX64),
+        ),
+        (
+            vec!["--check-language-template=invalid".into()],
+            BuildInformation::new(None, None, BuildTarget::WindowsX64),
+        ),
+        (
+            vec![
+                "--build-info".into(),
+                "--check-language-template".into(),
+                "missing".into(),
+            ],
+            BuildInformation::new(None, None, BuildTarget::WindowsX64),
         ),
         (
             vec!["--build-info".into(), "--assets".into()],

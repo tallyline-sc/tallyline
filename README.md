@@ -57,7 +57,7 @@ The assets argument selects the separately shipped fonts and app icon. Portable 
 
 Local builds identify themselves as **Development 0.0.0**. `target/debug/tallyline --build-info` (Windows: `tallyline.exe`) prints public compiled metadata including the Rust compiler version and exits before desktop startup. Release versions come from compile-time tag metadata.
 
-To [start a translation offline](docs/user/languages-and-accessibility.md#adding-a-language), run `tallyline --export-language-template <absolute-directory>`. The destination must exist. Tallyline creates a new `en-GB` folder with the commented Fluent sources, manifest and licence.
+To [start a translation offline](docs/user/languages-and-accessibility.md#adding-a-language), run `tallyline --export-language-template <absolute-directory>`. The destination must exist. Tallyline creates a new `en-GB` folder with the commented Fluent sources, manifest and licence. To check the edited messages without installing a pack, run `tallyline --check-language-template <absolute-template-directory>` on the copy containing the `.ftl` files.
 
 Builds can keep generated outputs outside the checkout using `CARGO_TARGET_DIR`; also set external `TEMP` and `TMP` for test scratch directories. See [external workspace output commands](xtask/README.md#external-workspace-outputs).
 

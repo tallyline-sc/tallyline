@@ -3,7 +3,7 @@
 
 //! The application only evaluates embedded, reviewed Fluent resources.
 
-use super::Message;
+use super::{Message, TemplateArea};
 use fluent_bundle::{FluentArgs, FluentResource, concurrent::FluentBundle};
 use fluent_syntax::ast::Entry;
 use std::collections::BTreeMap;
@@ -46,15 +46,26 @@ areas!(
     "witness.ftl",
 );
 
+/// Returns only the embedded Fluent areas in template order.
+pub fn template_areas() -> impl Iterator<Item = TemplateArea> {
+    FILES
+        .iter()
+        .copied()
+        .zip(ENGLISH.iter().copied())
+        .map(|(name, source)| TemplateArea { name, source })
+}
+
 /// Returns the commented British English sources, project licence and final template manifest.
 pub fn language_template() -> impl Iterator<Item = (&'static str, &'static str)> {
-    FILES.iter().copied().zip(ENGLISH.iter().copied()).chain([
-        ("LICENSE", include_str!("../../../../LICENSE")),
-        (
-            "language.toml",
-            include_str!("../../languages/en-GB/language.toml"),
-        ),
-    ])
+    template_areas()
+        .map(|area| (area.name, area.source))
+        .chain([
+            ("LICENSE", include_str!("../../../../LICENSE")),
+            (
+                "language.toml",
+                include_str!("../../languages/en-GB/language.toml"),
+            ),
+        ])
 }
 
 pub(super) struct Pack {
@@ -162,7 +173,14 @@ impl Message {
     pub(super) fn protected(self) -> bool {
         matches!(
             self,
-            Self::FanKitTrademark | Self::FanKitAgreement | Self::AppName | Self::AboutCopyright
+            Self::FanKitTrademark
+                | Self::FanKitAgreement
+                | Self::AppName
+                | Self::AboutCopyright
+                | Self::AboutWarranty
+                | Self::AboutUnofficial
+                | Self::SettingsLanguageEnglish
+                | Self::SettingsLanguageGerman
         )
     }
 }

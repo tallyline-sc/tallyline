@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Check an edited translation template offline with `tallyline --check-language-template <absolute-directory>` (R-L10N-1). The first error identifies the affected file and line when available. The command keeps edits private and leaves the active language untouched.
+
 - Measure regional contrast and stroke saturation against a supplied SDR reference. Synthetic checks cover ordinary white glyphs, suspected PQ, clipping and confidence limits. Release calibration remains open.
 
 - Save the two masked documents shown under **Help → Diagnostics** to a new `tallyline-diagnostics.json` after acknowledging the public-attachment warning. Existing files are preserved.
