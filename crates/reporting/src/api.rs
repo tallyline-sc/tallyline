@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Manual Report application boundary.
+//! Reporting application services and storage contracts.
 
 pub mod model;
 
@@ -68,6 +68,7 @@ pub use crate::attachment::AttachmentEdit;
 pub use crate::deviation_assessor::DeviationAssessor;
 
 pub use crate::manual_reviewer::ManualReviewer;
+pub use crate::report_grouper::ReportGrouper;
 
 /// Reads retained Reports, including immutable delivery history.
 pub trait ReportHistoryRepository {

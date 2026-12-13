@@ -1,6 +1,6 @@
 # System architecture
 
-> **Doc type:** Living spec — binding. Last reviewed: 2026-12-13.
+> **Doc type:** Living spec — binding. Last reviewed: 2026-12-14.
 
 > Amended 2026-10-12 (ADR-0005): the implementation language is Rust with egui, native code only by registered exception. The context cut, the ports, the data flow and all behavioural rules of this document are unchanged; §2, §3, §4a, §4b, §7, §8, §9 (wording) and §10 name the Rust technology instead of Java, JavaFX and Gradle. [ADR-0015](../adr/0015-dependency-updates.md) governs dependency updates. [ADR-0016](../adr/0016-language-and-accessibility.md) sets the language and assistive technology requirements.
 
@@ -544,6 +544,16 @@ The [terminal label search](../panel-preparation.md#terminal-labels) in `recogni
 | 4b Fusion (only if a VLM reading is present) | Per-reader candidates → fused candidates per field | Rules over the per-reader candidate sets, only for cards that Layout marked complete (07 §2.7) |
 | 5 Validation (once, on the fused result) | Fused candidates → `FieldReading<T>` (value, confidence, findings, source region) | Candidate scoring with UEX prior and effective tolerances (R-VAL-2), confusable repair with the witness rule (R-VAL-2b), glyph-topology witness and veto, status↔SCU and other consistency rules, confidence (07 §2.5, §2.6) |
 | 6 Stitching | Scans of one report group → `StitchedScan` (a `recognition` type whose rows carry `FieldReading`s) | **Grouping comes first:** `ReportGrouper` (`reporting`) assigns each scan to a report group from its grouping data (resolved or unresolved terminal, side, environment, capture time; R-OCR-13). `workflows` builds that data from the capture and its scan, because `reporting` does not depend on `capture`. `workflows` then loads the group's scans (`ScanRepository`), calls `StitchingService::stitch(&[Scan])` and hands the `StitchedScan` to `reporting`, which creates or updates the Draft (optimistic `version` check; fields with origin `USER` or a confirmation are never replaced, I7). Merge via `CommodityId` (simpler than in basetool thanks to resolution); edge card rule; conflicting readings per 07 §2.5b item 5 (`Ambiguous`, or `Superseded` at confirm). The `StitchedScan` also carries the per-section coverage (expanded, gap-free) that R-VAL-5 needs; `reporting` keeps it as the Report's `Coverage`. Re-stitch triggers: a capture joins a Draft, a scan's terminal is resolved later (regrouping), a user split or merge, a key change (§3), an AI fusion that stored a new scan. |
+
+### Grouping scans before stitching
+
+[Reporting](../../crates/reporting/src/report_grouper.rs) groups supplied scans by terminal, trade side and launcher channel. LIVE and HOTFIX remain distinct even if both map to LIVE. The inclusive ten-minute default applies between consecutive reliable scans of each key. The window accepts positive whole milliseconds. An unresolved terminal or side, or an uncertain time, isolates a scan. A tie uses the shared `CaptureId` (SHA-256 of source bytes) for stable display only. Neither tied nor uncertain times establish precedence between readings.
+
+At assignment, a batch of reliable times must still satisfy the current window. An unconfirmed time prevents automatic assignment to another group. One matching Draft can accept it. Several require a choice. After a key or time change, candidates are offers only. [Manual edits](../../crates/reporting/src/report_group.rs) can separate an exact subset or combine two compatible Drafts across a time gap. The earliest time survives with uncertainty from any member. A retained report other than a discarded one prevents re-import of its sources. Reports from a cooldown split can share sources. The app excludes overlapping targets from merge offers and still considers unrelated Drafts.
+
+[Workflows](../../crates/workflows/src/scan_versions.rs) dates each source in the mapped environment. A missing label takes priority over an uncertain reading. Mixed labels or an uncertain instant require review. Matching labels remain provisional until all observations are certain. Each source retains its own evidence including the adjacent patch, if any. Game owns the nonblank `GameVersion` label. Its spelling conveys identity only.
+
+These decisions cover membership in memory. Persisting them requires an atomic check of the affected Drafts and their revisions. Import, storage, re-stitching with confirmed fields preserved, version choice and editor controls remain open.
 
 ## 4a. Image input (`capture`, technology in `adapter-files`)
 

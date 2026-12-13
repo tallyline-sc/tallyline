@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Reporting owns manual Draft commands and persistence contracts.
+//! Reporting owns Draft commands, scan grouping and persistence contracts.
 
 #![forbid(unsafe_code)]
 
@@ -13,6 +13,9 @@ mod confirmation;
 mod deviation_assessor;
 mod price_assessment;
 mod report;
+mod report_group;
+mod report_grouper;
+mod scan_for_grouping;
 
 mod manual_review;
 mod price_confirmation;

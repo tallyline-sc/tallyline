@@ -6,6 +6,7 @@
 pub mod model;
 
 pub use crate::observe_game_versions::observe_game_versions;
+pub use crate::scan_versions::scan_versions;
 
 pub use crate::diagnostics::{
     ConfirmedDiagnosticExport, DiagnosticEntry, DiagnosticExportApplication,

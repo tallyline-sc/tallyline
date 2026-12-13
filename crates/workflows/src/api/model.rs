@@ -233,6 +233,7 @@ impl AppSettings {
     }
 }
 
+pub use crate::scan_versions::{GroupVersion, ScanVersion, ScanVersions};
 pub use tallyline_shared_kernel::api::model::ReleaseVersion;
 
 /// The passive result of a release check.

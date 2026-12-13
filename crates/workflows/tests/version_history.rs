@@ -11,7 +11,7 @@
 use std::error::Error;
 use tallyline_adapter_storage::api::SqliteReferenceCache;
 use tallyline_game::api::GameVersionHistory;
-use tallyline_game::api::model::{CaptureInstant, VersionAtCapture};
+use tallyline_game::api::model::{CaptureInstant, GameVersion, VersionAtCapture};
 use tallyline_reference_data::api::ReferenceApplication;
 use tallyline_reference_data::api::model::{
     Endpoint, EndpointData, GameVersions, ReferenceDataRefreshed,
@@ -37,6 +37,7 @@ fn at(millis: u64) -> CaptureInstant {
 
 #[test]
 fn r_cap_3b_q_ocr__a_successful_fetch_separates_waiting_from_an_unpublished_ptu() {
+    let old = GameVersion::new("4.9").expect("published label");
     let mut history = GameVersionHistory::default();
     let live = UexEnvironment::Live;
     let ptu = UexEnvironment::Ptu;
@@ -57,23 +58,25 @@ fn r_cap_3b_q_ocr__a_successful_fetch_separates_waiting_from_an_unpublished_ptu(
     );
     assert_eq!(
         history.at_capture(live, at(20)),
-        Some(VersionAtCapture::Certain("4.9"))
+        Some(VersionAtCapture::Certain(old))
     );
     assert_eq!(
         history.at_capture(live, at(10)),
         Some(VersionAtCapture::Uncertain {
-            version: "4.9",
+            version: old,
             alternative: None
         })
     );
     assert_eq!(
         history.at_capture(live, at(21)),
-        Some(VersionAtCapture::Provisional("4.9"))
+        Some(VersionAtCapture::Provisional(old))
     );
 }
 
 #[test]
 fn r_cap_3b_q_ocr__coincident_conflicts_and_clock_regressions_never_replace_either_version() {
+    let patch = GameVersion::new("4.10.2").expect("published label");
+    let test_version = GameVersion::new("3.24.2a").expect("published label");
     let mut history = GameVersionHistory::default();
     let original = refresh(200, "4.10.2", Some("3.24.2a"));
     api::observe_game_versions(&mut history, &original).expect("first pair");
@@ -87,65 +90,68 @@ fn r_cap_3b_q_ocr__coincident_conflicts_and_clock_regressions_never_replace_eith
     }
     assert_eq!(
         history.at_capture(UexEnvironment::Live, at(200)),
-        Some(VersionAtCapture::Certain("4.10.2"))
+        Some(VersionAtCapture::Certain(patch))
     );
     assert_eq!(
         history.at_capture(UexEnvironment::Ptu, at(200)),
-        Some(VersionAtCapture::Certain("3.24.2a"))
+        Some(VersionAtCapture::Certain(test_version))
     );
 }
 
 #[test]
 fn r_cap_3b_q_ocr__a_patch_gap_is_uncertain_and_a_later_rollback_cannot_bridge_it() {
+    let old = GameVersion::new("4.9").expect("published label");
+    let patch = GameVersion::new("4.10.2").expect("published label");
+    let test_version = GameVersion::new("3.24.2a").expect("published label");
     let mut history = GameVersionHistory::default();
     let live = UexEnvironment::Live;
     api::observe_game_versions(&mut history, &refresh(100, "4.9", Some("3.24.2a")))
         .expect("first observation");
     assert_eq!(
         history.at_capture(live, at(125)),
-        Some(VersionAtCapture::Provisional("4.9"))
+        Some(VersionAtCapture::Provisional(old))
     );
     api::observe_game_versions(&mut history, &refresh(150, "4.9", Some("3.24.2a")))
         .expect("same version");
     for millis in [100, 125, 150] {
         assert_eq!(
             history.at_capture(live, at(millis)),
-            Some(VersionAtCapture::Certain("4.9"))
+            Some(VersionAtCapture::Certain(old))
         );
     }
     assert_eq!(
         history.at_capture(live, at(151)),
-        Some(VersionAtCapture::Provisional("4.9"))
+        Some(VersionAtCapture::Provisional(old))
     );
     api::observe_game_versions(&mut history, &refresh(160, "4.10.2", Some("3.24.2a")))
         .expect("patch");
     assert_eq!(
         history.at_capture(live, at(151)),
         Some(VersionAtCapture::Uncertain {
-            version: "4.9",
-            alternative: Some("4.10.2")
+            version: old,
+            alternative: Some(patch)
         })
     );
     api::observe_game_versions(&mut history, &refresh(180, "4.9", Some("3.24.2a")))
         .expect("rollback");
     for (millis, expected) in [
-        (150, VersionAtCapture::Certain("4.9")),
+        (150, VersionAtCapture::Certain(old)),
         (
             159,
             VersionAtCapture::Uncertain {
-                version: "4.9",
-                alternative: Some("4.10.2"),
+                version: old,
+                alternative: Some(patch),
             },
         ),
-        (160, VersionAtCapture::Certain("4.10.2")),
+        (160, VersionAtCapture::Certain(patch)),
         (
             179,
             VersionAtCapture::Uncertain {
-                version: "4.10.2",
-                alternative: Some("4.9"),
+                version: patch,
+                alternative: Some(old),
             },
         ),
-        (180, VersionAtCapture::Certain("4.9")),
+        (180, VersionAtCapture::Certain(old)),
     ] {
         assert_eq!(history.at_capture(live, at(millis)), Some(expected));
     }
@@ -154,19 +160,20 @@ fn r_cap_3b_q_ocr__a_patch_gap_is_uncertain_and_a_later_rollback_cannot_bridge_i
         assert_eq!(
             history.at_capture(live, instant),
             Some(VersionAtCapture::Uncertain {
-                version: "4.9",
+                version: old,
                 alternative: None
             })
         );
     }
     assert_eq!(
         history.at_capture(UexEnvironment::Ptu, at(155)),
-        Some(VersionAtCapture::Certain("3.24.2a"))
+        Some(VersionAtCapture::Certain(test_version))
     );
 }
 
 #[test]
 fn r_cap_3b_q_ocr__a_missing_test_version_interrupts_evidence_even_when_the_label_returns() {
+    let initial = GameVersion::new("A").expect("published label");
     let mut history = GameVersionHistory::default();
     for (millis, ptu) in [
         (100, Some("A")),
@@ -181,7 +188,7 @@ fn r_cap_3b_q_ocr__a_missing_test_version_interrupts_evidence_even_when_the_labe
     assert_eq!(
         history.at_capture(ptu, at(150)),
         Some(VersionAtCapture::Uncertain {
-            version: "A",
+            version: initial,
             alternative: None
         })
     );
@@ -189,14 +196,14 @@ fn r_cap_3b_q_ocr__a_missing_test_version_interrupts_evidence_even_when_the_labe
         assert_eq!(
             history.at_capture(ptu, at(millis)),
             Some(VersionAtCapture::Uncertain {
-                version: "A",
+                version: initial,
                 alternative: None
             })
         );
     }
     assert_eq!(
         history.at_capture(ptu, at(300)),
-        Some(VersionAtCapture::Certain("A"))
+        Some(VersionAtCapture::Certain(initial))
     );
 }
 
@@ -217,7 +224,10 @@ fn r_cap_3b_q_ocr__version_order_requires_disjoint_observations_in_the_same_envi
     let mut history = GameVersionHistory::default();
     let live = UexEnvironment::Live;
     let ptu = UexEnvironment::Ptu;
-    assert!(!history.observed_before(live, "4.9", "4.10.2"));
+    let original = GameVersion::new("4.9").expect("initial version");
+    let patch = GameVersion::new("4.10.2").expect("next version");
+    let test = GameVersion::new("3.24.2a").expect("test channel version");
+    assert!(!history.observed_before(live, original, patch));
     for event in [
         refresh(100, "4.9", Some("4.10.2")),
         refresh(120, "4.9", Some("3.24.2a")),
@@ -225,16 +235,16 @@ fn r_cap_3b_q_ocr__version_order_requires_disjoint_observations_in_the_same_envi
     ] {
         api::observe_game_versions(&mut history, &event).expect("ordered observations");
     }
-    assert!(history.observed_before(live, "4.9", "4.10.2"));
-    assert!(history.observed_before(ptu, "4.10.2", "3.24.2a"));
-    assert!(!history.observed_before(live, "4.10.2", "3.24.2a"));
-    assert!(!history.observed_before(live, "3.24.2a", "4.10.2"));
-    assert!(!history.observed_before(live, "4.10.2", "4.9"));
-    assert!(!history.observed_before(live, "4.9", "4.9"));
+    assert!(history.observed_before(live, original, patch));
+    assert!(history.observed_before(ptu, patch, test));
+    assert!(!history.observed_before(live, patch, test));
+    assert!(!history.observed_before(live, test, patch));
+    assert!(!history.observed_before(live, patch, original));
+    assert!(!history.observed_before(live, original, original));
     api::observe_game_versions(&mut history, &refresh(150, "4.9", None))
         .expect("production rollback");
-    assert!(!history.observed_before(live, "4.9", "4.10.2"));
-    assert!(!history.observed_before(live, "4.10.2", "4.9"));
+    assert!(!history.observed_before(live, original, patch));
+    assert!(!history.observed_before(live, patch, original));
 }
 
 struct FetchClock(Timestamp);
@@ -248,6 +258,7 @@ impl Clock for FetchClock {
 #[test]
 fn r_cap_3b_q_ocr__a_reopened_sqlite_cache_and_failed_refresh_supply_no_new_observation()
 -> Result<(), Box<dyn Error>> {
+    let patch = GameVersion::new("4.10.2").expect("published label");
     let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR"))?;
     let path = dir.path().join("reference.sqlite");
     let mut history = GameVersionHistory::default();
@@ -270,19 +281,20 @@ fn r_cap_3b_q_ocr__a_reopened_sqlite_cache_and_failed_refresh_supply_no_new_obse
     reopened.refresh_failed(Endpoint::GameVersions);
     assert_eq!(
         history.at_capture(live, at(150)),
-        Some(VersionAtCapture::Provisional("4.10.2"))
+        Some(VersionAtCapture::Provisional(patch))
     );
     let event = reopened.refreshed(data)?;
     api::observe_game_versions(&mut history, &event).expect("confirmed after the new fetch");
     assert_eq!(
         history.at_capture(live, at(150)),
-        Some(VersionAtCapture::Certain("4.10.2"))
+        Some(VersionAtCapture::Certain(patch))
     );
     Ok(())
 }
 
 #[test]
 fn r_cap_3b_q_ocr__the_first_test_version_turns_waiting_evidence_into_a_review_candidate() {
+    let test_version = GameVersion::new("3.24.2a").expect("published label");
     let mut history = GameVersionHistory::default();
     let ptu = UexEnvironment::Ptu;
     api::observe_game_versions(&mut history, &refresh(100, "4.9", None))
@@ -297,7 +309,7 @@ fn r_cap_3b_q_ocr__the_first_test_version_turns_waiting_evidence_into_a_review_c
         assert_eq!(
             history.at_capture(ptu, at(millis)),
             Some(VersionAtCapture::Uncertain {
-                version: "3.24.2a",
+                version: test_version,
                 alternative: None
             })
         );
@@ -306,6 +318,7 @@ fn r_cap_3b_q_ocr__the_first_test_version_turns_waiting_evidence_into_a_review_c
 
 #[test]
 fn r_cap_3b_q_ocr__a_gap_offers_only_the_two_adjacent_labels_even_after_another_patch() {
+    let next = GameVersion::new("B").expect("published label");
     let mut history = GameVersionHistory::default();
     for (time, label) in [(100, "A"), (200, "B"), (300, "C")] {
         api::observe_game_versions(&mut history, &refresh(time, label, None))
@@ -315,11 +328,23 @@ fn r_cap_3b_q_ocr__a_gap_offers_only_the_two_adjacent_labels_even_after_another_
     let gap = history
         .at_capture(live, at(125))
         .expect("observed versions");
-    assert_eq!(gap.alternative(), Some("B"));
+    assert_eq!(gap.alternative(), Some(next));
     for instant in [at(90), at(100), at(200), at(310)] {
         let version = history
             .at_capture(live, instant)
             .expect("observed versions");
         assert_eq!(version.alternative(), None);
     }
+}
+
+#[test]
+fn r_cap_3b_q_ocr__game_versions_preserve_nonblank_uex_labels_verbatim() {
+    for label in ["", "  ", "\t\n"] {
+        assert!(GameVersion::new(label).is_err());
+    }
+    let raw = " 4.10.2a+PTU ";
+    assert_eq!(
+        GameVersion::new(raw).expect("published label").as_str(),
+        raw
+    );
 }

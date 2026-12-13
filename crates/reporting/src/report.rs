@@ -28,7 +28,7 @@ impl std::fmt::Display for InvalidReport {
 impl std::error::Error for InvalidReport {}
 
 /// Explicit terminal, side and launcher environment of one Report.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ReportKey {
     terminal: TerminalId,
     side: TradeSide,

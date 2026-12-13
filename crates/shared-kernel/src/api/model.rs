@@ -79,7 +79,7 @@ pub enum ReportType {
 }
 
 /// The terminal's buy tab or local market value sell tab.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TradeSide {
     /// Buy inventory from the terminal.
     Buy,
@@ -88,8 +88,20 @@ pub enum TradeSide {
 }
 pub use crate::image_raster::{ImageRaster, InvalidRaster};
 
+/// Content identity of an imported capture, independent of its path.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct CaptureId([u8; 32]);
+
+impl CaptureId {
+    /// Wraps the SHA-256 digest of the original image bytes.
+    #[must_use]
+    pub const fn from_sha256(digest: [u8; 32]) -> Self {
+        Self(digest)
+    }
+}
+
 /// A stable local Report identity.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ReportId(pub u64);
 
 /// A stable row identity within a Report.

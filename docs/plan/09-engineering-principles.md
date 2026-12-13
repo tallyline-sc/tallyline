@@ -1,6 +1,6 @@
 # Engineering Principles: Modularisation, Maintainability, Clean Code
 
-> **Doc type:** Living spec — binding. Last reviewed: 2026-12-13.
+> **Doc type:** Living spec — binding. Last reviewed: 2026-12-14.
 
 This document makes "best practices" **verifiable**: every rule states *how* it is enforced. Where possible this happens automatically (compiler, the Cargo crate graph, Clippy, `cargo-deny`, `xtask`, CI), otherwise via the review checklist and the Definition of Done.
 
@@ -73,6 +73,7 @@ The `unsafe` code of the platform adapter is registered here too. Corrected 2026
 | `crates/adapter-uex/src/quota_post_contract_tests.rs`, requirement-tagged local HTTP contract | `non_snake_case`, local `#[expect]` per tagged test | The required traceability grammar contains a double underscore | 2026-11-04 | the requirement-tag grammar changes |
 | `crates/submission/tests/error_code.rs` and `crates/workflows/tests/manual_release/row_failure_semantics.rs`, requirement-tagged tests | `non_snake_case`, local `#[expect(non_snake_case)]` per tagged test | The required traceability grammar contains a double underscore | 2026-11-04 | the requirement-tag grammar changes |
 | `crates/recognition/tests/panel_preparation.rs` and `tools/ocr-eval/tests/panel_dump_cli.rs`, requirement-tagged public preparation contracts | `non_snake_case`, local `#[expect]` per tagged test | Required traceability tags contain a double underscore | 2026-11-04 | the requirement-tag grammar changes |
+| `crates/reporting/tests/report_grouping.rs` and its `report_grouping/` modules, tagged public contracts | `non_snake_case`, local `#[expect]` on the tagged test module | Required traceability tags contain a double underscore | 2026-12-14 | the requirement-tag grammar changes |
 | `crates/recognition/tests/panel_tone.rs`, tagged public contracts | `non_snake_case`, local `#[expect]` per tagged test | Required traceability tags contain a double underscore | 2026-12-13 | the requirement-tag grammar changes |
 | `crates/recognition/tests/{anchor_labels,anchor_search,inventory_ink,shop_frame,terminal_frames,card_layout}.rs`, `terminal_frames/{header,profiles,scale}.rs`, `card_layout/{fields,shop,text_height}.rs` and `panel_tone/tab_fill.rs` under the same test root | `non_snake_case`, local `#[expect]` per tagged test | Required traceability tags contain a double underscore | 2026-12-13 | the requirement-tag grammar changes |
 | `crates/recognition/src/panel_tone.rs`, `Histogram::observe` | `clippy::indexing_slicing`, local `#[expect]` | A `u8` luma index always fits an array of `u8::MAX + 1` bins | 2026-12-13 | the luma type, bin count or lint changes |

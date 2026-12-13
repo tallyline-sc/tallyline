@@ -10,6 +10,7 @@ const MODEL: &[&str] = &[
     "AgeConfirmation",
     "AgeValidity",
     "AreaSampleError",
+    "CaptureId",
     "CommodityId",
     "ContainerSize",
     "Delta",

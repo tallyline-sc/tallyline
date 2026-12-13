@@ -6,7 +6,7 @@
 use tallyline_shared_kernel::api::model::UexEnvironment;
 
 /// An installed Star Citizen game channel.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum GameEnvironment {
     /// Production channel.
     Live,

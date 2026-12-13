@@ -15,6 +15,7 @@ mod submission_request;
 
 mod manual_release;
 mod observe_game_versions;
+mod scan_versions;
 
 mod submission_delivery;
 

@@ -14,28 +14,55 @@ pub enum CaptureInstant {
     Uncertain(Timestamp),
 }
 
+/// A nonblank UEX game version whose spelling carries no ordering.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct GameVersion<'label>(&'label str);
+
+/// A blank value represents an unpublished version.
+#[derive(Debug, PartialEq, Eq)]
+pub struct UnpublishedVersion;
+
+impl<'label> GameVersion<'label> {
+    /// Preserves the exact published label.
+    ///
+    /// # Errors
+    /// Refuses empty and whitespace-only labels.
+    pub fn new(label: &'label str) -> Result<Self, UnpublishedVersion> {
+        if label.trim().is_empty() {
+            return Err(UnpublishedVersion);
+        }
+        Ok(Self(label))
+    }
+
+    /// Returns the original UEX spelling.
+    #[must_use]
+    pub const fn as_str(self) -> &'label str {
+        self.0
+    }
+}
+
 /// Version evidence for a single capture, without a report-level user decision.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum VersionAtCapture<'a> {
+pub enum VersionAtCapture<'history> {
     /// The environment published no version.
     Unknown,
     /// Observations bracket a reliable instant with the same version.
-    Certain(&'a str),
+    Certain(GameVersion<'history>),
     /// The capture follows the latest successful fetch.
-    Provisional(&'a str),
+    Provisional(GameVersion<'history>),
     /// The capture time or a version transition needs review.
     Uncertain {
         /// The preceding observation, or the first available label after missing evidence.
-        version: &'a str,
+        version: GameVersion<'history>,
         /// The adjacent patch when the capture falls between two published versions.
-        alternative: Option<&'a str>,
+        alternative: Option<GameVersion<'history>>,
     },
 }
 
-impl<'a> VersionAtCapture<'a> {
+impl<'history> VersionAtCapture<'history> {
     /// Returns only the other side of a patch gap, independent of the current release.
     #[must_use]
-    pub const fn alternative(self) -> Option<&'a str> {
+    pub const fn alternative(self) -> Option<GameVersion<'history>> {
         match self {
             Self::Uncertain { alternative, .. } => alternative,
             Self::Unknown | Self::Certain(_) | Self::Provisional(_) => None,
@@ -60,6 +87,12 @@ struct Interval {
     version: Option<String>,
 }
 
+impl Interval {
+    fn label(&self) -> Option<GameVersion<'_>> {
+        self.version.as_deref().map(GameVersion)
+    }
+}
+
 /// Consecutive version observations for LIVE and PTU, independent of the reference cache.
 #[derive(Default)]
 pub struct GameVersionHistory {
@@ -78,8 +111,8 @@ impl GameVersionHistory {
         live: &str,
         ptu: Option<&str>,
     ) -> Result<(), ObservationError> {
-        let live = published(Some(live));
-        let ptu = published(ptu);
+        let live = GameVersion::new(live).ok();
+        let ptu = ptu.and_then(|label| GameVersion::new(label).ok());
         check_time(&self.live, fetched_at, live)?;
         check_time(&self.ptu, fetched_at, ptu)?;
         record(&mut self.live, fetched_at, live);
@@ -89,14 +122,17 @@ impl GameVersionHistory {
 
     /// Returns true only if every observation of the first label precedes the second.
     #[must_use]
-    pub fn observed_before(&self, environment: UexEnvironment, earlier: &str, later: &str) -> bool {
+    pub fn observed_before(
+        &self,
+        environment: UexEnvironment,
+        earlier: GameVersion<'_>,
+        later: GameVersion<'_>,
+    ) -> bool {
         let intervals = self.intervals(environment);
         let last = intervals
             .iter()
-            .rfind(|entry| entry.version.as_deref() == Some(earlier));
-        let first = intervals
-            .iter()
-            .find(|entry| entry.version.as_deref() == Some(later));
+            .rfind(|entry| entry.label() == Some(earlier));
+        let first = intervals.iter().find(|entry| entry.label() == Some(later));
         last.zip(first).is_some_and(|(a, b)| a.last < b.first)
     }
 
@@ -122,8 +158,8 @@ impl GameVersionHistory {
         let selected = index.saturating_sub(1);
         let entry = intervals.get(selected)?;
         let next = intervals.get(selected + 1);
-        let Some(version) = entry.version.as_deref() else {
-            let label = next.and_then(|interval| interval.version.as_deref());
+        let Some(version) = entry.label() else {
+            let label = next.and_then(Interval::label);
             return Some(label.map_or(VersionAtCapture::Unknown, |version| {
                 VersionAtCapture::Uncertain {
                     version,
@@ -136,7 +172,7 @@ impl GameVersionHistory {
         {
             return Some(VersionAtCapture::Uncertain {
                 version,
-                alternative: next.version.as_deref(),
+                alternative: next.label(),
             });
         }
         if matches!(instant, CaptureInstant::Uncertain(_)) || time < entry.first {
@@ -153,14 +189,10 @@ impl GameVersionHistory {
     }
 }
 
-fn published(version: Option<&str>) -> Option<&str> {
-    version.filter(|value| !value.trim().is_empty())
-}
-
 fn check_time(
     intervals: &[Interval],
     time: Timestamp,
-    version: Option<&str>,
+    version: Option<GameVersion<'_>>,
 ) -> Result<(), ObservationError> {
     let Some(last) = intervals.last() else {
         return Ok(());
@@ -168,15 +200,15 @@ fn check_time(
     if time < last.last {
         return Err(ObservationError::EarlierFetch);
     }
-    if time == last.last && last.version.as_deref() != version {
+    if time == last.last && last.label() != version {
         return Err(ObservationError::ConflictingFetch);
     }
     Ok(())
 }
 
-fn record(intervals: &mut Vec<Interval>, time: Timestamp, version: Option<&str>) {
+fn record(intervals: &mut Vec<Interval>, time: Timestamp, version: Option<GameVersion<'_>>) {
     if let Some(last) = intervals.last_mut()
-        && last.version.as_deref() == version
+        && last.label() == version
     {
         last.last = time;
         return;
@@ -184,6 +216,6 @@ fn record(intervals: &mut Vec<Interval>, time: Timestamp, version: Option<&str>)
     intervals.push(Interval {
         first: time,
         last: time,
-        version: version.map(str::to_owned),
+        version: version.map(|label| label.as_str().to_owned()),
     });
 }
