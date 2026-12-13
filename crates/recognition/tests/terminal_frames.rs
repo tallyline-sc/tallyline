@@ -339,3 +339,6 @@ fn an_estimated_shop_must_still_match_the_profile_after_the_header_cut() {
     .unwrap();
     assert!(search.profile_preview().is_none());
 }
+
+#[path = "terminal_frames/header.rs"]
+mod header;

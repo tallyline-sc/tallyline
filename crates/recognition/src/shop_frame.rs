@@ -7,8 +7,11 @@ use crate::anchor_label::AnchorLabel;
 use crate::anchor_labels::{self, AnchorEvidence, AnchorReadError, TextAnchor, TextDetector};
 use crate::anchor_search::AnchorSettings;
 use crate::frame_edge::{Axis, Band};
+use crate::panel_geometry::{PanelGeometry, PanelLimits, PanelRefusal, PreparedPanels};
+use crate::panel_preparation;
 use crate::profile_preview::{self, EstimatedPanels, ProfilePreview};
 use crate::shop_profile::{Estimate, FrameProfile, ShopProfile, TerminalProfile};
+use crate::terminal_header;
 use tallyline_shared_kernel::api::model::ImageRaster;
 
 /// Shop frame evidence with the final anchor pass, without a crop or privacy decision.
@@ -50,6 +53,7 @@ pub fn find_shop_frame(
 
 /// Independently measured panels from one complete inventory search.
 pub struct TerminalSearch<'image> {
+    source: &'image ImageRaster,
     shop: ShopSearch,
     location: Option<[[f64; 2]; 4]>,
     preview: Option<ProfilePreview<'image>>,
@@ -80,6 +84,43 @@ impl TerminalSearch<'_> {
     pub const fn profile_preview(&self) -> Option<&ProfilePreview<'_>> {
         self.preview.as_ref()
     }
+
+    /// Masks the original capture for full-size review of the measured or estimated pair.
+    /// The provenance identifies estimated panels and is absent for two measured frames.
+    ///
+    /// # Errors
+    /// Refuses missing frames, conflicting header evidence and panel preparation failures.
+    pub fn prepare_preview(
+        &self,
+        shop_size: [u32; 2],
+        location_size: [u32; 2],
+        limits: PanelLimits,
+    ) -> Result<PreparedPanels<Option<EstimatedPanels>>, PanelRefusal> {
+        let (shop, location, estimated) = match self.profile_preview() {
+            Some(pair) => (pair.shop(), pair.location(), Some(pair.estimated())),
+            None => (
+                self.shop().ok_or(PanelRefusal::Geometry)?,
+                self.location().ok_or(PanelRefusal::Geometry)?,
+                None,
+            ),
+        };
+        panel_preparation::prepare_pair(
+            self.source,
+            [
+                PanelGeometry {
+                    corners: shop,
+                    output: shop_size,
+                },
+                PanelGeometry {
+                    corners: location,
+                    output: location_size,
+                },
+            ],
+            terminal_header::exclusion(self.evidence(), shop, location)?,
+            estimated,
+            limits,
+        )
+    }
 }
 
 /// Fits both panels to the same image and final detector observations.
@@ -97,6 +138,7 @@ pub fn find_terminal_frames<'image>(
         .filter(|field| left_of_shop(field, &shop));
     let preview = complete_pair(&shop, location, profile, source);
     Ok(TerminalSearch {
+        source,
         shop,
         location,
         preview,

@@ -12,20 +12,14 @@ pub(crate) struct PrivacyMask {
 impl PrivacyMask {
     pub(crate) fn try_new(corners: [[f64; 2]; 4], source: [u32; 2]) -> Option<Self> {
         let [top_left, top_right, bottom_right, bottom_left] = corners;
-        let dx = Enclosure::difference(bottom_right[0], bottom_left[0])?;
-        if dx.lower <= 0.
-            || Enclosure::difference(top_right[0], top_left[0])?.lower <= 0.
+        if Enclosure::difference(top_right[0], top_left[0])?.lower <= 0.
             || Enclosure::difference(bottom_left[1], top_left[1])?.lower <= 0.
             || Enclosure::difference(bottom_right[1], top_right[1])?.lower <= 0.
         {
             return None;
         }
-        let mask = Self {
-            bottom_left,
-            dx,
-            dy: Enclosure::difference(bottom_right[1], bottom_left[1])?,
-        };
-        if mask.evaluate(top_left)?.upper >= 0. || mask.evaluate(top_right)?.upper >= 0. {
+        let mask = Self::boundary(bottom_left, bottom_right)?;
+        if !mask.above(top_left) || !mask.above(top_right) {
             return None;
         }
         let [width, height] = source.map(f64::from);
@@ -33,6 +27,34 @@ impl PrivacyMask {
             mask.evaluate(point)?;
         }
         Some(mask)
+    }
+
+    pub(crate) fn boundary(bottom_left: [f64; 2], bottom_right: [f64; 2]) -> Option<Self> {
+        let dx = Enclosure::difference(bottom_right[0], bottom_left[0])?;
+        if dx.lower <= 0. {
+            return None;
+        }
+        Some(Self {
+            bottom_left,
+            dx,
+            dy: Enclosure::difference(bottom_right[1], bottom_left[1])?,
+        })
+    }
+
+    pub(crate) fn above(&self, point: [f64; 2]) -> bool {
+        self.evaluate(point).is_some_and(|value| value.upper < 0.)
+    }
+
+    /// Compares the two boundary heights by cross multiplication of their positive spans.
+    pub(crate) fn extends_below(&self, edge: &Self, x: f64) -> bool {
+        self.compare_depth(edge, x)
+            .is_some_and(|delta| delta.lower > 0.)
+    }
+
+    fn compare_depth(&self, edge: &Self, x: f64) -> Option<Enclosure> {
+        edge.evaluate([x, 0.])?
+            .multiply(self.dx)?
+            .subtract(self.evaluate([x, 0.])?.multiply(edge.dx)?)
     }
 
     pub(crate) fn covers(&self, quad: [[f64; 2]; 4]) -> bool {
@@ -45,7 +67,7 @@ impl PrivacyMask {
         !self.provably_below([x, y]) || !self.provably_below([x + 1., y])
     }
 
-    fn provably_below(&self, point: [f64; 2]) -> bool {
+    pub(crate) fn provably_below(&self, point: [f64; 2]) -> bool {
         self.evaluate(point).is_some_and(|value| value.lower > 0.)
     }
 

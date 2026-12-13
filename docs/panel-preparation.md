@@ -72,7 +72,15 @@ For both frames, horizontal search strips follow the title slope. The measured u
 
 `ProfilePreview::prepare` borrows the original capture. The caller supplies independent header geometry, target dimensions and preparation limits. The existing pre-filter mask applies to both panels and a refusal yields neither crop. Every resulting pair carries profile provenance and requires full-size privacy confirmation. Preparing the pair never makes a release decision.
 
-The Pyro Gateway integration test uses the ordinary Git JPEG, supplied title observations and an explicit header boundary. It checks the source coordinates, preview requirement and refusal of invalid header geometry. It runs without a detector model or a corpus download. Real title detection, selection of calibrated profiles and source-wide visual review still need separate evidence.
+## Heading-based privacy preview
+
+`TerminalSearch::prepare_preview` uses only the capture that produced the final observations. It takes the measured frames if both are available. Otherwise it requires a complete profile proposal and records which frames were estimated. Both paths require full-size privacy confirmation. The caller chooses the working dimensions and the shared preparation limits.
+
+The line from the lower left of YOUR INVENTORIES to the lower right of SHOP INVENTORY sets the full-width exclusion boundary. It deliberately covers parts of both headings. It never uses the balance text. Its depth must strictly exceed each corresponding title's upper edge across the width of the crop, including the two outer bilinear support cells. It must also cover the shop frame's upper edge. Each comparison at the two ends of the interval uses outward-rounded cross products. The difference between the two lines is linear, so its minimum occurs at an endpoint. Every selector corner must lie strictly below the boundary.
+
+Each title needs a single agreed box. Near-duplicate positions can support frame measurement but block this preview. Any COMMODITIES observation must lie entirely above both the line joining the outer upper corners and the exclusion line. Where its horizontal extent overlaps a title, all its corners must also lie strictly above that title's upper edge. Uncertain comparisons and conflicting positions refuse both outputs. The same source-cell mask runs before bilinear or area filtering.
+
+The [synthetic cases](../crates/recognition/tests/terminal_frames/header.rs) check contact, repeated detections, conflicting slopes and both filters. The [Pyro Gateway test](../tools/ocr-eval/tests/terminal_frames.rs) uses a public JPEG with supplied headings. It compares the source mapping and selector pixels against preparation with a separately supplied header. Neither test runs a model. Incorrect labels, a shifted game layout or unrelated overlays can still require manual redaction. These results grant no permission to store or send either crop.
 
 ## Coordinates, filtering and privacy
 
@@ -156,6 +164,6 @@ Each invocation admits exactly one capture, two crops and one metadata file. Geo
 
 The tool explicitly reports text size as unavailable/not measured and tone as unavailable/uncalibrated. Missing source price-cap measurements, profile SDR references and paired tone thresholds cannot become absolute-RGB classifications, clipped-highlight findings on ordinary SDR glyphs, resolution coverage or confidence changes. Images, Golden values, verified flags, Fan Kit assets, licences and dependency pins are unchanged.
 
-Automatic header geometry, profile calibration, target-size selection and automatic viewport, border and glyph detection remain open. The layout assessment uses supplied geometry. Tone calibration, confidence, repair, fusion, stitching, Scan persistence and capture lifecycle remain open.
+Header validation across real detector outputs, profile calibration, target-size selection and automatic viewport, border and glyph detection remain open. The layout assessment uses supplied geometry. Tone calibration, confidence, repair, fusion, stitching, Scan persistence and capture lifecycle remain open.
 
 Before a new raw-read sweep, independently place/review geometry and inspect dumps for **all 174 available public captures**, recording missing/failed/refused cases rather than selecting successful crops. Start development review with all 89 complete/partial observations in the 19 MIC-L2/Orbituary additions (62 complete, 27 partial); they are inspected development data, not an untouched holdout. Cargo-only clipping stays partial. No corpus-wide crop review or model inference has been performed by this implementation, and no geometry proposal is automatically promoted to verified Golden data.

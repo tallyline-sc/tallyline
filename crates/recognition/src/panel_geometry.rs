@@ -174,19 +174,19 @@ impl PreparedPanel {
     }
 }
 
-/// Safe supplied-geometry preparation, without automatic locate or calibrated measurements.
+/// A masked panel pair with its source of geometry.
 #[derive(Debug, PartialEq)]
-pub struct PreparedPanels {
+pub struct PreparedPanels<Origin = GeometryProvenance> {
     shop: PreparedPanel,
     location: PreparedPanel,
-    provenance: GeometryProvenance,
+    provenance: Origin,
 }
 
-impl PreparedPanels {
+impl<Origin: Copy> PreparedPanels<Origin> {
     pub(crate) const fn new(
         shop: PreparedPanel,
         location: PreparedPanel,
-        provenance: GeometryProvenance,
+        provenance: Origin,
     ) -> Self {
         Self {
             shop,
@@ -207,9 +207,9 @@ impl PreparedPanels {
         &self.location
     }
 
-    /// Returns the supplied geometry origin.
+    /// Returns the geometry origin.
     #[must_use]
-    pub const fn provenance(&self) -> GeometryProvenance {
+    pub const fn provenance(&self) -> Origin {
         self.provenance
     }
 

@@ -27,6 +27,7 @@ mod quantity_token;
 mod raw_transcription;
 mod shop_frame;
 mod shop_profile;
+mod terminal_header;
 mod terminal_structure;
 mod text_height;
 mod tone_evidence;

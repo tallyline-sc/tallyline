@@ -59,11 +59,25 @@ fn the_buy_fixture_needs_an_explicit_profile_preview_below_the_header() {
         .profile_preview()
         .expect("titles provide a layout candidate");
     assert_eq!(preview.shop()[0], [1306., 216.]);
+    let masked = search
+        .prepare_preview([452, 768], [404, 44], PanelLimits::default())
+        .expect("consistent title positions admit a masked preview");
+    assert_eq!(masked.provenance(), Some(preview.estimated()));
+    assert!(masked.requires_privacy_confirmation());
+    let shop = masked.shop().raster().argb();
+    assert!(shop[..452 * 12].iter().all(|pixel| *pixel == 0xff00_0000));
+    assert!(
+        shop[452 * 40..452 * 60]
+            .iter()
+            .any(|pixel| *pixel != 0xff00_0000)
+    );
     let header = [[0., 128.], [2000., 128.], [2000., 202.], [0., 202.]];
     let panels = preview
         .prepare(header, [452, 768], [404, 44], PanelLimits::default())
         .unwrap();
     assert_eq!(panels.provenance(), GeometryProvenance::Profile);
+    assert_eq!(panels.location(), masked.location());
+    assert_eq!(panels.shop().transform(), masked.shop().transform());
     assert!(panels.requires_privacy_confirmation());
     assert_eq!(
         panels.shop().transform().to_source([0., 0.]),

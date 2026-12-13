@@ -21,27 +21,44 @@ pub fn prepare_panels(
     supplied: &SuppliedPanels,
     limits: PanelLimits,
 ) -> Result<PreparedPanels, PanelRefusal> {
-    validate_output(supplied, limits)?;
+    prepare_pair(
+        image,
+        [supplied.shop, supplied.location],
+        supplied.header,
+        supplied.provenance,
+        limits,
+    )
+}
+
+pub(crate) fn prepare_pair<Origin: Copy>(
+    image: &ImageRaster,
+    [shop, location]: [PanelGeometry; 2],
+    header: [[f64; 2]; 4],
+    origin: Origin,
+    limits: PanelLimits,
+) -> Result<PreparedPanels<Origin>, PanelRefusal> {
+    validate_output([shop.output, location.output], limits)?;
     let source = [image.width(), image.height()];
-    let shop = ProjectiveMap::new(supplied.shop.corners, source, supplied.shop.output)
-        .map_err(|_| PanelRefusal::Geometry)?;
-    let location = ProjectiveMap::new(supplied.location.corners, source, supplied.location.output)
-        .map_err(|_| PanelRefusal::Geometry)?;
-    ProjectiveMap::new(supplied.header, source, [1, 1]).map_err(|_| PanelRefusal::Geometry)?;
-    let mask = PrivacyMask::try_new(supplied.header, source).ok_or(PanelRefusal::Geometry)?;
-    if mask.covers(supplied.shop.corners) || mask.covers(supplied.location.corners) {
+    let map = |geometry: PanelGeometry| {
+        ProjectiveMap::new(geometry.corners, source, geometry.output)
+            .map_err(|_| PanelRefusal::Geometry)
+    };
+    let shop_map = map(shop)?;
+    let location_map = map(location)?;
+    ProjectiveMap::new(header, source, [1, 1]).map_err(|_| PanelRefusal::Geometry)?;
+    let mask = PrivacyMask::try_new(header, source).ok_or(PanelRefusal::Geometry)?;
+    if mask.covers(shop.corners) || mask.covers(location.corners) {
         return Err(PanelRefusal::PrivacyExtent);
     }
     let mut remaining = limits.max_sampled_pixels();
     Ok(PreparedPanels::new(
-        prepare(image, supplied.shop, shop, &mask, &mut remaining)?,
-        prepare(image, supplied.location, location, &mask, &mut remaining)?,
-        supplied.provenance,
+        prepare(image, shop, shop_map, &mask, &mut remaining)?,
+        prepare(image, location, location_map, &mask, &mut remaining)?,
+        origin,
     ))
 }
 
-fn validate_output(supplied: &SuppliedPanels, limits: PanelLimits) -> Result<(), PanelRefusal> {
-    let dimensions = [supplied.shop.output, supplied.location.output];
+fn validate_output(dimensions: [[u32; 2]; 2], limits: PanelLimits) -> Result<(), PanelRefusal> {
     if dimensions
         .iter()
         .flatten()
