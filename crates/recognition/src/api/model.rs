@@ -3,10 +3,9 @@
 
 //! Raw readings, supplied-panel outcomes and local metadata session values.
 
+pub use crate::anchor_evidence::{AnchorEvidence, LocateMiss, TextAnchor};
 pub use crate::anchor_label::AnchorLabel;
-pub use crate::anchor_labels::{
-    AnchorEvidence, AnchorLines, AnchorReadError, LocateMiss, TextAnchor,
-};
+pub use crate::anchor_labels::{AnchorLines, AnchorReadError};
 pub use crate::anchor_search::{AnchorPass, AnchorRefusal, AnchorSettings, AnchorTile};
 pub use crate::card_layout::{CaptureLayout, CardBorder, CardGeometry, CardLayout, ListViewport};
 pub use crate::layout_refusal::LayoutRefusal;
@@ -31,3 +30,4 @@ pub use crate::tone_evidence::{ToneEvidence, ToneRegion};
 pub use crate::tone_profile::{
     LowContrastCapture, StrokeClipping, ToneFindings, ToneLimits, ToneProfile,
 };
+pub use crate::working_scale::{TextRatios, WorkingScale};

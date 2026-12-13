@@ -148,6 +148,7 @@ Verify persistent cooldowns and the rolling row budget. An ordinary unfinished j
 - [x] Fit a [shop frame candidate](../panel-preparation.md#shop-frame-candidates) from the final title and local gradients with synthetic tests (R-OCR-2, R-OCR-17)
 - [x] Locate the first inventory field and prepare a [profile preview](../panel-preparation.md#selector-and-profile-preview) with supplied header geometry (R-OCR-2, R-SUB-7)
 - [x] Mask the header before sampling either [preview crop](../panel-preparation.md#heading-based-privacy-preview) from a consistent final pair of headings. Refuse both previews on conflicting geometry (R-SUB-7).
+- [x] Derive [working dimensions](../panel-preparation.md#working-scale-from-inventory-headings) from measured heading ink and supplied profile ratios. Assess field spans directly on the masked pair, preserving any estimates and the privacy check (R-OCR-17).
 - [ ] Scale handling and per-panel tone analysis in the first `recognition` slice (R-OCR-17, R-OCR-18; 07 §2.1 items 1–7)
 - [ ] **Synthetic class variants** in `tools/ocr-eval` (07 §4), including the **scale sweep** (box and nearest) down to 4.5 px price cap height: per corpus class and model export, the reading-limit curve per field type (raw reads). It runs again on every model or runtime update (digest test); from M3 on it also reports "silently wrong".
 - [ ] Synthetic tone fixtures (07 §4): expected R-CAP-8 outcome, tone class, and no increase in wrong reads

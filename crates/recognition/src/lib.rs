@@ -3,6 +3,7 @@
 
 //! Raw observations, numeric candidates, supplied panels and local metadata ownership.
 
+mod anchor_evidence;
 mod anchor_label;
 mod anchor_labels;
 mod anchor_raster;
@@ -32,3 +33,4 @@ mod terminal_structure;
 mod text_height;
 mod tone_evidence;
 mod tone_profile;
+mod working_scale;

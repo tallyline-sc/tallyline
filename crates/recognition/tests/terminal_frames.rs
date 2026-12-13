@@ -270,43 +270,6 @@ fn missing_edges_offer_a_distinct_profile_preview_below_the_shop_title() {
 }
 
 #[test]
-fn the_profile_can_only_complete_a_missing_frame() {
-    let source = capture().unwrap();
-    for estimate in [EstimatedPanels::Shop, EstimatedPanels::Location] {
-        let pixels = (0..WIDTH * HEIGHT)
-            .zip(source.argb())
-            .map(|(p, &colour)| {
-                let on_left = p % WIDTH < WIDTH / 2;
-                if on_left == (estimate == EstimatedPanels::Location) {
-                    0xff44_4444
-                } else {
-                    colour
-                }
-            })
-            .collect();
-        let image = ImageRaster::new(WIDTH, HEIGHT, pixels).unwrap();
-        let search = api::find_terminal_frames(
-            &image,
-            AnchorSettings::default(),
-            &mut Titles { calls: 0 },
-            profile().unwrap(),
-        )
-        .unwrap();
-        let preview = search.profile_preview().unwrap();
-        assert_eq!(preview.estimated(), estimate);
-        if estimate == EstimatedPanels::Shop {
-            assert_eq!(search.location(), Some(preview.location()));
-            assert_eq!(preview.shop()[0], [462., 59.]);
-            assert_eq!(search.shop(), None);
-        } else {
-            assert_eq!(search.shop(), Some(preview.shop()));
-            assert_eq!(preview.location(), SELECTOR);
-            assert_eq!(search.location(), None);
-        }
-    }
-}
-
-#[test]
 fn a_profile_cannot_hide_a_clipped_capture_or_an_oversized_estimate() {
     let source =
         ImageRaster::new(WIDTH, HEIGHT, vec![0xff44_4444; (WIDTH * HEIGHT) as usize]).unwrap();
@@ -342,3 +305,5 @@ fn an_estimated_shop_must_still_match_the_profile_after_the_header_cut() {
 
 #[path = "terminal_frames/header.rs"]
 mod header;
+#[path = "terminal_frames/scale.rs"]
+mod scale;

@@ -3,8 +3,9 @@
 
 //! Conservative border fitting on the raster used by the final title search.
 
+use crate::anchor_evidence::{AnchorEvidence, TextAnchor};
 use crate::anchor_label::AnchorLabel;
-use crate::anchor_labels::{self, AnchorEvidence, AnchorReadError, TextAnchor, TextDetector};
+use crate::anchor_labels::{self, AnchorReadError, TextDetector};
 use crate::anchor_search::AnchorSettings;
 use crate::frame_edge::{Axis, Band};
 use crate::panel_geometry::{PanelGeometry, PanelLimits, PanelRefusal, PreparedPanels};
@@ -57,6 +58,7 @@ pub struct TerminalSearch<'image> {
     shop: ShopSearch,
     location: Option<[[f64; 2]; 4]>,
     preview: Option<ProfilePreview<'image>>,
+    pub(crate) profile: TerminalProfile,
 }
 
 impl TerminalSearch<'_> {
@@ -85,6 +87,17 @@ impl TerminalSearch<'_> {
         self.preview.as_ref()
     }
 
+    pub(crate) fn preview_corners(&self) -> Option<[[[f64; 2]; 4]; 2]> {
+        match self.profile_preview() {
+            Some(pair) => Some([pair.shop(), pair.location()]),
+            None => Some([self.shop()?, self.location()?]),
+        }
+    }
+
+    pub(crate) fn raster_size(&self) -> [u32; 2] {
+        [self.source.width(), self.source.height()]
+    }
+
     /// Masks the original capture for full-size review of the measured or estimated pair.
     /// The provenance identifies estimated panels and is absent for two measured frames.
     ///
@@ -96,14 +109,8 @@ impl TerminalSearch<'_> {
         location_size: [u32; 2],
         limits: PanelLimits,
     ) -> Result<PreparedPanels<Option<EstimatedPanels>>, PanelRefusal> {
-        let (shop, location, estimated) = match self.profile_preview() {
-            Some(pair) => (pair.shop(), pair.location(), Some(pair.estimated())),
-            None => (
-                self.shop().ok_or(PanelRefusal::Geometry)?,
-                self.location().ok_or(PanelRefusal::Geometry)?,
-                None,
-            ),
-        };
+        let [shop, location] = self.preview_corners().ok_or(PanelRefusal::Geometry)?;
+        let estimated = self.profile_preview().map(ProfilePreview::estimated);
         panel_preparation::prepare_pair(
             self.source,
             [
@@ -142,6 +149,7 @@ pub fn find_terminal_frames<'image>(
         shop,
         location,
         preview,
+        profile,
     })
 }
 

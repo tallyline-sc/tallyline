@@ -94,6 +94,12 @@ pub struct AnchorTile {
 }
 
 impl AnchorTile {
+    pub(crate) fn source_scale(self) -> [f64; 2] {
+        let [sw, sh] = self.source.map(f64::from);
+        let [fw, fh] = self.frame.map(f64::from);
+        [sw / fw, sh / fh]
+    }
+
     /// Returns the top-left pixel edge in the search frame.
     #[must_use]
     pub const fn origin(&self) -> [u32; 2] {

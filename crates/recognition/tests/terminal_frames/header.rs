@@ -4,7 +4,8 @@
 //! Heading-based preview masking at the public terminal search boundary.
 
 use tallyline_recognition::api::model::{
-    AnchorLines, AnchorReadError, AnchorSettings, EstimatedPanels, PanelLimits,
+    AnchorLines, AnchorReadError, AnchorSettings, CardBorder, CardGeometry, EstimatedPanels,
+    GlyphSpan, ListViewport, PanelLimits, TextSize,
 };
 use tallyline_recognition::api::{self, TextDetector};
 use tallyline_shared_kernel::api::model::ImageRaster;
@@ -210,5 +211,66 @@ fn neither_filter_can_mix_pixels_from_the_heading_band_into_a_preview() {
             assert!(pixels.contains(&0xff00_ff00));
         }
         assert!(preview.shop().raster().argb().contains(&0xff00_0000));
+    }
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_ocr_17__both_preview_origins_preserve_the_price_and_location_source_scales() {
+    let blank =
+        ImageRaster::new(WIDTH, HEIGHT, vec![0xff44_4444; (WIDTH * HEIGHT) as usize]).unwrap();
+    for (source, origin) in [
+        (super::capture().unwrap(), None),
+        (blank, Some(EstimatedPanels::Both)),
+    ] {
+        let search = api::find_terminal_frames(
+            &source,
+            AnchorSettings::default(),
+            &mut Titles { calls: 0 },
+            super::profile().unwrap(),
+        )
+        .unwrap();
+        let preview = search
+            .prepare_preview([400, 520], [200, 24], PanelLimits::default())
+            .unwrap();
+        let viewport = ListViewport::new(80., 500., 50).unwrap();
+        let digit = GlyphSpan {
+            x: 180.,
+            top: 125.,
+            bottom: 139.,
+        };
+        let card = CardGeometry {
+            top: CardBorder::Detected([100.; 2]),
+            bottom: CardBorder::Detected([180.; 2]),
+            name: None,
+            price_digits: &[digit],
+        };
+        let clipped = CardGeometry {
+            top: CardBorder::Detected([70.; 2]),
+            bottom: CardBorder::Detected([95.; 2]),
+            price_digits: &[GlyphSpan {
+                top: 87.,
+                bottom: 89.,
+                ..digit
+            }],
+            name: None,
+        };
+        let layout = api::assess_layout(&preview, viewport, &[clipped, card]).unwrap();
+        assert!(layout.complete_indices().eq([1]));
+        assert_eq!(layout.price_size(), TextSize::SmallText);
+        let letter = GlyphSpan {
+            x: 20.,
+            top: 4.,
+            bottom: 13.,
+        };
+        assert_eq!(
+            api::location_text_size(&preview, &[letter]),
+            Ok(TextSize::Normal)
+        );
+        assert_eq!(preview.provenance(), origin);
+        assert!(preview.requires_privacy_confirmation());
     }
 }

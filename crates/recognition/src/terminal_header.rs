@@ -3,8 +3,8 @@
 
 //! Conservative exclusion from both headings in the final detector pass.
 
+use crate::anchor_evidence::AnchorEvidence;
 use crate::anchor_label::AnchorLabel;
-use crate::anchor_labels::AnchorEvidence;
 use crate::panel_geometry::PanelRefusal;
 use crate::privacy_mask::PrivacyMask;
 

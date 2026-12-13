@@ -131,7 +131,7 @@ impl CaptureLayout {
 /// # Errors
 /// Refuses invalid geometry, more than 128 candidates or more than 128 digits per complete card.
 pub fn assess_layout(
-    panels: &PreparedPanels,
+    panels: &PreparedPanels<impl Copy>,
     viewport: ListViewport,
     cards: &[CardGeometry<'_>],
 ) -> Result<CaptureLayout, LayoutRefusal> {

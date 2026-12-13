@@ -236,7 +236,46 @@ impl TextDetector for Repeated<'_> {
 }
 
 #[test]
-fn only_reduced_inventory_lines_consume_the_shared_pixel_budget() {
+fn the_final_inventory_measurement_is_in_decoded_pixels_even_after_a_retry() {
+    let source = ImageRaster::new(256, 128, vec![DARK; 256 * 128]).unwrap();
+    let reduced = AnchorSettings::new(64, 2048, 8).unwrap();
+    for (settings, height, expected) in [
+        (AnchorSettings::default(), 8, 8.),
+        (reduced, 8, 16.),
+        (reduced, 7, 7.),
+    ] {
+        let crop = raster(|x, y| if stroke(x, y, height) { LIGHT } else { DARK }).unwrap();
+        let mut reader = Repeated {
+            crop: &crop,
+            per_window: 1,
+        };
+        let evidence = api::find_text_anchors(&source, settings, &mut reader).unwrap();
+        let labels = evidence.anchors();
+        assert_eq!(labels.len(), 2);
+        let (header, shop) = (labels[0], labels[1]);
+        assert_eq!(header.source_cap_px(), None);
+        assert_eq!(shop.source_cap_px(), Some(expected));
+    }
+}
+
+#[test]
+fn the_decoded_letter_span_accounts_for_both_axes_of_a_rounded_search_grid() {
+    let source = ImageRaster::new(256, 129, vec![DARK; 256 * 129]).unwrap();
+    let reduced = AnchorSettings::new(64, 2048, 8).unwrap();
+    let image = raster(|x, y| if stroke(x, y, 9) { LIGHT } else { DARK }).unwrap();
+    let mut reader = Reader {
+        text: "SHOP INVENTORY",
+        crop: &image,
+        corners: [[1., 4.], [113., 4.], [125., 20.], [13., 20.]],
+    };
+    let evidence = api::find_text_anchors(&source, reduced, &mut reader).unwrap();
+    let measured = evidence.anchors()[0].source_cap_px().unwrap();
+    let expected = 9. / 20. * (12_f64 * 256. / 127.).hypot(16. * 129. / 64.);
+    assert!((measured - expected).abs() < 1e-10);
+}
+
+#[test]
+fn inventory_lines_share_the_pixel_budget_on_native_and_reduced_passes() {
     let crop = raster(|x, y| if stroke(x, y, 8) { LIGHT } else { DARK }).unwrap();
     let source = ImageRaster::new(512, 128, vec![DARK; 512 * 128]).unwrap();
     let settings = AnchorSettings::new(64, 2048, 8).unwrap();
@@ -246,13 +285,17 @@ fn only_reduced_inventory_lines_consume_the_shared_pixel_budget() {
     };
     let result = api::find_text_anchors(&source, settings, &mut reader).unwrap();
     assert_eq!(result.anchors().len(), 470);
+    let native = api::find_text_anchors(&source, AnchorSettings::default(), &mut reader).unwrap();
+    assert_eq!(native.anchors().len(), 470);
     reader.per_window += 1;
     assert_eq!(
         api::find_text_anchors(&source, settings, &mut reader),
         Err(AnchorReadError::Limit)
     );
-    let native = api::find_text_anchors(&source, AnchorSettings::default(), &mut reader).unwrap();
-    assert_eq!(native.anchors().len(), 472);
+    assert_eq!(
+        api::find_text_anchors(&source, AnchorSettings::default(), &mut reader),
+        Err(AnchorReadError::Limit)
+    );
 }
 
 #[test]

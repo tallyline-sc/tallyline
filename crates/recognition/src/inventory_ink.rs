@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Conservative cap measurements for upright inventory headings in reduced search windows.
+//! Conservative cap measurements for upright inventory headings.
 
+use crate::anchor_search::AnchorTile;
 use crate::panel_tone::{self, Histogram};
 use crate::text_height::GlyphSpan;
 use tallyline_shared_kernel::api::model::{ImageRaster, ProjectiveMap};
@@ -10,13 +11,20 @@ use tallyline_shared_kernel::api::model::{ImageRaster, ProjectiveMap};
 const DARK_PER_MILLE: u32 = 50;
 const LIGHT_PER_MILLE: u32 = 950;
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct CapHeight {
+    pub(crate) window: f64,
+    pub(crate) source: f64,
+}
+
 pub(crate) fn measure(
     crop: &ImageRaster,
     corners: [[f64; 2]; 4],
-    window: [u32; 2],
+    tile: &AnchorTile,
     letters: usize,
-) -> Option<f64> {
-    let transform = upright_map(crop, corners, window)?;
+) -> Option<CapHeight> {
+    let transform = upright_map(crop, corners, tile.dimensions())?;
+    let [sx, sy] = tile.source_scale();
     let ink = classify(crop)?;
     let width = crop.width() as usize;
     let mut mask: Vec<bool> = crop.argb().iter().copied().map(ink).collect();
@@ -24,7 +32,10 @@ pub(crate) fn measure(
     let mut groups = 0;
     let mut shaped = 0;
     let mut previous_end = None;
-    let mut minimum = f64::INFINITY;
+    let mut minimum = CapHeight {
+        window: f64::INFINITY,
+        source: f64::INFINITY,
+    };
     for x in 0..width {
         for seed in (x..mask.len()).step_by(width) {
             if !*mask.get(seed)? {
@@ -37,7 +48,12 @@ pub(crate) fn measure(
             let glyph = component(&mut mask, &mut stack, seed, width)?;
             previous_end = Some(glyph.end);
             shaped += usize::from(glyph.has_background);
-            minimum = minimum.min(glyph.span.projected_height(&transform)?);
+            let [dx, dy] = glyph.span.projected_delta(&transform);
+            if !dx.is_finite() || !dy.is_finite() || dy == 0. && dx == 0. {
+                return None;
+            }
+            minimum.window = minimum.window.min(dx.hypot(dy));
+            minimum.source = minimum.source.min((sx * dx).hypot(sy * dy));
         }
     }
     (groups == letters && shaped > groups / 2).then_some(minimum)

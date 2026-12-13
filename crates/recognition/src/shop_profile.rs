@@ -3,8 +3,8 @@
 
 //! Inventory title positions and panel dimensions in a supplied layout.
 
+use crate::anchor_evidence::TextAnchor;
 use crate::anchor_label::AnchorLabel;
-use crate::anchor_labels::TextAnchor;
 use tallyline_shared_kernel::api::model::ProjectiveMap;
 
 type Point = [f64; 2];
@@ -115,6 +115,14 @@ impl FrameProfile {
             aspect,
             tolerance,
         })
+    }
+
+    pub(crate) const fn aspect(self) -> f64 {
+        self.aspect
+    }
+
+    pub(crate) fn aspect_from_title(self) -> f64 {
+        self.aspect / (1. - self.origin[1])
     }
 
     pub(crate) fn estimate(self, title: TextAnchor) -> Option<Estimate> {

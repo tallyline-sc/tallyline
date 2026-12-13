@@ -3,10 +3,11 @@
 
 //! Transient detector input and whitelisted geometry for terminal location.
 
+use crate::anchor_evidence::{AnchorEvidence, TextAnchor};
 use crate::anchor_label::AnchorLabel;
 use crate::anchor_search::{AnchorPass, AnchorRefusal, AnchorSettings, AnchorTile};
 use crate::cargo_row::{self, CargoRow};
-use crate::inventory_ink;
+use crate::inventory_ink::{self, CapHeight};
 use crate::terminal_structure::{self, PriceOverlap};
 use tallyline_shared_kernel::api::model::{ImageRaster, ProjectiveMap};
 
@@ -18,91 +19,6 @@ const MAX_INVENTORY_PIXELS: usize = 1_048_576;
 enum CapEvidence<'a> {
     Measured(Option<f64>),
     Rectified(&'a ImageRaster),
-}
-
-/// A label and its clockwise detector corners in the decoded image.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct TextAnchor {
-    label: AnchorLabel,
-    corners: [[f64; 2]; 4],
-    inventory_cap: Option<f64>,
-}
-
-impl TextAnchor {
-    /// Returns the matched label.
-    #[must_use]
-    pub const fn label(&self) -> AnchorLabel {
-        self.label
-    }
-
-    /// Returns the decoded-image corners, starting at the top left.
-    #[must_use]
-    pub const fn corners(&self) -> [[f64; 2]; 4] {
-        self.corners
-    }
-}
-
-/// Recovery reason after neither frame fitting nor the layout profile found a plausible panel.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LocateMiss {
-    /// An English terminal label was present.
-    NotLocated,
-    /// Terminal structure was present without any recognised English label.
-    LayoutLabelsNotRecognised,
-    /// The completed search found neither labels nor terminal structure.
-    WrongScreen,
-}
-
-/// Label and structural evidence without a panel, readability or intake decision.
-#[derive(Debug, PartialEq)]
-pub struct AnchorEvidence {
-    anchors: Vec<TextAnchor>,
-    separate_prices: bool,
-    cargo_row: bool,
-}
-
-impl AnchorEvidence {
-    fn smallest_inventory_cap(&self) -> Option<f64> {
-        let mut minimum = None;
-        for anchor in &self.anchors {
-            if anchor.label.inventory() {
-                let cap = anchor.inventory_cap?;
-                minimum = Some(minimum.map_or(cap, |previous: f64| previous.min(cap)));
-            }
-        }
-        minimum
-    }
-
-    /// Classifies a failed frame and profile fit for explicit manual recovery.
-    /// No outcome admits an automatic clipboard capture.
-    #[must_use]
-    pub fn after_failed_location(&self) -> LocateMiss {
-        if !self.anchors.is_empty() {
-            LocateMiss::NotLocated
-        } else if self.separate_prices || self.cargo_row {
-            LocateMiss::LayoutLabelsNotRecognised
-        } else {
-            LocateMiss::WrongScreen
-        }
-    }
-
-    /// Returns whether two separate price-shaped regions survived the final pass.
-    #[must_use]
-    pub const fn has_separate_prices(&self) -> bool {
-        self.separate_prices
-    }
-
-    /// Returns whether enough distinct, ascending outlined sizes survived the final pass.
-    #[must_use]
-    pub const fn has_cargo_row(&self) -> bool {
-        self.cargo_row
-    }
-
-    /// Returns observations in tile and detector order.
-    #[must_use]
-    pub fn anchors(&self) -> &[TextAnchor] {
-        &self.anchors
-    }
 }
 
 /// A complete locate pass could not be read.
@@ -127,13 +43,13 @@ pub struct AnchorLines<'a> {
     contrast: &'a mut Option<u8>,
     cargo: &'a mut CargoRow,
     remaining: &'a mut usize,
-    remaining_ink: Option<&'a mut usize>,
+    remaining_ink: &'a mut usize,
     tile_remaining: usize,
     refusal: Option<AnchorReadError>,
 }
 
 impl AnchorLines<'_> {
-    /// Accepts a transient tile-local line and any independently measured inventory cap height.
+    /// Accepts a tile-local line and an optional independent vertical ink measurement in tile pixels.
     /// The detector's expanded box height is not a measurement of the glyphs.
     ///
     /// # Errors
@@ -206,7 +122,10 @@ impl AnchorLines<'_> {
         let mapped = decoded_corners(self.tile, corners)?;
         let inventory_cap = if label.inventory() {
             let measured = match evidence {
-                CapEvidence::Measured(height) => height,
+                CapEvidence::Measured(height) => height.map(|window| CapHeight {
+                    window,
+                    source: window * self.tile.source_scale()[1],
+                }),
                 CapEvidence::Rectified(crop) => self.measure_inventory(text, corners, crop)?,
             };
             checked_cap(corners, measured)?
@@ -226,32 +145,25 @@ impl AnchorLines<'_> {
         text: &str,
         corners: [[f64; 2]; 4],
         crop: &ImageRaster,
-    ) -> Result<Option<f64>, AnchorReadError> {
-        let Some(remaining) = self.remaining_ink.as_deref_mut() else {
-            return Ok(None);
-        };
-        *remaining = remaining
+    ) -> Result<Option<CapHeight>, AnchorReadError> {
+        *self.remaining_ink = self
+            .remaining_ink
             .checked_sub(crop.argb().len())
             .ok_or(AnchorReadError::Limit)?;
         let letters = text.bytes().filter(u8::is_ascii_alphabetic).count();
-        Ok(inventory_ink::measure(
-            crop,
-            corners,
-            self.tile.dimensions(),
-            letters,
-        ))
+        Ok(inventory_ink::measure(crop, corners, self.tile, letters))
     }
 }
 
 fn checked_cap(
     [a, b, c, d]: [[f64; 2]; 4],
-    measured: Option<f64>,
-) -> Result<Option<f64>, AnchorReadError> {
+    measured: Option<CapHeight>,
+) -> Result<Option<CapHeight>, AnchorReadError> {
     let left = (d[0] - a[0]).hypot(d[1] - a[1]);
     let right = (c[0] - b[0]).hypot(c[1] - b[1]);
-    if measured
-        .is_some_and(|height| !height.is_finite() || height <= 0.0 || height > left.max(right))
-    {
+    if measured.is_some_and(|height| {
+        !height.window.is_finite() || height.window <= 0. || height.window > left.max(right)
+    }) {
         return Err(AnchorReadError::Geometry);
     }
     Ok(measured)
@@ -318,8 +230,7 @@ fn read_pass(
     let mut prices = PriceOverlap::default();
     let mut cargo = CargoRow::new();
     let mut remaining = MAX_PASS_LINES;
-    let mut remaining_ink =
-        (pass.dimensions() != [source.width(), source.height()]).then_some(MAX_INVENTORY_PIXELS);
+    let mut remaining_ink = MAX_INVENTORY_PIXELS;
     for tile in pass.tiles() {
         let raster = tile.raster(source).map_err(AnchorReadError::Window)?;
         let mut lines = AnchorLines {
@@ -330,7 +241,7 @@ fn read_pass(
             contrast,
             cargo: &mut cargo,
             remaining: &mut remaining,
-            remaining_ink: remaining_ink.as_mut(),
+            remaining_ink: &mut remaining_ink,
             tile_remaining: MAX_TILE_LINES,
             refusal: None,
         };

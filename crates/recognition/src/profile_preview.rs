@@ -3,8 +3,8 @@
 
 //! Candidate geometry for a mandatory privacy preview when edge evidence is incomplete.
 
+use crate::anchor_evidence::TextAnchor;
 use crate::anchor_label::AnchorLabel;
-use crate::anchor_labels::TextAnchor;
 use crate::panel_geometry::{
     GeometryProvenance, PanelGeometry, PanelLimits, PanelRefusal, PreparedPanels, SuppliedPanels,
 };

@@ -86,7 +86,7 @@ impl Measurements {
 /// # Errors
 /// Refuses invalid ink coordinates or more than 128 spans.
 pub fn location_text_size(
-    panels: &PreparedPanels,
+    panels: &PreparedPanels<impl Copy>,
     spans: &[GlyphSpan],
 ) -> Result<TextSize, LayoutRefusal> {
     let location = panels.location();
@@ -114,13 +114,18 @@ impl GlyphSpan {
 
     /// Differences the projected endpoints algebraically to retain subpixel detail at large offsets.
     pub(crate) fn projected_height(self, transform: &ProjectiveMap) -> Option<f64> {
+        let [dx, dy] = self.projected_delta(transform);
+        let distance = dx.hypot(dy);
+        (distance.is_finite() && distance > 0.).then_some(distance)
+    }
+
+    pub(crate) fn projected_delta(self, transform: &ProjectiveMap) -> [f64; 2] {
         let [horizontal, vertical, [g, h, k]] = transform.output_to_source_matrix();
         let base = g.mul_add(self.x, k);
         let divisor = h.mul_add(self.top, base) * h.mul_add(self.bottom, base);
         let displacement = |[a, b, c]: [f64; 3]| {
             b.mul_add(base, -h * a.mul_add(self.x, c)) * (self.bottom - self.top) / divisor
         };
-        let distance = displacement(horizontal).hypot(displacement(vertical));
-        (distance.is_finite() && distance > 0.).then_some(distance)
+        [displacement(horizontal), displacement(vertical)]
     }
 }
