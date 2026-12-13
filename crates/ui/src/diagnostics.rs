@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Explicit local preview and passive masked results for the Help menu.
+//! Local preview and independent public connection test in the Help menu.
 
 use crate::api::model::LocalCommand;
 use crate::api::{Catalogue, ShellState};
@@ -101,6 +101,18 @@ impl ShellState {
 
 pub(crate) fn show(ui: &mut egui::Ui, shell: &mut ShellState, catalogue: &Catalogue) {
     ui.heading(TypeStyle::HEADING_1.text(catalogue.label(Message::MenuDiagnostics)));
+    preview(ui, shell, catalogue);
+    ui.separator();
+    let id = ui.make_persistent_id(Message::MenuConnectionTest);
+    ui.scope_builder(egui::UiBuilder::new().scope_id(id), |ui| {
+        shell.connection_test.show(ui, catalogue);
+        if let Some(message) = shell.connection_test.message(catalogue) {
+            status(ui, &message);
+        }
+    });
+}
+
+fn preview(ui: &mut egui::Ui, shell: &mut ShellState, catalogue: &Catalogue) {
     ui.label(catalogue.label(Message::MenuDiagnosticsScope));
     let enabled = shell.ready() && !shell.busy() && shell.credentials().can_preview();
     let trigger = ui
@@ -131,10 +143,15 @@ pub(crate) fn show(ui: &mut egui::Ui, shell: &mut ShellState, catalogue: &Catalo
         Preview::Saved => Message::MenuExportSaved,
         Preview::SaveFailed => Message::MenuExportFailed,
         Preview::Ready(preview, form) => {
-            status(ui, catalogue.label(Message::MenuAttachmentWarning));
+            let warning = status(ui, catalogue.label(Message::MenuAttachmentWarning));
             documents(ui, preview);
             if form.show(ui, catalogue, enabled) {
                 shell.diagnostics.confirm();
+                ui.scroll_to_rect_animation(
+                    warning,
+                    Some(egui::Align::Min),
+                    egui::style::ScrollAnimation::none(),
+                );
             }
             return;
         }
@@ -162,8 +179,9 @@ fn documents(ui: &mut egui::Ui, preview: &DiagnosticPreview) {
     }
 }
 
-fn status(ui: &mut egui::Ui, message: &str) {
+fn status(ui: &mut egui::Ui, message: &str) -> egui::Rect {
     let response = ui.label(message);
     ui.ctx()
         .accesskit_node_builder(response.id, |node| node.set_live(Live::Polite));
+    response.rect
 }

@@ -7,6 +7,7 @@
 
 pub mod api;
 mod averages;
+mod connection;
 mod local_priors;
 mod parameters;
 mod prior_history;

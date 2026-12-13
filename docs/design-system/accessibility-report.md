@@ -6,6 +6,8 @@
 
 ## Current desktop checks
 
+- **Connection test.** The [headless diagnostics tests](../../crates/ui/tests/shell_layout/connection_test.rs) exercise a separate public request in both languages. The action retains keyboard focus during the wait and its result appears in a polite live region. A local preview and its confirmation remain separate. Native speech and proxy behaviour require installed tests.
+
 - **Private screenshot preview.** The [headless preview tests](../../crates/ui/tests/manual_attachments/preview.rs) find one labelled image across multiple textures and use Space to confirm the same selection in English and German. They check the pixel values, scroll to the final corner, compare the bounds of adjacent tiles and verify that an incomplete display offers no confirmation. The [numeric review test](../../crates/ui/tests/manual_review/integration.rs) checks that the dialogue shows the image only after privacy confirmation, including after a change in texture limit. These checks cover egui paint commands and its internal accessibility tree.
 
 - **Local diagnostics.** The [Help menu tests](../../crates/ui/tests/shell_layout/diagnostics.rs) open the page with the keyboard in both bundled languages at 800 × 640. Focus reaches the preview action. Tab moves into the read-only documents identified by filename. Tab then reaches the folder, the public-attachment acknowledgement and the save action. At 200% zoom the tests exercise all three themes, single delivery and the result after an account update. The public-attachment warning and failure message are separate from the document contents. No native screen-reader result is claimed.

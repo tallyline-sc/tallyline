@@ -8,6 +8,9 @@ use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, SyncSender};
 use tallyline_adapter_files::api::model::DirectoryIssueKind;
 use tallyline_adapter_files::api::{ConfigFile, StorageLayout};
+use tallyline_app::api::PendingConnectionTest;
+use tallyline_reference_data::api::model::ConnectionResult;
+use tallyline_shared_kernel::api::Clock;
 use tallyline_ui::api::model::{
     BackgroundEvent, BackgroundFailure, InvalidSetting, LocalCommand, ReferenceCommand,
     SettingsCommand,
@@ -187,7 +190,7 @@ fn run(
         reference_incoming,
         outgoing.clone(),
         context.clone(),
-        client,
+        client.clone(),
         layout.data().join("tallyline.db"),
         release_owner,
     )?;
@@ -211,7 +214,25 @@ fn run(
     let (update_requests, update_results, update_worker) = crate::update_wiring::start(installed)?;
     let mut checking = false;
     let result = (|| {
+        let mut connection: Option<PendingConnectionTest> = None;
+        let publish = |result| {
+            deliver(
+                outgoing,
+                context,
+                BackgroundEvent::ConnectionTested {
+                    result,
+                    observed_at: crate::update_wiring::SystemClock.now(),
+                },
+            )
+        };
         loop {
+            if let Some(result) = connection
+                .as_mut()
+                .and_then(PendingConnectionTest::poll_result)
+            {
+                connection = None;
+                publish(result)?;
+            }
             match update_results.try_recv() {
                 Ok(status) => {
                     checking = false;
@@ -258,13 +279,22 @@ fn run(
                     )),
                 )?;
             }
-            let wait = if checking {
+            let wait = if checking || connection.is_some() {
                 std::time::Duration::from_millis(500)
             } else {
                 std::time::Duration::from_secs(60)
             };
             let command = match incoming.recv_timeout(wait) {
                 Ok(LocalCommand::Settings(command)) => command,
+                Ok(LocalCommand::TestConnection) => {
+                    if connection.is_none() {
+                        match client.begin_connection_test() {
+                            Ok(pending) => connection = Some(pending),
+                            Err(_) => publish(ConnectionResult::Unavailable)?,
+                        }
+                    }
+                    continue;
+                }
                 Ok(LocalCommand::SaveDiagnostics { directory, export }) => {
                     let result = tallyline_app::api::save_local_diagnostics(
                         std::path::Path::new(&directory),

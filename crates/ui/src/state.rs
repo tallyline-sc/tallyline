@@ -25,13 +25,20 @@ pub enum View {
     Queue,
     /// Application preferences.
     Settings,
-    /// User-requested local support preview.
+    /// Local support preview and explicit UEX connection test.
     Diagnostics,
 }
 
 /// A worker result that never requests a dialog or window command.
 #[derive(Debug)]
 pub enum BackgroundEvent {
+    /// Result of one public UEX check without raw response text.
+    ConnectionTested {
+        /// Closed transport outcome or bounded response summary.
+        result: tallyline_reference_data::api::model::ConnectionResult,
+        /// Worker observation time, independent of reference freshness.
+        observed_at: tallyline_shared_kernel::api::model::Timestamp,
+    },
     /// Result of a single explicitly confirmed file export.
     DiagnosticsSaved(Result<(), tallyline_workflows::api::DiagnosticExportFailure>),
     /// Closed result for an explicitly requested local diagnostic preview.
@@ -162,6 +169,7 @@ pub enum BackgroundEvent {
 pub struct ShellState {
     pub(crate) submission: crate::submission_controls::SubmissionControlState,
     credentials: crate::credentials::CredentialSetup,
+    pub(crate) connection_test: crate::connection_test::ConnectionTest,
     pub(crate) diagnostics: crate::diagnostics::Diagnostics,
     pub(crate) stock_settings_editor: crate::stock_settings::StockSettingsEditor,
     view: View,
@@ -254,6 +262,12 @@ impl ShellState {
     /// Applies a worker result without changing the view or window state.
     pub fn receive(&mut self, event: BackgroundEvent) {
         match event {
+            BackgroundEvent::ConnectionTested {
+                result,
+                observed_at,
+            } => {
+                self.connection_test.receive(result, observed_at);
+            }
             BackgroundEvent::DiagnosticsPrepared(result) => self.diagnostics.receive(result),
             BackgroundEvent::DiagnosticsSaved(result) => self.diagnostics.saved(result),
             BackgroundEvent::SubmissionUpdated(mut update) => {

@@ -262,7 +262,7 @@ runtime or provider acceptance.
 
 ## 4. Error handling, logging, observability
 
-Implementation checkpoint 2026-11-02 (#94): [the diagnostics foundation](../diagnostics-export.md) provides bounded masked previews and exclusive private JSON writes, with fixed-name complete-record application-log tails. The actual tracing writer, connection-test worker and desktop composition remain pending; this checkpoint does not fulfil the complete logging/export acceptance criteria below.
+Implementation checkpoint 2026-12-13 (#94). The [desktop diagnostics](../diagnostics-export.md) offer masked previews, confirmed exclusive JSON writes and a separate public connection test. The file adapter can read bounded complete-record application-log tails. The tracing writer and complete support export remain open.
 
 - **Error categories:**
   - domain (`Finding`, UEX status codes) → explained to the user

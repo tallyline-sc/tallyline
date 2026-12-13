@@ -3,6 +3,7 @@
 
 //! Public contract metadata and credential-free request boundaries.
 
+mod connection;
 mod failures;
 mod snapshots;
 

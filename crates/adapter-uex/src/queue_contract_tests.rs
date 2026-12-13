@@ -423,6 +423,50 @@ impl tallyline_submission::api::SubmissionClock for ServerClock {
     non_snake_case,
     reason = "Requirement tags use a double underscore separator."
 )]
+async fn r_ui_15_r_val_6__a_diagnostic_date_cannot_replace_the_submission_clock() {
+    use crate::api::model::ServerTimeTracker;
+    use tallyline_reference_data::api::model::{ApiStatus, ConnectionBody, ConnectionResult};
+    use tallyline_submission::api::model::ServerTimeEstimate;
+
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/2.0/commodities_status/"))
+        .respond_with(
+            ResponseTemplate::new(503)
+                .insert_header("date", "Sun, 06 Nov 1994 08:49:37 GMT")
+                .set_body_json(json!({"status":"service_unavailable"})),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    let settings = ReaderSettings::for_test_server(
+        &format!("{}/2.0/", server.uri()),
+        ClientIdentity::new("tallyline-test", "1.2.3"),
+    )
+    .unwrap();
+    let observed = Timestamp::from_seconds(784111900);
+    let tracker = ServerTimeTracker::from_estimate(
+        Arc::new(ServerClock {
+            tick: AtomicU64::new(0),
+        }),
+        ServerTimeEstimate::new(observed, Duration::ZERO),
+    );
+    let reader = UexReader::new_with_server_time(&settings, tracker.clone()).unwrap();
+    assert_eq!(
+        reader.test_connection().await,
+        ConnectionResult::Responded {
+            http_status: 503,
+            body: ConnectionBody::Rejected(ApiStatus::ServiceUnavailable),
+        }
+    );
+    assert_eq!(tracker.current(), Some(observed));
+}
+
+#[tokio::test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
 async fn r_val_6__every_supported_http_date_format_clamps_the_prepared_wire_time_with_monotonic_expiry()
  {
     use crate::api::model::ServerTimeTracker;

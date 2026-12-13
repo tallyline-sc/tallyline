@@ -311,6 +311,24 @@ async fn route<B: HttpBackend + 'static>(
                 tracing::debug!("Receipt verification reply receiver closed");
             }
         }
+        Command::TestConnection(mut reply) => {
+            if reply.is_closed() {
+                return;
+            }
+            let mut request = std::pin::pin!(backend.test_connection());
+            let response = std::future::poll_fn(|context| {
+                if reply.poll_closed(context).is_ready() {
+                    return std::task::Poll::Ready(None);
+                }
+                request.as_mut().poll(context).map(Some)
+            })
+            .await;
+            if let Some(result) = response
+                && reply.send(result).is_err()
+            {
+                tracing::debug!("Connection test receiver closed");
+            }
+        }
         Command::Fetch(endpoint, reply) => {
             let result = backend.fetch(endpoint).await;
             record_quota(&*backend, &quota);

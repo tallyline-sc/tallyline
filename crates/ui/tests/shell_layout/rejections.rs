@@ -15,9 +15,6 @@ use tallyline_submission::api::model::{
 use tallyline_ui::api::model::{BackgroundEvent, View};
 use tallyline_workflows::api::model::{AppSettings, UiLanguage};
 
-#[path = "../resources/translation.rs"]
-mod translation;
-
 fn publish(harness: &mut Harness<'_, Fixture>, jobs: Vec<SubmissionJob>) {
     let update = Box::new(super::update(jobs));
     harness
@@ -36,7 +33,7 @@ fn polite<'tree>(harness: &'tree Harness<'_, Fixture>, label: &'tree str) -> Acc
 }
 
 fn german(key: &str, job: &str) -> Result<String, String> {
-    translation::german(
+    crate::translation::german(
         include_str!("../../languages/de-DE/queue.ftl"),
         key,
         &[("job", job)],

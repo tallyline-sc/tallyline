@@ -7,6 +7,8 @@ mod control_paint;
 mod input_frame_paint;
 mod resources;
 mod symbol_paint;
+#[path = "resources/translation.rs"]
+mod translation;
 
 use egui_kittest::{Harness, kittest::Queryable};
 use tallyline_ui::api::model::BackgroundEvent;

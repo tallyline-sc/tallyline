@@ -332,7 +332,7 @@ impl Transport {
 
     async fn read_capped_response(
         &self,
-        mut response: reqwest::Response,
+        response: reqwest::Response,
         credentials: &[(&str, &str)],
     ) -> Result<CappedResponse, ReadError> {
         let server_time = if let Some(tracker) = &self.server_time {
@@ -350,6 +350,16 @@ impl Transport {
         } else {
             None
         };
+        self.read_bounded_body(response, credentials, server_time)
+            .await
+    }
+
+    async fn read_bounded_body(
+        &self,
+        mut response: reqwest::Response,
+        credentials: &[(&str, &str)],
+        server_time: Option<tallyline_shared_kernel::api::model::Timestamp>,
+    ) -> Result<CappedResponse, ReadError> {
         let http_status = response.status().as_u16();
         if response.status().is_redirection() {
             return Err(ReadError::Redirect { http_status });

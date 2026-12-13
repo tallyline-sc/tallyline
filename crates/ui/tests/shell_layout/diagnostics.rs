@@ -240,6 +240,21 @@ fn changing_the_destination_revokes_consent_and_the_next_preview_forgets_undo_hi
     );
 }
 
+fn open_diagnostics(
+    harness: &mut egui_kittest::Harness<'_, super::Fixture>,
+    catalogue: &Catalogue,
+) {
+    harness.run();
+    for key in ["menu.help", "menu.diagnostics"] {
+        harness
+            .get_by_role_and_label(Role::Button, catalogue.text(key))
+            .focus();
+        harness.run();
+        harness.key_press(Key::Space);
+        harness.run();
+    }
+}
+
 fn open_preview(
     harness: &mut egui_kittest::Harness<'_, super::Fixture>,
     catalogue: &Catalogue,
@@ -251,15 +266,7 @@ fn open_preview(
         .shell
         .receive(BackgroundEvent::SettingsLoaded(settings));
     harness.state_mut().shell.receive(initialised());
-    harness.run();
-    for key in ["menu.help", "menu.diagnostics"] {
-        harness
-            .get_by_role_and_label(Role::Button, catalogue.text(key))
-            .focus();
-        harness.run();
-        harness.key_press(Key::Space);
-        harness.run();
-    }
+    open_diagnostics(harness, catalogue);
     let trigger = catalogue.text("menu.preview");
     assert!(
         harness
@@ -408,3 +415,6 @@ fn r_nf_6_r_doc_2__keyboard_save_consumes_the_visible_preview_once_and_reports_o
         );
     }
 }
+
+#[path = "connection_test.rs"]
+mod connection_test;

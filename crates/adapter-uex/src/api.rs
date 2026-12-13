@@ -8,7 +8,7 @@ pub mod model;
 pub use crate::report_type::{parse_report_type, report_type_name};
 
 use std::fmt;
-use tallyline_reference_data::api::model::Terminal;
+use tallyline_reference_data::api::model::{Terminal, UEX_STATUS_RESOURCE};
 
 use crate::transport::Transport;
 use crate::wire;
@@ -199,7 +199,7 @@ impl UexReader {
     ///
     /// A [`ReadError`] for every answer other than a well-formed `ok` envelope.
     pub async fn commodity_status_levels(&self) -> Result<StatusLevels, ReadError> {
-        let data = self.transport.get("commodities_status/", &[], &[]).await?;
+        let data = self.transport.get(UEX_STATUS_RESOURCE, &[], &[]).await?;
         self.transport
             .process(move || wire::status_levels(data))
             .await

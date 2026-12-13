@@ -11,7 +11,9 @@ use tallyline_adapter_uex::api::ReadError;
 use tallyline_adapter_uex::api::model::PreparedUexSubmission;
 use tallyline_app::api::{HttpBackend, HttpDriver};
 use tallyline_reference_data::api::ReferenceDataFetcher;
-use tallyline_reference_data::api::model::{Endpoint, EndpointData, GameVersions, TerminalPriors};
+use tallyline_reference_data::api::model::{
+    ConnectionResult, Endpoint, EndpointData, GameVersions, TerminalPriors,
+};
 use tallyline_shared_kernel::api::model::TerminalId;
 use tallyline_submission::api::CredentialValidator;
 use tallyline_submission::api::model::{
@@ -125,7 +127,29 @@ struct BlockingBackend {
     active: Arc<AtomicUsize>,
     maximum: Arc<AtomicUsize>,
 }
+impl BlockingBackend {
+    fn new(entered: mpsc::SyncSender<()>, release: Arc<tokio::sync::Notify>) -> Self {
+        Self {
+            base: Backend {
+                workers: Arc::new(AtomicUsize::new(0)),
+            },
+            entered,
+            release,
+            active: Arc::new(AtomicUsize::new(0)),
+            maximum: Arc::new(AtomicUsize::new(0)),
+        }
+    }
+}
+
 impl HttpBackend for BlockingBackend {
+    async fn test_connection(&self) -> ConnectionResult {
+        if self.entered.try_send(()).is_err() {
+            return ConnectionResult::Unavailable;
+        }
+        self.release.notified().await;
+        ConnectionResult::TimedOut
+    }
+
     async fn fetch(&self, endpoint: Endpoint) -> Result<EndpointData, ReadError> {
         self.base.fetch(endpoint).await
     }
@@ -223,13 +247,8 @@ fn r_sub_2__shared_driver_never_runs_two_submissions_in_flight_even_with_indepen
     let observed = Arc::clone(&maximum);
     let (driver, client) = HttpDriver::start(move || {
         Ok::<_, ()>(BlockingBackend {
-            base: Backend {
-                workers: Arc::new(AtomicUsize::new(0)),
-            },
-            entered,
-            release: signal,
-            active: Arc::new(AtomicUsize::new(0)),
             maximum: observed,
+            ..BlockingBackend::new(entered, signal)
         })
     })
     .unwrap();
@@ -263,21 +282,124 @@ fn r_sub_2__shared_driver_never_runs_two_submissions_in_flight_even_with_indepen
 fn r_sub_9__stopping_the_owned_driver_closes_inflight_submission_as_unknown_without_replay() {
     let (entered, events) = mpsc::sync_channel(2);
     let (driver, client) = HttpDriver::start(move || {
-        Ok::<_, ()>(BlockingBackend {
-            base: Backend {
-                workers: Arc::new(AtomicUsize::new(0)),
-            },
+        Ok::<_, ()>(BlockingBackend::new(
             entered,
-            release: Arc::new(tokio::sync::Notify::new()),
-            active: Arc::new(AtomicUsize::new(0)),
-            maximum: Arc::new(AtomicUsize::new(0)),
-        })
+            Arc::new(tokio::sync::Notify::new()),
+        ))
     })
     .unwrap();
     let sending = caller(client).unwrap();
     events.recv_timeout(Duration::from_secs(10)).unwrap();
     driver.finish().unwrap();
     assert_eq!(sending.join().unwrap().unwrap(), SubmissionResult::Unknown);
+    assert!(matches!(
+        events.try_recv(),
+        Err(mpsc::TryRecvError::Disconnected)
+    ));
+}
+
+struct ConnectionDriver {
+    driver: HttpDriver,
+    client: HttpClient,
+    events: mpsc::Receiver<()>,
+    release: Arc<tokio::sync::Notify>,
+}
+
+fn connection_driver() -> std::io::Result<ConnectionDriver> {
+    let (entered, events) = mpsc::sync_channel(2);
+    let release = Arc::new(tokio::sync::Notify::new());
+    let signal = Arc::clone(&release);
+    let (driver, client) =
+        HttpDriver::start(move || Ok::<_, ()>(BlockingBackend::new(entered, signal)))?;
+    Ok(ConnectionDriver {
+        driver,
+        client,
+        events,
+        release,
+    })
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_ui_15__connection_checks_leave_account_work_free_and_finish_once_without_retry() {
+    let ConnectionDriver {
+        driver,
+        client,
+        events,
+        release,
+    } = connection_driver().unwrap();
+    let mut pending = client.begin_connection_test().unwrap();
+    events.recv_timeout(Duration::from_secs(10)).unwrap();
+    assert!(pending.poll_result().is_none());
+    let values = CredentialValues::new("dummy-key".to_owned(), None).unwrap();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    assert_eq!(
+        runtime.block_on(client.validate(&values)).unwrap(),
+        ValidatedAccount::new("dummy-a".to_owned())
+    );
+    release.notify_one();
+    let until = std::time::Instant::now() + Duration::from_secs(10);
+    let response = loop {
+        if let Some(result) = pending.poll_result() {
+            break result;
+        }
+        assert!(std::time::Instant::now() < until);
+        std::thread::yield_now();
+    };
+    assert_eq!(response, ConnectionResult::TimedOut);
+    assert!(pending.poll_result().is_none());
+    let mut next = client.begin_connection_test().unwrap();
+    events.recv_timeout(Duration::from_secs(10)).unwrap();
+    driver.finish().unwrap();
+    assert_eq!(next.poll_result(), Some(ConnectionResult::Unavailable));
+    assert!(next.poll_result().is_none());
+    assert!(matches!(
+        client.begin_connection_test(),
+        Err(tallyline_app::api::model::HttpAdmissionFailure::Stopped)
+    ));
+    assert!(matches!(
+        events.try_recv(),
+        Err(mpsc::TryRecvError::Disconnected)
+    ));
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_ui_15__dropping_a_check_releases_capacity_and_a_cancelled_queue_entry_never_reads() {
+    use tallyline_app::api::model::HttpAdmissionFailure;
+
+    let ConnectionDriver {
+        driver,
+        client,
+        events,
+        ..
+    } = connection_driver().unwrap();
+    let timeout = Duration::from_secs(10);
+    let first = client.begin_connection_test().unwrap();
+    let second = client.begin_connection_test().unwrap();
+    events.recv_timeout(timeout).unwrap();
+    events.recv_timeout(timeout).unwrap();
+    let queued = client.begin_connection_test().unwrap();
+    let mut next = client.begin_connection_test().unwrap();
+    assert!(matches!(
+        client.begin_connection_test(),
+        Err(HttpAdmissionFailure::Busy)
+    ));
+    drop(queued);
+    drop(first);
+    events.recv_timeout(timeout).unwrap();
+    drop(second);
+    driver.finish().unwrap();
+    assert_eq!(next.poll_result(), Some(ConnectionResult::Unavailable));
     assert!(matches!(
         events.try_recv(),
         Err(mpsc::TryRecvError::Disconnected)

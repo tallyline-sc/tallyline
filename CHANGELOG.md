@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Test the UEX connection on demand from Diagnostics. See the HTTP response, masked API status and status counts without sending credentials or saving the result (R-UI-15).
+
 - Name the commodity on each UEX takeover button. Blocked releases identify the field to fill in or confirm. A new UEX rejection shows the next step on every page and can be dismissed independently of its queue entry (R-UI-17, R-UI-17a).
 
 - Check proposed card borders against the rectified shop image. Keep clipped, ambiguous or unsupported cards out of numeric assignment (R-OCR-2, R-OCR-17).

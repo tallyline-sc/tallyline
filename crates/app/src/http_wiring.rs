@@ -11,6 +11,7 @@ use std::{
 use tallyline_adapter_uex::api::model::ServerTimeTracker;
 use tallyline_adapter_uex::api::{BuildError, ClientIdentity, ReaderSettings, UexReader};
 use tallyline_app::api::{HttpClient, HttpDriver};
+use tallyline_reference_data::api::model::UEX_BASE_URL;
 use tallyline_shared_kernel::api::Clock;
 use tallyline_shared_kernel::api::model::Timestamp;
 use tallyline_submission::api::SubmissionClock;
@@ -39,7 +40,7 @@ pub(crate) fn start(
     HttpDriver::start_with_processing(
         move |processor| {
             let settings = ReaderSettings::new(
-                "https://api.uexcorp.uk/2.0/",
+                UEX_BASE_URL,
                 ClientIdentity::new("tallyline", information.version()),
             )
             .map_err(|_| BuildError::Client("primary UEX URL is invalid".to_owned()))?;

@@ -24,7 +24,7 @@ pub use crate::build_entry::enter_application;
 
 pub use crate::dependency_diagnostics::DependencyDiagnostics;
 pub use crate::diagnostics::{preview_local_diagnostics, save_local_diagnostics};
-pub use crate::http_client::HttpClient;
+pub use crate::http_client::{HttpClient, PendingConnectionTest};
 pub use crate::http_driver::HttpDriver;
 pub use crate::http_protocol::HttpBackend;
 

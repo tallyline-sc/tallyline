@@ -4,6 +4,7 @@
 //! Credential-free reference samples and value-free schema metadata.
 
 mod comparison;
+mod connection;
 mod envelope;
 mod rejection;
 mod shape;
@@ -11,6 +12,7 @@ mod snapshot;
 mod snapshot_wire;
 mod status_codes;
 
+pub(crate) use connection::connection_body;
 pub use rejection::PublicContractCode;
 pub use snapshot::PublicContractSnapshot;
 
@@ -18,6 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
+use tallyline_reference_data::api::model::UEX_STATUS_RESOURCE;
 
 use crate::api::{ReadError, UexReader};
 
@@ -50,7 +53,7 @@ impl PublicContractEndpoint {
     pub(crate) fn resource(self) -> &'static str {
         match self {
             Self::GameVersions => "game_versions/",
-            Self::CommoditiesStatus => "commodities_status/",
+            Self::CommoditiesStatus => UEX_STATUS_RESOURCE,
             Self::DataParameters => "data_parameters/",
             Self::Commodities => "commodities/",
             Self::Terminals => "terminals/",

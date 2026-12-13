@@ -52,6 +52,12 @@ impl DesktopShell {
     }
 }
 impl DesktopShell {
+    fn send_local(&self, command: LocalCommand) -> bool {
+        self.commands
+            .as_ref()
+            .is_some_and(|sender| sender.try_send(command).is_ok())
+    }
+
     /// Attaches a bounded channel for explicit second-launch window commands.
     #[must_use]
     pub fn with_window_commands(
@@ -163,11 +169,13 @@ impl eframe::App for DesktopShell {
                 self.state.submission_delivery_failed();
             }
         }
+        if let Some(command) = self.state.take_connection_test()
+            && !self.send_local(command)
+        {
+            self.state.connection_test.failed_delivery();
+        }
         if let Some(command) = self.state.take_diagnostic_export()
-            && !self
-                .commands
-                .as_ref()
-                .is_some_and(|sender| sender.try_send(command).is_ok())
+            && !self.send_local(command)
         {
             self.state.receive(BackgroundEvent::DiagnosticsSaved(Err(
                 tallyline_workflows::api::DiagnosticExportFailure::StorageUnavailable,

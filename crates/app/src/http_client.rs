@@ -8,7 +8,9 @@ use crate::http_protocol::Command;
 use tallyline_adapter_uex::api::model::{PreparedUexSubmission, ServerTimeTracker};
 use tallyline_adapter_uex::api::{ReadError, SecretKey};
 use tallyline_reference_data::api::ReferenceDataFetcher;
-use tallyline_reference_data::api::model::{Endpoint, EndpointData, TerminalPriors};
+use tallyline_reference_data::api::model::{
+    ConnectionResult, Endpoint, EndpointData, TerminalPriors,
+};
 use tallyline_shared_kernel::api::model::TerminalId;
 use tallyline_submission::api::model::{
     CredentialFailure, CredentialValues, PayloadHash, PreparationFailure, SubmissionPauseReason,
@@ -27,6 +29,23 @@ pub struct HttpClient {
     pub(crate) server_time: Option<ServerTimeTracker>,
     pub(crate) quota: std::sync::Arc<std::sync::Mutex<crate::http_quota::HttpQuota>>,
 }
+
+/// A single diagnostic reply that can be inspected without blocking the settings worker.
+pub struct PendingConnectionTest(Option<Receiver<ConnectionResult>>);
+
+impl PendingConnectionTest {
+    /// Takes the result once, treating a closed channel as an unavailable worker.
+    pub fn poll_result(&mut self) -> Option<ConnectionResult> {
+        let result = match self.0.as_mut()?.try_recv() {
+            Ok(result) => result,
+            Err(oneshot::error::TryRecvError::Empty) => return None,
+            Err(oneshot::error::TryRecvError::Closed) => ConnectionResult::Unavailable,
+        };
+        self.0 = None;
+        Some(result)
+    }
+}
+
 impl ReferenceDataFetcher for HttpClient {
     type Error = ReadError;
     async fn fetch(&self, endpoint: Endpoint) -> Result<EndpointData, ReadError> {
@@ -244,6 +263,17 @@ impl HttpClient {
 }
 
 impl HttpClient {
+    /// Queues a credential-free test on the shared HTTP driver.
+    ///
+    /// # Errors
+    /// Returns busy for a full queue or stopped when the driver has closed.
+    pub fn begin_connection_test(&self) -> Result<PendingConnectionTest, HttpAdmissionFailure> {
+        let permit = self.read_permit()?;
+        let (reply, result) = oneshot::channel();
+        permit.send(Command::TestConnection(reply));
+        Ok(PendingConnectionTest(Some(result)))
+    }
+
     fn read_permit(&self) -> Result<mpsc::Permit<'_, Command>, HttpAdmissionFailure> {
         self.requests.try_reserve().map_err(|error| match error {
             TrySendError::Full(()) => HttpAdmissionFailure::Busy,

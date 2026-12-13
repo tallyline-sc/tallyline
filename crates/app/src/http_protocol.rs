@@ -6,7 +6,9 @@
 use tallyline_adapter_uex::api::model::PreparedUexSubmission;
 use tallyline_adapter_uex::api::{ReadError, SecretKey, UexReader};
 use tallyline_reference_data::api::ReferenceDataFetcher;
-use tallyline_reference_data::api::model::{Endpoint, EndpointData, TerminalPriors};
+use tallyline_reference_data::api::model::{
+    ConnectionResult, Endpoint, EndpointData, TerminalPriors,
+};
 use tallyline_shared_kernel::api::model::TerminalId;
 use tallyline_submission::api::SubmissionRowReceiptVerifier;
 use tallyline_submission::api::model::VerifiedUexReport;
@@ -21,6 +23,11 @@ use tokio::sync::oneshot::Sender;
 
 /// The existing adapter operations driven only by the owned shared I/O runtime.
 pub trait HttpBackend: Send + Sync {
+    /// Reads the public status route once for an explicit connection check.
+    fn test_connection(&self) -> impl Future<Output = ConnectionResult> + Send {
+        async { ConnectionResult::Unavailable }
+    }
+
     /// Removes one independently claimed row without automatic mutation retries.
     fn withdraw_row(
         &self,
@@ -137,6 +144,10 @@ pub trait HttpBackend: Send + Sync {
     ) -> impl Future<Output = SubmissionResult> + Send;
 }
 impl HttpBackend for UexReader {
+    async fn test_connection(&self) -> ConnectionResult {
+        UexReader::test_connection(self).await
+    }
+
     async fn recheck_account(&self, key: SecretKey, account: String) -> SubmissionPauseReason {
         self.recheck_submission_account(&key, &account).await
     }
@@ -244,6 +255,7 @@ impl HttpBackend for UexReader {
 }
 
 pub(crate) enum Command {
+    TestConnection(Sender<ConnectionResult>),
     WithdrawRow(
         tallyline_submission::api::model::WithdrawalClaim,
         CredentialValues,

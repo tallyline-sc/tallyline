@@ -8,6 +8,9 @@ use tallyline_shared_kernel::api::model::{
 };
 
 pub use crate::averages::CommodityAverages;
+pub use crate::connection::{
+    ApiStatus, ConnectionBody, ConnectionResult, UEX_BASE_URL, UEX_STATUS_RESOURCE,
+};
 pub use crate::parameters::{
     AcceptanceSwitch, CommodityConstraints, ReferenceParameters, SubmissionAcceptance,
 };

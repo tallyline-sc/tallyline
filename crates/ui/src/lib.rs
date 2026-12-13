@@ -14,6 +14,7 @@ mod fan_kit;
 mod fonts;
 mod gallery_controls;
 
+mod connection_test;
 mod control_focus;
 mod diagnostic_form;
 mod diagnostics;

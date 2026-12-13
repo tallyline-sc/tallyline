@@ -3,6 +3,7 @@
 
 //! Embedded interface languages, protected English notices and typed Fluent messages.
 
+mod connection;
 mod invalid_setting;
 mod message;
 mod pack;

@@ -137,6 +137,13 @@ impl Message {
                 | Self::ManualInvalidStatus
                 | Self::ManualStatusUnavailable
                 | Self::ManualTakeoverCommodity
+                | Self::MenuConnectionLevels
+                | Self::MenuConnectionRejected
+                | Self::MenuConnectionInvalid
+                | Self::MenuConnectionNonJson
+                | Self::MenuConnectionTooLarge
+                | Self::MenuConnectionInterrupted
+                | Self::MenuConnectionRedirect
                 | Self::ReviewNewPrice
                 | Self::ReviewNewStatus
                 | Self::ReviewNewStock

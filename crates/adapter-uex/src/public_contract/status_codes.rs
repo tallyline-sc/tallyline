@@ -17,6 +17,12 @@ pub(super) struct StatusCodeSets {
     sell: BTreeSet<u8>,
 }
 
+impl StatusCodeSets {
+    pub(super) fn counts(&self) -> (usize, usize) {
+        (self.buy.len(), self.sell.len())
+    }
+}
+
 pub(super) fn extract(
     endpoint: PublicContractEndpoint,
     value: &Value,

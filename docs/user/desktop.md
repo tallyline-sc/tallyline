@@ -203,6 +203,16 @@ Corrected 2026-11-03: SQLite schema 9 retains private-copy integrity and account
 
 Open **Manual Report** and resume a Draft to use these controls, including offline reference state. The view uses the currently accepted credential account; another account never inherits its displayed requirement. Headless critical editor flows and real worker/storage restart paths are tested; no native visual acceptance is claimed. Attachment readiness checks do not complete the remaining Report release, observation-age, queue or sending rules; numeric review has its own gate.
 
+## Test the UEX connection
+
+Open **Help → Diagnostics**. To make one public request, choose **Test UEX connection**. UEX sees your IP address and Tallyline version. You do not need a UEX key. The check sends no credentials or game data. Wait for the result before trying again.
+
+- An HTTP code means a response arrived. A refusal or redirect can still prevent access to UEX data.
+- The API status and the number of buy and sell codes help you recognise a usable reply. Free text is hidden. For a non-JSON response, note the time and any Cloudflare Ray ID when asking for help.
+- A timeout or connection failure means the check received no HTTP headers. Check your connection and system proxy settings before retrying. Tallyline uses the operating system's certificate trust and cannot tell which proxy route was taken.
+
+The result stays in memory. Previewing and saving local diagnostics do not run the test or include the response.
+
 ## Preview and save local diagnostics
 
 Choose **Help → Diagnostics → Preview local diagnostics**. Wait for the app to finish loading settings and account state. The preview runs locally. It never tests a connection, loads an OCR model or writes a file.

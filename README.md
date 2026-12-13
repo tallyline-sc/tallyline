@@ -106,7 +106,7 @@ The shared image intake decodes SDR PNG (including full-precision 16-bit samples
 
 Maintainers can check public UEX field/type/code changes without credentials through the existing API-spike CLI. The [contract drift guide](docs/public-api-contract-drift.md) explains the metadata-only baseline and the default-off, main-only weekly workflow; hosted activation remains pending.
 
-Use **Help → Diagnostics → Preview local diagnostics** to inspect the masked build and display settings without sending or saving anything. The [diagnostics reference](docs/diagnostics-export.md) describes the two local sections, the file writer and the remaining work on export, logging and connection tests.
+Use **Help → Diagnostics → Preview local diagnostics** to inspect the masked build and display settings without sending or saving anything. The separate **Test UEX connection** button makes one public request without credentials. The [diagnostics reference](docs/diagnostics-export.md) describes the masked result, the two local sections and the file writer.
 
 Use the offline [corpus capture and annotation guide](docs/user/corpus-capture.md) and `cargo run -p ocr-eval --locked -- inspect` to inspect conditions, expected values and sample readiness. Recognition metrics are not implemented yet.
 

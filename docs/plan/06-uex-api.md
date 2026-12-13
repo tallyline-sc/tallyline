@@ -312,6 +312,10 @@ The app-owned reference worker adds its injected `Clock` observation to this bou
 
 Full R-API-3 system-proxy acceptance remains pending: the enabled upstream feature supports static Windows registry settings and environment proxies, but not PAC/autodiscovery or protocol-specific Windows registry lists. No additional native or unsafe activation is introduced by this slice.
 
+### Desktop connection check
+
+The [N12 diagnostic](02-architecture.md) uses the desktop reader and its fixed public `commodities_status/` GET once per request. A received HTTP code establishes a response even if the body is missing, invalid, oversized or a refusal. A usable status vocabulary requires a successful HTTP response, `status: ok`, matching `http_code` and distinct non-zero codes on each side. The [display contract](../diagnostics-export.md#test-the-uex-connection) keeps only allowlisted metadata. The test does not refresh the reference cache or observe the server date for submission decisions.
+
 ### Manual validation parameter recheck (2026-11-02)
 
 A credential-free read of the primary public [`GET /data_parameters`](https://api.uexcorp.uk/2.0/data_parameters) returned `status: ok`, commodity `price_variation: 25`, `scu_variation: 5000` and `ttl: 15`. This confirms the existing field shape and current values; the percentage/day semantics remain those documented above and confirmed by UEX. It supplies no corpus calibration: the SCU value remains diagnostics only under O-140, and neither an unverified transcription nor a geometry label calibrates a client SCU threshold.
