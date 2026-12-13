@@ -34,6 +34,9 @@ attachment-full_size = Full-size private preview · 100% source scale · scroll 
 # Screenshot attachment. Accessible description of the image preview. Do not expose its contents.
 attachment-preview_alt = Selected private screenshot region at source scale
 
+# Screenshot attachment. A display limit prevents privacy confirmation. Offer a smaller selection.
+attachment-preview_unavailable = Tallyline cannot display this entire region at full size. Select a smaller region to review and confirm.
+
 # Screenshot attachment. Explicit privacy confirmation for the displayed region only.
 attachment-confirm_preview = Contains no balance or personal data
 

@@ -183,6 +183,8 @@ Developer-only typed Tiny/Small/Medium OCR research pairs now retain exact model
 
 ## Private manual attachments
 
+Scroll across and down to check every part of your selection. Even very wide or tall regions appear as a single image at source scale. If Tallyline cannot display all of it, the confirmation button stays hidden. Select a smaller region that still shows the required information and prepare it again.
+
 Corrected 2026-11-02: the local attachment workflow accepts an explicitly selected file and a shop-panel rectangle in source pixels. Include the side tabs and needed location information, while excluding everything above the panels, especially the balance and personal data. Only the selected region is retained for the full-size preview; decoding and hashing run on a bounded below-normal worker. HDR input needs an SDR copy, unsupported colour metadata is refused, and a source reduced by the intake budget cannot reuse source-pixel coordinates.
 
 The attachment editor component provides a local path input or file drop, **Prepare selected region**, a scrollable **100% source-scale preview**, and **Contains no balance or personal data**. Confirming this preview writes only the private crop to the application data directory, then commits its digest and privacy decision together against the current Draft version. A changed source or rectangle requires another confirmation. File modification time is uncertain: confirm the shown time or enter an earlier UTC Unix time. The display uses a readable UTC date; confirmation, replacement and removal never advance the Report observation time.

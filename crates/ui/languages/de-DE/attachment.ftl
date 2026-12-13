@@ -10,6 +10,7 @@ attachment-view = Gespeicherten privaten Ausschnitt ansehen
 attachment-remove = Anhang entfernen
 attachment-full_size = Private Vorschau in Originalgröße · 100 % · scrolle durch den gesamten Ausschnitt
 attachment-preview_alt = Ausgewählter privater Screenshot-Ausschnitt in Originalgröße
+attachment-preview_unavailable = Tallyline kann diesen Ausschnitt nicht vollständig in Originalgröße anzeigen. Wähle einen kleineren Ausschnitt für die Prüfung und Bestätigung.
 attachment-confirm_preview = Enthält weder Kontostand noch persönliche Daten
 attachment-observed = Zeitpunkt der Beobachtung:
 attachment-time_input = Bestätigter Zeitpunkt (Unix-Sekunden in UTC, nur früher möglich)

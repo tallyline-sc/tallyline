@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 use tallyline_adapter_files::api::model::{
-    AttachmentImageError, Encoding, ImageIntakeSettings, SetAsideReason,
+    AttachmentImageError, AttachmentPreview, Encoding, ImageIntakeSettings, SetAsideReason,
 };
 use tallyline_adapter_files::api::{
     ManualWorkingCopies, prepare_manual_attachment_file, restore_manual_attachment,
@@ -63,12 +63,7 @@ pub(crate) fn execute<R: ReportRepository, C: Clock>(
                     AttachmentEdit::Select(preview.binding(), preview.time()),
                 )
                 .map_err(ManualAttachmentFailure::Report)?;
-            let preview = ManualAttachmentPreview::new(
-                preview.binding(),
-                preview.time(),
-                preview.raster().clone(),
-            )
-            .map_err(ManualAttachmentFailure::WorkingCopy)?;
+            let preview = review_preview(preview)?;
             events.push(BackgroundEvent::ReportsLoaded {
                 reports: application
                     .drafts()
@@ -114,12 +109,7 @@ pub(crate) fn execute<R: ReportRepository, C: Clock>(
                 .map_err(ManualAttachmentFailure::WorkingCopy)?;
             let preview = restore_manual_attachment(&report, &mut copies)
                 .map_err(ManualAttachmentFailure::WorkingCopy)?;
-            let preview = ManualAttachmentPreview::new(
-                preview.binding(),
-                preview.time(),
-                preview.raster().clone(),
-            )
-            .map_err(ManualAttachmentFailure::WorkingCopy)?;
+            let preview = review_preview(preview)?;
             events.push(BackgroundEvent::AttachmentPreview {
                 id: report.id(),
                 expected: report.version(),
@@ -169,6 +159,13 @@ pub(crate) fn execute<R: ReportRepository, C: Clock>(
     }
     Ok(events)
 }
+fn review_preview(
+    preview: AttachmentPreview,
+) -> Result<ManualAttachmentPreview, ManualAttachmentFailure> {
+    ManualAttachmentPreview::new(preview.binding(), preview.time(), preview.into_raster())
+        .map_err(ManualAttachmentFailure::WorkingCopy)
+}
+
 fn input_failure(error: AttachmentImageError) -> ManualAttachmentFailure {
     let failure = match error {
         AttachmentImageError::FileUnavailable => ManualAttachmentInputFailure::Unavailable,

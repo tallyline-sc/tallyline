@@ -5,6 +5,8 @@
 
 #[path = "resources/fonts.rs"]
 mod fonts;
+#[path = "manual_attachments/preview.rs"]
+mod preview;
 
 use egui_kittest::{
     Harness,
@@ -23,6 +25,14 @@ use tallyline_ui::api::{Catalogue, ShellState, show_manual_attachment_editor};
 use tallyline_workflows::api::{ManualAttachmentBlock, ManualAttachmentPreview};
 
 fn selected() -> Result<(ShellState, Report, ManualAttachmentPreview), String> {
+    region(4, 2, vec![0xff00_c800; 8])
+}
+
+fn region(
+    width: u32,
+    height: u32,
+    pixels: Vec<u32>,
+) -> Result<(ShellState, Report, ManualAttachmentPreview), String> {
     let mut report = Report::manual(
         ReportId(1),
         ReportKey::new(TerminalId(11), TradeSide::Buy, GameEnvironment::Live)
@@ -33,7 +43,7 @@ fn selected() -> Result<(ShellState, Report, ManualAttachmentPreview), String> {
     .map_err(|error| format!("{error:?}"))?;
     let binding = AttachmentBinding::new(
         ImageHash::new([1; 32]),
-        AttachmentRegion::new(0, 10, 4, 2).map_err(|error| format!("{error:?}"))?,
+        AttachmentRegion::new(0, 10, width, height).map_err(|error| format!("{error:?}"))?,
     );
     report
         .edit_attachment(AttachmentEdit::Select(
@@ -44,7 +54,7 @@ fn selected() -> Result<(ShellState, Report, ManualAttachmentPreview), String> {
     let preview = ManualAttachmentPreview::new(
         binding,
         AttachmentTime::ImportedFile(Timestamp::from_seconds(90)),
-        ImageRaster::new(4, 2, vec![0xff00_c800; 8]).map_err(|error| format!("{error:?}"))?,
+        ImageRaster::new(width, height, pixels).map_err(|error| format!("{error:?}"))?,
     )
     .map_err(|error| format!("{error:?}"))?;
     let mut state = ShellState::default();
@@ -54,6 +64,7 @@ fn selected() -> Result<(ShellState, Report, ManualAttachmentPreview), String> {
     });
     Ok((state, report, preview))
 }
+
 #[test]
 #[expect(
     non_snake_case,

@@ -54,6 +54,7 @@ messages! {
     AttachmentRemove => "attachment-remove",
     AttachmentFullSize => "attachment-full_size",
     AttachmentPreviewAlt => "attachment-preview_alt",
+    AttachmentPreviewUnavailable => "attachment-preview_unavailable",
     AttachmentConfirmPreview => "attachment-confirm_preview",
     AttachmentObserved => "attachment-observed",
     AttachmentTimeInput => "attachment-time_input",

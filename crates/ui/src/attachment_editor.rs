@@ -49,7 +49,7 @@ pub(crate) struct AttachmentEditor {
     pub(crate) time: String,
     pub(crate) preview: Option<ManualAttachmentPreview>,
     pub(crate) preview_report: Option<ReportId>,
-    pub(crate) texture: Option<egui::TextureHandle>,
+    pub(crate) image: Option<crate::attachment_image::AttachmentImage>,
     pub(crate) policy: Option<(AccountState, Result<ScreenshotPolicy, StorageFailure>)>,
     pub(crate) readiness: Option<Result<(), ManualAttachmentBlock>>,
     pub(crate) failure: Option<ManualAttachmentFailure>,
@@ -57,7 +57,7 @@ pub(crate) struct AttachmentEditor {
 impl AttachmentEditor {
     pub(crate) fn clear_preview(&mut self) {
         self.preview = None;
-        self.texture = None;
+        self.image = None;
         self.preview_report = None;
         self.readiness = None;
     }
@@ -88,7 +88,7 @@ impl crate::manual_editor::ManualEditor {
                 .unwrap_or_default();
             self.attachment.preview = Some(preview);
             self.attachment.preview_report = Some(id);
-            self.attachment.texture = None;
+            self.attachment.image = None;
             self.attachment.failure = None;
         }
     }

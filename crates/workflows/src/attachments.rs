@@ -3,6 +3,7 @@
 
 //! Report-bound private working-copy contracts.
 
+use std::sync::Arc;
 use tallyline_reporting::api::model::{AttachmentBinding, ImageHash, Report, ReportId};
 use tallyline_shared_kernel::api::model::ImageRaster;
 
@@ -122,7 +123,7 @@ pub fn manual_attachment_readiness(
 pub struct ManualAttachmentPreview {
     binding: AttachmentBinding,
     time: tallyline_reporting::api::model::AttachmentTime,
-    raster: ImageRaster,
+    raster: Arc<ImageRaster>,
 }
 impl ManualAttachmentPreview {
     /// Checks source-scale dimensions when mapping an adapter's bounded preparation result.
@@ -141,7 +142,7 @@ impl ManualAttachmentPreview {
         Ok(Self {
             binding,
             time,
-            raster,
+            raster: Arc::new(raster),
         })
     }
     /// Returns the source hash and rectangle to which the preview decision applies.
@@ -156,7 +157,7 @@ impl ManualAttachmentPreview {
     }
     /// Returns only the selected source-scale private region.
     #[must_use]
-    pub const fn raster(&self) -> &ImageRaster {
+    pub fn raster(&self) -> &ImageRaster {
         &self.raster
     }
 }

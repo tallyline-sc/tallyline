@@ -46,6 +46,7 @@ mod manual_views;
 mod reference_views;
 
 mod attachment_editor;
+mod attachment_image;
 
 mod attachment_views;
 

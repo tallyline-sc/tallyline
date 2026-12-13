@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Inspect wide or tall manual screenshot regions at full size, even when they exceed a single texture. Privacy confirmation stays unavailable if the entire region cannot be displayed.
+
 - Preview local build details and display preferences under **Help → Diagnostics**. The app masks these two sections in memory and discards stale results on account or display changes. Opening the preview sends and saves nothing.
 
 - Keep eligible rows available to copy after reference prices change. Recheck the original values and exclude empty or withdrawn rows from partial corrections (R-SUB-11).

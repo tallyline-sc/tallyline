@@ -248,39 +248,28 @@ fn select(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
     }
 }
 fn preview(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
-    let Some(preview) = state.manual().attachment.preview.as_ref() else {
+    let attachment = &mut state.manual_mut().attachment;
+    let Some(preview) = &attachment.preview else {
         return;
     };
-    if state.manual().attachment.texture.is_none() {
-        let raster = preview.raster();
-        let pixels = raster
-            .argb()
-            .iter()
-            .map(|pixel| {
-                let [a, r, g, b] = pixel.to_be_bytes();
-                egui::Color32::from_rgba_unmultiplied(r, g, b, a)
-            })
-            .collect();
-        let image =
-            egui::ColorImage::new([raster.width() as usize, raster.height() as usize], pixels);
-        state.manual_mut().attachment.texture = Some(ui.ctx().load_texture(
-            "manual-private-preview",
-            image,
-            egui::TextureOptions::NEAREST,
-        ));
+    let side = ui.input(|input| input.max_texture_side);
+    if attachment
+        .image
+        .as_ref()
+        .is_none_or(|image| !image.fits(side))
+    {
+        attachment.image =
+            crate::attachment_image::AttachmentImage::load(ui.ctx(), preview.raster(), side);
     }
+    let Some(image) = &attachment.image else {
+        ui.label(catalogue.label(Message::AttachmentPreviewUnavailable));
+        return;
+    };
     ui.label(catalogue.label(Message::AttachmentFullSize));
-    if let Some(texture) = &state.manual().attachment.texture {
-        egui::ScrollArea::both()
-            .id_salt("private-preview-scroll")
-            .max_height(260.0)
-            .show(ui, |ui| {
-                ui.add(
-                    egui::Image::new((texture.id(), texture.resolution_vec2()))
-                        .alt_text(catalogue.label(Message::AttachmentPreviewAlt)),
-                );
-            });
-    }
+    egui::ScrollArea::both()
+        .id_salt("private-preview-scroll")
+        .max_height(260.0)
+        .show(ui, |ui| image.show(ui, catalogue));
     if ui
         .button(tallyline_egui::button_text(
             catalogue.label(Message::AttachmentConfirmPreview),

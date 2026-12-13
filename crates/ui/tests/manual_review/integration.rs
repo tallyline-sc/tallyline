@@ -203,7 +203,7 @@ fn r_ui_11_q_manual_r_sub_7_q_manual__value_confirmation_shows_only_a_current_pr
         let mut report = base.report().clone();
         let binding = AttachmentBinding::new(
             ImageHash::new([1; 32]),
-            AttachmentRegion::new(0, 10, 4, 2).unwrap(),
+            AttachmentRegion::new(0, 10, 4097, 2).unwrap(),
         );
         report
             .edit_attachment(AttachmentEdit::Select(
@@ -219,7 +219,7 @@ fn r_ui_11_q_manual_r_sub_7_q_manual__value_confirmation_shows_only_a_current_pr
         let preview = ManualAttachmentPreview::new(
             binding,
             AttachmentTime::User(Timestamp::from_seconds(900)),
-            ImageRaster::new(4, 2, vec![0xff00_c800; 8]).unwrap(),
+            ImageRaster::new(4097, 2, vec![0xff00_c800; 8194]).unwrap(),
         )
         .unwrap();
         let review = support::review_report(report.clone(), &snapshot).unwrap();
@@ -257,6 +257,18 @@ fn r_ui_11_q_manual_r_sub_7_q_manual__value_confirmation_shows_only_a_current_pr
             .click();
         harness.run();
         assert!(harness.state().dialogs().manual_confirmation_open());
+        let image = "Selected private screenshot region at source scale";
+        assert_eq!(
+            harness.query_all_by_label(image).count(),
+            1 + usize::from(confirmed)
+        );
+        harness.input_mut().max_texture_side = Some(1024);
+        harness.step();
+        harness.run();
+        assert_eq!(
+            harness.query_all_by_label(image).count(),
+            1 + usize::from(confirmed)
+        );
         assert_eq!(
             harness
                 .query_by_label("No private screenshot preview is available for this Draft.")

@@ -80,7 +80,13 @@ impl ShellState {
         if !selected_matches || self.manual.busy {
             self.dialogs.manual_confirmation = None;
         }
-        let texture = self.manual.attachment.texture.clone();
+        let side = ui.input(|input| input.max_texture_side);
+        let image = self
+            .manual
+            .attachment
+            .image
+            .as_ref()
+            .filter(|image| image.fits(side));
         let preview_valid = self
             .manual
             .attachment
@@ -102,16 +108,11 @@ impl ShellState {
             theme,
             |ui| {
                 if preview_valid {
-                    if let Some(texture) = texture {
+                    if let Some(image) = image {
                         ui.label(catalogue.label(Message::AttachmentFullSize));
                         egui::ScrollArea::horizontal()
                             .id_salt("review-private-preview")
-                            .show(ui, |ui| {
-                                ui.add(
-                                    egui::Image::new((texture.id(), texture.resolution_vec2()))
-                                        .alt_text(catalogue.label(Message::AttachmentPreviewAlt)),
-                                );
-                            });
+                            .show(ui, |ui| image.show(ui, catalogue));
                     } else {
                         ui.label(catalogue.label(Message::ReviewViewAttachment));
                     }

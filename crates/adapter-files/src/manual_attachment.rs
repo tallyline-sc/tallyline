@@ -56,6 +56,12 @@ impl AttachmentPreview {
     pub const fn raster(&self) -> &ImageRaster {
         &self.raster
     }
+
+    /// Moves the selected pixels into the full-size review.
+    #[must_use]
+    pub fn into_raster(self) -> ImageRaster {
+        self.raster
+    }
 }
 
 /// A tighten-only limit on the encoded screenshot's Base64 length.
