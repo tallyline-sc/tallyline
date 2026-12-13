@@ -296,7 +296,6 @@ fn main() {
     match behaviour.as_str() {
         "flood" => { io::stderr().write_all(&vec![b'x'; 70_000]).expect("valid installer fixture"); println!("cargo-mutants 27.1.0"); }
         "cleanup" => {
-            fs::write(root.join("obstruction"), b"owned obstruction").expect("valid installer fixture");
             let start = std::time::Instant::now();
             while !root.parent().expect("valid installer fixture").parent().expect("valid installer fixture").join("continue").exists() {
                 if start.elapsed() > std::time::Duration::from_secs(10) { process::exit(92); }
@@ -470,27 +469,28 @@ fn production_release_selection_rejects_unsupported_or_mismatched_hosts() {
 fn cleanup_failure_reports_both_errors_and_preserves_foreign_output() {
     use std::fs::OpenOptions;
     use std::os::windows::fs::OpenOptionsExt;
-    use std::time::Instant;
 
     let fixture = Fixture::new();
     let (release, server) = fixture.serve(fixture.archive("cleanup"));
     thread::scope(|scope| {
         let installation =
             scope.spawn(|| super::install(&release, &fixture.root, &fixture.output()));
-        let obstruction = fixture.root.join("cargo-mutants/bin/obstruction");
+        let started = fixture.root.join("executed");
         let start = Instant::now();
-        while !obstruction.exists() {
+        while !started.is_file() {
             assert!(
                 start.elapsed() < Duration::from_secs(10),
                 "fixture did not start"
             );
             thread::sleep(Duration::from_millis(10));
         }
+        let obstruction = fixture.root.join("cargo-mutants/bin/obstruction");
         let lock = OpenOptions::new()
-            .read(true)
+            .write(true)
+            .create_new(true)
             .share_mode(0)
-            .open(obstruction)
-            .expect("valid installer fixture");
+            .open(&obstruction)
+            .expect("create and exclusively hold the cleanup obstruction");
         fs::write(fixture.root.join("continue"), b"continue").expect("valid installer fixture");
         let error = installation
             .join()
@@ -503,6 +503,7 @@ fn cleanup_failure_reports_both_errors_and_preserves_foreign_output() {
             b"existing-path\n"
         );
         drop(lock);
+        assert!(obstruction.is_file());
     });
     server.join().expect("valid installer fixture");
 }
