@@ -22,6 +22,7 @@ mod panel_preparation;
 mod panel_tone;
 mod price_token;
 mod privacy_mask;
+mod profile_preview;
 mod quantity_token;
 mod raw_transcription;
 mod shop_frame;

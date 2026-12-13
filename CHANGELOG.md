@@ -4,6 +4,7 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Locate the first inventory field alongside the shop. If a frame is missing, keep the measured side and offer separate profile geometry for a mandatory privacy preview (R-OCR-2, R-SUB-7).
 - Fit the shop frame from the inventory title and nearby edges. Ambiguous titles and unsupported borders leave the frame unresolved (R-OCR-2, R-OCR-17).
 - Check an edited translation template offline with `tallyline --check-language-template <absolute-directory>` (R-L10N-1). The first error identifies the affected file and line when available. The command keeps edits private and leaves the active language untouched.
 

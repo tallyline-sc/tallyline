@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Local raster gradients and line fits around predicted upright shop edges.
+//! Local raster gradients and line fits around predicted panel edges.
 
 use crate::panel_tone::{self, Histogram};
 use tallyline_shared_kernel::api::model::ImageRaster;
@@ -19,10 +19,34 @@ pub(crate) struct Line {
 }
 
 impl Line {
+    pub(crate) fn at(&self, along: f64) -> f64 {
+        along * self.slope + self.intercept
+    }
+
     pub(crate) fn cross(&self, horizontal: &Self) -> [f64; 2] {
         let x = (self.intercept + self.slope * horizontal.intercept)
             / (1. - self.slope * horizontal.slope);
-        [x, horizontal.slope * x + horizontal.intercept]
+        [x, horizontal.at(x)]
+    }
+}
+
+/// Position and local scan direction of one predicted edge.
+#[derive(Clone, Copy)]
+pub(crate) struct Band {
+    pub(crate) start: f64,
+    pub(crate) span: f64,
+    pub(crate) centre: f64,
+    pub(crate) slope: f64,
+    pub(crate) radius: f64,
+    pub(crate) reference: f64,
+}
+
+impl Band {
+    fn bounds(&self, along: u32, depth: u32) -> Option<(u32, u32)> {
+        let centre = self.centre + self.slope * (f64::from(along) + 0.5 - self.start);
+        let first = ((centre - self.radius).ceil().max(1.) as u32).min(depth);
+        let last = ((centre + self.radius).floor() as u32).min(depth.checked_sub(1)?);
+        (first <= last).then_some((first, last))
     }
 }
 
@@ -40,27 +64,20 @@ impl Axis {
         }
     }
 
-    pub(crate) fn fit(
-        self,
-        image: &ImageRaster,
-        start: f64,
-        span: f64,
-        centre: f64,
-        radius: f64,
-        reference: f64,
-    ) -> Option<Line> {
+    pub(crate) fn fit(self, image: &ImageRaster, band: Band) -> Option<Line> {
+        let Band {
+            start,
+            span,
+            radius,
+            reference,
+            ..
+        } = band;
         let [length, depth] = self.coordinates(image.width(), image.height());
-        if radius.ceil() > f64::from(MAX_RADIUS) || span.ceil() > f64::from(MAX_SPAN) {
+        if radius.ceil() > f64::from(MAX_RADIUS) || !(0.0..=f64::from(MAX_SPAN)).contains(&span) {
             return None;
         }
         let probes = PROBES.min(span.floor() as u32);
         let residual = reference * RESIDUAL_FRACTION;
-        let first = ((centre - radius).ceil().max(1.) as u32).min(depth);
-        let last = (centre + radius).floor() as u32;
-        let last = last.min(depth.checked_sub(1)?);
-        if first > last {
-            return None;
-        }
         let mut peaks = Histogram::new();
         let mut strips = Vec::new();
         for index in 0..probes {
@@ -69,19 +86,22 @@ impl Axis {
                 continue;
             }
             let along = at.floor() as u32;
+            let Some((first, last)) = band.bounds(along, depth) else {
+                continue;
+            };
             let mut strip = Vec::with_capacity((last - first + 2) as usize);
             for across in first - 1..=last {
                 strip.push(self.sample(image, along, across)?);
             }
             peaks.observe_code(strip.array_windows().map(|&[a, b]| a.abs_diff(b)).max()?);
-            strips.push((f64::from(along) + 0.5, strip));
+            strips.push((f64::from(along) + 0.5, first, strip));
         }
         let threshold = peaks.percentile(PEAK_PER_MILLE)?.div_ceil(2);
         if threshold == 0 {
             return None;
         }
-        let points = strips.iter().filter_map(|(at, strip)| {
-            unique_edge(first, strip, threshold, 2. * residual).map(|across| (*at, across))
+        let points = strips.iter().filter_map(|(at, first, strip)| {
+            unique_edge(*first, strip, threshold, 2. * residual).map(|across| (*at, across))
         });
         let line = fit_line(points, start, span, probes, residual)?;
         self.supported(image, &line, start, span, threshold, residual)
@@ -114,7 +134,7 @@ impl Axis {
                 continue;
             }
             let along = at.floor() as u32;
-            let position = (f64::from(along) + 0.5) * line.slope + line.intercept;
+            let position = line.at(f64::from(along) + 0.5);
             let first = (position - residual).round().max(1.) as u32;
             let last = (position + residual).round() as u32;
             if (first..=last).any(|across| {

@@ -48,7 +48,7 @@ The [outline check](../crates/recognition/src/cargo_outline.rs) measures horizon
 
 The input limit of 20 million pixels bounds the gradient histogram to fewer than 40 million differences. Each pass allows one million additional pixel probes and up to 4,096 observations. A probe overrun or invalid candidate geometry discards the entire pass. [Synthetic tests](../crates/recognition/tests/cargo_row.rs) cover window seams, repeated readings, polarity, profile limits, clipping and failures. [Geometry tests](../crates/recognition/tests/cargo_row/geometry.rs) reject shared dividers, weak strokes on patterned backgrounds and isolated speckles. These parameters need calibration on the corpus. Grouped digits or a missed outline can still hide a row.
 
-Call `AnchorEvidence::after_failed_location` only after a complete search and unsuccessful frame and profile fits. An English label yields `NotLocated`. A price pair or cargo row without English labels yields `LayoutLabelsNotRecognised`, the language hint for `NotLocated`. No evidence yields `WrongScreen`. A failed search yields no evidence object. This classification cannot admit clipboard content. The location field, excluded header, profile fallback, recovery screen and clipboard screening remain open.
+Call `AnchorEvidence::after_failed_location` only after a complete search and unsuccessful frame and profile fits. An English label yields `NotLocated`. A price pair or cargo row without English labels yields `LayoutLabelsNotRecognised`, the language hint for `NotLocated`. No evidence yields `WrongScreen`. A failed search yields no evidence object. This classification cannot admit clipboard content. Automatic header exclusion, the recovery screen and clipboard screening remain open.
 
 ## Shop frame candidates
 
@@ -61,6 +61,18 @@ For each side, up to 32 evenly spaced perpendicular strips measure absolute diff
 The four sides use at most 2,195,712 luma reads after the anchor search. Scratch storage per side includes up to 32 strips of 1,026 samples and 496 slopes. The fit borrows the raster. The intersections must form an upright convex quad within it. The inverse projection must place all four title corners inside the frame in a single wide line near the expected position.
 
 `ShopSearch::corners` returns the candidate clockwise from the upper left in decoded pixel-edge coordinates. The result grants no crop, clipboard or upload permission. The synthetic checks cover skew, both polarities, doubled scale, one-pixel strokes, weak noise, distractors, clipped and missing sides, conflicting labels and native retries. Profile calibration and visual acceptance on real captures remain open.
+
+## Selector and profile preview
+
+`find_terminal_frames` takes one `TerminalProfile` for the expected layout. It uses the same final search and source raster for both sides. `LocationProfile` gives the horizontal inset and the rise of the YOUR INVENTORIES title's top left from the field's top left, the title width and field dimensions in common units. The title must be entirely above the field. Its left edge may line up with the field. The first selector can hold a placeholder or an inventory other than the current terminal. Its geometry provides no location name.
+
+For both frames, horizontal search strips follow the title slope. The measured upper and lower lines determine where to look for the sides. The selector must be left of the shop frame, or left of every observed shop title when the frame is absent. A missing or ambiguous selector leaves a measured shop intact. Two four-sided fits use at most 4,391,424 luma reads after the final search. Both share the same per-side storage limit.
+
+`TerminalSearch::shop` and `location` expose measurements only. If either measurement is missing, `profile_preview` can offer a separate pair. Each missing frame needs a unique title, a plausible projection inside the raster and agreement with the other column. The shop estimate starts on the sloping top edge of SHOP INVENTORY. The profile aspect check applies again after cutting off the upper margin. A measured counterpart stays unchanged. `EstimatedPanels` identifies which of the two extents came from profiles. Without a plausible pair the UI still needs manual recovery.
+
+`ProfilePreview::prepare` borrows the original capture. The caller supplies independent header geometry, target dimensions and preparation limits. The existing pre-filter mask applies to both panels and a refusal yields neither crop. Every resulting pair carries profile provenance and requires full-size privacy confirmation. Preparing the pair never makes a release decision.
+
+The Pyro Gateway integration test uses the ordinary Git JPEG, supplied title observations and an explicit header boundary. It checks the source coordinates, preview requirement and refusal of invalid header geometry. It runs without a detector model or a corpus download. Real title detection, selection of calibrated profiles and source-wide visual review still need separate evidence.
 
 ## Coordinates, filtering and privacy
 
@@ -144,6 +156,6 @@ Each invocation admits exactly one capture, two crops and one metadata file. Geo
 
 The tool explicitly reports text size as unavailable/not measured and tone as unavailable/uncalibrated. Missing source price-cap measurements, profile SDR references and paired tone thresholds cannot become absolute-RGB classifications, clipped-highlight findings on ordinary SDR glyphs, resolution coverage or confidence changes. Images, Golden values, verified flags, Fan Kit assets, licences and dependency pins are unchanged.
 
-Location and excluded-header geometry, profile calibration, target-size selection and automatic viewport, border and glyph detection remain open. The layout assessment uses supplied geometry. Tone calibration, confidence, repair, fusion, stitching, Scan persistence and capture lifecycle remain open.
+Automatic header geometry, profile calibration, target-size selection and automatic viewport, border and glyph detection remain open. The layout assessment uses supplied geometry. Tone calibration, confidence, repair, fusion, stitching, Scan persistence and capture lifecycle remain open.
 
 Before a new raw-read sweep, independently place/review geometry and inspect dumps for **all 174 available public captures**, recording missing/failed/refused cases rather than selecting successful crops. Start development review with all 89 complete/partial observations in the 19 MIC-L2/Orbituary additions (62 complete, 27 partial); they are inspected development data, not an untouched holdout. Cargo-only clipping stays partial. No corpus-wide crop review or model inference has been performed by this implementation, and no geometry proposal is automatically promoted to verified Golden data.
