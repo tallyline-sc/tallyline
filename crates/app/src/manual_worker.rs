@@ -11,6 +11,8 @@ use std::sync::{
 };
 use std::thread::JoinHandle;
 use std::time::Duration;
+use tallyline_adapter_files::api::{ConfigFile, StorageLayout};
+use tallyline_adapter_storage::api::SqliteReferenceCache;
 use tallyline_game::api::model::EnvironmentMapping;
 use tallyline_reporting::api::{ReportRepository, ReportingApplication};
 use tallyline_shared_kernel::api::Clock;
@@ -25,6 +27,35 @@ pub struct ManualWorker {
     worker: Option<JoinHandle<io::Result<()>>>,
 }
 impl ManualWorker {
+    /// Opens the desktop Draft worker for an initialised layout under the writer lease.
+    ///
+    /// # Errors
+    /// Returns a database opening or worker creation failure.
+    pub fn start_local<C: Clock + Send + 'static>(
+        layout: &StorageLayout,
+        clock: C,
+        incoming: Receiver<ManualCommand>,
+        outgoing: SyncSender<BackgroundEvent>,
+        wake: impl Fn() + Send + 'static,
+    ) -> io::Result<Self> {
+        let store = SqliteReferenceCache::open(layout.data().join("tallyline.db"))
+            .map_err(io::Error::other)?;
+        let settings = ConfigFile::new(layout.config().join("settings.json"));
+        Self::start_with_attachments(
+            store,
+            clock,
+            incoming,
+            outgoing,
+            crate::api::ManualAttachmentStorage::new(layout.data().to_owned()),
+            move || {
+                settings
+                    .load_game_preferences()
+                    .map(|loaded| loaded.settings.environment_mapping)
+            },
+            wake,
+        )
+    }
+
     /// Starts local Draft persistence after coordinated startup migration.
     ///
     /// The app holds its writer lease until this worker is joined.

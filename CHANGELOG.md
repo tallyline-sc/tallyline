@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Reject directories and linked files when reading the game manifest and log. Keep the witness off until explicitly enabled (R-NF-8, R-OCR-20).
+
 - Pick the mapped UEX version when changing a manual Draft's game channel. Preserve the observation time and keep jobs on hold when the published version is blank (R-MAN-6, R-CAP-3, R-CAP-3b, R-SUB-5).
 
 - Keep buy and sell Reports bound to commodities. A matching ID from an item, vehicle purchase or rental cannot confirm a submission, status or withdrawal. The API model recognises all four report types (R-SCOPE-1, R-SCOPE-2).

@@ -1,10 +1,40 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Checks development dependencies against the context map.
+//! Checks declared Cargo dependencies against the context map.
 
 use serde_json::json;
 use xtask::architecture;
+
+#[test]
+fn game_context_rejects_platform_access_even_on_renamed_target_specific_edges() {
+    for kind in [json!(null), json!("dev"), json!("build")] {
+        let graph = |name| {
+            json!({
+                "workspace_members": ["game", "kernel", "platform"],
+                "packages": [
+                    {"id":"game", "name":"tallyline-game", "dependencies":[
+                        {"name":name, "rename":"helper", "kind":kind, "target":"cfg(windows)"}
+                    ]},
+                    {"id":"kernel", "name":"tallyline-shared-kernel", "dependencies":[]},
+                    {"id":"platform", "name":"tallyline-adapter-platform", "dependencies":[]}
+                ]
+            })
+        };
+        let permitted = graph("tallyline-shared-kernel");
+        assert!(architecture::violations(&permitted.to_string()).is_empty());
+        for forbidden in ["tallyline-adapter-platform", "windows-sys", "libc"] {
+            let findings = architecture::violations(&graph(forbidden).to_string());
+            assert!(
+                findings
+                    .iter()
+                    .any(|finding| finding.0.contains("tallyline-game")
+                        && finding.0.contains(forbidden)),
+                "{kind} {forbidden}: {findings:?}"
+            );
+        }
+    }
+}
 
 #[test]
 fn a_domain_test_cannot_depend_on_a_renamed_storage_adapter() {

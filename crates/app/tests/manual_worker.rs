@@ -3,6 +3,9 @@
 
 //! App-owned manual storage worker restart contract.
 
+#[path = "support/manual_terminal.rs"]
+mod manual_terminal;
+
 use std::sync::mpsc;
 use std::time::Duration;
 use tallyline_adapter_storage::api::SqliteReferenceCache;
@@ -24,8 +27,8 @@ impl tallyline_shared_kernel::api::Clock for Fixed {
     reason = "Requirement tags use a double underscore separator."
 )]
 fn r_man_2_r_ui_16__manual_worker_publishes_only_durable_drafts_and_reopens_them_after_restart() {
-    let path =
-        std::env::temp_dir().join(format!("tallyline-manual-worker-{}.db", std::process::id()));
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("tallyline-manual-worker-{}.db", std::process::id()));
     let store = SqliteReferenceCache::open(&path).unwrap();
     let (commands, incoming) = mpsc::sync_channel(1);
     let (outgoing, events) = mpsc::sync_channel(4);
@@ -49,22 +52,7 @@ fn r_man_2_r_ui_16__manual_worker_publishes_only_durable_drafts_and_reopens_them
             &mut self,
         ) -> Result<Vec<tallyline_reference_data::api::model::CachedReference>, Self::Error>
         {
-            use tallyline_reference_data::api::model::{
-                CachedReference, EndpointData, Terminal, TerminalText,
-            };
-            Ok(vec![CachedReference::new(
-                Timestamp::from_seconds(900),
-                EndpointData::Terminals(vec![Terminal::new(
-                    TerminalId(11),
-                    TerminalText {
-                        name: "Depot".to_owned(),
-                        nickname: "DP".to_owned(),
-                        display_name: "Shop".to_owned(),
-                        location: "Pyro".to_owned(),
-                    },
-                    true,
-                )]),
-            )])
+            Ok(vec![manual_terminal::reference()])
         }
         fn replace(
             &mut self,
@@ -121,7 +109,7 @@ fn r_man_2_r_ui_16__unavailable_mapping_returns_a_passive_failure_instead_of_lea
     let snapshot = tallyline_reference_data::api::ReferenceApplication::load(Empty, Fixed)
         .unwrap()
         .snapshot(tallyline_reference_data::api::model::UexEnvironment::Live);
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-manual-mapping-{}.db",
         std::process::id()
     ));
@@ -162,7 +150,7 @@ fn r_man_5_r_sub_7__private_attachment_controls_use_the_bounded_worker_and_recov
     use tallyline_reporting::api::ReportingApplication;
     use tallyline_reporting::api::model::AttachmentRegion;
     use tallyline_ui::api::model::{ManualAttachmentAction, ManualAttachmentCommand};
-    let directory = std::env::temp_dir().join(format!(
+    let directory = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-connected-attachment-{}",
         std::process::id()
     ));

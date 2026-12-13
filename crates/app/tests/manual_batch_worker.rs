@@ -3,13 +3,21 @@
 
 //! Atomic manual worker receipts through real SQLite persistence.
 
+#[path = "support/manual_terminal.rs"]
+mod manual_terminal;
+
+#[path = "support/test_directory.rs"]
+mod test_directory;
+
+use std::process::ExitCode;
 use std::sync::mpsc;
 use std::time::Duration;
+use tallyline_adapter_files::api::StorageLayout;
 use tallyline_adapter_storage::api::SqliteReferenceCache;
 use tallyline_game::api::model::{EnvironmentMapping, GameEnvironment};
 use tallyline_reference_data::api::model::{
-    CachedReference, EndpointData, PricePrior, PriorProvenance, PriorValues, TerminalPriors,
-    UexEnvironment,
+    CachedReference, EndpointData, GameVersions, PricePrior, PriorProvenance, PriorValues,
+    TerminalPriors, UexEnvironment,
 };
 use tallyline_reference_data::api::{ReferenceApplication, ReferenceDataCache};
 use tallyline_reporting::api::model::{Report, ReportId, ReportKey, RowId};
@@ -17,6 +25,7 @@ use tallyline_reporting::api::{ManualEdit, ReportRepository, RepositoryError};
 use tallyline_shared_kernel::api::Clock;
 use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp, TradeSide};
 use tallyline_ui::api::model::{BackgroundEvent, ManualCommand, ManualEditRequestId};
+use test_directory::TestDirectory;
 
 struct Fixed;
 impl Clock for Fixed {
@@ -54,10 +63,118 @@ impl ReferenceDataCache for Cache {
     }
 }
 
+fn create_and_edit(
+    mut cache: SqliteReferenceCache,
+    commands: &mpsc::SyncSender<ManualCommand>,
+    events: &mpsc::Receiver<BackgroundEvent>,
+) -> Result<Report, Box<dyn std::error::Error>> {
+    cache.replace(&manual_terminal::reference())?;
+    cache.replace(&CachedReference::new(
+        Timestamp::from_seconds(900),
+        EndpointData::GameVersions(GameVersions {
+            live: "4.10.2".to_owned(),
+            ptu: None,
+        }),
+    ))?;
+    for entry in Cache.load()? {
+        cache.replace(&entry)?;
+    }
+    let snapshot = ReferenceApplication::load(cache, Fixed)?.snapshot(UexEnvironment::Live);
+    commands.send(ManualCommand::Create {
+        key: ReportKey::new(TerminalId(11), TradeSide::Buy, GameEnvironment::Live)?,
+        snapshot: snapshot.clone(),
+    })?;
+    let BackgroundEvent::ReportsLoaded {
+        reports,
+        selected: Some(id),
+    } = events.recv_timeout(Duration::from_secs(10))?
+    else {
+        return Err("expected the new draft".into());
+    };
+    let [draft] = reports.as_slice() else {
+        return Err("expected one draft".into());
+    };
+    assert_eq!(draft.id(), id);
+    assert_eq!(draft.game_version(), Some("4.10.2"));
+    let [row] = draft.rows() else {
+        return Err("expected one prior".into());
+    };
+    assert!(row.price().is_none());
+    let price = "9007199254740993.125";
+    commands.send(ManualCommand::Edit {
+        request: ManualEditRequestId(1),
+        id,
+        expected: draft.version(),
+        edits: vec![ManualEdit::Price(row.id(), Some(price.parse()?))],
+        snapshot,
+    })?;
+    let committed = receipt(events, 1, id, draft.version())??;
+    let [edited] = committed.rows() else {
+        return Err("expected exactly one committed row".into());
+    };
+    assert_eq!(edited.id(), row.id());
+    assert_eq!(edited.price().ok_or("missing price")?.to_string(), price);
+    Ok(committed)
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_vlm_12_q_optionality__portable_start_and_manual_prices_need_no_ai()
+-> Result<(), Box<dyn std::error::Error>> {
+    let directory = TestDirectory::new()?;
+    let layout = StorageLayout::portable(&directory.0);
+    let mut saved = None;
+    for restart in [false, true] {
+        let mut output = Vec::new();
+        let exit = tallyline_app::api::enter_application(
+            [],
+            tallyline_app::api::compiled_build_information(),
+            &mut output,
+            |_| {
+                assert!(layout.self_test().is_empty());
+                let prepared = tallyline_app::api::initialise_storage(&layout, &Fixed)?;
+                assert!(prepared.settings.load()?.errors.is_empty());
+                let (commands, incoming) = mpsc::sync_channel(1);
+                let (outgoing, events) = mpsc::sync_channel(4);
+                let worker = tallyline_app::api::ManualWorker::start_local(
+                    &layout,
+                    Fixed,
+                    incoming,
+                    outgoing,
+                    || (),
+                )?;
+                let BackgroundEvent::ReportsLoaded {
+                    reports,
+                    selected: None,
+                } = events.recv_timeout(Duration::from_secs(10))?
+                else {
+                    return Err("expected the local drafts".into());
+                };
+                if restart {
+                    assert_eq!(reports, [saved.take().ok_or("missing prior commit")?]);
+                } else {
+                    assert!(reports.is_empty());
+                    saved = Some(create_and_edit(prepared.cache, &commands, &events)?);
+                }
+                worker.finish()?;
+                Ok(ExitCode::SUCCESS)
+            },
+        )?;
+        assert_eq!(exit, ExitCode::SUCCESS);
+        assert!(output.is_empty());
+        assert_eq!(saved.is_none(), restart);
+    }
+    Ok(())
+}
+
 fn prepare(
     name: &str,
 ) -> Result<(std::path::PathBuf, SqliteReferenceCache, Report), Box<dyn std::error::Error>> {
-    let path = std::env::temp_dir().join(format!("{name}-{}.db", std::process::id()));
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("{name}-{}.db", std::process::id()));
     let mut store = SqliteReferenceCache::open(&path)?;
     let key = ReportKey::new(TerminalId(11), TradeSide::Buy, GameEnvironment::Live)?;
     let mut report = store.create_manual(key, Timestamp::from_seconds(1000), Some("4.10.2"))?;

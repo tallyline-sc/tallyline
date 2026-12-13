@@ -7,6 +7,7 @@
 
 pub mod api;
 mod config;
+mod file_metadata;
 mod game_config;
 mod game_log;
 mod game_log_mapping;

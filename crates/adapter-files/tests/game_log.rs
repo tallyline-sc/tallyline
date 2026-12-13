@@ -13,7 +13,7 @@ struct GameDirectory(PathBuf);
 impl GameDirectory {
     fn new() -> std::io::Result<Self> {
         static NEXT: AtomicU64 = AtomicU64::new(0);
-        let path = std::env::temp_dir().join(format!(
+        let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
             "tallyline-witness-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
@@ -32,14 +32,61 @@ impl GameDirectory {
     }
 }
 impl Drop for GameDirectory {
-    #[expect(
-        clippy::unwrap_used,
-        reason = "Cleanup failure must fail the real-filesystem contract test."
-    )]
     fn drop(&mut self) {
-        std::fs::remove_dir_all(&self.0).unwrap();
+        assert!(std::fs::remove_dir_all(&self.0).is_ok());
     }
 }
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_nf_8_r_ocr_20__directories_are_not_game_inputs() -> std::io::Result<()> {
+    for name in ["build_manifest.id", "Game.log"] {
+        let directory = GameDirectory::new()?;
+        if name == "Game.log" {
+            directory.manifest("4.10.197.2878", "sc-alpha-4.10.2")?;
+        }
+        let path = directory.0.join(name);
+        std::fs::create_dir(&path)?;
+        assert_eq!(
+            directory.source().inspect(&enabled()),
+            WitnessSnapshot::Unavailable(WitnessUnavailable::ReadFailure)
+        );
+        assert_eq!(std::fs::read_dir(path)?.count(), 0);
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_nf_8_r_ocr_20__inspection_does_not_follow_links_to_other_inputs() -> std::io::Result<()> {
+    for name in ["build_manifest.id", "Game.log"] {
+        let directory = GameDirectory::new()?;
+        directory.manifest("4.10.197.2878", "sc-alpha-4.10.2")?;
+        std::fs::write(
+            directory.0.join("Game.log"),
+            b"FileVersion: 4.10.197.2878\nBranch: sc-alpha-4.10.2\n",
+        )?;
+        let path = directory.0.join(name);
+        let other = directory.0.join("other");
+        std::fs::rename(&path, &other)?;
+        let original = std::fs::read(&other)?;
+        std::os::unix::fs::symlink(&other, &path)?;
+        assert_eq!(
+            directory.source().inspect(&enabled()),
+            WitnessSnapshot::Unavailable(WitnessUnavailable::ReadFailure)
+        );
+        assert_eq!(std::fs::read_link(path)?, other);
+        assert_eq!(std::fs::read(&other)?, original);
+    }
+    Ok(())
+}
+
 fn enabled() -> GameSettings {
     GameSettings {
         witness: WitnessMode::On,
@@ -199,7 +246,7 @@ fn r_ocr_20__bounded_sources_and_missing_channel_disable_without_disclosing_inpu
     non_snake_case,
     reason = "Requirement tags use a double underscore separator."
 )]
-fn r_ocr_20__evaluation_output_is_allowlisted_and_game_files_remain_byte_exact() {
+fn r_nf_8_r_ocr_20__inspection_and_evaluation_leave_both_game_files_byte_exact() {
     let directory = GameDirectory::new().unwrap();
     directory
         .manifest("4.10.197.2878", "sc-alpha-4.10.2")
@@ -207,7 +254,16 @@ fn r_ocr_20__evaluation_output_is_allowlisted_and_game_files_remain_byte_exact()
     let log = b"FileVersion: 4.10.197.2878\nBranch: sc-alpha-4.10.2\n<2000-01-01T11:59:59.000Z> [Notice] <RequestLocationInventory> Player[SYNTHETIC_PRIVATE_HANDLE] requested inventory for Location[Nyx_Levski]\n<2000-01-01T12:00:00.000Z> [Notice] CEntityComponentCommodityUIProvider::LoadShopInventoryData AddingCommodityBox playerId[SYNTHETIC_PRIVATE_ID] shopName[SCShop_Levski_CargoOffice_Commodities] commodityName[ResourceType.PlasmaFuel] Available Box Sizes: boxSize[1] boxSize[2]\n";
     std::fs::write(directory.0.join("Game.log"), log).unwrap();
     let manifest = std::fs::read(directory.0.join("build_manifest.id")).unwrap();
-    let output = directory.source().evaluate();
+    let source = directory.source();
+    assert_eq!(
+        source.inspect(&GameSettings::default()),
+        WitnessSnapshot::Off
+    );
+    let WitnessSnapshot::Available(facts) = source.inspect(&enabled()) else {
+        panic!("expected the validated witness");
+    };
+    assert_eq!(facts.rows().len(), 1);
+    let output = source.evaluate();
     assert_eq!(output["state"], "on");
     assert_eq!(output["major_minor"], serde_json::json!([4, 10]));
     assert_eq!(

@@ -20,13 +20,22 @@ impl GameLogSource for UnavailableSource {
     non_snake_case,
     reason = "Requirement tags use a double underscore separator."
 )]
-fn r_ocr_20__default_off_never_reads_game_files() {
+fn r_nf_8_r_ocr_20__only_an_enabled_inspection_reads_the_selected_source_once() {
     let source = UnavailableSource(std::cell::Cell::new(0));
-    assert_eq!(
-        inspect_witness(&GameSettings::default(), &source),
-        WitnessSnapshot::Off
-    );
+    let mut settings = GameSettings::default();
+    assert_eq!(inspect_witness(&settings, &source), WitnessSnapshot::Off);
     assert_eq!(source.0.get(), 0);
+
+    settings.witness = tallyline_game::api::model::WitnessMode::On;
+    assert_eq!(
+        inspect_witness(&settings, &source),
+        WitnessSnapshot::Unavailable(tallyline_game::api::model::WitnessUnavailable::ReadFailure)
+    );
+    assert_eq!(source.0.get(), 1);
+
+    settings.witness = tallyline_game::api::model::WitnessMode::Off;
+    assert_eq!(inspect_witness(&settings, &source), WitnessSnapshot::Off);
+    assert_eq!(source.0.get(), 1);
 }
 
 #[test]

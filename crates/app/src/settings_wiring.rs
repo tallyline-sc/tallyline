@@ -190,23 +190,12 @@ fn run(
         layout.data().join("tallyline.db"),
         release_owner,
     )?;
-    let manual_store = tallyline_adapter_storage::api::SqliteReferenceCache::open(
-        layout.data().join("tallyline.db"),
-    )
-    .map_err(io::Error::other)?;
-    let manual_settings = ConfigFile::new(settings_path.clone());
     let manual_context = context.clone();
-    let manual_worker = tallyline_app::api::ManualWorker::start_with_attachments(
-        manual_store,
+    let manual_worker = tallyline_app::api::ManualWorker::start_local(
+        &layout,
         crate::update_wiring::SystemClock,
         manual_incoming,
         outgoing.clone(),
-        tallyline_app::api::ManualAttachmentStorage::new(layout.data().to_owned()),
-        move || {
-            manual_settings
-                .load_game_preferences()
-                .map(|loaded| loaded.settings.environment_mapping)
-        },
         move || wake_up(&manual_context),
     )?;
     let mut settings = SettingsApplication::new(loaded.settings, store);

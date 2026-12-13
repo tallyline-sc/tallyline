@@ -41,12 +41,21 @@ impl GameLogFiles {
         if self.channel.as_os_str().is_empty() {
             return Err(WitnessUnavailable::NotConfigured);
         }
-        let manifest = File::open(self.channel.join("build_manifest.id"))
+        validate_manifest(self.open_input("build_manifest.id", LIMITS.manifest_bytes)?)?;
+        read_log(self.open_input("Game.log", LIMITS.log_bytes)?)
+    }
+
+    fn open_input(&self, name: &str, limit: u64) -> Result<File, WitnessUnavailable> {
+        let path = self.channel.join(name);
+        let entry =
+            std::fs::symlink_metadata(&path).map_err(|_| WitnessUnavailable::ReadFailure)?;
+        check_input(&entry, limit)?;
+        let file = File::open(path).map_err(|_| WitnessUnavailable::ReadFailure)?;
+        let opened = file
+            .metadata()
             .map_err(|_| WitnessUnavailable::ReadFailure)?;
-        validate_manifest(manifest)?;
-        let log = File::open(self.channel.join("Game.log"))
-            .map_err(|_| WitnessUnavailable::ReadFailure)?;
-        read_log(log)
+        check_input(&opened, limit)?;
+        Ok(file)
     }
 }
 impl GameLogSource for GameLogFiles {
@@ -55,15 +64,17 @@ impl GameLogSource for GameLogFiles {
             .map_or_else(WitnessSnapshot::Unavailable, WitnessSnapshot::Available)
     }
 }
-fn validate_manifest(file: File) -> Result<(), WitnessUnavailable> {
-    if file
-        .metadata()
-        .map_err(|_| WitnessUnavailable::ReadFailure)?
-        .len()
-        > LIMITS.manifest_bytes
-    {
+fn check_input(metadata: &std::fs::Metadata, limit: u64) -> Result<(), WitnessUnavailable> {
+    if !metadata.is_file() || crate::file_metadata::linked(metadata) {
+        return Err(WitnessUnavailable::ReadFailure);
+    }
+    if metadata.len() > limit {
         return Err(WitnessUnavailable::InputLimit);
     }
+    Ok(())
+}
+
+fn validate_manifest(file: File) -> Result<(), WitnessUnavailable> {
     let document: serde_json::Value = serde_json::from_reader(file.take(LIMITS.manifest_bytes + 1))
         .map_err(|_| WitnessUnavailable::UnvalidatedBuild)?;
     let data = document
@@ -77,14 +88,6 @@ fn validate_manifest(file: File) -> Result<(), WitnessUnavailable> {
     Ok(())
 }
 fn read_log(file: File) -> Result<WitnessFacts, WitnessUnavailable> {
-    if file
-        .metadata()
-        .map_err(|_| WitnessUnavailable::ReadFailure)?
-        .len()
-        > LIMITS.log_bytes
-    {
-        return Err(WitnessUnavailable::InputLimit);
-    }
     let mut reader = BufReader::new(file.take(LIMITS.log_bytes + 1));
     let mut line = Vec::new();
     let mut parser = LogParser::default();

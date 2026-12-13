@@ -3,30 +3,15 @@
 
 //! Coordinated bootstrap contracts against real config and SQLite files.
 
-use std::path::PathBuf;
+#[path = "support/test_directory.rs"]
+mod test_directory;
 use tallyline_adapter_files::api::StorageLayout;
 use tallyline_adapter_storage::api::SqliteReferenceCache;
 use tallyline_shared_kernel::api::Clock;
 use tallyline_shared_kernel::api::model::Timestamp;
 
-struct TestDirectory(PathBuf);
-impl TestDirectory {
-    fn new() -> std::io::Result<Self> {
-        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
-            "tallyline-bootstrap-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-        ));
-        std::fs::create_dir(&path)?;
-        Ok(Self(path))
-    }
-}
-impl Drop for TestDirectory {
-    fn drop(&mut self) {
-        assert!(std::fs::remove_dir_all(&self.0).is_ok());
-    }
-}
+use test_directory::TestDirectory;
+
 struct FixedClock;
 impl Clock for FixedClock {
     fn now(&self) -> Timestamp {

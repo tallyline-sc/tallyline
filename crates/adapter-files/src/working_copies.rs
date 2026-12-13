@@ -215,22 +215,10 @@ struct CropStamp {
     bytes: u64,
 }
 
-fn linked(metadata: &std::fs::Metadata) -> bool {
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
-        if metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
-            return true;
-        }
-    }
-    metadata.file_type().is_symlink()
-}
-
 fn check_directory(directory: &Path) -> Result<(), WorkingCopyFailure> {
     let metadata =
         std::fs::symlink_metadata(directory).map_err(|_| WorkingCopyFailure::Unavailable)?;
-    if !metadata.is_dir() || linked(&metadata) {
+    if !metadata.is_dir() || crate::file_metadata::linked(&metadata) {
         return Err(WorkingCopyFailure::Unavailable);
     }
     #[cfg(unix)]
@@ -257,7 +245,7 @@ fn checked_metadata(path: &Path) -> Result<std::fs::Metadata, WorkingCopyFailure
     let metadata =
         std::fs::symlink_metadata(path).map_err(|_| WorkingCopyFailure::MissingOrChanged)?;
     if !metadata.is_file()
-        || linked(&metadata)
+        || crate::file_metadata::linked(&metadata)
         || metadata.len() > (HEADER_BYTES + MAX_PIXELS * 4) as u64
     {
         return Err(WorkingCopyFailure::MissingOrChanged);
