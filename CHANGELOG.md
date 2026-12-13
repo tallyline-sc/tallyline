@@ -4,9 +4,11 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Prepare overlapping OCR search windows across the whole desktop. Retry at decoded resolution when inventory labels are missing or small. These steps have synthetic coverage and await integration with the detector (R-OCR-17).
+
 - Report cycles between modules in each workspace library and binary for private module-level `use crate::…` imports.
 
-- Preserve the original submission result and completion time when saving fails. Treat contradictory replies as unknown outcomes requiring review.
+- Preserve the original submission result and completion time when saving fails. Treat contradictory replies as unknown outcomes requiring review (R-SUB-9, R-SUB-11).
 
 - Check the declared public modules of core libraries, the shared kernel’s exported names and the modules in the application entry point in `cargo xtask architecture`.
 

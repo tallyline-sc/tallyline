@@ -3,6 +3,8 @@
 
 //! Raw observations, numeric candidates, supplied panels and local metadata ownership.
 
+mod anchor_raster;
+mod anchor_search;
 pub mod api;
 mod metadata_ownership_session;
 mod numeric_reading;
