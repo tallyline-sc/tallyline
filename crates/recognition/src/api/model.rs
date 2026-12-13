@@ -23,6 +23,8 @@ pub use crate::panel_tone::PanelTone;
 pub use crate::price_token::{PriceGeometry, PriceToken};
 pub use crate::quantity_token::{QuantityBoundary, QuantityLayout, QuantityToken};
 pub use crate::raw_transcription::{RawCard, RawField, RawTranscription};
+pub use crate::shop_frame::ShopSearch;
+pub use crate::shop_profile::ShopProfile;
 pub use crate::text_height::{GlyphSpan, TextSize};
 pub use crate::tone_evidence::{ToneEvidence, ToneRegion};
 pub use crate::tone_profile::{
