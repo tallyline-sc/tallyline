@@ -6,11 +6,13 @@
 use egui_kittest::{Harness, kittest::Queryable};
 use tallyline_game::api::model::GameEnvironment;
 use tallyline_reporting::api::model::{ReleaseBlockReason, Report, ReportId, ReportKey};
-use tallyline_shared_kernel::api::model::{SubmissionMode, TerminalId, Timestamp, TradeSide};
+use tallyline_shared_kernel::api::model::{
+    CommodityId, RowId, SubmissionMode, TerminalId, Timestamp, TradeSide, UexEnvironment,
+};
 use tallyline_submission::api::model::{AccountState, Persistence};
 use tallyline_ui::api::model::{
-    BackgroundEvent, BuildPresentation, SubmissionControl, SubmissionFeedback, SubmissionIntent,
-    SubmissionUpdate,
+    BackgroundEvent, BuildPresentation, GameWitnessView, SubmissionControl, SubmissionFeedback,
+    SubmissionIntent, SubmissionUpdate,
 };
 use tallyline_ui::api::{Catalogue, ShellState, show_submission_controls};
 use tallyline_workflows::api::model::{AppSettings, Theme};
@@ -92,51 +94,15 @@ fn r_sub_8_r_sub_9_r_ui_16__drawn_test_binds_displayed_account_and_passive_snaps
     assert!(harness.state().submission_busy());
     harness
         .state_mut()
-        .receive(BackgroundEvent::SubmissionUpdated(Box::new(
-            SubmissionUpdate {
-                lifecycles: vec![],
-                withdrawals: Default::default(),
-                copy_sources: Default::default(),
-                lifecycle_busy: false,
-                lifecycle_account: None,
-                assessed_at: tallyline_shared_kernel::api::model::Timestamp::from_seconds(0),
-                client_version: None,
-                service_fences: vec![],
-                authenticated_quotas: vec![],
-                jobs: vec![],
-                mappings: vec![],
-                waiting: vec![],
-                reports: vec![report.clone()],
-                feedback: None,
-                background_feedback: None,
-                completed: false,
-            },
-        )));
+        .receive(update(vec![report.clone()], None, false));
     assert!(harness.state().submission_busy());
-    harness
-        .state_mut()
-        .receive(BackgroundEvent::SubmissionUpdated(Box::new(
-            SubmissionUpdate {
-                lifecycles: vec![],
-                withdrawals: Default::default(),
-                copy_sources: Default::default(),
-                lifecycle_busy: false,
-                lifecycle_account: None,
-                assessed_at: tallyline_shared_kernel::api::model::Timestamp::from_seconds(0),
-                client_version: None,
-                service_fences: vec![],
-                authenticated_quotas: vec![],
-                jobs: vec![],
-                mappings: vec![],
-                waiting: vec![],
-                reports: vec![report.clone()],
-                feedback: Some(SubmissionFeedback::Blocked(vec![
-                    ReleaseBlockReason::ObservationAgeUnconfirmed,
-                ])),
-                background_feedback: None,
-                completed: true,
-            },
-        )));
+    harness.state_mut().receive(update(
+        vec![report.clone()],
+        Some(SubmissionFeedback::Blocked(vec![
+            ReleaseBlockReason::ObservationAgeUnconfirmed,
+        ])),
+        true,
+    ));
     assert!(!harness.state().submission_busy());
     assert_eq!(harness.state().manual().selected(), Some(&report));
     assert!(!harness.state().dialogs().about_open());
@@ -150,27 +116,35 @@ fn r_sub_8_r_sub_9_r_ui_16__drawn_test_binds_displayed_account_and_passive_snaps
     );
 }
 
-#[test]
-#[expect(
-    non_snake_case,
-    reason = "Requirement tags use a double underscore separator."
-)]
-fn r_val_8_r_sub_8_r_ui_16__older_row_choice_shows_exact_values_and_keeps_the_failed_test_scope_after_global_mode_changes()
- {
-    use tallyline_shared_kernel::api::model::{CommodityId, UexEnvironment};
-    let mut report = Report::manual(
-        ReportId(2),
-        ReportKey::new(TerminalId(11), TradeSide::Buy, GameEnvironment::Live).unwrap(),
-        Timestamp::from_seconds(900),
-        Some("4.10.2"),
-    )
-    .unwrap();
-    let row = report.add_commodity(CommodityId(42)).unwrap();
-    report
-        .set_price(row, Some("123.45".parse().unwrap()))
-        .unwrap();
-    report.set_stock(row, Some("0".parse().unwrap())).unwrap();
-    report.set_status(row, std::num::NonZeroU8::new(3)).unwrap();
+fn update(
+    reports: Vec<Report>,
+    feedback: Option<SubmissionFeedback>,
+    completed: bool,
+) -> BackgroundEvent {
+    BackgroundEvent::SubmissionUpdated(Box::new(SubmissionUpdate {
+        lifecycles: vec![],
+        withdrawals: Default::default(),
+        copy_sources: Default::default(),
+        lifecycle_busy: false,
+        lifecycle_account: None,
+        assessed_at: Timestamp::from_seconds(0),
+        client_version: None,
+        service_fences: vec![],
+        authenticated_quotas: vec![],
+        jobs: vec![],
+        mappings: vec![],
+        waiting: vec![],
+        reports,
+        feedback,
+        background_feedback: None,
+        completed,
+    }))
+}
+
+fn request_test(
+    report: &Report,
+    catalogue: Catalogue,
+) -> std::io::Result<Harness<'static, ShellState>> {
     let mut shell = ShellState::default();
     shell.receive(BackgroundEvent::SettingsLoaded(AppSettings::default()));
     shell.receive(account("dummy-a"));
@@ -178,8 +152,8 @@ fn r_val_8_r_sub_8_r_ui_16__older_row_choice_shows_exact_values_and_keeps_the_fa
         reports: vec![report.clone()],
         selected: Some(report.id()),
     });
-    let catalogue = Catalogue::english().unwrap();
-    let mut fonts = Some(fonts::font_files().unwrap());
+    let release = catalogue.text("release.test").to_owned();
+    let mut fonts = Some(fonts::font_files()?);
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1000.0, 1200.0))
         .build_ui_state(
@@ -192,7 +166,7 @@ fn r_val_8_r_sub_8_r_ui_16__older_row_choice_shows_exact_values_and_keeps_the_fa
             shell,
         );
     harness.run();
-    harness.get_by_label("Send test through queue").click();
+    harness.get_by_label(&release).click();
     harness.run();
     assert!(matches!(
         harness.state_mut().take_submission_command(),
@@ -201,33 +175,168 @@ fn r_val_8_r_sub_8_r_ui_16__older_row_choice_shows_exact_values_and_keeps_the_fa
             ..
         })
     ));
+    Ok(harness)
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_ui_17__blocked_rows_identify_the_commodity_and_reason_in_each_language() {
+    let (mut report, first) = report_with_row(7, 42).unwrap();
+    report.add_commodity(CommodityId(98)).unwrap();
+    let third = report.add_commodity(CommodityId(56)).unwrap();
+    report.set_stock(third, Some("5".parse().unwrap())).unwrap();
+    for (catalogue, first_label, third_label) in [
+        (
+            Catalogue::english().unwrap(),
+            "Row 1 · Commodity 42",
+            "Row 3 · Commodity 56",
+        ),
+        (
+            Catalogue::german().unwrap(),
+            "Zeile 1 · Ware 42",
+            "Zeile 3 · Ware 56",
+        ),
+    ] {
+        let mut harness = request_test(&report, catalogue.clone()).unwrap();
+        harness.state_mut().receive(update(
+            vec![report.clone()],
+            Some(SubmissionFeedback::Blocked(vec![
+                ReleaseBlockReason::UnknownCommodity(third),
+                ReleaseBlockReason::UnsupportedStock(first),
+            ])),
+            true,
+        ));
+        harness.run();
+        harness.get_by_label(&format!(
+            "{first_label} – {}",
+            catalogue.text("release.stock")
+        ));
+        harness.get_by_label(&format!(
+            "{third_label} – {}",
+            catalogue.text("release.reference")
+        ));
+        assert!(harness.state_mut().take_submission_command().is_none());
+    }
+}
+
+fn older_row(row: RowId) -> ReleaseBlockReason {
+    ReleaseBlockReason::NewerObservationSent {
+        row,
+        observed_at: Timestamp::from_seconds(950),
+    }
+}
+
+fn report_with_row(id: u64, commodity: u32) -> Option<(Report, RowId)> {
+    let mut report = Report::manual(
+        ReportId(id),
+        ReportKey::new(TerminalId(11), TradeSide::Buy, GameEnvironment::Live).ok()?,
+        Timestamp::from_seconds(900),
+        Some("4.10.2"),
+    )
+    .ok()?;
+    let row = report.add_commodity(CommodityId(commodity)).ok()?;
+    report.set_price(row, Some("123.45".parse().ok()?)).ok()?;
+    report.set_stock(row, Some("0".parse().ok()?)).ok()?;
+    report.set_status(row, std::num::NonZeroU8::new(3)).ok()?;
+    Some((report, row))
+}
+
+#[test]
+fn switching_accounts_hides_the_other_accounts_policy_and_history_but_keeps_age() {
+    let (report, row) = report_with_row(7, 42).unwrap();
+    let catalogue = Catalogue::english().unwrap();
+    let policy = catalogue.text("queue.screenshot_required");
+    let mut harness = request_test(&report, catalogue.clone()).unwrap();
+    harness.state_mut().receive(update(
+        vec![report],
+        Some(SubmissionFeedback::Blocked(vec![
+            ReleaseBlockReason::ImageRequired,
+            older_row(row),
+            ReleaseBlockReason::ObservationAgeUnconfirmed,
+        ])),
+        true,
+    ));
+    harness.run();
+    harness.get_by_label(policy);
+    harness.get_by_label("Send older row 1 anyway");
+    harness.state_mut().receive(account("dummy-b"));
+    harness.run();
+    assert!(harness.query_by_label(policy).is_none());
+    assert!(harness.query_by_label("Send older row 1 anyway").is_none());
+    harness.get_by_label("Confirm unchanged observation age");
+    assert!(harness.state_mut().take_submission_command().is_none());
+}
+
+#[test]
+fn release_choices_belong_only_to_the_requested_report_and_version() {
+    let (report, row) = report_with_row(7, 42).unwrap();
+    let (other, second_row) = report_with_row(8, 56).unwrap();
+    assert_eq!(row, second_row);
+    assert_eq!(report.version(), other.version());
+    let mut changed = report.clone();
+    changed.set_price(row, Some("24".parse().unwrap())).unwrap();
+    let mut harness = request_test(&report, Catalogue::english().unwrap()).unwrap();
+    harness.state_mut().receive(update(
+        vec![report.clone(), other.clone()],
+        Some(SubmissionFeedback::Blocked(vec![
+            older_row(row),
+            ReleaseBlockReason::ObservationAgeUnconfirmed,
+        ])),
+        true,
+    ));
+    harness.run();
+    let age = "Confirm unchanged observation age";
+    let override_row = "Send older row 1 anyway";
+    harness.get_by_label(age);
+    harness.get_by_label(override_row);
+    let mut switched = GameWitnessView::default();
+    switched.settings.environment_mapping = switched
+        .settings
+        .environment_mapping
+        .with_environment(GameEnvironment::Live, UexEnvironment::Ptu);
     harness
         .state_mut()
-        .receive(BackgroundEvent::SubmissionUpdated(Box::new(
-            SubmissionUpdate {
-                lifecycles: vec![],
-                withdrawals: Default::default(),
-                copy_sources: Default::default(),
-                lifecycle_busy: false,
-                lifecycle_account: None,
-                assessed_at: tallyline_shared_kernel::api::model::Timestamp::from_seconds(0),
-                client_version: None,
-                service_fences: vec![],
-                authenticated_quotas: vec![],
-                jobs: vec![],
-                mappings: vec![],
-                waiting: vec![],
-                reports: vec![report.clone()],
-                feedback: Some(SubmissionFeedback::Blocked(vec![
-                    ReleaseBlockReason::NewerObservationSent {
-                        row,
-                        observed_at: Timestamp::from_seconds(950),
-                    },
-                ])),
-                background_feedback: None,
-                completed: true,
-            },
-        )));
+        .receive(BackgroundEvent::GameWitnessLoaded(switched));
+    harness.run();
+    assert!(harness.query_by_label(override_row).is_none());
+    harness
+        .state_mut()
+        .receive(BackgroundEvent::GameWitnessLoaded(
+            GameWitnessView::default(),
+        ));
+    harness.run();
+    harness.get_by_label(override_row);
+    for selected in [other, changed] {
+        let id = selected.id();
+        harness.state_mut().receive(BackgroundEvent::ReportsLoaded {
+            reports: vec![selected],
+            selected: Some(id),
+        });
+        harness.run();
+        assert_eq!(harness.state().manual().selected().unwrap().id(), id);
+        assert!(harness.query_by_label(override_row).is_none());
+        assert!(harness.query_by_label(age).is_none());
+        assert!(harness.state_mut().take_submission_command().is_none());
+    }
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_val_8_r_sub_8_r_ui_16__older_row_choice_shows_exact_values_and_keeps_the_failed_test_scope_after_global_mode_changes()
+ {
+    let (report, row) = report_with_row(2, 42).unwrap();
+    let mut harness = request_test(&report, Catalogue::english().unwrap()).unwrap();
+    harness.state_mut().receive(update(
+        vec![report.clone()],
+        Some(SubmissionFeedback::Blocked(vec![older_row(row)])),
+        true,
+    ));
     harness.state_mut().receive(BackgroundEvent::SettingsLoaded(
         AppSettings::default().with_submission_mode(Some(SubmissionMode::Production)),
     ));
@@ -263,26 +372,7 @@ fn r_val_8_r_sub_8_r_ui_16__older_row_choice_shows_exact_values_and_keeps_the_fa
 )]
 fn r_sub_4_r_ui_16__committed_split_shows_two_released_reports_without_opening_a_dialog() {
     let mut shell = ShellState::default();
-    shell.receive(BackgroundEvent::SubmissionUpdated(Box::new(
-        tallyline_ui::api::model::SubmissionUpdate {
-            lifecycles: vec![],
-            withdrawals: Default::default(),
-            copy_sources: Default::default(),
-            lifecycle_busy: false,
-            lifecycle_account: None,
-            assessed_at: Timestamp::from_seconds(200),
-            client_version: None,
-            service_fences: vec![],
-            authenticated_quotas: vec![],
-            jobs: vec![],
-            waiting: vec![],
-            mappings: vec![],
-            reports: vec![],
-            completed: true,
-            background_feedback: None,
-            feedback: Some(tallyline_ui::api::model::SubmissionFeedback::Split),
-        },
-    )));
+    shell.receive(update(vec![], Some(SubmissionFeedback::Split), true));
     let catalogue = Catalogue::english().unwrap();
     let mut fonts = Some(fonts::font_files().unwrap());
     let mut harness = Harness::builder().build_ui_state(

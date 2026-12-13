@@ -472,3 +472,93 @@ fn quota_at_the_attempt_limit_needs_review_even_without_retry_permission() {
     assert!(harness.query_by_label("Review queue: 1").is_none());
     assert!(harness.query_by_label("Cancel submission 1").is_none());
 }
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_ui_17_q_automated_r_ui_17a_q_tree__unknown_delivery_is_a_stable_passive_notice() {
+    use egui::accesskit::Live;
+    use egui_kittest::kittest::NodeT;
+
+    let mut harness = super::shell(egui::vec2(1000.0, 800.0)).unwrap();
+    let sending = queued(42)
+        .unwrap()
+        .begin(Timestamp::from_seconds(110), PayloadHash::new([1; 32]))
+        .unwrap();
+    let unknown = completed(42, SubmissionResult::Unknown).unwrap();
+    let second = completed(43, SubmissionResult::Unknown).unwrap();
+    let historic = completed(44, SubmissionResult::Unknown).unwrap();
+    let snapshot = |jobs| BackgroundEvent::SubmissionUpdated(Box::new(update(jobs)));
+    let message = "The outcome of submission 42 is unknown. Check the receipt in the queue.";
+    let other = "The outcome of submission 43 is unknown. Check the receipt in the queue.";
+    let history = "The outcome of submission 44 is unknown. Check the receipt in the queue.";
+    harness.state_mut().shell.receive(snapshot(vec![
+        sending.clone(),
+        queued(43).unwrap(),
+        historic,
+    ]));
+    harness.run();
+    harness.get_by_label("Search terminals").focus();
+    harness.run();
+    assert!(harness.query_by_label(message).is_none());
+    assert!(harness.query_by_label(history).is_none());
+    harness
+        .state_mut()
+        .shell
+        .receive(snapshot(vec![unknown.clone()]));
+    harness.run();
+    let notice = harness.get_by_label(message);
+    let initial = notice.accesskit_node().id();
+    assert_eq!(notice.accesskit_node().live(), Live::Polite);
+    assert!(harness.get_by_label("Search terminals").is_focused());
+    harness
+        .state_mut()
+        .shell
+        .receive(snapshot(vec![unknown.clone(), sending, second]));
+    harness.run();
+    assert_eq!(harness.get_by_label(message).accesskit_node().id(), initial);
+    let other_id = harness.get_by_label(other).accesskit_node().id();
+    assert_ne!(other_id, initial);
+    let resolved = unknown
+        .resolve_delivery(SubmissionResolutionAction::Decision {
+            decision: ReceiptDecision::Received,
+            at: Timestamp::from_seconds(118),
+        })
+        .unwrap();
+    harness.state_mut().shell.receive(snapshot(vec![resolved]));
+    harness.run();
+    assert!(harness.query_by_label(message).is_none());
+    assert_eq!(harness.get_by_label(other).accesskit_node().id(), other_id);
+    assert!(harness.get_by_label("Search terminals").is_focused());
+    assert_eq!(harness.state().shell.view(), View::Reference);
+    assert!(
+        harness
+            .state_mut()
+            .shell
+            .take_submission_command()
+            .is_none()
+    );
+    assert!(harness.state().commands.is_empty());
+}
+
+#[test]
+fn the_first_result_after_an_empty_snapshot_can_already_need_review() {
+    let mut harness = super::shell(egui::vec2(1000.0, 800.0)).unwrap();
+    let shell = &mut harness.state_mut().shell;
+    shell.receive(BackgroundEvent::SubmissionUpdated(Box::new(update(vec![]))));
+    shell.receive(BackgroundEvent::SubmissionUpdated(Box::new(update(vec![
+        completed(42, SubmissionResult::Unknown).unwrap(),
+    ]))));
+    harness.run();
+    harness
+        .get_by_label("The outcome of submission 42 is unknown. Check the receipt in the queue.");
+    assert!(
+        harness
+            .state_mut()
+            .shell
+            .take_submission_command()
+            .is_none()
+    );
+}

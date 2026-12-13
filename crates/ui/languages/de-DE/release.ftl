@@ -1,4 +1,5 @@
 release-title = Bericht freigeben
+release-blocked_row = Zeile { $row } · Ware { $commodity } – { $reason }
 release-full_gate = Bei der Freigabe prüft Tallyline alle Zeilen, die aktuellen Entscheidungen, den Beobachtungszeitpunkt, das Konto und die privaten Nachweise erneut. Testläufe nutzen dieselbe Warteschlange.
 release-manual = Bericht im angezeigten Modus freigeben
 release-test = Test über Warteschlange senden

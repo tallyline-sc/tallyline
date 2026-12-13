@@ -98,9 +98,17 @@ pub(crate) fn notices(
         .max_height(ui.available_height() * crate::shell_metrics::NOTICE_HEIGHT_FRACTION)
         .show(ui, |ui| {
             crate::api::show_submission_account_choice(ui, state, catalogue);
+            for job in state.submission.queue.unknown_notices() {
+                let id = ui.make_persistent_id(("unknown-delivery", job.0));
+                ui.scope_builder(egui::UiBuilder::new().scope_id(id), |ui| {
+                    let notice = ui.label(catalogue.queue_job(Message::QueueUnknownNotice, job));
+                    ui.ctx()
+                        .accesskit_node_builder(notice.id, |node| node.set_live(Live::Polite));
+                });
+            }
             if let Some(feedback) = &state.submission.background_feedback {
                 ui.label(catalogue.label(Message::QueueActionRequired));
-                crate::submission_feedback::show(ui, feedback, catalogue);
+                crate::submission_feedback::show(ui, feedback, None, catalogue);
             }
             commands.extend(crate::updates::notice(ui, state, catalogue));
             if let Some(notice) = state.notice() {

@@ -29,6 +29,7 @@ queue-test_succeeded = Testlauf erfolgreich
 queue-submitted = Übermittelt
 queue-partial = Teilweise angenommen
 queue-unknown = Ergebnis unbekannt
+queue-unknown_notice = Das Ergebnis von Übermittlung { $job } ist unbekannt. Prüfe den Eingang in der Warteschlange.
 queue-returned = Zurück im Entwurf
 queue-cancelled = Abgebrochen
 queue-rows = Zeilen

@@ -16,6 +16,9 @@ release-confirm_age = Confirm unchanged observation age
 # Report release. A stale release request must be reviewed again.
 release-changed = The displayed account, Report or settings changed. Review the current state before trying again.
 
+# Report release. $row identifies the local row, $commodity is its UEX ID and $reason is the translated warning.
+release-blocked_row = Row { $row } · Commodity { $commodity } – { $reason }
+
 # Report release. Incomplete numeric rows or outstanding decisions prevent release.
 release-numeric = Complete every entered row and confirm all required numerical decisions in review.
 

@@ -47,6 +47,7 @@ pub(crate) struct AttachmentEditor {
     pub(crate) source: String,
     pub(crate) rectangle: [u32; 4],
     pub(crate) time: String,
+    pub(crate) invalid_time: bool,
     pub(crate) preview: Option<ManualAttachmentPreview>,
     pub(crate) preview_report: Option<ReportId>,
     pub(crate) image: Option<crate::attachment_image::AttachmentImage>,
@@ -56,6 +57,8 @@ pub(crate) struct AttachmentEditor {
 }
 impl AttachmentEditor {
     pub(crate) fn clear_preview(&mut self) {
+        self.time.clear();
+        self.invalid_time = false;
         self.preview = None;
         self.image = None;
         self.preview_report = None;
@@ -82,6 +85,7 @@ impl crate::manual_editor::ManualEditor {
                     .attachment()
                     .is_some_and(|value| value.binding() == preview.binding())
         }) {
+            self.attachment.invalid_time = false;
             self.attachment.time = self
                 .selected()
                 .map(|report| report.observed_at().seconds().to_string())

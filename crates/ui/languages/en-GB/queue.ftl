@@ -91,6 +91,9 @@ queue-partial = Partially accepted
 # Submission queue. The request may have been processed. Do not imply failure.
 queue-unknown = Outcome unknown
 
+# Global submission notice. $job is the local job ID. Ask the user to check whether UEX received it.
+queue-unknown_notice = The outcome of submission { $job } is unknown. Check the receipt in the queue.
+
 # Submission queue. The Report needs a new review and release.
 queue-returned = Returned to Draft
 

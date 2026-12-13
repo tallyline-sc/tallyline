@@ -214,3 +214,56 @@ fn r_man_5_r_sub_7__both_scrolled_seams_meet_at_the_last_visible_pixel() {
     assert!(viewport.contains_rect(*corner));
     assert!(harness.state_mut().manual_mut().take_command().is_none());
 }
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_ui_17_q_automated_r_ui_17a_q_tree__invalid_capture_time_is_linked_until_corrected() {
+    use egui::accesskit::{Invalid, Live, Role};
+    use egui_kittest::kittest::NodeT;
+    use tallyline_reporting::api::AttachmentEdit;
+    use tallyline_shared_kernel::api::model::Timestamp;
+
+    for catalogue in [Catalogue::english().unwrap(), Catalogue::german().unwrap()] {
+        let mut harness = editor(prepared(4, 2).unwrap(), &catalogue).unwrap();
+        harness.run();
+        let label = catalogue.text("attachment.time_input");
+        let confirm = catalogue.text("attachment.confirm_time");
+        let message = catalogue.text("attachment.invalid_time");
+        for invalid in ["later", "101", "18446744073709551616"] {
+            harness
+                .get_by_role_and_label(Role::TextInput, label)
+                .set_text_value_accesskit(invalid);
+            harness.run();
+            harness.get_by_label(confirm).click();
+            harness.run();
+            assert!(harness.state_mut().manual_mut().take_command().is_none());
+            let input = harness.get_by_role_and_label(Role::TextInput, label);
+            let node = input.accesskit_node().data();
+            assert_eq!(node.invalid(), Some(Invalid::True));
+            let error_id = node.error_message().expect("Linked capture time error");
+            let error = harness.query_by(|n| n.locate().0 == error_id).unwrap();
+            assert_eq!(error.accesskit_node().value().as_deref(), Some(message));
+            assert_eq!(error.accesskit_node().live(), Live::Polite);
+            input.set_text_value_accesskit("80");
+            harness.run();
+            let input = harness.get_by_role_and_label(Role::TextInput, label);
+            let node = input.accesskit_node().data();
+            assert!(node.invalid().is_none());
+            assert!(node.error_message().is_none());
+            assert!(harness.query_by_label(message).is_none());
+            assert!(harness.state_mut().manual_mut().take_command().is_none());
+        }
+        harness.get_by_label(confirm).click();
+        harness.run();
+        let Some(ManualCommand::Attachment(command)) =
+            harness.state_mut().manual_mut().take_command()
+        else {
+            panic!("Expected explicit time confirmation");
+        };
+        assert!(matches!(command.action,
+            ManualAttachmentAction::Edit(AttachmentEdit::ConfirmTime(time)) if time == Timestamp::from_seconds(80)));
+    }
+}

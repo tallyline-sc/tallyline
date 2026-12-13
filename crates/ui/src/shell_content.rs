@@ -50,9 +50,7 @@ pub(crate) fn show(
                 crate::control_focus::reveal(ui, &test.header_response);
             }
             View::Queue => {
-                if let Some(feedback) = &state.submission.feedback {
-                    crate::submission_feedback::show(ui, feedback, catalogue);
-                }
+                state.show_submission_feedback(ui, catalogue);
                 let theme =
                     crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
                 let command = ui

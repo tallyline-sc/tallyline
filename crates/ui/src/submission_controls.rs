@@ -6,10 +6,25 @@
 use crate::api::model::{QueueCommand, SubmissionControl, SubmissionFeedback, SubmissionIntent};
 use crate::api::{Catalogue, ShellState};
 use crate::catalogue::Message;
-use tallyline_shared_kernel::api::model::SubmissionMode;
+use tallyline_reporting::api::model::{NewerObservationEvidence, ReleaseBlockReason, ReportId};
+use tallyline_shared_kernel::api::model::{SubmissionMode, UexEnvironment};
 use tallyline_submission::api::model::{
     AccountState, SubmissionApplicationError, SubmissionRepositoryError,
 };
+
+struct ReleaseScope {
+    report: ReportId,
+    version: u64,
+    account: String,
+    mode: SubmissionMode,
+    environment: UexEnvironment,
+}
+
+impl ReleaseScope {
+    fn matches_account(&self, account: &AccountState) -> bool {
+        matches!(account, AccountState::Validated { username, .. } if username == &self.account)
+    }
+}
 
 #[derive(Default)]
 pub(crate) struct SubmissionControlState {
@@ -18,7 +33,7 @@ pub(crate) struct SubmissionControlState {
     pub(crate) busy: bool,
     pub(crate) cancel: Option<(tallyline_submission::api::model::JobId, u64)>,
     pub(crate) release_build: bool,
-    pub(crate) scope: Option<(String, SubmissionMode)>,
+    scope: Option<ReleaseScope>,
     pub(crate) queue: crate::api::model::SubmissionQueue,
     pub(crate) feedback: Option<crate::api::model::SubmissionFeedback>,
     pub(crate) background_feedback: Option<crate::api::model::SubmissionFeedback>,
@@ -221,6 +236,7 @@ impl ShellState {
             ),
         };
         self.submission.pending = Some(control);
+        self.submission.scope = None;
         self.submission.cancel = Some((id, expected_revision));
         self.submission.busy = true;
         self.submission.feedback = None;
@@ -245,12 +261,61 @@ impl ShellState {
             SubmissionIntent::Manual(mode) => mode,
             SubmissionIntent::OnboardingTest => SubmissionMode::DryRun,
         };
-        self.submission.scope = Some((username.clone(), mode));
+        self.submission.scope = Some(ReleaseScope {
+            report: report.id(),
+            version: report.version(),
+            account: username.clone(),
+            mode,
+            environment: self
+                .game_witness()
+                .settings
+                .environment_mapping
+                .environment(report.key().environment()),
+        });
         self.submission.pending = Some(command);
         self.submission.busy = true;
         self.manual_mut().busy = true;
         self.submission.feedback = None;
     }
+    fn release_scope(&self) -> Option<&ReleaseScope> {
+        let report = self.manual().selected()?;
+        self.submission.scope.as_ref().filter(|scope| {
+            scope.report == report.id()
+                && scope.version == report.version()
+                && scope.environment
+                    == self
+                        .game_witness()
+                        .settings
+                        .environment_mapping
+                        .environment(report.key().environment())
+        })
+    }
+
+    pub(crate) fn show_submission_feedback(&self, ui: &mut egui::Ui, catalogue: &Catalogue) {
+        if let Some(feedback) = self.submission_feedback() {
+            let scope = self.release_scope();
+            if let SubmissionFeedback::Blocked(blocks) = feedback
+                && scope.is_some_and(|scope| !scope.matches_account(self.credentials().account()))
+            {
+                ui.label(catalogue.label(Message::ReleaseChanged));
+                if blocks.contains(&ReleaseBlockReason::ObservationAgeUnconfirmed) {
+                    ui.label(catalogue.label(Message::QueueAgeUnconfirmed));
+                }
+                return;
+            }
+            let report = scope.and_then(|_| self.manual().selected());
+            crate::submission_feedback::show(ui, feedback, report, catalogue);
+        }
+    }
+
+    fn submission_feedback(&self) -> Option<&SubmissionFeedback> {
+        self.submission.feedback.as_ref().filter(|feedback| {
+            !matches!(feedback, SubmissionFeedback::Blocked(_))
+                || self.submission.scope.is_none()
+                || self.release_scope().is_some()
+        })
+    }
+
     fn can_release(&self) -> bool {
         !self.submission.busy
             && self.ready()
@@ -262,7 +327,7 @@ impl ShellState {
 }
 /// Draws fixed-source release and test actions without claiming numerical or historical readiness.
 pub fn show_submission_controls(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
-    if state.manual().selected().is_none() && state.submission.feedback.is_none() {
+    if state.manual().selected().is_none() && state.submission_feedback().is_none() {
         return;
     }
     ui.separator();
@@ -270,10 +335,8 @@ pub fn show_submission_controls(ui: &mut egui::Ui, state: &mut ShellState, catal
     let theme = crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
     crate::api::show_submission_mode(ui, state.submission_mode(), catalogue, theme);
     ui.label(catalogue.label(Message::ReleaseFullGate));
-    if let Some(feedback) = &state.submission.feedback {
-        crate::submission_feedback::show(ui, feedback, catalogue);
-    }
-    let Some(report) = state.manual().selected().cloned() else {
+    state.show_submission_feedback(ui, catalogue);
+    let Some(report) = state.manual().selected() else {
         return;
     };
     ui.label(
@@ -309,9 +372,28 @@ pub fn show_submission_controls(ui: &mut egui::Ui, state: &mut ShellState, catal
             state.release_intent(SubmissionIntent::OnboardingTest);
         }
     });
-    show_newer_choices(ui, state, &report, catalogue);
-    let needs_age = matches!(&state.submission.feedback, Some(crate::api::model::SubmissionFeedback::Blocked(blocks)) if blocks.contains(&tallyline_reporting::api::model::ReleaseBlockReason::ObservationAgeUnconfirmed));
-    if needs_age
+    if let Some(command) = decision(ui, state, catalogue) {
+        state.submission.pending = Some(command);
+        state.submission.busy = true;
+        state.manual_mut().busy = true;
+    }
+}
+
+fn decision(
+    ui: &mut egui::Ui,
+    state: &ShellState,
+    catalogue: &Catalogue,
+) -> Option<SubmissionControl> {
+    let scope = state.release_scope()?;
+    let SubmissionFeedback::Blocked(blocks) = state.submission.feedback.as_ref()? else {
+        return None;
+    };
+    if scope.matches_account(state.credentials().account())
+        && let Some(choice) = newer_decision(ui, state, scope, blocks, catalogue)
+    {
+        return Some(choice);
+    }
+    if blocks.contains(&ReleaseBlockReason::ObservationAgeUnconfirmed)
         && ui
             .add_enabled(
                 !state.submission.busy && !state.manual().busy && !state.manual().inputs_pending(),
@@ -321,44 +403,31 @@ pub fn show_submission_controls(ui: &mut egui::Ui, state: &mut ShellState, catal
             )
             .clicked()
     {
-        state.submission.pending = Some(SubmissionControl::ConfirmAge {
-            id: report.id(),
-            expected: report.version(),
+        return Some(SubmissionControl::ConfirmAge {
+            id: scope.report,
+            expected: scope.version,
         });
-        state.submission.busy = true;
-        state.manual_mut().busy = true;
     }
+    None
 }
 
-fn show_newer_choices(
+fn newer_decision(
     ui: &mut egui::Ui,
-    state: &mut ShellState,
-    report: &tallyline_reporting::api::model::Report,
+    state: &ShellState,
+    scope: &ReleaseScope,
+    blocks: &[ReleaseBlockReason],
     catalogue: &Catalogue,
-) {
-    let Some((account, mode)) = state.submission.scope.clone() else {
-        return;
-    };
-    let Some(crate::api::model::SubmissionFeedback::Blocked(blocks)) = &state.submission.feedback
-    else {
-        return;
-    };
-    let choices = blocks
-        .iter()
-        .filter_map(|block| {
-            if let tallyline_reporting::api::model::ReleaseBlockReason::NewerObservationSent {
-                row,
-                observed_at,
-            } = block
-            {
-                Some((*row, *observed_at))
-            } else {
-                None
-            }
-        })
-        .collect::<Vec<_>>();
-    for (id, observed_at) in choices {
-        let Some(row) = report.rows().iter().find(|row| row.id() == id) else {
+) -> Option<SubmissionControl> {
+    let report = state.manual().selected()?;
+    for block in blocks {
+        let ReleaseBlockReason::NewerObservationSent {
+            row: id,
+            observed_at,
+        } = block
+        else {
+            continue;
+        };
+        let Some(row) = report.rows().iter().find(|row| row.id() == *id) else {
             continue;
         };
         let (Some(price), Some(stock), Some(status)) = (row.price(), row.stock(), row.status())
@@ -381,19 +450,18 @@ fn show_newer_choices(
         ui.label(format!(
             "{} {}",
             catalogue.label(Message::ReleaseNewestObservation),
-            crate::attachment_views::format_time(observed_at, catalogue)
+            crate::attachment_views::format_time(*observed_at, catalogue)
         ));
         ui.label(format!(
             "{} {}",
             catalogue.label(Message::ReleaseAccountValue),
-            account
+            scope.account
         ));
         let theme = crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
-        crate::api::show_submission_mode(ui, mode, catalogue, theme);
-        let same_account = matches!(state.credentials().account(),AccountState::Validated {username,..} if username == &account);
+        crate::api::show_submission_mode(ui, scope.mode, catalogue, theme);
         if ui
             .add_enabled(
-                state.can_release() && same_account,
+                state.can_release(),
                 egui::Button::new(tallyline_egui::button_text(format!(
                     "{} {} {}",
                     catalogue.label(Message::ReleaseOlderPrefix),
@@ -402,27 +470,20 @@ fn show_newer_choices(
                 ))),
             )
             .clicked()
+            && let Ok(evidence) = NewerObservationEvidence::new(
+                &scope.account,
+                scope.mode,
+                scope.environment,
+                *observed_at,
+            )
         {
-            let environment = state
-                .game_witness()
-                .settings
-                .environment_mapping
-                .environment(report.key().environment());
-            if let Ok(evidence) = tallyline_reporting::api::model::NewerObservationEvidence::new(
-                &account,
-                mode,
-                environment,
-                observed_at,
-            ) {
-                state.submission.pending = Some(SubmissionControl::ConfirmNewer {
-                    id: report.id(),
-                    expected: report.version(),
-                    row: id,
-                    evidence,
-                });
-                state.submission.busy = true;
-                state.manual_mut().busy = true;
-            }
+            return Some(SubmissionControl::ConfirmNewer {
+                id: scope.report,
+                expected: scope.version,
+                row: *id,
+                evidence,
+            });
         }
     }
+    None
 }

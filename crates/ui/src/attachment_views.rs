@@ -102,37 +102,53 @@ pub fn show_manual_attachment_editor(
             if let Some(edit) = edit {
                 queue(state, edit);
             }
-            ui.label(catalogue.label(Message::AttachmentTimeInput));
-            let label = catalogue.label(Message::AttachmentTimeInput);
-            ui.add(
-                egui::TextEdit::singleline(&mut state.manual_mut().attachment.time)
-                    .id_salt("attachment-time"),
-            )
-            .widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, label));
-            if ui
-                .button(tallyline_egui::button_text(
-                    catalogue.label(Message::AttachmentConfirmTime),
-                ))
-                .clicked()
-            {
-                match state.manual().attachment.time.trim().parse::<u64>() {
-                    Ok(seconds) if Timestamp::from_seconds(seconds) <= report.observed_at() => {
-                        queue(
-                            state,
-                            ManualAttachmentAction::Edit(AttachmentEdit::ConfirmTime(
-                                Timestamp::from_seconds(seconds),
-                            )),
-                        )
-                    }
-                    Ok(_) | Err(_) => {
-                        state.manual_mut().notice = Some(Message::AttachmentInvalidTime)
-                    }
-                }
-            }
+            observation_time(ui, state, catalogue, report.observed_at());
             preview(ui, state, catalogue);
         }
     });
 }
+
+fn observation_time(
+    ui: &mut egui::Ui,
+    state: &mut ShellState,
+    catalogue: &Catalogue,
+    latest: Timestamp,
+) {
+    let label = catalogue.label(Message::AttachmentTimeInput);
+    ui.label(label);
+    let editor = &mut state.manual_mut().attachment;
+    let input = ui.add(egui::TextEdit::singleline(&mut editor.time).id_salt("attachment-time"));
+    input.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, input.enabled(), label));
+    crate::control_focus::reveal(ui, &input);
+    let confirm = ui.button(tallyline_egui::button_text(
+        catalogue.label(Message::AttachmentConfirmTime),
+    ));
+    crate::control_focus::reveal(ui, &confirm);
+    if !confirm.clicked() && !editor.invalid_time {
+        return;
+    }
+    let time = editor
+        .time
+        .trim()
+        .parse::<u64>()
+        .ok()
+        .map(Timestamp::from_seconds);
+    let Some(time) = time.filter(|time| *time <= latest) else {
+        editor.invalid_time = true;
+        let theme = crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
+        crate::manual_input::Issue::new(input.id, Message::AttachmentInvalidTime)
+            .show(ui, catalogue, theme, None);
+        return;
+    };
+    editor.invalid_time = false;
+    if confirm.clicked() {
+        queue(
+            state,
+            ManualAttachmentAction::Edit(AttachmentEdit::ConfirmTime(time)),
+        );
+    }
+}
+
 fn policy(
     ui: &mut egui::Ui,
     state: &mut ShellState,

@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Identify blocked rows and their commodities in both interface languages. Keep review actions bound to the selected Draft and destination. Explain invalid screenshot times at the field and show newly uncertain submissions without taking focus (R-VAL-8, R-UI-16, R-UI-17, R-UI-17a).
+
 - Use both inventory headings to mask the terminal header before filtering preview crops. Conflicting positions block the preview. Full-size privacy confirmation remains mandatory (R-SUB-7).
 - Locate the first inventory field alongside the shop. If a frame is missing, keep the measured side and offer separate profile geometry for a mandatory privacy preview (R-OCR-2, R-SUB-7).
 - Fit the shop frame from the inventory title and nearby edges. Ambiguous titles and unsupported borders leave the frame unresolved (R-OCR-2, R-OCR-17).

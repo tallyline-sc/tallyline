@@ -51,10 +51,7 @@ impl Input {
             ui.data_mut(|data| data.insert_temp(marker, true));
         }
         frame.invalid = true;
-        Some(Issue {
-            field: self.id,
-            message,
-        })
+        Some(Issue::new(self.id, message))
     }
 }
 
@@ -64,6 +61,10 @@ pub(crate) struct Issue {
 }
 
 impl Issue {
+    pub(crate) fn new(field: egui::Id, message: Message) -> Self {
+        Self { field, message }
+    }
+
     pub(crate) fn show(
         self,
         ui: &mut egui::Ui,

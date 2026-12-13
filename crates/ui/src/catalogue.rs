@@ -146,6 +146,14 @@ impl Catalogue {
         self.format(message, &args)
     }
 
+    pub(crate) fn blocked_row(&self, row: RowId, commodity: CommodityId, reason: &str) -> String {
+        let mut args = FluentArgs::new();
+        args.set("row", row.0.to_string());
+        args.set("commodity", commodity.0.to_string());
+        args.set("reason", reason);
+        self.format(Message::ReleaseBlockedRow, &args)
+    }
+
     pub(crate) fn queue_job(&self, message: Message, job: JobId) -> String {
         let mut args = FluentArgs::new();
         args.set("job", job.0.to_string());
