@@ -323,6 +323,12 @@ The original job remains cancelled in history with its complete original snapsho
 Corrected 2026-11-06: the explicit mixed-cooldown split is implemented in source under database schema 15/configuration 6. Native visual and approved real-service acceptance remain separate; see [the source checkpoint](../submission-queue.md#explicit-mixed-cooldown-split-checkpoint---2026-11-06).
 
 
+## When copying is unavailable
+
+If a Report includes a screenshot, Tallyline checks its private image region before offering a copy. A missing or damaged region hides the copy action and clears any selected rows. If you have a backup, restore the exact private working copy. Tallyline checks again automatically. You may need to wait a minute if the file size and modification time stayed the same. Choose the rows again once the action returns.
+
+Tallyline checks the region again when you activate the action. If that check fails, no Draft is created. Reports entered without an image can still be copied when their submission outcome allows it. A copy keeps the original observation time and needs fresh approval before sending.
+
 ## Copy a permanently refused Report
 
 Corrected 2026-11-07: when a permanent refusal asks you to review a suspected client defect, **Duplicate as new Draft** creates one separate Report for correction and review. The original refusal and attempts stay in history with a link to the new Draft. Its observation time, captured game version, values and optional faction affinity stay the same. Review the new Draft and renew its approvals and screenshot preview/working copy before release. Copying does not resend the original.

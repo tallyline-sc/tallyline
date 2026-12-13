@@ -30,7 +30,7 @@ fn r_sub_9_r_nf_11__received_unknown_resolution_commits_and_reopens_without_rewr
         PayloadHash, ReceiptDecision, SubmissionCommand, SubmissionResolutionAction,
     };
     use tallyline_workflows::api::ManualReleaseStore;
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-unknown-received-{}.db",
         std::process::id()
     ));
@@ -123,7 +123,7 @@ fn r_sub_9__not_received_retains_origin_and_explicit_duplicate_creates_a_fresh_u
         PayloadHash, ReceiptDecision, SubmissionCommand, SubmissionResolutionAction,
     };
     use tallyline_workflows::api::{ManualReleaseStore, ResolutionDraftStore};
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-unknown-duplicate-{}.db",
         std::process::id()
     ));
@@ -150,7 +150,8 @@ fn r_sub_9__not_received_retains_origin_and_explicit_duplicate_creates_a_fresh_u
             .duplicate_resolved(
                 unknown.state().id(),
                 unknown.state().revision(),
-                Timestamp::from_seconds(1002)
+                Timestamp::from_seconds(1002),
+                None
             )
             .is_err()
     );
@@ -172,7 +173,8 @@ fn r_sub_9__not_received_retains_origin_and_explicit_duplicate_creates_a_fresh_u
             .duplicate_resolved(
                 not_received.state().id(),
                 not_received.state().revision(),
-                Timestamp::from_seconds(1003)
+                Timestamp::from_seconds(1003),
+                None
             )
             .is_err()
     );
@@ -191,6 +193,7 @@ fn r_sub_9__not_received_retains_origin_and_explicit_duplicate_creates_a_fresh_u
         not_received.state().id(),
         not_received.state().revision(),
         Timestamp::from_seconds(1003),
+        None,
     );
     assert!(
         duplicated.is_ok(),
@@ -222,7 +225,8 @@ fn r_sub_9__not_received_retains_origin_and_explicit_duplicate_creates_a_fresh_u
             .duplicate_resolved(
                 duplicated.origin.id(),
                 duplicated.origin.revision(),
-                Timestamp::from_seconds(1004)
+                Timestamp::from_seconds(1004),
+                None
             )
             .is_err()
     );
@@ -251,7 +255,7 @@ fn r_sub_9__verified_unknown_receipt_updates_report_and_reopens_without_fabricat
         VerifiedUexReport,
     };
     use tallyline_workflows::api::ManualReleaseStore;
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-unknown-verified-{}.db",
         std::process::id()
     ));
@@ -377,7 +381,7 @@ fn r_sub_9__overlapping_three_row_windows_count_unique_coverage_and_preserve_par
         SubmissionResult, VerifiedUexReport,
     };
     use tallyline_workflows::api::ManualReleaseStore;
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-overlapping-unknown-{}.db",
         std::process::id()
     ));
@@ -511,7 +515,7 @@ fn r_sub_9__late_positive_origin_evidence_blocks_release_of_its_existing_duplica
     use tallyline_workflows::api::{
         ManualReleaseStore, ResolutionDraftStore, SubmissionQueueStore,
     };
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-unknown-duplicate-conflict-{}.db",
         std::process::id()
     ));
@@ -549,6 +553,7 @@ fn r_sub_9__late_positive_origin_evidence_blocks_release_of_its_existing_duplica
             decided.state().id(),
             decided.state().revision(),
             Timestamp::from_seconds(1003),
+            None,
         )
         .unwrap();
     let proof = VerifiedUexReport::from_lookup_at(
@@ -613,7 +618,7 @@ fn r_sub_9__late_positive_origin_evidence_refuses_write_ahead_for_an_already_que
     use tallyline_workflows::api::{
         ManualReleaseStore, ResolutionDraftStore, SubmissionQueueStore,
     };
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-unknown-queued-duplicate-conflict-{}.db",
         std::process::id()
     ));
@@ -651,6 +656,7 @@ fn r_sub_9__late_positive_origin_evidence_refuses_write_ahead_for_an_already_que
             decided.state().id(),
             decided.state().revision(),
             Timestamp::from_seconds(1003),
+            None,
         )
         .unwrap();
     let reviewer = ManualReviewer::new(
@@ -735,7 +741,7 @@ fn r_sub_9_r_sub_11__received_decision_preserves_account_fence_and_repeated_chec
     };
     use tallyline_submission::api::{SubmissionJobRepository, SubmissionServiceFenceRepository};
     use tallyline_workflows::api::ManualReleaseStore;
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-unknown-account-history-{}.db",
         std::process::id()
     ));
@@ -856,7 +862,7 @@ fn r_sub_9_r_sub_4_r_nf_11__partial_positive_resolution_is_atomic_durable_and_up
         VerifiedUexReport,
     };
     use tallyline_workflows::api::ManualReleaseStore;
-    let path = std::env::temp_dir().join(format!(
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-partial-positive-{}.db",
         std::process::id()
     ));

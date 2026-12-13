@@ -124,7 +124,8 @@ fn r_sub_9_r_nf_11__explicit_not_received_row_survives_restart_without_changing_
                 job.id(),
                 job.revision(),
                 vec![row],
-                Timestamp::from_seconds(1003)
+                Timestamp::from_seconds(1003),
+                None
             )
             .is_err()
     );
@@ -148,7 +149,8 @@ fn r_sub_9_r_nf_11__explicit_not_received_row_survives_restart_without_changing_
                     job.id(),
                     job.revision(),
                     vec![row],
-                    Timestamp::from_seconds(1003)
+                    Timestamp::from_seconds(1003),
+                    None
                 )
                 .is_err(),
             "a missing write to {table} must roll back the copy"
@@ -170,6 +172,7 @@ fn r_sub_9_r_nf_11__explicit_not_received_row_survives_restart_without_changing_
         job.revision(),
         vec![row],
         Timestamp::from_seconds(1003),
+        None,
     );
     assert!(
         copied.is_ok(),
@@ -207,7 +210,8 @@ fn r_sub_9_r_nf_11__explicit_not_received_row_survives_restart_without_changing_
                 copied.origin.id(),
                 copied.origin.revision(),
                 vec![row],
-                Timestamp::from_seconds(1004)
+                Timestamp::from_seconds(1004),
+                None
             )
             .is_err()
     );
@@ -397,7 +401,8 @@ fn r_sub_9_r_sub_4_r_sub_13_r_val_7__mixed_partial_copy_excludes_accepted_and_un
                 partial.state().id(),
                 partial.state().revision(),
                 vec![RowId(3)],
-                Timestamp::from_seconds(1002)
+                Timestamp::from_seconds(1002),
+                None
             )
             .is_err(),
         "an unmapped prefix must prevent copying even known not-sent tail rows"
@@ -445,9 +450,12 @@ fn r_sub_9_r_sub_4_r_sub_13_r_val_7__mixed_partial_copy_excludes_accepted_and_un
             resolved.state().id(),
             partial.state().revision(),
             vec![RowId(2), RowId(3)],
-            Timestamp::from_seconds(1003)
+            Timestamp::from_seconds(1003),
+            None
         ),
-        Err(SubmissionRepositoryError::Conflict)
+        Err(tallyline_workflows::api::ResolutionDraftError::Repository(
+            SubmissionRepositoryError::Conflict
+        ))
     ));
     let copied = store
         .duplicate_selected(
@@ -455,6 +463,7 @@ fn r_sub_9_r_sub_4_r_sub_13_r_val_7__mixed_partial_copy_excludes_accepted_and_un
             resolved.state().revision(),
             vec![RowId(2), RowId(3)],
             Timestamp::from_seconds(1003),
+            None,
         )
         .unwrap();
     assert_eq!(

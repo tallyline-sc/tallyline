@@ -7,14 +7,17 @@ use crate::api::model::AttachmentPreview;
 use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use tallyline_reporting::api::model::{ImageHash, Report};
-use tallyline_shared_kernel::api::model::{ImageRaster, ReportId};
+use std::time::{Duration, SystemTime};
+use tallyline_reporting::api::model::{AttachmentBinding, ImageHash, ManualAttachment, Report};
+use tallyline_shared_kernel::api::model::{ImageRaster, ReportId, Timestamp};
 use tallyline_workflows::api::{WorkingCopyFailure, WorkingCopyStore};
 
 const MAGIC: &[u8; 8] = b"TLCRP001";
 const HEADER_BYTES: usize = 56;
 const MAX_PIXELS: usize = 100_000_000;
 const MAX_STAGING_ATTEMPTS: u64 = 1024;
+const HASH_BUFFER_BYTES: usize = 16 * 1024;
+const STAMP_LIFETIME: Duration = Duration::from_secs(60);
 
 /// Owns confirmed manual regions under one private application data directory.
 /// Draft working copies are retained; this store never performs automatic deletion.
@@ -44,20 +47,70 @@ impl ManualWorkingCopies {
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => (),
             Err(_) => return Err(WorkingCopyFailure::Unavailable),
         }
-        let metadata =
-            std::fs::symlink_metadata(&directory).map_err(|_| WorkingCopyFailure::Unavailable)?;
-        if !metadata.is_dir() || metadata.file_type().is_symlink() {
-            return Err(WorkingCopyFailure::Unavailable);
-        }
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            if metadata.permissions().mode() & 0o077 != 0 {
-                return Err(WorkingCopyFailure::Unavailable);
-            }
-        }
+        check_directory(&directory)?;
         Ok(Self { directory })
     }
+
+    /// Checks a passive offer, reusing an unchanged file's result for at most one minute.
+    ///
+    /// # Errors
+    /// Refuses unconfirmed, missing, oversized or altered private regions.
+    pub fn check_crop(
+        &self,
+        attachment: ManualAttachment,
+        now: Timestamp,
+        cache: &mut CropCheck,
+    ) -> Result<(), WorkingCopyFailure> {
+        let previous = cache.0.take();
+        let (path, digest) = self.locate(attachment)?;
+        let metadata = checked_metadata(&path)?;
+        let Ok(modified) = metadata.modified() else {
+            return read_crop(&path, attachment.binding(), digest, None);
+        };
+        let stamp = CropStamp {
+            path,
+            attachment,
+            modified,
+            bytes: metadata.len(),
+        };
+        if let Some(check) = previous
+            && check.stamp == stamp
+            && check.at <= now
+            && check
+                .at
+                .checked_add(STAMP_LIFETIME)
+                .is_some_and(|end| now < end)
+        {
+            let result = check.result;
+            cache.0 = Some(check);
+            return result;
+        }
+        let result = read_crop(&stamp.path, attachment.binding(), digest, None);
+        cache.0 = Some(CheckedCrop {
+            stamp,
+            at: now,
+            result,
+        });
+        result
+    }
+
+    fn locate(
+        &self,
+        attachment: ManualAttachment,
+    ) -> Result<(PathBuf, ImageHash), WorkingCopyFailure> {
+        let owner = attachment
+            .working_copy_owner()
+            .ok_or(WorkingCopyFailure::MissingOrChanged)?;
+        let digest = attachment
+            .working_copy()
+            .ok_or(WorkingCopyFailure::MissingOrChanged)?;
+        if !attachment.preview_confirmed() {
+            return Err(WorkingCopyFailure::Unconfirmed);
+        }
+        check_directory(&self.directory)?;
+        Ok((self.path(owner, digest), digest))
+    }
+
     fn path(&self, owner: ReportId, hash: ImageHash) -> PathBuf {
         let digest: String = hash
             .bytes()
@@ -82,18 +135,15 @@ impl WorkingCopyStore for ManualWorkingCopies {
         {
             return Err(WorkingCopyFailure::Unconfirmed);
         }
+        check_directory(&self.directory)?;
         let mut bytes = Vec::with_capacity(HEADER_BYTES + raster.argb().len() * 4);
-        bytes.extend_from_slice(MAGIC);
-        bytes.extend_from_slice(&attachment.binding().image().bytes());
-        for value in attachment.binding().region().rectangle() {
-            bytes.extend_from_slice(&value.to_be_bytes());
-        }
+        bytes.extend_from_slice(&crop_header(attachment.binding()));
         for pixel in raster.argb() {
             bytes.extend_from_slice(&pixel.to_be_bytes());
         }
         let digest = ImageHash::new(Sha256::digest(&bytes).into());
         let destination = self.path(report.id(), digest);
-        if read_verified(&destination, digest).is_ok_and(|existing| existing == bytes) {
+        if read_crop(&destination, attachment.binding(), digest, None).is_ok() {
             return Ok(digest);
         }
         let mut reserved = None;
@@ -113,6 +163,7 @@ impl WorkingCopyStore for ManualWorkingCopies {
             }
         }
         let pending = reserved.ok_or(WorkingCopyFailure::Unavailable)?;
+        check_directory(&self.directory)?;
         std::fs::rename(&pending, &destination).map_err(|_| WorkingCopyFailure::Unavailable)?;
         #[cfg(unix)]
         std::fs::File::open(&self.directory)
@@ -124,34 +175,11 @@ impl WorkingCopyStore for ManualWorkingCopies {
         let attachment = report
             .attachment()
             .ok_or(WorkingCopyFailure::MissingOrChanged)?;
-        let digest = attachment
-            .working_copy()
-            .ok_or(WorkingCopyFailure::MissingOrChanged)?;
-        if !attachment.preview_confirmed() {
-            return Err(WorkingCopyFailure::Unconfirmed);
-        }
-        let owner = attachment
-            .working_copy_owner()
-            .ok_or(WorkingCopyFailure::MissingOrChanged)?;
-        let bytes = read_verified(&self.path(owner, digest), digest)?;
-        let mut expected = Vec::with_capacity(HEADER_BYTES);
-        expected.extend_from_slice(MAGIC);
-        expected.extend_from_slice(&attachment.binding().image().bytes());
-        for value in attachment.binding().region().rectangle() {
-            expected.extend_from_slice(&value.to_be_bytes());
-        }
+        let (path, digest) = self.locate(attachment)?;
         let [_, _, width, height] = attachment.binding().region().rectangle();
-        let pixels = usize::try_from(u64::from(width) * u64::from(height))
-            .map_err(|_| WorkingCopyFailure::MissingOrChanged)?;
-        if pixels > MAX_PIXELS
-            || bytes.len() != HEADER_BYTES + pixels * 4
-            || bytes.get(..HEADER_BYTES) != Some(expected.as_slice())
-        {
-            return Err(WorkingCopyFailure::MissingOrChanged);
-        }
+        let mut bytes = Vec::new();
+        read_crop(&path, attachment.binding(), digest, Some(&mut bytes))?;
         let raster = bytes
-            .get(HEADER_BYTES..)
-            .ok_or(WorkingCopyFailure::MissingOrChanged)?
             .as_chunks::<4>()
             .0
             .iter()
@@ -159,27 +187,126 @@ impl WorkingCopyStore for ManualWorkingCopies {
             .collect();
         ImageRaster::new(width, height, raster).map_err(|_| WorkingCopyFailure::MissingOrChanged)
     }
+
+    fn verify(&mut self, report: &Report) -> Result<(), WorkingCopyFailure> {
+        let attachment = report
+            .attachment()
+            .ok_or(WorkingCopyFailure::MissingOrChanged)?;
+        let (path, digest) = self.locate(attachment)?;
+        read_crop(&path, attachment.binding(), digest, None)
+    }
 }
-fn read_verified(path: &Path, digest: ImageHash) -> Result<Vec<u8>, WorkingCopyFailure> {
+
+/// In-memory result for one passive copy offer. Commands never consult this cache.
+#[derive(Default)]
+pub struct CropCheck(Option<CheckedCrop>);
+
+struct CheckedCrop {
+    stamp: CropStamp,
+    at: Timestamp,
+    result: Result<(), WorkingCopyFailure>,
+}
+
+#[derive(PartialEq, Eq)]
+struct CropStamp {
+    path: PathBuf,
+    attachment: ManualAttachment,
+    modified: SystemTime,
+    bytes: u64,
+}
+
+fn linked(metadata: &std::fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+        if metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            return true;
+        }
+    }
+    metadata.file_type().is_symlink()
+}
+
+fn check_directory(directory: &Path) -> Result<(), WorkingCopyFailure> {
+    let metadata =
+        std::fs::symlink_metadata(directory).map_err(|_| WorkingCopyFailure::Unavailable)?;
+    if !metadata.is_dir() || linked(&metadata) {
+        return Err(WorkingCopyFailure::Unavailable);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if metadata.permissions().mode() & 0o077 != 0 {
+            return Err(WorkingCopyFailure::Unavailable);
+        }
+    }
+    Ok(())
+}
+
+fn crop_header(binding: AttachmentBinding) -> Vec<u8> {
+    let mut header = Vec::with_capacity(HEADER_BYTES);
+    header.extend_from_slice(MAGIC);
+    header.extend_from_slice(&binding.image().bytes());
+    for coordinate in binding.region().rectangle() {
+        header.extend_from_slice(&coordinate.to_be_bytes());
+    }
+    header
+}
+
+fn checked_metadata(path: &Path) -> Result<std::fs::Metadata, WorkingCopyFailure> {
     let metadata =
         std::fs::symlink_metadata(path).map_err(|_| WorkingCopyFailure::MissingOrChanged)?;
     if !metadata.is_file()
-        || metadata.file_type().is_symlink()
+        || linked(&metadata)
         || metadata.len() > (HEADER_BYTES + MAX_PIXELS * 4) as u64
     {
         return Err(WorkingCopyFailure::MissingOrChanged);
     }
-    let mut bytes = Vec::new();
-    std::fs::File::open(path)
-        .and_then(|file| {
-            file.take((HEADER_BYTES + MAX_PIXELS * 4 + 1) as u64)
-                .read_to_end(&mut bytes)
-        })
-        .map_err(|_| WorkingCopyFailure::MissingOrChanged)?;
-    if ImageHash::new(Sha256::digest(&bytes).into()) != digest {
+    Ok(metadata)
+}
+
+fn read_crop(
+    path: &Path,
+    binding: AttachmentBinding,
+    digest: ImageHash,
+    mut pixels: Option<&mut Vec<u8>>,
+) -> Result<(), WorkingCopyFailure> {
+    let [_, _, width, height] = binding.region().rectangle();
+    let count = u64::from(width) * u64::from(height);
+    if count > MAX_PIXELS as u64 || checked_metadata(path)?.len() != HEADER_BYTES as u64 + count * 4
+    {
         return Err(WorkingCopyFailure::MissingOrChanged);
     }
-    Ok(bytes)
+    let mut file = std::fs::File::open(path).map_err(|_| WorkingCopyFailure::MissingOrChanged)?;
+    let mut header = [0; HEADER_BYTES];
+    file.read_exact(&mut header)
+        .map_err(|_| WorkingCopyFailure::MissingOrChanged)?;
+    if header.as_slice() != crop_header(binding) {
+        return Err(WorkingCopyFailure::MissingOrChanged);
+    }
+    let mut hash = Sha256::new();
+    hash.update(header);
+    let mut contents = file.take(count * 4 + 1);
+    let mut chunk = [0; HASH_BUFFER_BYTES];
+    loop {
+        let read = contents
+            .read(&mut chunk)
+            .map_err(|_| WorkingCopyFailure::MissingOrChanged)?;
+        if read == 0 {
+            break;
+        }
+        let data = chunk
+            .get(..read)
+            .ok_or(WorkingCopyFailure::MissingOrChanged)?;
+        hash.update(data);
+        if let Some(output) = &mut pixels {
+            output.extend_from_slice(data);
+        }
+    }
+    if contents.limit() != 1 || ImageHash::new(hash.finalize().into()) != digest {
+        return Err(WorkingCopyFailure::MissingOrChanged);
+    }
+    Ok(())
 }
 
 /// Restores only the integrity-checked private crop, preserving its original binding and time.

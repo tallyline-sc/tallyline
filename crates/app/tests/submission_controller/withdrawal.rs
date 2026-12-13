@@ -240,10 +240,7 @@ fn exercise_withdrawal(save_during: SaveDuring) {
     let calls = Arc::new(AtomicUsize::new(0));
     let release = Arc::new(AtomicBool::new(false));
     let posts = Arc::new(AtomicUsize::new(0));
-    let path = std::env::temp_dir().join(format!(
-        "tallyline-controller-withdrawal-{}.db",
-        std::process::id()
-    ));
+    let path = controller_support::database_path("withdrawal");
     let backend = WithdrawalBackend {
         base: ProductionBackend {
             posts: Arc::clone(&posts),

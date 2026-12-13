@@ -39,6 +39,12 @@ pub(crate) fn load_job(
     connection: &Connection,
     id: JobId,
 ) -> Result<Option<SubmissionJob>, SubmissionRepositoryError> {
+    Ok(load_release(connection, id)?.map(|(job, _)| job))
+}
+pub(crate) fn load_release(
+    connection: &Connection,
+    id: JobId,
+) -> Result<Option<(SubmissionJob, Report)>, SubmissionRepositoryError> {
     let record: Option<QueueRecord> = connection
         .query_row(
             "SELECT j.revision,j.phase,j.payload,j.report_id,j.release_report,j.release_report_version,
@@ -84,7 +90,7 @@ pub(crate) fn load_job(
                 return Err(SubmissionRepositoryError::Invalid);
             }
             crate::draft_copy::verify(record.copy, &job)?;
-            Ok(job)
+            Ok((job, report))
         })
         .transpose()
 }
@@ -425,19 +431,7 @@ impl tallyline_workflows::api::SubmissionQueueStore for SqliteReferenceCache {
         history(&self.connection)
     }
     fn released_report(&mut self, id: JobId) -> Result<Option<Report>, SubmissionRepositoryError> {
-        let Some(job) = load_job(&self.connection, id)? else {
-            return Ok(None);
-        };
-        let (report, version, payload): (i64, i64, String) = self.connection.query_row("SELECT report_id,release_report_version,release_report FROM submission_jobs WHERE id=?1", [integer(id.0)?], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))).map_err(unavailable)?;
-        let report =
-            crate::reports::decode(ReportId(unsigned(report)?), unsigned(version)?, &payload)
-                .map_err(invalid)?;
-        if report.id() != job.request().header().report
-            || report.version() != job.request().header().report_version
-        {
-            return Err(SubmissionRepositoryError::Invalid);
-        }
-        Ok(Some(report))
+        Ok(load_release(&self.connection, id)?.map(|(_, report)| report))
     }
     fn recover_unfinished(
         &mut self,

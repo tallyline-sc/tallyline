@@ -334,6 +334,9 @@ queue-check_unknown = Check UEX evidence
 # Submission queue. Creates a distinct Draft for renewed review. It does not replay the original.
 queue-duplicate_unknown = Duplicate as new Draft
 
+# Submission queue. A copy needs a verified private region when the original report has an attachment.
+queue-copy_evidence = Copying is unavailable until Tallyline can verify the original report and its private image region.
+
 # Submission queue. The submitted state follows the user’s decision. Original uncertainty is retained.
 queue-unknown_received = Report submitted by your received decision. The original attempt remains unknown.
 

@@ -13,7 +13,9 @@ use tallyline_submission::api::model::{
     JobPhase, PayloadHash, SubmissionCommand, SubmissionCorrection, SubmissionRejection,
     SubmissionResolutionAction, SubmissionResult, UexErrorCode,
 };
-use tallyline_workflows::api::{ManualReleaseStore, ResolutionDraftStore, SubmissionQueueStore};
+use tallyline_workflows::api::{
+    ManualReleaseStore, ResolutionDraftError, ResolutionDraftStore, SubmissionQueueStore,
+};
 use tempfile::Builder;
 
 #[test]
@@ -24,7 +26,7 @@ use tempfile::Builder;
 fn r_sub_11_r_sub_10_r_val_7__rejected_origin_copies_to_a_distinct_unreviewed_draft_and_reopens() {
     let fixture = Builder::new()
         .prefix("rejected-copy-")
-        .tempdir()
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
         .expect("an exclusive SQLite fixture directory must be created");
     let path = fixture.path().join("application.db");
     let (mut store, gate) = support::stored_gate(&path).unwrap();
@@ -61,6 +63,7 @@ fn r_sub_11_r_sub_10_r_val_7__rejected_origin_copies_to_a_distinct_unreviewed_dr
         rejected.state().id(),
         rejected.state().revision(),
         Timestamp::from_seconds(1002),
+        None,
     );
     assert!(
         duplicated.is_ok(),
@@ -177,7 +180,7 @@ fn r_sub_11_r_nf_11__copy_conflicts_and_outbox_failure_leave_no_partial_draft_or
     use tallyline_workflows::api::EventOutbox;
     let fixture = Builder::new()
         .prefix("rejected-rollback-")
-        .tempdir()
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
         .unwrap();
     let path = fixture.path().join("application.db");
     let (mut store, rejected) =
@@ -191,9 +194,12 @@ fn r_sub_11_r_nf_11__copy_conflicts_and_outbox_failure_leave_no_partial_draft_or
         store.duplicate_resolved(
             rejected.id(),
             rejected.revision() - 1,
-            Timestamp::from_seconds(1002)
+            Timestamp::from_seconds(1002),
+            None
         ),
-        Err(SubmissionRepositoryError::Conflict)
+        Err(ResolutionDraftError::Repository(
+            SubmissionRepositoryError::Conflict
+        ))
     );
     let fault = rusqlite::Connection::open(&path).unwrap();
     fault.execute_batch("CREATE TRIGGER fail_rejected_copy BEFORE INSERT ON domain_outbox WHEN NEW.event_source='submission' BEGIN SELECT RAISE(ABORT,'injected copy rollback'); END;").unwrap();
@@ -201,9 +207,12 @@ fn r_sub_11_r_nf_11__copy_conflicts_and_outbox_failure_leave_no_partial_draft_or
         store.duplicate_resolved(
             rejected.id(),
             rejected.revision(),
-            Timestamp::from_seconds(1002)
+            Timestamp::from_seconds(1002),
+            None
         ),
-        Err(SubmissionRepositoryError::Unavailable)
+        Err(ResolutionDraftError::Repository(
+            SubmissionRepositoryError::Unavailable
+        ))
     );
     drop(store);
     let mut store = SqliteReferenceCache::open(&path).unwrap();
@@ -223,6 +232,7 @@ fn r_sub_11_r_nf_11__copy_conflicts_and_outbox_failure_leave_no_partial_draft_or
             rejected.id(),
             rejected.revision(),
             Timestamp::from_seconds(1002),
+            None,
         )
         .unwrap();
     assert_eq!(store.pending_events().unwrap().len(), events.len() + 1);
@@ -231,9 +241,12 @@ fn r_sub_11_r_nf_11__copy_conflicts_and_outbox_failure_leave_no_partial_draft_or
         store.duplicate_resolved(
             copied.origin.id(),
             copied.origin.revision(),
-            Timestamp::from_seconds(1003)
+            Timestamp::from_seconds(1003),
+            None
         ),
-        Err(SubmissionRepositoryError::Invalid)
+        Err(ResolutionDraftError::Repository(
+            SubmissionRepositoryError::Invalid
+        ))
     );
     assert_eq!(store.drafts().unwrap(), vec![copied.draft]);
     drop(store);
@@ -248,7 +261,7 @@ fn r_sub_11_r_nf_11__copy_conflicts_and_outbox_failure_leave_no_partial_draft_or
 fn r_sub_11__new_capture_refusal_never_creates_a_copy() {
     let fixture = Builder::new()
         .prefix("rejected-new-capture-")
-        .tempdir()
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
         .unwrap();
     let (mut store, rejected) = stored_rejection(
         &fixture.path().join("application.db"),
@@ -260,7 +273,8 @@ fn r_sub_11__new_capture_refusal_never_creates_a_copy() {
             .duplicate_resolved(
                 rejected.id(),
                 rejected.revision(),
-                Timestamp::from_seconds(1002)
+                Timestamp::from_seconds(1002),
+                None
             )
             .is_err()
     );
@@ -275,12 +289,13 @@ fn r_sub_11__new_capture_refusal_never_creates_a_copy() {
     non_snake_case,
     reason = "Requirement tags use a double underscore separator."
 )]
-fn r_sub_11_r_val_7_r_man_5__copy_drops_actual_price_age_and_attachment_approvals_and_ownership() {
+fn r_cap_7_r_sub_11_r_val_7_r_man_5__copy_requires_intact_evidence_and_resets_approvals_and_ownership()
+ {
     use tallyline_reporting::api::model::AttachmentBlock;
     use tallyline_shared_kernel::api::model::CommodityId;
     let fixture = Builder::new()
         .prefix("rejected-approvals-")
-        .tempdir()
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
         .unwrap();
     let path = fixture.path().join("application.db");
     use tallyline_reference_data::api::{AcceptedPriorHistoryStore, ReferenceDataCache};
@@ -395,12 +410,44 @@ fn r_sub_11_r_val_7_r_man_5__copy_drops_actual_price_age_and_attachment_approval
         })
         .unwrap();
     SubmissionJobRepository::save(&mut store, &rejected).unwrap();
+    use tallyline_adapter_files::api::ManualWorkingCopies;
+    use tallyline_workflows::api::EventOutbox as _;
+    let events = store.pending_events().unwrap();
+    let job = rejected.state();
+    let at = Timestamp::from_seconds(4002);
+    let directory = path.with_extension("crops");
+    let mut copies = ManualWorkingCopies::new(directory.clone()).unwrap();
+    let file = std::fs::read_dir(&directory)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    let original = std::fs::read(&file).unwrap();
+    let mut altered = original.clone();
+    *altered.last_mut().unwrap() ^= 1;
+    let mut refuse = |evidence: Option<&mut dyn tallyline_workflows::api::WorkingCopyStore>| {
+        assert_eq!(
+            store.duplicate_resolved(job.id(), job.revision(), at, evidence),
+            Err(ResolutionDraftError::AttachmentUnavailable)
+        );
+        assert!(store.drafts().unwrap().is_empty());
+        assert_eq!(store.pending_events().unwrap(), events);
+        assert_eq!(
+            SubmissionJobRepository::load(&mut store, job.id())
+                .unwrap()
+                .as_ref(),
+            Some(job)
+        );
+    };
+    refuse(None);
+    std::fs::remove_file(&file).unwrap();
+    refuse(Some(&mut copies));
+    std::fs::write(&file, altered).unwrap();
+    refuse(Some(&mut copies));
+    std::fs::write(&file, original).unwrap();
     let copy = store
-        .duplicate_resolved(
-            rejected.state().id(),
-            rejected.state().revision(),
-            Timestamp::from_seconds(4002),
-        )
+        .duplicate_resolved(job.id(), job.revision(), at, Some(&mut copies))
         .unwrap();
     assert_eq!(copy.draft.faction_affinity().unwrap().value(), 0);
     assert_eq!(copy.draft.rows()[0].price(), source.rows()[0].price());

@@ -72,6 +72,7 @@ fn r_sub_2_r_sub_9_r_ui_16__late_draft_lists_cannot_reopen_a_released_report_or_
         SubmissionUpdate {
             lifecycles: vec![],
             withdrawals: Default::default(),
+            copy_sources: Default::default(),
             lifecycle_busy: false,
             lifecycle_account: None,
             assessed_at: tallyline_shared_kernel::api::model::Timestamp::from_seconds(0),
@@ -108,6 +109,7 @@ fn r_sub_2_r_sub_9_r_ui_16__late_draft_lists_cannot_reopen_a_released_report_or_
         SubmissionUpdate {
             lifecycles: vec![],
             withdrawals: Default::default(),
+            copy_sources: Default::default(),
             lifecycle_busy: false,
             lifecycle_account: None,
             assessed_at: tallyline_shared_kernel::api::model::Timestamp::from_seconds(0),

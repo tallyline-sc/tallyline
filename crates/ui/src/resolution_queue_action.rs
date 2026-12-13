@@ -25,13 +25,19 @@ pub enum ResolutionQueueAction {
     DuplicateSelected(Vec<RowId>),
 }
 impl ResolutionQueueAction {
-    pub(crate) fn eligible(&self, job: &SubmissionJob) -> bool {
+    pub(crate) fn requires_source(&self) -> bool {
+        matches!(self, Self::DuplicateAsDraft | Self::DuplicateSelected(_))
+    }
+
+    pub(crate) fn eligible(&self, job: &SubmissionJob, copy_available: bool) -> bool {
         match self {
             Self::Decide(_) => job.can_decide_unknown(),
             Self::DecideRow { row, .. } => job.can_decide_row(*row),
             Self::CheckReceipt => job.can_check_receipts(),
-            Self::DuplicateAsDraft => job.can_duplicate_unknown() || job.can_duplicate_rejected(),
-            Self::DuplicateSelected(rows) => job.can_copy_selection(rows),
+            Self::DuplicateAsDraft => {
+                copy_available && (job.can_duplicate_unknown() || job.can_duplicate_rejected())
+            }
+            Self::DuplicateSelected(rows) => copy_available && job.can_copy_selection(rows),
         }
     }
 }

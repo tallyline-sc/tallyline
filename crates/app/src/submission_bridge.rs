@@ -356,7 +356,7 @@ impl CredentialQueue for SubmissionQueueBridge {
         &mut self,
         application: &CredentialApplication,
         token: Option<&ReleaseToken>,
-        _: Timestamp,
+        now: Timestamp,
     ) -> io::Result<()> {
         self.publish()?;
         self.publish_references();
@@ -432,6 +432,7 @@ impl CredentialQueue for SubmissionQueueBridge {
                 background_feedback = Some(feedback_for(error));
             }
         }
+        changed |= self.controller.refresh_copy_sources(now);
         if !changed {
             changed = self.withdrawal_holds.iter().any(|(fence, ready)| {
                 *ready
@@ -497,6 +498,7 @@ impl CredentialQueue for SubmissionQueueBridge {
                         .filter(|hold| hold.blocks_admission(&selected_scope))
                         .collect(),
                     jobs: self.controller.jobs().to_vec(),
+                    copy_sources: self.controller.copy_sources().clone(),
                     mappings: self.controller.mappings().to_vec(),
                     withdrawals: tallyline_ui::api::model::WithdrawalSnapshot {
                         session: self.active_session(),

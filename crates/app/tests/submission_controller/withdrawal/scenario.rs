@@ -39,10 +39,7 @@ impl Scenario {
         let calls = Arc::new(AtomicUsize::new(0));
         let posts = Arc::new(AtomicUsize::new(0));
         let seconds = Arc::new(AtomicU64::new(1004));
-        let path = std::env::temp_dir().join(format!(
-            "tallyline-controller-{name}-{}.db",
-            std::process::id()
-        ));
+        let path = controller_support::database_path(name);
         let release = Arc::new(AtomicBool::new(true));
         let backend = WithdrawalBackend {
             base: ProductionBackend {

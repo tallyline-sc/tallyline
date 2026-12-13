@@ -201,6 +201,14 @@ impl SubmissionJob {
             })
     }
 
+    /// Reports whether a whole report or row selection may be offered after evidence checks.
+    #[must_use]
+    pub fn can_offer_copy(&self) -> bool {
+        self.can_duplicate_unknown()
+            || self.can_duplicate_rejected()
+            || self.partial_copy_rows().is_some()
+    }
+
     /// Reports eligibility to copy a permanent client-review refusal into a new Draft.
     #[must_use]
     pub fn can_duplicate_rejected(&self) -> bool {

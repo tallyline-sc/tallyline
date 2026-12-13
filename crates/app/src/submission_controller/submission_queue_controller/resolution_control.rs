@@ -11,9 +11,24 @@ use tallyline_submission::api::model::{
     SubmissionResolutionAction,
 };
 use tallyline_submission::api::{CredentialApplication, SubmissionJobRepository};
-use tallyline_workflows::api::{ResolutionDraft, ResolutionDraftStore as _};
+use tallyline_workflows::api::{
+    ResolutionDraft, ResolutionDraftError, ResolutionDraftStore as _, WorkingCopyStore,
+};
 
 impl SubmissionQueueController {
+    pub(crate) fn refresh_copy_sources(
+        &mut self,
+        now: tallyline_shared_kernel::api::model::Timestamp,
+    ) -> bool {
+        self.queue
+            .copy_sources
+            .refresh(&mut self.store, self.copies.as_ref(), now)
+    }
+
+    pub(crate) fn copy_sources(&self) -> &std::collections::BTreeMap<JobId, u64> {
+        self.queue.copy_sources.available()
+    }
+
     /// Records an explicit received or not-received statement for the displayed unknown origin.
     ///
     /// # Errors
@@ -43,10 +58,15 @@ impl SubmissionQueueController {
         id: JobId,
         expected: u64,
     ) -> Result<ResolutionDraft, SubmissionControlError> {
-        let result = self
-            .store
-            .duplicate_resolved(id, expected, self.clock.now());
-        self.publish_copy(result)
+        let result = self.store.duplicate_resolved(
+            id,
+            expected,
+            self.clock.now(),
+            self.copies
+                .as_mut()
+                .map(|store| store as &mut dyn WorkingCopyStore),
+        );
+        self.publish_copy(id, result)
     }
 
     /// Copies the chosen non-accepted rows of the displayed partial submission.
@@ -59,20 +79,35 @@ impl SubmissionQueueController {
         expected: u64,
         rows: Vec<RowId>,
     ) -> Result<ResolutionDraft, SubmissionControlError> {
-        let result = self
-            .store
-            .duplicate_selected(id, expected, rows, self.clock.now());
-        self.publish_copy(result)
+        let result = self.store.duplicate_selected(
+            id,
+            expected,
+            rows,
+            self.clock.now(),
+            self.copies
+                .as_mut()
+                .map(|store| store as &mut dyn WorkingCopyStore),
+        );
+        self.publish_copy(id, result)
     }
 
     fn publish_copy(
         &mut self,
-        result: Result<
-            ResolutionDraft,
-            tallyline_submission::api::model::SubmissionRepositoryError,
-        >,
+        id: JobId,
+        result: Result<ResolutionDraft, ResolutionDraftError>,
     ) -> Result<ResolutionDraft, SubmissionControlError> {
-        let duplicated = result.map_err(SubmissionControlError::Repository)?;
+        let duplicated = result.map_err(|error| match error {
+            ResolutionDraftError::Repository(error) => {
+                if error == tallyline_submission::api::model::SubmissionRepositoryError::Invalid {
+                    self.queue.copy_sources.invalidate(id);
+                }
+                SubmissionControlError::Repository(error)
+            }
+            ResolutionDraftError::AttachmentUnavailable => {
+                self.queue.copy_sources.invalidate(id);
+                SubmissionControlError::AttachmentUnavailable
+            }
+        })?;
         self.queue.update(duplicated.origin.clone());
         Ok(duplicated)
     }

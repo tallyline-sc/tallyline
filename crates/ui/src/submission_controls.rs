@@ -3,12 +3,13 @@
 
 //! Explicit full-gate release controls; the worker owns all readiness decisions.
 
-use crate::api::model::QueueCommand;
-use crate::api::model::{SubmissionControl, SubmissionIntent};
+use crate::api::model::{QueueCommand, SubmissionControl, SubmissionFeedback, SubmissionIntent};
 use crate::api::{Catalogue, ShellState};
 use crate::catalogue::Message;
 use tallyline_shared_kernel::api::model::SubmissionMode;
-use tallyline_submission::api::model::AccountState;
+use tallyline_submission::api::model::{
+    AccountState, SubmissionApplicationError, SubmissionRepositoryError,
+};
 
 #[derive(Default)]
 pub(crate) struct SubmissionControlState {
@@ -21,6 +22,64 @@ pub(crate) struct SubmissionControlState {
     pub(crate) queue: crate::api::model::SubmissionQueue,
     pub(crate) feedback: Option<crate::api::model::SubmissionFeedback>,
     pub(crate) background_feedback: Option<crate::api::model::SubmissionFeedback>,
+}
+
+impl SubmissionControlState {
+    pub(crate) fn discard_revoked_copy(&mut self) {
+        if let Some(SubmissionControl::Resolve {
+            id,
+            expected,
+            action,
+        }) = &self.pending
+            && action.requires_source()
+            && !self.queue.has_copy_source(*id, *expected)
+        {
+            self.queue.completed(*id, *expected);
+            self.pending = None;
+            self.cancel = None;
+            self.busy = false;
+        }
+    }
+
+    pub(crate) fn complete(&mut self, feedback: &mut Option<SubmissionFeedback>) {
+        self.busy = false;
+        let Some((id, expected)) = self.cancel.take() else {
+            return;
+        };
+        let failure = match feedback {
+            Some(SubmissionFeedback::Refused(reason)) => {
+                Some(SubmissionApplicationError::Refused(*reason))
+            }
+            Some(SubmissionFeedback::Changed) => Some(SubmissionApplicationError::Repository(
+                SubmissionRepositoryError::Conflict,
+            )),
+            Some(SubmissionFeedback::Unavailable) => Some(SubmissionApplicationError::Repository(
+                SubmissionRepositoryError::Unavailable,
+            )),
+            Some(SubmissionFeedback::AttachmentUnavailable) => {
+                if !self.queue.has_copy_source(id, expected)
+                    && self.queue.jobs().iter().any(|job| {
+                        job.id() == id && job.revision() == expected && job.can_offer_copy()
+                    })
+                {
+                    *feedback = None;
+                }
+                None
+            }
+            Some(
+                SubmissionFeedback::Split
+                | SubmissionFeedback::Blocked(_)
+                | SubmissionFeedback::Held(_)
+                | SubmissionFeedback::Returned(_),
+            )
+            | None => None,
+        };
+        if let Some(failure) = failure {
+            self.queue.failed(id, expected, failure);
+        } else {
+            self.queue.completed(id, expected);
+        }
+    }
 }
 
 impl ShellState {

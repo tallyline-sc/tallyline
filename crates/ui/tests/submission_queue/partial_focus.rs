@@ -51,6 +51,9 @@ fn r_sub_9_r_ui_1_q_reports_r_ui_17__partial_controls_keep_focus_text_and_frame_
                 };
                 let mut state = SubmissionQueue::default();
                 state.received(vec![job.clone()]);
+                if copied {
+                    state.received_copy_sources([(job.id(), job.revision())].into());
+                }
                 let catalogue = Catalogue::english().unwrap();
                 let mut fonts = Some(font_files().unwrap());
                 let mut harness = Harness::builder()

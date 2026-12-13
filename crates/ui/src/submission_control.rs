@@ -144,6 +144,8 @@ pub struct SubmissionUpdate {
     pub service_fences: Vec<tallyline_submission::api::model::SubmissionServiceFence>,
     /// Durable current-token quota holds from authenticated reads, independent of jobs.
     pub authenticated_quotas: Vec<tallyline_submission::api::model::TokenQuotaObservation>,
+    /// Revisions whose attachments were checked by the queue owner or need no crop.
+    pub copy_sources: std::collections::BTreeMap<JobId, u64>,
     /// Actual committed jobs, including Sending after a failed outcome save.
     pub jobs: Vec<SubmissionJob>,
     /// Exact-version passive waits without changing durable job phases.

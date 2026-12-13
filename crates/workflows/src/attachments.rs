@@ -33,6 +33,14 @@ pub trait WorkingCopyStore {
     /// # Errors
     /// Refuses absent, changed or unbound evidence without falling back to the original.
     fn load(&mut self, report: &Report) -> Result<ImageRaster, WorkingCopyFailure>;
+
+    /// Verifies the selected region without retaining its pixels.
+    ///
+    /// # Errors
+    /// Refuses unconfirmed, missing or changed private evidence.
+    fn verify(&mut self, report: &Report) -> Result<(), WorkingCopyFailure> {
+        self.load(report).map(drop)
+    }
 }
 
 /// Immutable request identity rechecked against the current Report before using a result.

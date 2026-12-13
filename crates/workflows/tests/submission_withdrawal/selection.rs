@@ -50,12 +50,12 @@ fn r_sub_4_r_sub_9_r_sub_11_r_nf_11__selected_copy_after_withdrawal_survives_res
     assert_eq!(source.state(), ReportState::Withdrawn);
     assert!(
         store
-            .duplicate_resolved(job.id(), job.revision(), at)
+            .duplicate_resolved(job.id(), job.revision(), at, None)
             .is_err()
     );
     assert!(
         store
-            .duplicate_selected(job.id(), job.revision(), vec![RowId(1)], at)
+            .duplicate_selected(job.id(), job.revision(), vec![RowId(1)], at, None)
             .is_err()
     );
     assert!(store.drafts().expect("after refusals").is_empty());
@@ -82,7 +82,7 @@ fn r_sub_4_r_sub_9_r_sub_11_r_nf_11__selected_copy_after_withdrawal_survives_res
         );
     }
     let copied = store
-        .duplicate_selected(job.id(), job.revision(), vec![RowId(3)], at)
+        .duplicate_selected(job.id(), job.revision(), vec![RowId(3)], at, None)
         .expect("choose the third row alone");
     assert_eq!(copied.draft.state(), ReportState::Draft);
     assert_eq!(copied.draft.rows().len(), 1);
@@ -143,7 +143,7 @@ fn r_sub_9_r_sub_11_r_nf_11__another_eligible_row_cannot_replace_the_selection_o
     let (mut store, job) = self::resolved(&path);
     let at = Timestamp::from_seconds(1007);
     store
-        .duplicate_selected(job.id(), job.revision(), vec![RowId(3)], at)
+        .duplicate_selected(job.id(), job.revision(), vec![RowId(3)], at, None)
         .expect("copy the third row");
     drop(store);
     let db = rusqlite::Connection::open(&path).expect("open fixture");

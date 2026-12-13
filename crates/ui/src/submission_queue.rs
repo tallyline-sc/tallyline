@@ -133,6 +133,7 @@ pub struct SubmissionQueue {
     authenticated_quotas: Vec<tallyline_submission::api::model::TokenQuotaObservation>,
     jobs: Vec<SubmissionJob>,
     partial_selection: crate::submission_partial::CopySelection,
+    copy_sources: std::collections::BTreeMap<JobId, u64>,
     job_summary: queue_summary::QueueSummary,
     mappings: Vec<VerifiedReceiptMapping>,
     lifecycles: Vec<tallyline_submission::api::model::SubmissionLifecycle>,
@@ -154,6 +155,34 @@ impl SubmissionQueue {
     ) {
         self.client_version = version;
     }
+    /// Replaces the verified copy sources and forgets selections whose evidence has expired.
+    pub fn received_copy_sources(&mut self, sources: std::collections::BTreeMap<JobId, u64>) {
+        if let Some(QueueCommand::Resolve {
+            id,
+            expected_revision,
+            action,
+        }) = &self.pending
+            && action.requires_source()
+            && sources.get(id) != Some(expected_revision)
+        {
+            self.completed(*id, *expected_revision);
+        }
+        for (id, revision) in &self.copy_sources {
+            if sources.get(id) != Some(revision) {
+                self.partial_selection.clear(*id);
+            }
+        }
+        self.copy_sources = sources;
+    }
+
+    pub(crate) fn has_copy_source(&self, id: JobId, revision: u64) -> bool {
+        self.copy_sources.get(&id) == Some(&revision)
+    }
+
+    fn can_copy(&self, job: &SubmissionJob) -> bool {
+        self.has_copy_source(job.id(), job.revision())
+    }
+
     /// Retains the newest committed version of every received job.
     pub fn received(&mut self, jobs: Vec<SubmissionJob>) {
         let mut changed = false;
@@ -161,6 +190,7 @@ impl SubmissionQueue {
             if let Some(old) = self.jobs.iter_mut().find(|old| old.id() == job.id()) {
                 if job.revision() > old.revision() {
                     self.partial_selection.clear(job.id());
+                    self.copy_sources.remove(&job.id());
                     self.waiting.retain(|wait| wait.job != job.id());
                     *old = job;
                     changed = true;
@@ -464,11 +494,16 @@ pub fn show_submission_queue(
                 if let Some(action) = lifecycle::show(ui, job, state, catalogue, theme) {
                     queue_action = Some(action);
                 }
+                let copy_available = state.can_copy(job);
+                if !copy_available && job.can_offer_copy() {
+                    ui.label(catalogue.label(Message::QueueCopyEvidence));
+                }
                 if let Some(action) = crate::submission_partial::show(
                     ui,
                     job,
                     catalogue,
                     state.busy.is_none(),
+                    copy_available,
                     &mut selection,
                 ) {
                     unknown_action = Some((job.id(), action));
@@ -479,12 +514,17 @@ pub fn show_submission_queue(
                     &state.jobs,
                     catalogue,
                     state.busy.is_none(),
+                    copy_available,
                 ) {
                     unknown_action = Some((job.id(), action));
                 }
-                if let Some(action) =
-                    crate::submission_rejected::show(ui, job, catalogue, state.busy.is_none())
-                {
+                if let Some(action) = crate::submission_rejected::show(
+                    ui,
+                    job,
+                    catalogue,
+                    state.busy.is_none(),
+                    copy_available,
+                ) {
                     unknown_action = Some((job.id(), action));
                 }
                 if let Some(partition) = state.split_partition(job) {
@@ -893,7 +933,7 @@ impl SubmissionQueue {
         let Some(job) = self
             .jobs
             .iter()
-            .find(|job| job.id() == id && action.eligible(job))
+            .find(|job| job.id() == id && action.eligible(job, self.can_copy(job)))
         else {
             return false;
         };

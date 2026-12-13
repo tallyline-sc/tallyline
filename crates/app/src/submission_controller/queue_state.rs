@@ -18,6 +18,7 @@ use tallyline_submission::api::{CredentialApplication, SubmissionBudget, Submiss
 const CONTEXT_RECHECK: Duration = Duration::from_secs(1);
 
 pub(super) struct QueueState {
+    pub(super) copy_sources: super::copy_sources::CopySources,
     jobs: Vec<SubmissionJob>,
     withdrawals: BTreeMap<JobId, SubmissionWithdrawal>,
     clearances: Vec<WithdrawalClearance>,
@@ -30,6 +31,7 @@ impl QueueState {
         withdrawals: BTreeMap<JobId, SubmissionWithdrawal>,
     ) -> Self {
         Self {
+            copy_sources: super::copy_sources::CopySources::new(&jobs),
             jobs,
             clearances: withdrawals
                 .values()
@@ -59,6 +61,7 @@ impl QueueState {
     }
 
     pub(super) fn update(&mut self, job: SubmissionJob) {
+        self.copy_sources.update(&job);
         if job.phase() != JobPhase::Queued {
             self.deferred.remove(&job.id());
         }

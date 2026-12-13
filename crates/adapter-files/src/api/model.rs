@@ -5,6 +5,7 @@
 
 pub use crate::config::{LoadedSettings, SettingsIssue};
 pub use crate::layout::{DirectoryIssue, DirectoryIssueKind};
+pub use crate::working_copies::CropCheck;
 
 /// The RGBA pixels of immutable bundled legal artwork.
 pub struct LogoRaster {

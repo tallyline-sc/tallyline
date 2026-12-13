@@ -1,6 +1,6 @@
 # Durable manual submission queue
 
-> **Doc type:** Living reference — implemented, acceptance gates open. Last reviewed: 2026-12-12.
+> **Doc type:** Living reference — implemented, acceptance gates open. Last reviewed: 2026-12-13.
 
 The manual slices of issues #86 and #87 compose Reporting, Submission, Workflows and the native shell. Verified production rows also have lifecycle reads and [withdrawal controls](#withdrawal-controls). Screenshot capture, OCR release, general Submitted copying and complete M1 acceptance remain open. The normative requirements remain in [01](plan/01-requirements.md), the context map in [02](plan/02-architecture.md), and the event contract in [11 §A6](plan/11-ddd-and-tdd.md).
 
@@ -207,6 +207,14 @@ The [SQLite workflow tests](../crates/workflows/tests/submission_withdrawal.rs),
 The [row controls](../crates/ui/src/submission_queue/withdrawal.rs) show the submission and row in each action. A request binds the job, lifecycle and ledger revisions, the displayed mode and the current validated session. [Bridge tests](../crates/app/tests/submission_controller/withdrawal/bridge.rs) replace the validation under the same username, switch accounts and change an installation token without a known scope. Old actions cannot use the replacement session. A change of global mode cannot turn a test job into a production job.
 
 The controller publishes a pending operation after the intent commits. A completed command acknowledges admission only. The [status line](../crates/ui/src/submission_queue/withdrawal_status.rs) retains the committed result. An uncertain reply, interruption or missing row cannot appear as a confirmed withdrawal. The [drawn contracts](../crates/ui/tests/submission_queue/withdrawal.rs) exercise a separate resume action bound to the exact hold, source revision and session. Eligibility updates when a later validation becomes effective, even without another database write.
+
+## Evidence for a new Draft
+
+When a permanent refusal, a resolved unknown outcome or a resolved partial submission permits a copy, the [queue owner](../crates/app/src/submission_controller/copy_sources.rs) checks one eligible source per poll. A source becomes due again after two seconds. Its stored Report must still match the immutable release, including the observation, rows and attachment. Reports without a screenshot require no image file.
+
+For an attached region the [file store](../crates/adapter-files/src/working_copies.rs) verifies the private directory, owner, header, dimensions, length and SHA-256 digest. It reads the region in blocks and leaves the original screenshot untouched. An unchanged path, attachment, size and modification time allow reuse of the last result in memory for up to one minute, including a failed digest check. If the timestamp is unavailable the store reads the file again. Replacing the content while preserving the timestamp and length can delay the visible change until the next full check.
+
+Losing the offer clears its selected rows and any copy intent still awaiting handover. The [copy transaction](../crates/adapter-storage/src/resolution_draft.rs) checks the source again and reads the entire region independently of the display cache before inserting the Draft. Failure leaves the origin and recent Drafts unchanged. The new Draft keeps the original observation time and requires fresh review, attachment confirmation and ownership. No new persistence is needed for these checks.
 
 ## Copy selected rows
 

@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Check the private screenshot region before offering a new Draft and again before creating it. A missing or changed region clears the row selection. Restoring it enables a fresh choice without resending the original Report (R-CAP-7, R-SUB-11).
+
 - Restore a single manual input with Escape. Identify the invalid field and commodity in the accessibility tree. Start exact-value confirmation on Cancel and return focus to the requesting control on dismissal (R-MAN-2, R-UI-12, R-UI-16, R-UI-17, R-UI-17a).
 
 - Check the account again after a new refusal, even when two attempts finish in the same second. A blocked receipt lookup leaves account checks available. Neither check resends a Report (R-SUB-9, R-SUB-11).

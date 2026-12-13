@@ -130,7 +130,6 @@ pub(super) fn configured_gate(
             ImageHash::new([1; 32]),
             AttachmentRegion::new(0, 0, 10, 10).ok()?,
         );
-        let digest = ImageHash::new([2; 32]);
         report
             .edit_attachment(AttachmentEdit::Select(
                 binding,
@@ -140,6 +139,12 @@ pub(super) fn configured_gate(
         report
             .edit_attachment(AttachmentEdit::ConfirmPreview(binding))
             .ok()?;
+        use tallyline_adapter_files::api::ManualWorkingCopies;
+        use tallyline_shared_kernel::api::model::ImageRaster;
+        use tallyline_workflows::api::WorkingCopyStore as _;
+        let mut copies = ManualWorkingCopies::new(path.with_extension("crops")).ok()?;
+        let raster = ImageRaster::new(10, 10, vec![0xff00_c800; 100]).ok()?;
+        let digest = copies.save(&report, &raster).ok()?;
         report
             .edit_attachment(AttachmentEdit::BindWorkingCopy(binding, digest))
             .ok()?;

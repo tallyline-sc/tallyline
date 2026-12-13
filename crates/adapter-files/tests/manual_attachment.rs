@@ -18,8 +18,8 @@ use tallyline_shared_kernel::api::model::{TerminalId, Timestamp, TradeSide};
     reason = "Requirement tags use a double underscore separator."
 )]
 fn r_man_5_r_sub_7_r_cap_8__only_the_exact_confirmed_region_can_be_encoded() {
-    let directory =
-        std::env::temp_dir().join(format!("tallyline-private-region-{}", std::process::id()));
+    let directory = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("tallyline-private-region-{}", std::process::id()));
     std::fs::create_dir(&directory).unwrap();
     let path = directory.join("capture.not-an-image-extension");
     let mut source = image::RgbImage::from_pixel(64, 48, image::Rgb([0, 200, 0]));
@@ -142,8 +142,8 @@ fn r_man_5_r_sub_7_r_cap_8__only_the_exact_confirmed_region_can_be_encoded() {
     reason = "Requirement tags use a double underscore separator."
 )]
 fn r_man_5_r_sub_7_r_cap_8__jpeg_magic_and_imported_time_are_preserved_without_original_storage() {
-    let directory =
-        std::env::temp_dir().join(format!("tallyline-private-jpeg-{}", std::process::id()));
+    let directory = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("tallyline-private-jpeg-{}", std::process::id()));
     std::fs::create_dir(&directory).unwrap();
     let path = directory.join("capture.png");
     let mut bytes = Vec::new();
@@ -221,8 +221,8 @@ fn r_man_5_r_sub_7_r_cap_8__jpeg_magic_and_imported_time_are_preserved_without_o
 fn r_man_5_r_sub_7__confirmed_private_working_copy_survives_source_deletion_and_detects_changes() {
     use tallyline_adapter_files::api::{ManualWorkingCopies, restore_manual_attachment};
     use tallyline_workflows::api::WorkingCopyStore;
-    let directory =
-        std::env::temp_dir().join(format!("tallyline-durable-crop-{}", std::process::id()));
+    let directory = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("tallyline-durable-crop-{}", std::process::id()));
     std::fs::create_dir(&directory).unwrap();
     let source = directory.join("original.png");
     let mut image = image::RgbImage::from_pixel(64, 48, image::Rgb([0, 200, 0]));
@@ -323,7 +323,7 @@ fn r_sub_4_r_sub_7_r_nf_9__split_metadata_reuses_exact_private_copy_and_detachin
     };
     use tallyline_shared_kernel::api::model::ImageRaster;
     use tallyline_workflows::api::WorkingCopyStore;
-    let root = std::env::temp_dir().join(format!(
+    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-split-private-copy-{}",
         std::process::id()
     ));
@@ -355,6 +355,8 @@ fn r_sub_4_r_sub_7_r_nf_9__split_metadata_reuses_exact_private_copy_and_detachin
         .edit_attachment(AttachmentEdit::BindWorkingCopy(binding, digest))
         .unwrap();
     let evidence = source.attachment().unwrap();
+    #[cfg(unix)]
+    check_linked_directory(&root, &source, &raster, &mut copies);
     let stored = StoredReport {
         id: ReportId(2),
         key: source.key(),
@@ -448,4 +450,29 @@ fn r_sub_4_r_sub_7_r_nf_9__split_metadata_reuses_exact_private_copy_and_detachin
     drop(copies);
     std::fs::remove_dir_all(&root).unwrap();
     assert!(!root.exists());
+}
+
+#[cfg(all(test, unix))]
+fn check_linked_directory(
+    root: &std::path::Path,
+    report: &Report,
+    raster: &tallyline_shared_kernel::api::model::ImageRaster,
+    copies: &mut tallyline_adapter_files::api::ManualWorkingCopies,
+) {
+    use tallyline_adapter_files::api::model::CropCheck;
+    use tallyline_workflows::api::WorkingCopyStore as _;
+    let directory = root.join("private");
+    let moved = root.join("moved");
+    let mut check = CropCheck::default();
+    let attachment = report.attachment().unwrap();
+    let now = report.observed_at();
+    copies.check_crop(attachment, now, &mut check).unwrap();
+    std::fs::rename(&directory, &moved).unwrap();
+    std::os::unix::fs::symlink(&moved, &directory).unwrap();
+    assert!(copies.check_crop(attachment, now, &mut check).is_err());
+    assert!(copies.verify(report).is_err());
+    assert!(copies.load(report).is_err());
+    assert!(copies.save(report, raster).is_err());
+    std::fs::remove_file(&directory).unwrap();
+    std::fs::rename(moved, directory).unwrap();
 }

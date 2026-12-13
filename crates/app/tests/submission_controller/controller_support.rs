@@ -37,10 +37,27 @@ pub fn fixture_with_clock(
     name: &str,
     clock: impl tallyline_shared_kernel::api::Clock + Send + 'static,
 ) -> Result<Fixture, Box<dyn std::error::Error>> {
-    let path = std::env::temp_dir().join(format!(
+    fixture_with_copies(client, mode, name, clock, None)
+}
+
+pub fn database_path(name: &str) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "tallyline-controller-{name}-{}.db",
         std::process::id()
-    ));
+    ))
+}
+
+type PrepareCopy =
+    fn(&std::path::Path, &mut Report, &mut tallyline_adapter_files::api::ManualWorkingCopies);
+
+pub fn fixture_with_copies(
+    client: HttpClient,
+    mode: SubmissionMode,
+    name: &str,
+    clock: impl tallyline_shared_kernel::api::Clock + Send + 'static,
+    prepare: Option<PrepareCopy>,
+) -> Result<Fixture, Box<dyn std::error::Error>> {
+    let path = database_path(name);
     let (mut database, draft) = super::support::stored_gate(&path)?;
     database.replace(&CachedReference::new(
         Timestamp::from_seconds(950),
@@ -62,6 +79,16 @@ pub fn fixture_with_clock(
     ))?;
     let mut application = CredentialApplication::default();
     validate(&mut application, "dummy-a", 1000)?;
+    let mut report = draft.source().clone();
+    let copies = if let Some(prepare) = prepare {
+        let mut copies =
+            tallyline_adapter_files::api::ManualWorkingCopies::new(path.with_extension("crops"))
+                .map_err(|_| std::io::Error::other("fixture storage unavailable"))?;
+        prepare(&path, &mut report, &mut copies);
+        Some(copies)
+    } else {
+        None
+    };
     let controller = SubmissionQueueController::new(
         database,
         client,
@@ -76,14 +103,14 @@ pub fn fixture_with_clock(
                 mode,
             })
         },
-        None,
+        copies,
         clock,
     )
     .map_err(|_| std::io::Error::other("fixture queue unavailable"))?;
     Ok(Fixture {
         controller,
         application,
-        report: draft.source().clone(),
+        report,
         path,
     })
 }

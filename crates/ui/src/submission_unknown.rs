@@ -17,6 +17,7 @@ pub(crate) fn show(
     history: &[SubmissionJob],
     catalogue: &Catalogue,
     enabled: bool,
+    copy_available: bool,
 ) -> Option<ResolutionQueueAction> {
     if job.phase() != JobPhase::OutcomeUnknown {
         return None;
@@ -86,7 +87,7 @@ pub(crate) fn show(
             ResolutionQueueAction::DuplicateAsDraft,
         ),
     ] {
-        if action.eligible(job)
+        if action.eligible(job, copy_available)
             && ui
                 .add_enabled(
                     enabled,

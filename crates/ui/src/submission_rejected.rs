@@ -14,6 +14,7 @@ pub(crate) fn show(
     job: &SubmissionJob,
     catalogue: &Catalogue,
     enabled: bool,
+    copy_available: bool,
 ) -> Option<ResolutionQueueAction> {
     if job.phase() != JobPhase::Rejected {
         return None;
@@ -28,7 +29,7 @@ pub(crate) fn show(
         }
     }
     let action = ResolutionQueueAction::DuplicateAsDraft;
-    if action.eligible(job)
+    if action.eligible(job, copy_available)
         && ui
             .add_enabled(
                 enabled,

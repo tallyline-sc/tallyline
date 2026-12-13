@@ -183,6 +183,12 @@ fn r_sub_9_r_ui_1_q_reports__resolved_partial_offers_explicit_new_draft_without_
     harness.run();
     use egui_kittest::kittest::NodeT as _;
     let label = "Copy selected rows to a new Draft · 89";
+    assert!(harness.query_by_label(label).is_none());
+    harness
+        .state_mut()
+        .0
+        .received_copy_sources([(partial.id(), partial.revision())].into());
+    harness.run();
     assert!(harness.get_by_label(label).accesskit_node().is_disabled());
     let row = "Select row 53 from submission 89";
     harness.get_by_label(row).focus();
@@ -197,6 +203,27 @@ fn r_sub_9_r_ui_1_q_reports__resolved_partial_offers_explicit_new_draft_without_
     ]);
     harness.run();
     assert!(harness.get_by_label(row).is_focused());
+    assert!(!harness.get_by_label(label).accesskit_node().is_disabled());
+    let queue = &mut harness.state_mut().0;
+    assert!(queue.request_resolution(
+        partial.id(),
+        ResolutionQueueAction::DuplicateSelected(vec![RowId(53)]),
+    ));
+    queue.received_copy_sources(Default::default());
+    assert!(queue.take_command().is_none());
+    harness.run();
+    assert!(harness.query_by_label(row).is_none());
+    assert!(harness.query_by_label(label).is_none());
+    harness
+        .state_mut()
+        .0
+        .received_copy_sources([(partial.id(), partial.revision())].into());
+    harness.run();
+    assert!(harness.get_by_label(label).accesskit_node().is_disabled());
+    harness.get_by_label(row).focus();
+    harness.run();
+    harness.key_press(egui::Key::Space);
+    harness.run();
     assert!(!harness.get_by_label(label).accesskit_node().is_disabled());
     let proof = tallyline_submission::api::model::VerifiedUexReport::from_lookup_at(
         718,
@@ -214,6 +241,12 @@ fn r_sub_9_r_ui_1_q_reports__resolved_partial_offers_explicit_new_draft_without_
         })
         .expect("record the late receipt");
     harness.state_mut().0.received(vec![proved.clone()]);
+    harness.run();
+    assert!(harness.query_by_label(label).is_none());
+    harness
+        .state_mut()
+        .0
+        .received_copy_sources([(proved.id(), proved.revision())].into());
     harness.run();
     assert!(
         harness

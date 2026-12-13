@@ -3,6 +3,7 @@
 
 //! Public queue facade with private leaf implementations.
 
+mod copy_sources;
 mod decision_control;
 mod dispatch_preparation;
 mod dispatch_state;

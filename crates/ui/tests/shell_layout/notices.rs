@@ -129,6 +129,7 @@ fn update(jobs: Vec<SubmissionJob>) -> SubmissionUpdate {
     SubmissionUpdate {
         lifecycles: vec![],
         withdrawals: Default::default(),
+        copy_sources: Default::default(),
         lifecycle_busy: false,
         lifecycle_account: None,
         assessed_at: Timestamp::from_seconds(120),
@@ -142,6 +143,86 @@ fn update(jobs: Vec<SubmissionJob>) -> SubmissionUpdate {
         feedback: None,
         background_feedback: None,
         completed: false,
+    }
+}
+
+#[test]
+fn unavailable_copy_shows_its_own_reason_until_the_private_crop_recovers() {
+    use tallyline_submission::api::model::{
+        SubmissionCorrection, SubmissionRejection, UexErrorCode,
+    };
+    use tallyline_ui::api::model::{ResolutionQueueAction, SubmissionControl, SubmissionFeedback};
+    let job = completed(
+        88,
+        SubmissionResult::Rejected(SubmissionRejection::new(
+            UexErrorCode::new("opaque_refusal".to_owned()).unwrap(),
+            SubmissionCorrection::ReviewClient,
+        )),
+    )
+    .unwrap();
+    let snapshot = || {
+        let mut current = update(vec![job.clone()]);
+        current.copy_sources.insert(job.id(), job.revision());
+        BackgroundEvent::SubmissionUpdated(Box::new(current))
+    };
+    let mut harness = super::shell(egui::vec2(1200.0, 1000.0)).unwrap();
+    let shell = &mut harness.state_mut().shell;
+    shell.receive(snapshot());
+    shell.show_submission_queue();
+    harness.run();
+    let label = "Duplicate as new Draft 88";
+    harness.get_by_label(label).focus();
+    harness.run();
+    harness.key_press(egui::Key::Enter);
+    harness.run();
+    assert!(harness.state().shell.submission_busy());
+    let shell = &mut harness.state_mut().shell;
+    shell.receive(BackgroundEvent::SubmissionUpdated(Box::new(update(vec![
+        job.clone(),
+    ]))));
+    shell.receive(snapshot());
+    assert!(shell.take_submission_command().is_none());
+    assert!(!shell.submission_busy());
+    harness.run();
+    harness.get_by_label(label).focus();
+    harness.run();
+    harness.key_press(egui::Key::Enter);
+    harness.run();
+    assert!(matches!(
+        harness.state_mut().shell.take_submission_command(),
+        Some(SubmissionControl::Resolve {
+            id,
+            expected,
+            action: ResolutionQueueAction::DuplicateAsDraft,
+        }) if id == job.id() && expected == job.revision()
+    ));
+    let mut failure = update(vec![job.clone()]);
+    failure.completed = true;
+    failure.feedback = Some(SubmissionFeedback::AttachmentUnavailable);
+    harness
+        .state_mut()
+        .shell
+        .receive(BackgroundEvent::SubmissionUpdated(Box::new(failure)));
+    harness.run();
+    let catalogue = super::Catalogue::english().unwrap();
+    let reason = catalogue.text("queue-copy_evidence");
+    harness.get_by_label(reason);
+    assert!(
+        harness
+            .query_by_label(catalogue.text("queue-unavailable"))
+            .is_none()
+    );
+    assert!(!harness.state().shell.submission_busy());
+    assert!(harness.query_by_label(label).is_none());
+    harness.state_mut().shell.receive(snapshot());
+    harness.run();
+    harness.get_by_label(label);
+    for text in [
+        reason,
+        catalogue.text("release-working_copy"),
+        catalogue.text("queue-unavailable"),
+    ] {
+        assert!(harness.query_by_label(text).is_none());
     }
 }
 

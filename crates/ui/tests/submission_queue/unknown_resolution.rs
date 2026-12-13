@@ -132,6 +132,16 @@ fn r_sub_9_r_ui_16__not_received_history_offers_only_explicit_new_draft_and_read
         );
         harness.get_by_label("Check UEX evidence 88");
         assert!(harness.query_by_label("Mark received 88").is_none());
+        assert!(
+            harness
+                .query_by_label("Duplicate as new Draft 88")
+                .is_none()
+        );
+        harness
+            .state_mut()
+            .0
+            .received_copy_sources([(unknown.id(), unknown.revision())].into());
+        harness.run();
         harness.get_by_label("Duplicate as new Draft 88").focus();
         harness.run();
         let button = harness.get_by_label("Duplicate as new Draft 88");

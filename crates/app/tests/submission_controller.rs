@@ -88,7 +88,7 @@ fn r_sub_2_r_sub_8_r_sub_9_r_nf_11__controller_retains_a_known_result_after_fail
         use tallyline_shared_kernel::api::model::{ObservationAgeSettings,SubmissionMode,Timestamp};
         use tallyline_submission::api::{CredentialApplication,SubmissionJobRepository};
         use tallyline_submission::api::model::{CredentialCandidate,Persistence,JobPhase};
-        let path=std::env::temp_dir().join(format!("tallyline-controller-{}.db",std::process::id()));
+        let path=std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("tallyline-controller-{}.db",std::process::id()));
         let (mut database,draft)=support::stored_gate(&path).unwrap();
         database.replace(&CachedReference::new(Timestamp::from_seconds(950),EndpointData::Parameters(ReferenceParameters::new(SubmissionAcceptance{datacenter:AcceptanceSwitch::Enabled,reports:AcceptanceSwitch::Enabled,commodity:AcceptanceSwitch::Enabled,ptu:AcceptanceSwitch::Disabled},CommodityConstraints{price_variation_percent:20,prior_ttl_days:std::num::NonZeroU32::new(15).unwrap(),scu_variation_percent:20},None)))).unwrap();
         let posts=Arc::new(AtomicUsize::new(0));
@@ -147,7 +147,7 @@ fn r_sub_2_r_sub_8_r_sub_9_r_nf_11__failure_after_write_ahead_returns_for_renewe
         use tallyline_shared_kernel::api::model::{ObservationAgeSettings,SubmissionMode,Timestamp};
         use tallyline_submission::api::{CredentialApplication,SubmissionJobRepository};
         use tallyline_submission::api::model::{CredentialCandidate,Persistence,JobPhase};
-        let path=std::env::temp_dir().join(format!("tallyline-controller-after-begin-{}.db",std::process::id()));
+        let path=std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("tallyline-controller-after-begin-{}.db",std::process::id()));
         let (mut database,draft)=support::stored_gate(&path).unwrap();
         database.replace(&CachedReference::new(Timestamp::from_seconds(950),EndpointData::Parameters(ReferenceParameters::new(SubmissionAcceptance{datacenter:AcceptanceSwitch::Enabled,reports:AcceptanceSwitch::Enabled,commodity:AcceptanceSwitch::Enabled,ptu:AcceptanceSwitch::Disabled},CommodityConstraints{price_variation_percent:20,prior_ttl_days:std::num::NonZeroU32::new(15).unwrap(),scu_variation_percent:20},None)))).unwrap();
         let posts=Arc::new(AtomicUsize::new(0));
@@ -197,7 +197,7 @@ fn r_sub_2_r_sub_8_r_sub_9_r_nf_11__fresh_major_stock_review_returns_the_exact_r
         use tallyline_shared_kernel::api::model::{ObservationAgeSettings,SubmissionMode,Timestamp};
         use tallyline_submission::api::{CredentialApplication,SubmissionJobRepository};
         use tallyline_submission::api::model::{CredentialCandidate,Persistence,JobPhase};
-        let path=std::env::temp_dir().join(format!("tallyline-controller-fresh-stock-{}.db",std::process::id()));
+        let path=std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("tallyline-controller-fresh-stock-{}.db",std::process::id()));
         let (mut database,draft)=support::stored_gate(&path).unwrap();
         database.replace(&CachedReference::new(Timestamp::from_seconds(950),EndpointData::Parameters(ReferenceParameters::new(SubmissionAcceptance{datacenter:AcceptanceSwitch::Enabled,reports:AcceptanceSwitch::Enabled,commodity:AcceptanceSwitch::Enabled,ptu:AcceptanceSwitch::Disabled},CommodityConstraints{price_variation_percent:20,prior_ttl_days:std::num::NonZeroU32::new(15).unwrap(),scu_variation_percent:20},None)))).unwrap();
         let posts=Arc::new(AtomicUsize::new(0));
@@ -283,7 +283,7 @@ fn r_sub_2_r_sub_8_r_sub_9_r_nf_11__release_rechecks_the_clock_after_payload_pre
         };
         use tallyline_submission::api::CredentialApplication;
         use tallyline_submission::api::model::{CredentialCandidate, Persistence};
-        let path = std::env::temp_dir().join(format!(
+        let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
             "tallyline-controller-final-release-clock-{}.db",
             std::process::id()
         ));
@@ -391,7 +391,7 @@ fn r_sub_2_r_sub_8_r_sub_9_r_nf_11__release_refuses_a_global_mode_change_during_
         use tallyline_shared_kernel::api::model::{ObservationAgeSettings,SubmissionMode,Timestamp};
         use tallyline_submission::api::CredentialApplication;
         use tallyline_submission::api::model::{CredentialCandidate,Persistence};
-        let path=std::env::temp_dir().join(format!("tallyline-controller-release-mode-race-{}.db",std::process::id()));
+        let path=std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("tallyline-controller-release-mode-race-{}.db",std::process::id()));
         let (mut database,draft)=support::stored_gate(&path).unwrap();
         database.replace(&CachedReference::new(Timestamp::from_seconds(950),EndpointData::Parameters(ReferenceParameters::new(SubmissionAcceptance{datacenter:AcceptanceSwitch::Enabled,reports:AcceptanceSwitch::Enabled,commodity:AcceptanceSwitch::Enabled,ptu:AcceptanceSwitch::Disabled},CommodityConstraints{price_variation_percent:20,prior_ttl_days:std::num::NonZeroU32::new(15).unwrap(),scu_variation_percent:20},None)))).unwrap();
         let posts=Arc::new(AtomicUsize::new(0));
@@ -482,7 +482,7 @@ fn r_sub_2_r_sub_8_r_sub_9_r_nf_11__production_success_commits_before_one_option
         use tallyline_shared_kernel::api::model::{ObservationAgeSettings,SubmissionMode,Timestamp};
         use tallyline_submission::api::CredentialApplication;
         use tallyline_submission::api::model::{CredentialCandidate,Persistence,JobPhase};
-        let path=std::env::temp_dir().join(format!("tallyline-controller-receipt-{}.db",std::process::id()));
+        let path=std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("tallyline-controller-receipt-{}.db",std::process::id()));
         let (mut database,draft)=support::stored_gate(&path).unwrap();
         database.replace(&CachedReference::new(Timestamp::from_seconds(950),EndpointData::Parameters(ReferenceParameters::new(SubmissionAcceptance{datacenter:AcceptanceSwitch::Enabled,reports:AcceptanceSwitch::Enabled,commodity:AcceptanceSwitch::Enabled,ptu:AcceptanceSwitch::Disabled},CommodityConstraints{price_variation_percent:20,prior_ttl_days:std::num::NonZeroU32::new(15).unwrap(),scu_variation_percent:20},None)))).unwrap();
         let posts=Arc::new(AtomicUsize::new(0));
@@ -557,7 +557,7 @@ fn r_sub_2_r_sub_8_r_sub_9_r_nf_11__onboarding_test_forces_dry_mode_and_sending_
         };
         use tallyline_submission::api::model::{CredentialCandidate, JobPhase, Persistence};
         use tallyline_submission::api::{CredentialApplication, SubmissionJobRepository};
-        let path = std::env::temp_dir().join(format!(
+        let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
             "tallyline-controller-test-cancel-{}.db",
             std::process::id()
         ));
@@ -722,7 +722,7 @@ fn r_sub_2_r_sub_8_r_sub_9_r_nf_11__session_bridge_refuses_a_stale_displayed_acc
         };
         use tallyline_submission::api::CredentialApplication;
         use tallyline_submission::api::model::{CredentialCandidate, JobPhase, Persistence};
-        let path = std::env::temp_dir().join(format!(
+        let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
             "tallyline-controller-session-bridge-{}.db",
             std::process::id()
         ));
@@ -867,7 +867,7 @@ fn r_val_8_r_sub_9__older_row_confirmation_requires_actual_newest_committed_evid
         };
         use tallyline_submission::api::model::{CredentialCandidate, JobPhase, Persistence};
         use tallyline_submission::api::{CredentialApplication, SubmissionJobRepository};
-        let path = std::env::temp_dir().join(format!(
+        let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
             "tallyline-controller-older-confirmation-{}.db",
             std::process::id()
         ));
@@ -1091,7 +1091,7 @@ fn r_sub_2_r_sub_5_r_sub_9__unavailable_context_holds_the_fixed_job_before_revie
         };
         use tallyline_submission::api::CredentialApplication;
         use tallyline_submission::api::model::{CredentialCandidate, JobPhase, Persistence};
-        let path = std::env::temp_dir().join(format!(
+        let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
             "tallyline-controller-fresh-context-hold-{}.db",
             std::process::id()
         ));
@@ -1294,7 +1294,7 @@ fn r_sub_2_r_sub_9_r_ui_16__backpressure_retains_the_explicit_action_result_when
         };
         use tallyline_submission::api::CredentialApplication;
         use tallyline_submission::api::model::{CredentialCandidate, JobPhase, Persistence};
-        let path = std::env::temp_dir().join(format!(
+        let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
             "tallyline-controller-feedback-pressure-{}.db",
             std::process::id()
         ));
@@ -2134,10 +2134,7 @@ fn r_sub_2_r_sub_9_r_nf_11__startup_drains_multiple_notification_batches_without
         use tallyline_app::api::{CredentialQueue, SubmissionQueueBridge};
         use tallyline_shared_kernel::api::model::{SubmissionMode, Timestamp};
         use tallyline_workflows::api::{EventOutbox, ManualReleaseStore, OUTBOX_BATCH_LIMIT};
-        let path = std::env::temp_dir().join(format!(
-            "tallyline-controller-outbox-batches-{}.db",
-            std::process::id()
-        ));
+        let path = controller_support::database_path("outbox-batches");
         for _ in 0..=OUTBOX_BATCH_LIMIT {
             let (mut store, gate) = support::stored_gate(&path).unwrap();
             store.release_manual(&gate).unwrap();

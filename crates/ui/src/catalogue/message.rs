@@ -293,6 +293,7 @@ messages! {
     QueueMarkNotReceived => "queue-mark_not_received",
     QueueCheckUnknown => "queue-check_unknown",
     QueueDuplicateUnknown => "queue-duplicate_unknown",
+    QueueCopyEvidence => "queue-copy_evidence",
     QueueUnknownReceived => "queue-unknown_received",
     QueueUnknownNotReceived => "queue-unknown_not_received",
     QueueUnknownVerifiedFull => "queue-unknown_verified_full",

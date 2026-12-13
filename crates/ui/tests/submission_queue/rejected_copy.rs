@@ -65,6 +65,32 @@ fn r_sub_11_r_ui_16__rejected_copy_is_drawn_focused_once_and_new_capture_has_no_
                 (state, Vec::new()),
             );
         harness.run();
+        assert!(
+            harness
+                .query_by_label("Duplicate as new Draft 88")
+                .is_none()
+        );
+        assert!(
+            !harness
+                .state_mut()
+                .0
+                .request_resolution(origin.id(), ResolutionQueueAction::DuplicateAsDraft)
+        );
+        harness
+            .state_mut()
+            .0
+            .received_copy_sources([(origin.id(), origin.revision() - 1)].into());
+        harness.run();
+        assert!(
+            harness
+                .query_by_label("Duplicate as new Draft 88")
+                .is_none()
+        );
+        harness
+            .state_mut()
+            .0
+            .received_copy_sources([(origin.id(), origin.revision())].into());
+        harness.run();
         let button = harness.query_by_label("Duplicate as new Draft 88");
         assert!(
             button.is_some(),
@@ -151,7 +177,11 @@ fn r_sub_11_r_ui_16__rejected_copy_is_drawn_focused_once_and_new_capture_has_no_
             1,
             "busy copying must not emit another command"
         );
-        assert_eq!(harness.state().0.jobs()[0], origin);
+        let queue = &mut harness.state_mut().0;
+        queue.received_copy_sources(Default::default());
+        queue.received_copy_sources([(origin.id(), origin.revision())].into());
+        assert!(!queue.request_resolution(origin.id(), ResolutionQueueAction::DuplicateAsDraft));
+        assert_eq!(queue.jobs()[0], origin);
         let committed = origin
             .resolve_delivery(SubmissionResolutionAction::Duplicated {
                 report: ReportId(900),

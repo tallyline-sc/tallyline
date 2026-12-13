@@ -242,9 +242,13 @@ impl ShellState {
     /// Applies a worker result without changing the view or window state.
     pub fn receive(&mut self, event: BackgroundEvent) {
         match event {
-            BackgroundEvent::SubmissionUpdated(update) => {
+            BackgroundEvent::SubmissionUpdated(mut update) => {
                 self.submission.background_feedback = update.background_feedback;
                 self.submission.queue.received(update.jobs);
+                self.submission
+                    .queue
+                    .received_copy_sources(update.copy_sources);
+                self.submission.discard_revoked_copy();
                 self.submission
                     .queue
                     .received_withdrawals(update.withdrawals);
@@ -275,22 +279,8 @@ impl ShellState {
                     self.submission.queue.received_mapping(mapping);
                 }
                 if update.completed {
-                    self.submission.busy = false;
                     self.manual.busy = false;
-                    if let Some((id, expected)) = self.submission.cancel.take() {
-                        if update.feedback.as_ref().is_some_and(|feedback| {
-                            !matches!(feedback, crate::api::model::SubmissionFeedback::Split)
-                        }) {
-                            let failure = match &update.feedback {
-                            Some(crate::api::model::SubmissionFeedback::Refused(reason)) => tallyline_submission::api::model::SubmissionApplicationError::Refused(*reason),
-                            Some(crate::api::model::SubmissionFeedback::Changed) => tallyline_submission::api::model::SubmissionApplicationError::Repository(tallyline_submission::api::model::SubmissionRepositoryError::Conflict),
-                            Some(crate::api::model::SubmissionFeedback::Blocked(_) | crate::api::model::SubmissionFeedback::Held(_) | crate::api::model::SubmissionFeedback::Returned(_) | crate::api::model::SubmissionFeedback::Unavailable | crate::api::model::SubmissionFeedback::AttachmentUnavailable) | Some(crate::api::model::SubmissionFeedback::Split) | None => tallyline_submission::api::model::SubmissionApplicationError::Repository(tallyline_submission::api::model::SubmissionRepositoryError::Unavailable),
-                        };
-                            self.submission.queue.failed(id, expected, failure);
-                        } else {
-                            self.submission.queue.completed(id, expected);
-                        }
-                    }
+                    self.submission.complete(&mut update.feedback);
                 }
                 if update.completed || update.feedback.is_some() {
                     self.submission.feedback = update.feedback;

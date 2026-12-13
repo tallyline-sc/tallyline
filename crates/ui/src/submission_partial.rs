@@ -56,13 +56,14 @@ pub(crate) fn show(
     job: &SubmissionJob,
     catalogue: &Catalogue,
     enabled: bool,
+    copy_available: bool,
     selection: &mut CopySelection,
 ) -> Option<ResolutionQueueAction> {
     if job.phase() != JobPhase::PartiallyAccepted {
         return None;
     }
     crate::unknown_attempt::show(ui, job, catalogue);
-    let eligible = job.partial_copy_rows();
+    let eligible = job.partial_copy_rows().filter(|_| copy_available);
     let mut selected = None;
     for row in job.request().rows() {
         let Some(result) = job.row_result(row.id()) else {
@@ -120,7 +121,7 @@ pub(crate) fn show(
                 row: row.id(),
                 decision,
             };
-            if action.eligible(job)
+            if action.eligible(job, copy_available)
                 && action_button(
                     ui,
                     enabled,
@@ -137,7 +138,7 @@ pub(crate) fn show(
             }
         }
     }
-    if ResolutionQueueAction::CheckReceipt.eligible(job)
+    if ResolutionQueueAction::CheckReceipt.eligible(job, copy_available)
         && action_button(
             ui,
             enabled,

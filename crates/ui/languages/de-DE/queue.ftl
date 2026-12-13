@@ -110,6 +110,7 @@ queue-mark_received = Als eingegangen markieren
 queue-mark_not_received = Als nicht eingegangen markieren
 queue-check_unknown = Nachweise bei UEX prüfen
 queue-duplicate_unknown = Als neuen Entwurf kopieren
+queue-copy_evidence = Kopieren ist erst möglich, wenn Tallyline die ursprüngliche Meldung und ihren privaten Bildausschnitt prüfen kann.
 queue-unknown_received = Aufgrund deiner Angabe zum Eingang gilt der Bericht als übermittelt. Das Ergebnis des ursprünglichen Versuchs bleibt unbekannt.
 queue-unknown_not_received = Von dir als nicht eingegangen markiert. Das ursprüngliche Ergebnis bleibt unbekannt.
 queue-unknown_verified_full = Bericht übermittelt. Der Eingang ist für jede Zeile bestätigt.

@@ -96,6 +96,7 @@ fn r_sub_8_r_sub_9_r_ui_16__drawn_test_binds_displayed_account_and_passive_snaps
             SubmissionUpdate {
                 lifecycles: vec![],
                 withdrawals: Default::default(),
+                copy_sources: Default::default(),
                 lifecycle_busy: false,
                 lifecycle_account: None,
                 assessed_at: tallyline_shared_kernel::api::model::Timestamp::from_seconds(0),
@@ -118,6 +119,7 @@ fn r_sub_8_r_sub_9_r_ui_16__drawn_test_binds_displayed_account_and_passive_snaps
             SubmissionUpdate {
                 lifecycles: vec![],
                 withdrawals: Default::default(),
+                copy_sources: Default::default(),
                 lifecycle_busy: false,
                 lifecycle_account: None,
                 assessed_at: tallyline_shared_kernel::api::model::Timestamp::from_seconds(0),
@@ -205,6 +207,7 @@ fn r_val_8_r_sub_8_r_ui_16__older_row_choice_shows_exact_values_and_keeps_the_fa
             SubmissionUpdate {
                 lifecycles: vec![],
                 withdrawals: Default::default(),
+                copy_sources: Default::default(),
                 lifecycle_busy: false,
                 lifecycle_account: None,
                 assessed_at: tallyline_shared_kernel::api::model::Timestamp::from_seconds(0),
@@ -264,6 +267,7 @@ fn r_sub_4_r_ui_16__committed_split_shows_two_released_reports_without_opening_a
         tallyline_ui::api::model::SubmissionUpdate {
             lifecycles: vec![],
             withdrawals: Default::default(),
+            copy_sources: Default::default(),
             lifecycle_busy: false,
             lifecycle_account: None,
             assessed_at: Timestamp::from_seconds(200),

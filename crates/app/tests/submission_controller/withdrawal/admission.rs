@@ -23,10 +23,7 @@ fn with_origin(
         })
     })
     .unwrap();
-    let path = std::env::temp_dir().join(format!(
-        "tallyline-controller-{name}-{}.db",
-        std::process::id()
-    ));
+    let path = controller_support::database_path(name);
     let mut origin = withdrawal_origin::accepted(&path);
     prepare(&mut origin);
     let mut fixture = controller_support::fixture_with_clock(

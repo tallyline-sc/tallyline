@@ -333,6 +333,7 @@ fn r_sub_12_r_ui_16__account_switch_offers_keep_or_review_without_rebinding_jobs
         SubmissionUpdate {
             lifecycles: vec![],
             withdrawals: Default::default(),
+            copy_sources: Default::default(),
             lifecycle_busy: false,
             lifecycle_account: None,
             assessed_at: tallyline_shared_kernel::api::model::Timestamp::from_seconds(0),
