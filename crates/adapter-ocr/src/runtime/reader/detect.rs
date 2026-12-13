@@ -10,6 +10,11 @@ use tallyline_shared_kernel::api::model::ImageRaster;
 
 const DETECTOR_TILE_LIMIT: usize = 2048;
 
+pub(crate) struct RegionRead {
+    pub(crate) line: SmallTextLine,
+    pub(crate) crop: ImageRaster,
+}
+
 impl SmallOcrReader<'_> {
     /// Detects bounded text quadrilaterals without retaining decoded image pixels.
     /// Images that need tiling are refused; no hidden detector downscale is applied.
@@ -109,7 +114,7 @@ impl SmallOcrReader<'_> {
         let boxes = self.detect(image)?;
         boxes
             .into_iter()
-            .map(|region| self.read_region(image, region))
+            .map(|region| self.read_region(image, region).map(|read| read.line))
             .collect()
     }
 
@@ -117,9 +122,12 @@ impl SmallOcrReader<'_> {
         &mut self,
         image: &ImageRaster,
         region: DetectionBox,
-    ) -> Result<SmallTextLine, SmallReaderError> {
+    ) -> Result<RegionRead, SmallReaderError> {
         let crop = region.rectify(image).map_err(SmallReaderError::Detection)?;
         let reading = self.read_line(&crop)?;
-        Ok(SmallTextLine { region, reading })
+        Ok(RegionRead {
+            line: SmallTextLine { region, reading },
+            crop,
+        })
     }
 }

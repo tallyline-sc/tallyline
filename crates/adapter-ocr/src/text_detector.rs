@@ -16,10 +16,14 @@ impl TextDetector for SmallOcrReader<'_> {
     ) -> Result<(), AnchorReadError> {
         let regions = self.detect(tile).map_err(|_| AnchorReadError::Detector)?;
         for region in regions {
-            let line = self
+            let read = self
                 .read_region(tile, region)
                 .map_err(|_| AnchorReadError::Detector)?;
-            lines.observe(&line.reading.text, line.region.corners, None)?;
+            lines.observe_rectified(
+                &read.line.reading.text,
+                read.line.region.corners,
+                &read.crop,
+            )?;
         }
         Ok(())
     }

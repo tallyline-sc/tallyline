@@ -362,7 +362,7 @@ Corrected 2026-11-04: the [model-free supplied-geometry slice](../panel-preparat
 
 2026-12-13 — [Anchor search windows](../panel-preparation.md#anchor-search-windows) cover the full decoded raster, including ultrawide and multi-monitor captures. Synthetic tests exercise area filtering, seams, scaling, resource refusal and the native retry decision. Automatic location and the end-to-end memory measurement remain open under R-OCR-17.
 
-2026-12-13 — [Terminal labels](../panel-preparation.md#terminal-labels) connect the Small reader to the search windows. Every reduced search retries at decoded resolution pending independent inventory cap measurement. Frame fitting remains open under R-OCR-17.
+2026-12-13 — [Terminal labels](../panel-preparation.md#terminal-labels) connect the Small reader to the search windows. The reader measures inventory letter height for the native retry. Synthetic tests cover the threshold and ambiguous measurements. Corpus calibration and frame fitting remain open under R-OCR-17.
 
 2026-12-13 — [Card completeness and text size](../panel-preparation.md#card-completeness-and-text-size) use supplied border and glyph positions from a single capture. Tests cover partial cards, tilted borders, perspective, measurement gaps and separate location text. Automatic detection, stitching, confidence integration and calibration remain open (R-OCR-11, R-OCR-17).
 

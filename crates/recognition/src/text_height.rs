@@ -8,6 +8,7 @@ use std::ops::Range;
 use crate::layout_refusal::LayoutRefusal;
 use crate::numeric_reading::MAX_NUMBER_BYTES;
 use crate::panel_geometry::{PreparedPanel, PreparedPanels};
+use tallyline_shared_kernel::api::model::ProjectiveMap;
 
 /// Vertical ink extent at one horizontal coordinate in a rectified panel.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -99,7 +100,6 @@ pub fn location_text_size(
 }
 
 impl GlyphSpan {
-    /// Differences the projected endpoints algebraically to retain subpixel detail at large offsets.
     fn source_height(self, panel: &PreparedPanel, bounds: &Range<f64>) -> Option<f64> {
         if !(self.x > 0.
             && self.x < f64::from(panel.raster().width())
@@ -109,7 +109,12 @@ impl GlyphSpan {
         {
             return None;
         }
-        let [horizontal, vertical, [g, h, k]] = panel.transform().output_to_source_matrix();
+        self.projected_height(panel.transform())
+    }
+
+    /// Differences the projected endpoints algebraically to retain subpixel detail at large offsets.
+    pub(crate) fn projected_height(self, transform: &ProjectiveMap) -> Option<f64> {
+        let [horizontal, vertical, [g, h, k]] = transform.output_to_source_matrix();
         let base = g.mul_add(self.x, k);
         let divisor = h.mul_add(self.top, base) * h.mul_add(self.bottom, base);
         let displacement = |[a, b, c]: [f64; 3]| {

@@ -11,6 +11,7 @@ pub mod api;
 mod card_layout;
 mod cargo_outline;
 mod cargo_row;
+mod inventory_ink;
 mod layout_refusal;
 mod metadata_ownership_session;
 mod numeric_reading;

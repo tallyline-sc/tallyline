@@ -6,12 +6,19 @@
 use crate::anchor_label::AnchorLabel;
 use crate::anchor_search::{AnchorPass, AnchorRefusal, AnchorSettings, AnchorTile};
 use crate::cargo_row::{self, CargoRow};
+use crate::inventory_ink;
 use crate::terminal_structure::{self, PriceOverlap};
 use tallyline_shared_kernel::api::model::{ImageRaster, ProjectiveMap};
 
 const MAX_TILE_LINES: usize = 1_000;
 const MAX_PASS_LINES: usize = 4_096;
 const MAX_LINE_BYTES: usize = 4_096;
+const MAX_INVENTORY_PIXELS: usize = 1_048_576;
+
+enum CapEvidence<'a> {
+    Measured(Option<f64>),
+    Rectified(&'a ImageRaster),
+}
 
 /// A label and its clockwise detector corners in the decoded image.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -120,6 +127,7 @@ pub struct AnchorLines<'a> {
     contrast: &'a mut Option<u8>,
     cargo: &'a mut CargoRow,
     remaining: &'a mut usize,
+    remaining_ink: Option<&'a mut usize>,
     tile_remaining: usize,
     refusal: Option<AnchorReadError>,
 }
@@ -136,10 +144,33 @@ impl AnchorLines<'_> {
         corners: [[f64; 2]; 4],
         measured_cap: Option<f64>,
     ) -> Result<(), AnchorReadError> {
+        self.accept(text, corners, CapEvidence::Measured(measured_cap))
+    }
+
+    /// Measures inventory ink in an unscaled rectified line before discarding the crop.
+    /// Ambiguous ink leaves the height unknown for the native retry decision.
+    ///
+    /// # Errors
+    /// Invalid geometry or excessive input invalidates the entire pass.
+    pub fn observe_rectified(
+        &mut self,
+        text: &str,
+        corners: [[f64; 2]; 4],
+        crop: &ImageRaster,
+    ) -> Result<(), AnchorReadError> {
+        self.accept(text, corners, CapEvidence::Rectified(crop))
+    }
+
+    fn accept(
+        &mut self,
+        text: &str,
+        corners: [[f64; 2]; 4],
+        evidence: CapEvidence<'_>,
+    ) -> Result<(), AnchorReadError> {
         if let Some(reason) = self.refusal {
             return Err(reason);
         }
-        let result = self.record(text, corners, measured_cap);
+        let result = self.record(text, corners, evidence);
         self.refusal = result.err();
         result
     }
@@ -148,7 +179,7 @@ impl AnchorLines<'_> {
         &mut self,
         text: &str,
         corners: [[f64; 2]; 4],
-        measured_cap: Option<f64>,
+        evidence: CapEvidence<'_>,
     ) -> Result<(), AnchorReadError> {
         if self.tile_remaining == 0 || *self.remaining == 0 || text.len() > MAX_LINE_BYTES {
             return Err(AnchorReadError::Limit);
@@ -174,7 +205,11 @@ impl AnchorLines<'_> {
         };
         let mapped = decoded_corners(self.tile, corners)?;
         let inventory_cap = if label.inventory() {
-            checked_cap(corners, measured_cap)?
+            let measured = match evidence {
+                CapEvidence::Measured(height) => height,
+                CapEvidence::Rectified(crop) => self.measure_inventory(text, corners, crop)?,
+            };
+            checked_cap(corners, measured)?
         } else {
             None
         };
@@ -184,6 +219,27 @@ impl AnchorLines<'_> {
             inventory_cap,
         });
         Ok(())
+    }
+
+    fn measure_inventory(
+        &mut self,
+        text: &str,
+        corners: [[f64; 2]; 4],
+        crop: &ImageRaster,
+    ) -> Result<Option<f64>, AnchorReadError> {
+        let Some(remaining) = self.remaining_ink.as_deref_mut() else {
+            return Ok(None);
+        };
+        *remaining = remaining
+            .checked_sub(crop.argb().len())
+            .ok_or(AnchorReadError::Limit)?;
+        let letters = text.bytes().filter(u8::is_ascii_alphabetic).count();
+        Ok(inventory_ink::measure(
+            crop,
+            corners,
+            self.tile.dimensions(),
+            letters,
+        ))
     }
 }
 
@@ -262,6 +318,8 @@ fn read_pass(
     let mut prices = PriceOverlap::default();
     let mut cargo = CargoRow::new();
     let mut remaining = MAX_PASS_LINES;
+    let mut remaining_ink =
+        (pass.dimensions() != [source.width(), source.height()]).then_some(MAX_INVENTORY_PIXELS);
     for tile in pass.tiles() {
         let raster = tile.raster(source).map_err(AnchorReadError::Window)?;
         let mut lines = AnchorLines {
@@ -272,6 +330,7 @@ fn read_pass(
             contrast,
             cargo: &mut cargo,
             remaining: &mut remaining,
+            remaining_ink: remaining_ink.as_mut(),
             tile_remaining: MAX_TILE_LINES,
             refusal: None,
         };
