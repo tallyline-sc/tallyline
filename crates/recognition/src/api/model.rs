@@ -3,8 +3,9 @@
 
 //! Raw readings, supplied-panel outcomes and local metadata session values.
 
+pub use crate::anchor_label::AnchorLabel;
 pub use crate::anchor_labels::{
-    AnchorEvidence, AnchorLabel, AnchorLines, AnchorReadError, TextAnchor,
+    AnchorEvidence, AnchorLines, AnchorReadError, LocateMiss, TextAnchor,
 };
 pub use crate::anchor_search::{AnchorPass, AnchorRefusal, AnchorSettings, AnchorTile};
 pub use crate::metadata_ownership_session::{

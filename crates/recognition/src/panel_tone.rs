@@ -64,12 +64,16 @@ impl Histogram {
         }
     }
 
+    pub(crate) fn observe(&mut self, argb: u32) {
+        self.observe_code(luma(argb));
+    }
+
     #[expect(
         clippy::indexing_slicing,
         reason = "The histogram has one bin for every u8 luma code."
     )]
-    pub(crate) fn observe(&mut self, argb: u32) {
-        self.counts[usize::from(luma(argb))] += 1;
+    pub(crate) fn observe_code(&mut self, code: u8) {
+        self.counts[usize::from(code)] += 1;
         self.samples += 1;
     }
 
@@ -84,7 +88,7 @@ impl Histogram {
         })
     }
 
-    fn percentile(&self, per_mille: u32) -> Option<u8> {
+    pub(crate) fn percentile(&self, per_mille: u32) -> Option<u8> {
         let rank = (u64::from(self.samples) * u64::from(per_mille)).div_ceil(u64::from(PER_MILLE));
         let mut cumulative = 0;
         for (code, count) in (0..=u8::MAX).zip(&self.counts) {
@@ -97,7 +101,7 @@ impl Histogram {
     }
 }
 
-fn luma(argb: u32) -> u8 {
+pub(crate) fn luma(argb: u32) -> u8 {
     const RED: u32 = 2_126;
     const GREEN: u32 = 7_152;
     const BLUE: u32 = 722;

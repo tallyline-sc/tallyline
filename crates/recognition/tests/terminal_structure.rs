@@ -204,3 +204,21 @@ fn a_new_price_must_have_valid_geometry_even_after_a_pair_matched() {
     let result = api::find_text_anchors(&source, AnchorSettings::default(), &mut InvalidAfterMatch);
     assert_eq!(result, Err(AnchorReadError::Geometry));
 }
+
+#[test]
+fn the_reason_for_a_failed_fit_distinguishes_anchors_from_structure_alone() {
+    use tallyline_recognition::api::model::LocateMiss;
+
+    let source = ImageRaster::new(16, 16, vec![0; 256]).expect("fixed raster");
+    for (second, miss) in [
+        ("SHOP INVENTORY", LocateMiss::NotLocated),
+        ("COMMODITIES", LocateMiss::NotLocated),
+        ("AVAILABLE CARGO SIZE (SCU)", LocateMiss::NotLocated),
+        (PRICE, LocateMiss::LayoutLabelsNotRecognised),
+        ("unknown", LocateMiss::WrongScreen),
+    ] {
+        let result = api::find_text_anchors(&source, AnchorSettings::default(), &mut Pair(second))
+            .expect("readable synthetic frame");
+        assert_eq!(result.after_failed_location(), miss, "{second}");
+    }
+}

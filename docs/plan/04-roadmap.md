@@ -364,7 +364,7 @@ Corrected 2026-11-04: the [model-free supplied-geometry slice](../panel-preparat
 
 2026-12-13 — [Terminal labels](../panel-preparation.md#terminal-labels) connect the Small reader to the search windows. Every reduced search retries at decoded resolution pending independent inventory cap measurement. Frame fitting and price-digit legibility remain open under R-OCR-17.
 
-2026-12-13 — [Price clues](../panel-preparation.md#price-clues) distinguish separate price lines from overlapping detections in the final search pass. This covers one R-OCR-16 structure cue. Clipboard intake and the final screen classification remain open.
+2026-12-13 — [Price clues](../panel-preparation.md#price-clues) distinguish separate price lines from overlapping detections in the final search pass. The [cargo row check and recovery rule](../panel-preparation.md#cargo-rows-and-recovery) distinguish missing layout labels from a screen without terminal clues after an unsuccessful fit (R-OCR-16). Real-frame calibration, frame fitting, clipboard intake and the manual recovery UI remain open.
 
 2026-12-13 — [Working-panel luma](../panel-preparation.md#working-panel-luma) covers the supplied shop and location panels. Geometry-dependent card measurements, SDR references, paired capture sweeps and the effect on recognition and review remain open under R-OCR-18.
 

@@ -3,10 +3,13 @@
 
 //! Raw observations, numeric candidates, supplied panels and local metadata ownership.
 
+mod anchor_label;
 mod anchor_labels;
 mod anchor_raster;
 mod anchor_search;
 pub mod api;
+mod cargo_outline;
+mod cargo_row;
 mod metadata_ownership_session;
 mod numeric_reading;
 mod panel_geometry;

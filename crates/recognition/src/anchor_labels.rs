@@ -3,60 +3,15 @@
 
 //! Transient detector input and whitelisted geometry for terminal location.
 
+use crate::anchor_label::AnchorLabel;
 use crate::anchor_search::{AnchorPass, AnchorRefusal, AnchorSettings, AnchorTile};
+use crate::cargo_row::{self, CargoRow};
 use crate::terminal_structure::{self, PriceOverlap};
 use tallyline_shared_kernel::api::model::{ImageRaster, ProjectiveMap};
 
 const MAX_TILE_LINES: usize = 1_000;
 const MAX_PASS_LINES: usize = 4_096;
 const MAX_LINE_BYTES: usize = 4_096;
-
-/// A recognised terminal label, with no free text or field interpretation.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AnchorLabel {
-    /// Terminal header, for location only.
-    Commodities,
-    /// Shop title.
-    ShopInventory,
-    /// Location selector title.
-    YourInventories,
-    /// Cargo size row caption.
-    AvailableCargoSize,
-}
-
-impl AnchorLabel {
-    const fn inventory(self) -> bool {
-        matches!(self, Self::ShopInventory | Self::YourInventories)
-    }
-
-    fn recognise(text: &str) -> Option<Self> {
-        if !text
-            .bytes()
-            .all(|byte| byte.is_ascii_alphabetic() || matches!(byte, b' ' | b'(' | b')'))
-        {
-            return None;
-        }
-        let matches = |expected: &str| {
-            let mut observed = text.split_ascii_whitespace();
-            expected.split(' ').all(|word| {
-                observed
-                    .next()
-                    .is_some_and(|s| s.eq_ignore_ascii_case(word))
-            }) && observed.next().is_none()
-        };
-        if matches("COMMODITIES") {
-            Some(Self::Commodities)
-        } else if matches("SHOP INVENTORY") {
-            Some(Self::ShopInventory)
-        } else if matches("YOUR INVENTORIES") {
-            Some(Self::YourInventories)
-        } else if matches("AVAILABLE CARGO SIZE") || matches("AVAILABLE CARGO SIZE (SCU)") {
-            Some(Self::AvailableCargoSize)
-        } else {
-            None
-        }
-    }
-}
 
 /// A label and its clockwise detector corners in the decoded image.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -80,11 +35,23 @@ impl TextAnchor {
     }
 }
 
+/// Recovery reason after neither frame fitting nor the layout profile found a plausible panel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LocateMiss {
+    /// An English terminal label was present.
+    NotLocated,
+    /// Terminal structure was present without any recognised English label.
+    LayoutLabelsNotRecognised,
+    /// The completed search found neither labels nor terminal structure.
+    WrongScreen,
+}
+
 /// Label and structural evidence without a panel, readability or intake decision.
 #[derive(Debug, PartialEq)]
 pub struct AnchorEvidence {
     anchors: Vec<TextAnchor>,
     separate_prices: bool,
+    cargo_row: bool,
 }
 
 impl AnchorEvidence {
@@ -99,10 +66,29 @@ impl AnchorEvidence {
         minimum
     }
 
+    /// Classifies a failed frame and profile fit for explicit manual recovery.
+    /// No outcome admits an automatic clipboard capture.
+    #[must_use]
+    pub fn after_failed_location(&self) -> LocateMiss {
+        if !self.anchors.is_empty() {
+            LocateMiss::NotLocated
+        } else if self.separate_prices || self.cargo_row {
+            LocateMiss::LayoutLabelsNotRecognised
+        } else {
+            LocateMiss::WrongScreen
+        }
+    }
+
     /// Returns whether two separate price-shaped regions survived the final pass.
     #[must_use]
     pub const fn has_separate_prices(&self) -> bool {
         self.separate_prices
+    }
+
+    /// Returns whether enough distinct, ascending outlined sizes survived the final pass.
+    #[must_use]
+    pub const fn has_cargo_row(&self) -> bool {
+        self.cargo_row
     }
 
     /// Returns observations in tile and detector order.
@@ -119,7 +105,7 @@ pub enum AnchorReadError {
     Window(AnchorRefusal),
     /// The local reader could not process a window.
     Detector,
-    /// A window, pass, line or group of overlapping prices exceeded its budget.
+    /// A window, pass, line, cargo probe or group of overlapping prices exceeded its budget.
     Limit,
     /// A label or structural clue has invalid geometry.
     Geometry,
@@ -130,6 +116,9 @@ pub struct AnchorLines<'a> {
     tile: &'a AnchorTile,
     anchors: &'a mut Vec<TextAnchor>,
     prices: &'a mut PriceOverlap,
+    source: &'a ImageRaster,
+    contrast: &'a mut Option<u8>,
+    cargo: &'a mut CargoRow,
     remaining: &'a mut usize,
     tile_remaining: usize,
     refusal: Option<AnchorReadError>,
@@ -170,6 +159,15 @@ impl AnchorLines<'_> {
             if terminal_structure::literal_price(text) {
                 self.prices
                     .observe(decoded_corners(self.tile, corners)?)
+                    .map_err(|_| AnchorReadError::Limit)?;
+            } else if let Some(size) = cargo_row::literal_size(text) {
+                self.cargo
+                    .observe(
+                        self.source,
+                        self.contrast,
+                        size,
+                        decoded_corners(self.tile, corners)?,
+                    )
                     .map_err(|_| AnchorReadError::Limit)?;
             }
             return Ok(());
@@ -243,23 +241,26 @@ pub fn find_text_anchors(
 ) -> Result<AnchorEvidence, AnchorReadError> {
     let pass = AnchorPass::coarse([source.width(), source.height()], settings)
         .map_err(AnchorReadError::Window)?;
-    let reduced = read_pass(source, &pass, detector)?;
+    let mut contrast = None;
+    let reduced = read_pass(source, &mut contrast, &pass, detector)?;
     let Some(native) = pass
         .native_retry(reduced.smallest_inventory_cap())
         .map_err(AnchorReadError::Window)?
     else {
         return Ok(reduced);
     };
-    read_pass(source, &native, detector)
+    read_pass(source, &mut contrast, &native, detector)
 }
 
 fn read_pass(
     source: &ImageRaster,
+    contrast: &mut Option<u8>,
     pass: &AnchorPass,
     detector: &mut dyn TextDetector,
 ) -> Result<AnchorEvidence, AnchorReadError> {
     let mut anchors = Vec::new();
     let mut prices = PriceOverlap::default();
+    let mut cargo = CargoRow::new();
     let mut remaining = MAX_PASS_LINES;
     for tile in pass.tiles() {
         let raster = tile.raster(source).map_err(AnchorReadError::Window)?;
@@ -267,6 +268,9 @@ fn read_pass(
             tile,
             anchors: &mut anchors,
             prices: &mut prices,
+            source,
+            contrast,
+            cargo: &mut cargo,
             remaining: &mut remaining,
             tile_remaining: MAX_TILE_LINES,
             refusal: None,
@@ -279,5 +283,6 @@ fn read_pass(
     Ok(AnchorEvidence {
         anchors,
         separate_prices: prices.separated(),
+        cargo_row: cargo.found(pass.minimum_cargo_boxes()),
     })
 }

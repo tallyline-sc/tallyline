@@ -4,6 +4,7 @@
 //! Bounded full-frame search for terminal labels in decoded raster coordinates.
 
 use crate::anchor_raster;
+use crate::cargo_row;
 use tallyline_shared_kernel::api::model::ImageRaster;
 
 const DETECTOR_STRIDE: u32 = 32;
@@ -19,6 +20,7 @@ pub struct AnchorSettings {
     coarse_height: u32,
     tile_side: u32,
     retry_cap: u32,
+    minimum_cargo_boxes: u8,
 }
 
 impl AnchorSettings {
@@ -39,7 +41,20 @@ impl AnchorSettings {
             coarse_height,
             tile_side,
             retry_cap,
+            ..limits
         })
+    }
+
+    /// Sets the minimum number of aligned sizes needed for the cargo row clue.
+    ///
+    /// # Errors
+    /// Requires at least two sizes and at most the seven distinct cargo sizes.
+    pub fn with_minimum_cargo_boxes(mut self, minimum: u8) -> Result<Self, AnchorRefusal> {
+        if !(cargo_row::MIN_ROW..=cargo_row::MAX_ROW).contains(&minimum) {
+            return Err(AnchorRefusal::Settings);
+        }
+        self.minimum_cargo_boxes = minimum;
+        Ok(self)
     }
 }
 
@@ -49,6 +64,7 @@ impl Default for AnchorSettings {
             coarse_height: 1080,
             tile_side: 2048,
             retry_cap: 8,
+            minimum_cargo_boxes: cargo_row::MIN_ROW,
         }
     }
 }
@@ -209,6 +225,10 @@ impl AnchorPass {
     #[must_use]
     pub const fn dimensions(&self) -> [u32; 2] {
         self.frame
+    }
+
+    pub(crate) const fn minimum_cargo_boxes(&self) -> u8 {
+        self.settings.minimum_cargo_boxes
     }
 
     /// Returns all windows, including those outside the centre monitor.
