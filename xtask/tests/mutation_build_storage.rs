@@ -76,6 +76,10 @@ fn successful(command: &mut Command) -> Output {
 
 fn write_cli(fixture: &Fixture) {
     fixture.write(
+        "Cargo.toml",
+        "[workspace]\nmembers = []\nresolver = \"3\"\n",
+    );
+    fixture.write(
         "workspace/Cargo.toml",
         "[workspace]\nmembers = [\"core\", \"probe\"]\nexclude = [\"cli\"]\nresolver = \"3\"\n",
     );
@@ -93,8 +97,27 @@ fn write_cli(fixture: &Fixture) {
         .expect("workspace locks serde_json")
         .version
         .as_str();
-    fixture.write("workspace/cli/Cargo.toml", &format!(
-        "[package]\nname = \"mutation-cli\"\nversion = \"0.0.0\"\nedition = \"2024\"\n[dependencies]\nxtask = {{ path = {dependency} }}\nserde_json = {{ version = \"={json_version}\", default-features = false, features = [\"std\", \"arbitrary_precision\"] }}\n[[bin]]\nname = \"rustc-recorder\"\npath = \"src/recorder.rs\"\n"));
+    fixture.write(
+        "workspace/cli/Cargo.toml",
+        &format!(
+            r#"[workspace]
+resolver = "3"
+
+[package]
+name = "mutation-cli"
+version = "0.0.0"
+edition = "2024"
+
+[dependencies]
+xtask = {{ path = {dependency} }}
+serde_json = {{ version = "={json_version}", default-features = false, features = ["std", "arbitrary_precision"] }}
+
+[[bin]]
+name = "rustc-recorder"
+path = "src/recorder.rs"
+"#
+        ),
+    );
     fixture.write(
         "workspace/cli/src/main.rs",
         &fs::read_to_string(xtask.join("src/main.rs")).unwrap(),
