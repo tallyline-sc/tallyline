@@ -71,30 +71,40 @@ async fn r_vlm_6__the_total_deadline_closes_a_held_ownership_gate() {
     let client = fixture
         .client(
             listener.local_addr().expect("listener address").port(),
-            Duration::from_millis(100),
-            1024,
+            super::REQUEST_BUDGET,
+            super::RESPONSE_BYTE_LIMIT,
         )
         .expect("build client");
     let exercise = async {
-        let (reply, ()) = tokio::join!(client.version(), async {
-            let (mut connection, _) = listener.accept().await.expect("accept fixture");
+        let start = time::Instant::now();
+        let request = client.version();
+        tokio::pin!(request);
+        let held = async {
+            let (connection, _) = listener.accept().await.expect("accept fixture");
             fixture
                 .attempts
                 .recv()
                 .await
                 .expect("held ownership observation");
-            let mut byte = [0_u8; 1];
-            assert_eq!(
-                time::timeout(Duration::from_secs(1), connection.read(&mut byte))
-                    .await
-                    .expect("total deadline closes socket")
-                    .expect("read EOF"),
-                0
-            );
-        });
-        assert_eq!(reply, Err(MetadataRefusal::Deadline));
+            connection
+        };
+        let mut connection = tokio::select! {
+            connection = held => connection,
+            _ = &mut request => panic!("request finished before ownership observation"),
+        };
+        assert_eq!(request.await, Err(MetadataRefusal::Deadline));
+        assert!(start.elapsed() >= super::REQUEST_BUDGET);
+        let mut byte = [0_u8; 1];
+        assert_eq!(
+            time::timeout(super::EOF_BUDGET, connection.read(&mut byte))
+                .await
+                .expect("total deadline closes socket")
+                .expect("read EOF"),
+            0,
+            "a held connection must close without any HTTP bytes"
+        );
     };
-    time::timeout(Duration::from_secs(3), exercise)
+    time::timeout(super::REQUEST_BUDGET + super::EOF_BUDGET, exercise)
         .await
         .expect("bounded gate deadline");
 }
