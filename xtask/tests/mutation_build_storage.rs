@@ -5,6 +5,7 @@
 
 #![cfg(test)]
 
+use std::collections::BTreeSet;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -19,7 +20,8 @@ impl Fixture {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let root = env::temp_dir().join(format!("mutation-cli-{}-{unique}", std::process::id()));
+        let root = Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("mutation-cli-{}-{unique}", std::process::id()));
         fs::create_dir(&root).unwrap();
         Self(root)
     }
@@ -37,7 +39,10 @@ impl Fixture {
             .env("CARGO_TARGET_DIR", self.0.join("build"))
             .env("CARGO_BUILD_BUILD_DIR", self.0.join("build"))
             .env("CARGO_TERM_COLOR", "never")
-            .env("CARGO_NET_OFFLINE", "true");
+            .env("CARGO_NET_OFFLINE", "true")
+            .env("CARGO_PROFILE_DEV_DEBUG", "2")
+            .env("CARGO_PROFILE_TEST_DEBUG", "2")
+            .env("CARGO_INCREMENTAL", "1");
         command
     }
 }
@@ -69,14 +74,14 @@ fn successful(command: &mut Command) -> Output {
     output
 }
 
-fn write_workspace(fixture: &Fixture) {
+fn write_cli(fixture: &Fixture) {
     fixture.write(
         "workspace/Cargo.toml",
-        "[workspace]\nmembers = [\"cli\", \"core\", \"probe\"]\nresolver = \"3\"\n",
+        "[workspace]\nmembers = [\"core\", \"probe\"]\nexclude = [\"cli\"]\nresolver = \"3\"\n",
     );
     fixture.write(
         "workspace/.cargo/config.toml",
-        "[alias]\nxtask = \"run --package mutation-cli --bin mutation-cli --locked --quiet --\"\n",
+        "[alias]\nxtask = \"run --manifest-path cli/Cargo.toml --bin mutation-cli --locked --quiet --\"\n",
     );
     let xtask = Path::new(env!("CARGO_MANIFEST_DIR"));
     let dependency = serde_json::to_string(xtask.to_str().unwrap()).unwrap();
@@ -95,6 +100,10 @@ fn write_workspace(fixture: &Fixture) {
         &fs::read_to_string(xtask.join("src/main.rs")).unwrap(),
     );
     fixture.write("workspace/cli/src/recorder.rs", RECORDER);
+    fixture.write("workspace/cli/Cargo.lock", &lock);
+}
+
+fn write_probes(fixture: &Fixture) {
     for (directory, package, test) in [
         (
             "core",
@@ -120,16 +129,25 @@ fn write_workspace(fixture: &Fixture) {
         fixture.write(&format!("workspace/{directory}/src/lib.rs"), &format!(
             "{selected}\n#[cfg(test)]\nmod tests {{\n#[test]\nfn {test}() {{\n{check}\nassert!(cfg!(debug_assertions));\nlet root = std::env::var_os(\"MUTATION_PROBE_TESTS\").unwrap();\nstd::fs::write(std::path::Path::new(&root).join(\"{test}\"), \"passed\").unwrap();\n}}\n#[test]\n#[should_panic(expected = \"attempt to add with overflow\")]\nfn overflow_checks_are_preserved() {{\nlet _ = std::hint::black_box(u8::MAX) + 1;\n}}\n}}\n"));
     }
-    fixture.write("workspace/Cargo.lock", &lock);
-    successful(
-        fixture
-            .cargo()
-            .args(["metadata", "--offline", "--format-version", "1"]),
-    );
+}
+
+fn prepare_workspace(fixture: &Fixture) {
+    write_cli(fixture);
+    write_probes(fixture);
+    for manifest in ["Cargo.toml", "cli/Cargo.toml"] {
+        successful(fixture.cargo().args([
+            "metadata",
+            "--manifest-path",
+            manifest,
+            "--offline",
+            "--format-version",
+            "1",
+        ]));
+    }
     successful(fixture.cargo().args([
         "build",
-        "--package",
-        "mutation-cli",
+        "--manifest-path",
+        "cli/Cargo.toml",
         "--bins",
         "--locked",
         "--offline",
@@ -165,22 +183,51 @@ fn observed_command(fixture: &Fixture, label: &str) -> Command {
     command
         .env("RUSTC_WRAPPER", recorder)
         .env("MUTATION_PROBE_COMPILERS", compilers)
-        .env("MUTATION_PROBE_TESTS", tests)
-        .env("CARGO_PROFILE_DEV_DEBUG", "2")
-        .env("CARGO_PROFILE_TEST_DEBUG", "2")
-        .env("CARGO_INCREMENTAL", "1");
+        .env("MUTATION_PROBE_TESTS", tests);
     command
 }
 
-fn compiler_records(fixture: &Fixture, label: &str) -> Vec<String> {
-    fs::read_dir(fixture.0.join(format!("{label}-compilers")))
-        .unwrap()
-        .map(|entry| fs::read_to_string(entry.unwrap().path()).unwrap())
-        .filter(|args| {
-            args.lines()
-                .any(|arg| matches!(arg, "tallyline_shared_kernel" | "adapter_probe"))
-        })
-        .collect()
+fn assert_profile(args: &str, inherited: bool) {
+    let debug = args.lines().filter_map(|arg| {
+        let option = arg.strip_prefix("-C").unwrap_or(arg);
+        option.strip_prefix("debuginfo=")
+    });
+    let mut found = false;
+    for value in debug {
+        assert_eq!(value, if inherited { "2" } else { "0" }, "{args}");
+        found = true;
+    }
+    assert!(
+        found || !inherited,
+        "missing ordinary debug setting: {args}"
+    );
+    assert_eq!(args.contains("incremental="), inherited, "{args}");
+}
+
+fn assert_compiler_settings(fixture: &Fixture, label: &str, inherited: bool) {
+    let expected = ["adapter_probe", "tallyline_shared_kernel"];
+    let mut missing = BTreeSet::from(expected);
+    for entry in fs::read_dir(fixture.0.join(format!("{label}-compilers"))).unwrap() {
+        let args = fs::read_to_string(entry.unwrap().path()).unwrap();
+        let name = args.lines().skip_while(|arg| *arg != "--crate-name").nth(1);
+        assert!(
+            !matches!(name, Some("xtask" | "mutation_cli" | "rustc_recorder")),
+            "{label} rebuilt a fixture tool: {name:?}"
+        );
+        let is_test = args.lines().any(|arg| arg == "--test");
+        if let Some(probe) = name.filter(|name| expected.contains(name)) {
+            if is_test {
+                missing.remove(probe);
+            }
+            assert_profile(&args, inherited);
+        } else {
+            assert!(!is_test, "unexpected {label} test crate: {name:?}");
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "missing {label} test crates: {missing:?}"
+    );
 }
 
 fn assert_tests_ran(fixture: &Fixture, label: &str) {
@@ -198,7 +245,7 @@ fn assert_tests_ran(fixture: &Fixture, label: &str) {
 #[test]
 fn public_mutation_bounds_build_storage_and_preserves_workspace_test_semantics() {
     let fixture = Fixture::new();
-    write_workspace(&fixture);
+    prepare_workspace(&fixture);
     successful(observed_command(&fixture, "ordinary").args([
         "test",
         "--package",
@@ -209,29 +256,12 @@ fn public_mutation_bounds_build_storage_and_preserves_workspace_test_semantics()
         "--offline",
     ]));
     assert_tests_ran(&fixture, "ordinary");
-    let ordinary = compiler_records(&fixture, "ordinary");
-    assert!(!ordinary.is_empty());
-    assert!(
-        ordinary
-            .iter()
-            .all(|args| args.contains("debuginfo=2") && args.contains("incremental=")),
-        "{ordinary:#?}"
-    );
+    assert_compiler_settings(&fixture, "ordinary", true);
 
     let result = successful(observed_command(&fixture, "mutation").args(["xtask", "mutation"]));
     assert!(String::from_utf8_lossy(&result.stderr).contains("core mutation score: 100.00%"));
     assert_tests_ran(&fixture, "mutation");
-    let mutation = compiler_records(&fixture, "mutation");
-    assert!(
-        mutation.iter().any(|args| args.contains("adapter_probe")),
-        "{mutation:#?}"
-    );
-    assert!(
-        mutation
-            .iter()
-            .all(|args| !args.contains("debuginfo=2") && !args.contains("incremental=")),
-        "{mutation:#?}"
-    );
+    assert_compiler_settings(&fixture, "mutation", false);
     campaign::assert_constructed_partitions(&fixture);
 }
 

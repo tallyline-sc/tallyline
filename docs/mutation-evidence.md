@@ -1,6 +1,6 @@
 # Mutation evidence admission
 
-> **Doc type:** Living reference — implemented guard, replacement measurements pending. Last reviewed: 2026-11-07.
+> **Doc type:** Living reference — implemented guard, replacement measurements pending. Last reviewed: 2026-12-13.
 
 A successful mutation-tool exit and its `caught` or `unviable` counters do not establish a usable score. Each completed selection needs its original cause logs as well as its exact source, selected mutant identities, baseline and outcomes. An unrelated workspace test failure invalidates the affected measurement.
 
@@ -44,7 +44,11 @@ The [pinned tool](https://github.com/sourcefrog/cargo-mutants/blob/v27.1.0/src/l
 
 Mutation subprocesses set `CARGO_PROFILE_DEV_DEBUG=0`, `CARGO_PROFILE_TEST_DEBUG=0` and `CARGO_INCREMENTAL=0`, including listing and nested Cargo calls. This removes default debug information and incremental compilation storage while retaining default optimisation, debug assertions and overflow checks. [Cargo documents these profile settings and environment overrides](https://doc.rust-lang.org/cargo/reference/profiles.html); its [incremental setting](https://doc.rust-lang.org/cargo/reference/environment-variables.html#configuration-environment-variables) controls additional compiler state on disk. Ordinary checks, coverage, packaging and release commands retain their existing settings. Reduced debugger/backtrace detail and potentially longer repeated compilation are trade-offs.
 
-The public `cargo xtask mutation` regression uses two small real Cargo probe packages and a CLI harness compiled from the actual entry point with the actual xtask library. A forwarding compiler recorder observes real rustc arguments; named probe tests verify debug assertions before recording execution, and separate `#[should_panic]` tests require the arithmetic overflow panic in each probe package. Hostile inherited debug/incremental settings remain effective for an ordinary Cargo control and are overridden for mutation, including the full-workspace probe. The fixture retains locked dependency resolution from the repository and runs offline. It neither reproduces disk exhaustion nor measures hosted capacity. The regression adds its own build/test time to workspace variants; replacement full current-source measurements must still establish disk capacity and completion within the unchanged 120-minute job limit. Exact selection, 32 round-robin shards, cause admission, evidence identities and the frozen 100% score floor remain unchanged.
+The public `cargo xtask mutation` regression runs offline in a two-package Cargo workspace. The CLI harness uses the real entry point, xtask library and repository lockfile in a separate package excluded from that workspace. The alias selects the harness by manifest path. Preparing the harness, running the ordinary control and starting the mutation command all use the same inherited debug and incremental settings. Only the mutation subprocesses override them.
+
+A forwarding compiler recorder checks the arguments for both probe packages. The ordinary and mutation runs must both compile exactly the two probe test crates. Rebuilding the CLI, recorder or xtask library during either observation fails the test. The tests in each package check debug assertions and arithmetic overflow. The small campaign requires three caught mutants and one unviable mutant.
+
+These checks cover the fixture. The full hosted selection still needs evidence of disk capacity and completion within 120 minutes per job. The 32 round-robin shards, outcome checks, evidence identities and 100% score floor remain in force.
 
 ## Mutation campaign capacity
 
