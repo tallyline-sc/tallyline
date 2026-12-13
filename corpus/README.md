@@ -19,13 +19,13 @@ This directory contains the **public** part of the golden corpus (see `docs/plan
 
 ## Image downloads
 
-Routine builds and CI need no LFS downloads. [The workflow check](../xtask/README.md#keeping-ci-off-git-lfs) verifies the explicit checkout settings. [The repository default](../.lfsconfig) excludes `corpus/public/**` from automatic LFS downloads. A local Git configuration can override this default. To inspect a single entry, install Git LFS and explicitly select its directory from the repository root.
+Routine builds and CI need no LFS downloads. [The workflow check](../xtask/README.md#keeping-ci-off-git-lfs) verifies the repository download exclusion and the explicit workflow checkout settings. [The repository default](../.lfsconfig) excludes `corpus/public/**` from automatic LFS downloads. A local Git configuration can override this default. Both commands below consume the repository owner's LFS allowance when objects are missing locally. Install Git LFS before requesting any images. To view one entry manually, select its directory from the repository root.
 
 ```sh
 git lfs pull --include="corpus/public/levski-01/**" --exclude=""
 ```
 
-For a complete local evaluation, request all public images explicitly. Downloads consume the repository owner's LFS allowance. The inspector fails if any selected image is still a pointer.
+`ocr-eval inspect` checks all entry directories under the public corpus root. It fails if a referenced image is still a pointer. A single entry directory is not a corpus root. Request all public images explicitly only for a complete local inspection or evaluation.
 
 ```sh
 git lfs pull --include="corpus/public/**" --exclude=""

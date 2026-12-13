@@ -19,7 +19,7 @@ use xtask::deny::unjustified_suppressions;
 use xtask::dependabot;
 use xtask::english;
 use xtask::exit::exit_code;
-use xtask::guard::scan;
+use xtask::guard;
 use xtask::header;
 use xtask::licence;
 use xtask::listing::check_listing;
@@ -557,7 +557,7 @@ fn exit_status(passed: bool) -> ExitCode {
 }
 
 fn guard_passes(root: &Path) -> io::Result<bool> {
-    let findings = scan(&collect(root)?);
+    let findings = guard::scan_repository(&collect(root)?);
     for finding in &findings {
         writeln!(io::stderr(), "{}: {}", finding.file, finding.problem)?;
     }

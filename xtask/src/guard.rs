@@ -407,11 +407,26 @@ fn is_cargo_config(path: &str) -> bool {
         || path.ends_with("/.cargo/config")
 }
 
-/// Applies every rule to the files and returns the findings in the order of the files.
+/// Checks the complete repository, including the presence of the corpus download policy.
+#[must_use]
+pub fn scan_repository(files: &[SourceFile]) -> Vec<Finding> {
+    let mut findings = scan(files);
+    if !files
+        .iter()
+        .any(|file| file.path == workflow_storage::POLICY)
+    {
+        findings.push(Finding {
+            file: workflow_storage::POLICY.to_owned(),
+            problem: Problem::CorpusDownloadPolicy,
+        });
+    }
+    findings
+}
+
+/// Applies the per-file rules to a selection of repository inputs in order.
 ///
-/// `Cargo.lock` gets the lockfile rules, a `Cargo.toml` the manifest rules, a Cargo configuration
-/// the configuration rules, `rust-toolchain.toml` the toolchain rule, and every file under
-/// `.github/` the section-header and `--locked` rules. Workflows also get the LFS rules.
+/// Checks the supplied LFS policy, Cargo manifests, lockfile, toolchain and configuration.
+/// GitHub automation also gets the section-header, `--locked` and workflow download rules.
 #[must_use]
 pub fn scan(files: &[SourceFile]) -> Vec<Finding> {
     let known_aliases: BTreeMap<String, Vec<String>> = files
@@ -422,7 +437,11 @@ pub fn scan(files: &[SourceFile]) -> Vec<Finding> {
     let mut findings = Vec::new();
     for file in files {
         let mut problems = Vec::new();
-        if file.path == "Cargo.lock" {
+        if file.path == workflow_storage::POLICY {
+            if !workflow_storage::excludes_corpus(&file.text) {
+                problems.push(Problem::CorpusDownloadPolicy);
+            }
+        } else if file.path == "Cargo.lock" {
             match lockfile::parse(&file.text) {
                 Ok(packages) => problems.extend(check_lockfile(&packages)),
                 Err(error) => problems.push(Problem::Unparseable(error.to_string())),

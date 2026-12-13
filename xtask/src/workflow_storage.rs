@@ -1,13 +1,21 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Explicit download settings in the repository's block-style Actions workflows.
+//! Explicit download settings in the repository and its block-style Actions workflows.
 
 use crate::guard_problem::Problem;
 
 const CHECKOUT: &str = "actions/checkout@";
 const INDENT: usize = 2;
 const SKIP: &str = "GIT_LFS_SKIP_SMUDGE";
+pub(crate) const POLICY: &str = ".lfsconfig";
+
+pub(crate) fn excludes_corpus(text: &str) -> bool {
+    text.lines()
+        .map(|line| line.trim_matches([' ', '\t']))
+        .filter(|line| !line.is_empty())
+        .eq(["[lfs]", "fetchexclude = corpus/public/**"])
+}
 
 pub(crate) fn check(path: &str, text: &str) -> Vec<Problem> {
     if !path.starts_with(".github/workflows/")

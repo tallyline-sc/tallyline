@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Check the repository’s Git LFS exclusion during builds so a missing or narrowed rule cannot silently enable automatic corpus downloads (O-43).
+
 - Recognise separate terminal price lines across overlapping search windows without retaining their values. The clue alone cannot admit clipboard content (R-OCR-16).
 
 - Connect the local Small reader to terminal label searches. Keep only recognised label geometry and clear the worker’s input tensor after use, including on failure (R-OCR-17).

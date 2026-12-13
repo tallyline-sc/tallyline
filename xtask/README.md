@@ -19,7 +19,9 @@ Repository checks and generators, run as `cargo xtask <task>` (ADR-0005 D12). No
 
 ## Keeping CI off Git LFS
 
-`cargo xtask guard` checks the repository's block-style workflow files under `.github/workflows/`. Use the workflow-level setting `GIT_LFS_SKIP_SMUDGE: '1'` without overrides. Each `actions/checkout` step needs its own `lfs: false` under `with` following `uses`. Keep the two-space indentation. A separate checkout cannot supply this setting for another step.
+`cargo xtask guard` requires the root `.lfsconfig` to contain the `[lfs]` section with the single setting `fetchexclude = corpus/public/**`. An absent file, a narrower pattern or a second setting fails the check. The guard reads local files. It cannot change a user's Git overrides or prevent transfers that have already happened during checkout.
+
+The guard checks the repository's block-style workflow files under `.github/workflows/`. Use the workflow-level setting `GIT_LFS_SKIP_SMUDGE: '1'` without overrides. Each `actions/checkout` step needs its own `lfs: false` under `with` following `uses`. Keep the two-space indentation. A separate checkout cannot supply this setting for another step.
 
 The check also flags literal LFS fetch, pull and smudge commands in workflow lines. This static check cannot inspect external action internals or evaluate dynamically assembled commands. Review changes to actions and scripts for downloads. The five ordinary Git inputs support the normal build and test paths. See [image downloads](../corpus/README.md#image-downloads) for the explicit local evaluation procedure.
 

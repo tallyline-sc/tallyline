@@ -50,6 +50,8 @@ pub enum Problem {
     AliasWithoutLocked(String),
     /// The toolchain channel is missing or is not an exact `MAJOR.MINOR.PATCH` version.
     ToolchainNotExact(Option<String>),
+    /// The repository no longer excludes the public corpus from automatic LFS downloads.
+    CorpusDownloadPolicy,
     /// A checkout step lacks an explicit LFS opt-out at this line.
     CheckoutWithoutLfsOptOut(usize),
     /// A workflow explicitly requests a large file transfer.
@@ -91,6 +93,10 @@ impl fmt::Display for Problem {
             Self::LfsDownload(line) => write!(
                 f,
                 "line {line}: workflows must not download LFS objects (O-43)"
+            ),
+            Self::CorpusDownloadPolicy => write!(
+                f,
+                "keep only [lfs] and fetchexclude = corpus/public/** in .lfsconfig (O-43)"
             ),
             Self::MissingLfsSkip => write!(
                 f,

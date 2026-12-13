@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! GitHub Actions leave corpus images as pointers under O-43.
+//! Automatic downloads of corpus images are disabled under O-43.
 
 use xtask::guard::{self, SourceFile};
 
@@ -95,4 +95,41 @@ fn the_skip_flag_applies_to_the_entire_workflow_and_cannot_be_cancelled_by_a_ste
     assert!(!findings(&inherited).is_empty());
     let unrelated = "jobs:\n  report:\n    runs-on: ubuntu-latest\n";
     assert!(findings(unrelated).is_empty());
+}
+
+fn policy(text: &str) -> SourceFile {
+    SourceFile {
+        path: ".lfsconfig".into(),
+        text: text.into(),
+    }
+}
+
+#[test]
+fn the_repository_requires_an_explicit_opt_in_for_corpus_downloads() {
+    let config = policy("[lfs]\r\n\tfetchexclude = corpus/public/**\r\n");
+    assert!(guard::scan_repository(&[config]).is_empty());
+    for text in [
+        "",
+        "[lfs]\nfetchexclude = corpus/public/levski-01/**",
+        "[lfs]\nfetchexclude = corpus/public/**\nfetchexclude =",
+        "[lfs]\nfetchexclude = corpus/public/**\nfetchinclude = corpus/public/**",
+        "[lfs]\nfetchexclude = corpus/public/*",
+    ] {
+        let problems = guard::scan_repository(&[policy(text)]);
+        assert_eq!(problems.len(), 1, "{text}");
+        assert_eq!(problems[0].file, ".lfsconfig");
+        assert!(problems[0].problem.to_string().contains("fetchexclude"));
+    }
+}
+
+#[test]
+fn the_complete_checkout_check_refuses_an_absent_download_policy() {
+    let nested = SourceFile {
+        path: "subdirectory/.lfsconfig".into(),
+        text: "[lfs]\nfetchexclude = corpus/public/**".into(),
+    };
+    let problems = guard::scan_repository(&[nested]);
+    assert_eq!(problems.len(), 1);
+    assert_eq!(problems[0].file, ".lfsconfig");
+    assert!(problems[0].problem.to_string().contains("fetchexclude"));
 }
