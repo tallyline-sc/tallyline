@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Save the two masked documents shown under **Help → Diagnostics** to a new `tallyline-diagnostics.json` after acknowledging the public-attachment warning. Existing files are preserved.
+
 - Check explicit `self` and `super` imports for module cycles in the architecture gate. Submission results use the shared job identifier directly.
 
 - Export the commented British English translation template, manifest and licence offline with `tallyline --export-language-template <absolute-directory>`. An existing `en-GB` folder stays untouched.

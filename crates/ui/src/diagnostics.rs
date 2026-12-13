@@ -3,8 +3,10 @@
 
 //! Explicit local preview and passive masked results for the Help menu.
 
+use crate::api::model::LocalCommand;
 use crate::api::{Catalogue, ShellState};
 use crate::catalogue::Message;
+use crate::diagnostic_form::ExportForm;
 use egui::accesskit::{Live, Role};
 use tallyline_egui::TypeStyle;
 use tallyline_workflows::api::{DiagnosticExportFailure, DiagnosticPreview};
@@ -21,8 +23,11 @@ enum Preview {
     Idle,
     Waiting,
     Discarding,
-    Ready(DiagnosticPreview),
+    Ready(DiagnosticPreview, ExportForm),
     Failed,
+    Saving(Option<LocalCommand>),
+    Saved,
+    SaveFailed,
 }
 
 impl Diagnostics {
@@ -31,22 +36,65 @@ impl Diagnostics {
     }
 
     pub(crate) fn invalidate(&mut self) {
-        self.state = if self.pending() {
-            Preview::Discarding
-        } else {
-            Preview::Idle
-        };
+        match self.state {
+            Preview::Waiting | Preview::Discarding => self.state = Preview::Discarding,
+            Preview::Saving(_) | Preview::Saved | Preview::SaveFailed => {}
+            Preview::Idle | Preview::Ready(..) | Preview::Failed => self.state = Preview::Idle,
+        }
+    }
+
+    fn saving(&self) -> bool {
+        matches!(self.state, Preview::Saving(_))
     }
 
     fn pending(&self) -> bool {
-        matches!(self.state, Preview::Waiting | Preview::Discarding)
+        matches!(self.state, Preview::Waiting | Preview::Discarding) || self.saving()
     }
 
     pub(crate) fn receive(&mut self, result: Result<DiagnosticPreview, DiagnosticExportFailure>) {
         match self.state {
-            Preview::Waiting => self.state = result.map_or(Preview::Failed, Preview::Ready),
+            Preview::Waiting => {
+                self.state = result.map_or(Preview::Failed, |preview| {
+                    Preview::Ready(preview, ExportForm::default())
+                })
+            }
             Preview::Discarding => self.state = Preview::Idle,
-            Preview::Idle | Preview::Ready(_) | Preview::Failed => {}
+            Preview::Idle
+            | Preview::Ready(..)
+            | Preview::Failed
+            | Preview::Saving(_)
+            | Preview::Saved
+            | Preview::SaveFailed => {}
+        }
+    }
+
+    fn confirm(&mut self) {
+        if let Preview::Ready(preview, form) = std::mem::take(&mut self.state) {
+            self.state = Preview::Saving(Some(LocalCommand::SaveDiagnostics {
+                directory: form.directory,
+                export: preview.confirm_public_attachment_warning(),
+            }));
+        }
+    }
+
+    pub(crate) fn saved(&mut self, result: Result<(), DiagnosticExportFailure>) {
+        if matches!(self.state, Preview::Saving(None)) {
+            self.state = if result.is_ok() {
+                Preview::Saved
+            } else {
+                Preview::SaveFailed
+            };
+        }
+    }
+}
+
+impl ShellState {
+    /// Drains the confirmed local export once for delivery to the file worker.
+    pub fn take_diagnostic_export(&mut self) -> Option<LocalCommand> {
+        if let Preview::Saving(command) = &mut self.diagnostics.state {
+            command.take()
+        } else {
+            None
         }
     }
 }
@@ -58,7 +106,7 @@ pub(crate) fn show(ui: &mut egui::Ui, shell: &mut ShellState, catalogue: &Catalo
     let trigger = ui
         .push_id(Message::MenuPreview, |ui| {
             ui.add_enabled(
-                enabled,
+                enabled && !shell.diagnostics.saving(),
                 egui::Button::new(tallyline_egui::button_text(
                     catalogue.label(Message::MenuPreview),
                 ))
@@ -75,32 +123,42 @@ pub(crate) fn show(ui: &mut egui::Ui, shell: &mut ShellState, catalogue: &Catalo
         shell.credentials_mut().request_preview(display);
         shell.diagnostics.state = Preview::Waiting;
     }
-    match &shell.diagnostics.state {
-        Preview::Idle => {}
-        Preview::Waiting | Preview::Discarding => {
-            status(ui, catalogue.label(Message::MenuPreviewPending))
-        }
-        Preview::Failed => status(ui, catalogue.label(Message::MenuPreviewFailed)),
-        Preview::Ready(preview) => {
+    let message = match &mut shell.diagnostics.state {
+        Preview::Idle => return,
+        Preview::Waiting | Preview::Discarding => Message::MenuPreviewPending,
+        Preview::Failed => Message::MenuPreviewFailed,
+        Preview::Saving(_) => Message::MenuExportSaving,
+        Preview::Saved => Message::MenuExportSaved,
+        Preview::SaveFailed => Message::MenuExportFailed,
+        Preview::Ready(preview, form) => {
             status(ui, catalogue.label(Message::MenuAttachmentWarning));
-            for entry in preview.entries() {
-                let label = ui.label(TypeStyle::BODY_STRONG.text(entry.name()));
-                let mut text = entry.text();
-                let response = ui
-                    .add(
-                        egui::TextEdit::multiline(&mut text)
-                            .id(ui.make_persistent_id(entry.name()))
-                            .desired_rows(1)
-                            .desired_width(f32::INFINITY),
-                    )
-                    .labelled_by(label.id);
-                ui.ctx().accesskit_node_builder(response.id, |node| {
-                    node.set_role(Role::Document);
-                    node.set_read_only();
-                });
-                crate::control_focus::retain(ui, &response);
+            documents(ui, preview);
+            if form.show(ui, catalogue, enabled) {
+                shell.diagnostics.confirm();
             }
+            return;
         }
+    };
+    status(ui, catalogue.label(message));
+}
+
+fn documents(ui: &mut egui::Ui, preview: &DiagnosticPreview) {
+    for entry in preview.entries() {
+        let label = ui.label(TypeStyle::BODY_STRONG.text(entry.name()));
+        let mut text = entry.text();
+        let response = ui
+            .add(
+                egui::TextEdit::multiline(&mut text)
+                    .id(ui.make_persistent_id(entry.name()))
+                    .desired_rows(1)
+                    .desired_width(f32::INFINITY),
+            )
+            .labelled_by(label.id);
+        ui.ctx().accesskit_node_builder(response.id, |node| {
+            node.set_role(Role::Document);
+            node.set_read_only();
+        });
+        crate::control_focus::retain(ui, &response);
     }
 }
 

@@ -1,16 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Local diagnostic sources with no filesystem or network reads.
+//! Local preview sources and explicit writes of confirmed diagnostic snapshots.
 
 use crate::api::model::BuildInformation;
+use std::path::Path;
+use tallyline_adapter_files::api::DiagnosticFileExport;
 use tallyline_adapter_ocr::api::model::OcrRuntime;
 use tallyline_submission::api::CredentialApplication;
 use tallyline_submission::api::model::{AccountState, ReleaseToken};
 use tallyline_workflows::api::model::DisplayPreferences;
 use tallyline_workflows::api::{
-    DiagnosticExportApplication, DiagnosticExportFailure, DiagnosticInput, DiagnosticPreview,
-    DiagnosticPrivacy, DiagnosticSection,
+    ConfirmedDiagnosticExport, DiagnosticExportApplication, DiagnosticExportFailure,
+    DiagnosticInput, DiagnosticPreview, DiagnosticPrivacy, DiagnosticSection,
 };
 
 /// Collects only the compiled identity, runtime pin and display preferences.
@@ -37,6 +39,18 @@ pub fn preview_local_diagnostics(
     let identity = DiagnosticInput::new(DiagnosticSection::Build, metadata)?;
     let display = DiagnosticInput::new(DiagnosticSection::Preferences, display_settings(settings))?;
     DiagnosticExportApplication::prepare(vec![identity, display], privacy)
+}
+
+/// Saves the acknowledged snapshot once under the chosen private directory.
+///
+/// # Errors
+/// Returns a closed failure if the directory or exclusive write is unavailable.
+pub fn save_local_diagnostics(
+    directory: &Path,
+    export: ConfirmedDiagnosticExport,
+) -> Result<(), DiagnosticExportFailure> {
+    let mut sink = DiagnosticFileExport::in_directory(directory);
+    DiagnosticExportApplication::save(&export, &mut sink)
 }
 
 fn display_settings(settings: DisplayPreferences) -> String {

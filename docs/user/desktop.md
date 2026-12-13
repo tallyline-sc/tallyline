@@ -197,14 +197,18 @@ Corrected 2026-11-03: SQLite schema 9 retains private-copy integrity and account
 
 Open **Manual Report** and resume a Draft to use these controls, including offline reference state. The view uses the currently accepted credential account; another account never inherits its displayed requirement. Headless critical editor flows and real worker/storage restart paths are tested; no native visual acceptance is claimed. Attachment readiness checks do not complete the remaining Report release, observation-age, queue or sending rules; numeric review has its own gate.
 
-## Preview local diagnostics
+## Preview and save local diagnostics
 
 Choose **Help → Diagnostics → Preview local diagnostics**. Wait for the app to finish loading settings and account state. The preview runs locally. It never tests a connection, loads an OCR model or writes a file.
 
 - **build.txt** lists the build kind, app and compiler versions, compilation target, required ONNX Runtime version and, for a release, the source commit. The target describes the build. It cannot tell you the installed operating system version or which library has loaded.
 - **settings.txt** lists the saved theme, interface language preference and zoom percentage. The value `system` means the app follows the operating system.
 
-Use Tab to reach each read-only document. Review both before sharing anything. Files attached to public issues are visible to everyone. The app masks matching private values. It discards the preview if the account is refreshed or the display settings change. If a stored account is waiting for validation, check its status and request a new preview when it is ready. The desktop cannot yet save the [support export](../diagnostics-export.md).
+Use Tab to reach each read-only document. Review both before sharing anything. Files attached to public issues are visible to everyone. The app masks matching private values. It discards the preview if the account is refreshed or the display settings change. If a stored account is waiting for validation, check its status and request a new preview when it is ready.
+
+To keep a [support export](../diagnostics-export.md), enter the full path to an existing private folder on this computer. Avoid shared, mapped or synchronised folders. Confirm that you understand who can read public issue attachments. Choose **Save diagnostics locally**. Tallyline writes just the two displayed texts to `tallyline-diagnostics.json`. It never uploads the file or replaces an existing one.
+
+Wait for the result. If saving fails, a partial file may remain. Request a fresh preview and choose another private folder. Check the file yourself before attaching it to an issue.
 
 ## Distribution verification status
 

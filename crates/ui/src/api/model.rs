@@ -6,6 +6,7 @@
 pub use crate::background_failure::BackgroundFailure;
 pub use crate::catalogue::InvalidSetting;
 pub use crate::fan_kit::{FAN_KIT_LOGO_ALT_TEXT, FAN_KIT_LOGO_TEXTURE_NAME, LegalPlacement};
+pub use crate::local_command::LocalCommand;
 pub use crate::state::{BackgroundEvent, SettingsCommand, UserAction, View};
 
 pub use crate::activation::WindowCommand;

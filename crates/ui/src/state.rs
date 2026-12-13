@@ -32,6 +32,8 @@ pub enum View {
 /// A worker result that never requests a dialog or window command.
 #[derive(Debug)]
 pub enum BackgroundEvent {
+    /// Result of a single explicitly confirmed file export.
+    DiagnosticsSaved(Result<(), tallyline_workflows::api::DiagnosticExportFailure>),
     /// Closed result for an explicitly requested local diagnostic preview.
     DiagnosticsPrepared(
         Result<
@@ -253,6 +255,7 @@ impl ShellState {
     pub fn receive(&mut self, event: BackgroundEvent) {
         match event {
             BackgroundEvent::DiagnosticsPrepared(result) => self.diagnostics.receive(result),
+            BackgroundEvent::DiagnosticsSaved(result) => self.diagnostics.saved(result),
             BackgroundEvent::SubmissionUpdated(mut update) => {
                 self.submission.background_feedback = update.background_feedback;
                 self.submission.queue.received(update.jobs);

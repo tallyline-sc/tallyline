@@ -115,6 +115,41 @@ fn r_nf_6__released_local_preview_masks_identity_and_credential_values() {
         display.text(),
         "theme=[redacted]\nui_language=[redacted]\nui_scale_percent=100"
     );
+    let expected = serde_json::json!({
+        "format_version": 1,
+        "files": [
+            {"name": "build.txt", "text": identity.text()},
+            {"name": "settings.txt", "text": display.text()},
+        ]
+    });
+    let directory = test_directory::TestDirectory::new().unwrap();
+    let destination = directory.0.join("tallyline-diagnostics.json");
+    assert!(!destination.exists());
+    tallyline_app::api::save_local_diagnostics(
+        &directory.0,
+        preview.confirm_public_attachment_warning(),
+    )
+    .unwrap();
+    let document: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&destination).unwrap()).unwrap();
+    assert_eq!(document, expected);
+    let next = tallyline_app::api::preview_local_diagnostics(
+        BuildInformation::new(None, None, BuildTarget::LinuxX64).unwrap(),
+        AppSettings::default().display_preferences(),
+        &privacy,
+    )
+    .unwrap();
+    assert!(
+        tallyline_app::api::save_local_diagnostics(
+            &directory.0,
+            next.confirm_public_attachment_warning(),
+        )
+        .is_err()
+    );
+    let retained: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(destination).unwrap()).unwrap();
+    assert_eq!(retained, expected);
+    assert_eq!(std::fs::read_dir(&directory.0).unwrap().count(), 1);
 }
 
 #[test]

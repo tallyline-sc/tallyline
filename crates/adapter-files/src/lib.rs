@@ -23,6 +23,7 @@ mod backup;
 mod image_intake;
 mod manual_attachment;
 
+mod export_directory;
 mod private_artifact;
 mod template_directory;
 

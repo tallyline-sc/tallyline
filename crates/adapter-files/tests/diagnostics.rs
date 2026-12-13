@@ -70,6 +70,17 @@ fn r_nf_6_r_doc_2__confirmed_entries_are_saved_privately_without_overwriting_exi
 }
 
 #[test]
+fn r_nf_6__a_parent_traversal_cannot_redirect_a_confirmed_export() {
+    let directory = directory("traversal").unwrap();
+    let child = directory.join("child");
+    std::fs::create_dir(&child).unwrap();
+    let mut sink = DiagnosticFileExport::new(child.join("..").join("support.json"));
+    assert!(DiagnosticExportApplication::save(&export().unwrap(), &mut sink).is_err());
+    assert!(!directory.join("support.json").exists());
+    remove_directory(directory).unwrap();
+}
+
+#[test]
 fn r_nf_6__an_invalid_destination_returns_no_path_or_source_content() {
     let directory = directory("unavailable").unwrap();
     let mut sink = DiagnosticFileExport::new(directory.clone());
@@ -148,6 +159,19 @@ fn r_nf_6__non_file_and_invalid_utf8_log_sources_fail_without_reflecting_content
 
 #[cfg(unix)]
 #[test]
+fn r_nf_6__a_linked_ancestor_cannot_redirect_the_desktop_export() {
+    let directory = directory("linked-export").unwrap();
+    let target = directory.join("target");
+    std::fs::create_dir_all(target.join("child")).unwrap();
+    std::os::unix::fs::symlink(&target, directory.join("redirect")).unwrap();
+    let mut sink = DiagnosticFileExport::in_directory(&directory.join("redirect/child"));
+    assert!(DiagnosticExportApplication::save(&export().unwrap(), &mut sink).is_err());
+    assert_eq!(std::fs::read_dir(target.join("child")).unwrap().count(), 0);
+    remove_directory(directory).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
 fn r_nf_6__linked_application_logs_never_admit_game_log_content() {
     let directory = directory("linked-log").unwrap();
     let game_log = directory.join("Game.log");
@@ -166,7 +190,7 @@ fn r_nf_6__linked_application_logs_never_admit_game_log_content() {
 }
 
 fn directory(label: &str) -> std::io::Result<PathBuf> {
-    let root = std::env::temp_dir();
+    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"));
     for attempt in 0..100 {
         let directory = root.join(format!(
             "tallyline-support-export-{}-{label}-{attempt}",
@@ -184,7 +208,7 @@ fn directory(label: &str) -> std::io::Result<PathBuf> {
 }
 
 fn remove_directory(directory: PathBuf) -> std::io::Result<()> {
-    let root = std::env::temp_dir().canonicalize()?;
+    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).canonicalize()?;
     let resolved = directory.canonicalize()?;
     assert_eq!(resolved.parent(), Some(root.as_path()));
     assert!(

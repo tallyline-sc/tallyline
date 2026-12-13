@@ -19,6 +19,12 @@ pub struct DiagnosticFileExport {
 }
 
 impl DiagnosticFileExport {
+    /// Targets a new tallyline-diagnostics.json in the selected trusted local directory.
+    #[must_use]
+    pub fn in_directory(directory: &std::path::Path) -> Self {
+        Self::new(directory.join("tallyline-diagnostics.json"))
+    }
+
     /// Selects an output file without creating it or collecting diagnostic sources.
     #[must_use]
     pub const fn new(destination: PathBuf) -> Self {
@@ -40,6 +46,12 @@ struct IncludedFile<'a> {
 
 impl DiagnosticExportSink for DiagnosticFileExport {
     fn write(&mut self, export: &ConfirmedDiagnosticExport) -> Result<(), DiagnosticExportFailure> {
+        let parent = self
+            .destination
+            .parent()
+            .ok_or(DiagnosticExportFailure::StorageUnavailable)?;
+        crate::export_directory::checked(parent)
+            .map_err(|_| DiagnosticExportFailure::StorageUnavailable)?;
         let files = export
             .entries()
             .iter()

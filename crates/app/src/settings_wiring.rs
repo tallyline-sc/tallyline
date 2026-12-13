@@ -9,13 +9,14 @@ use std::sync::mpsc::{self, Receiver, SyncSender};
 use tallyline_adapter_files::api::model::DirectoryIssueKind;
 use tallyline_adapter_files::api::{ConfigFile, StorageLayout};
 use tallyline_ui::api::model::{
-    BackgroundEvent, BackgroundFailure, InvalidSetting, ReferenceCommand, SettingsCommand,
+    BackgroundEvent, BackgroundFailure, InvalidSetting, LocalCommand, ReferenceCommand,
+    SettingsCommand,
 };
 use tallyline_ui::api::wake_up;
 use tallyline_workflows::api::SettingsApplication;
 
 type WorkerChannels = (
-    SyncSender<SettingsCommand>,
+    SyncSender<LocalCommand>,
     SyncSender<ReferenceCommand>,
     SyncSender<tallyline_ui::api::model::ManualCommand>,
     SyncSender<tallyline_ui::api::model::CredentialCommand>,
@@ -109,7 +110,7 @@ type WorkerInputs = (
 );
 
 fn run(
-    incoming: &Receiver<SettingsCommand>,
+    incoming: &Receiver<LocalCommand>,
     outgoing: &SyncSender<BackgroundEvent>,
     context: &egui::Context,
     layout: StorageLayout,
@@ -263,7 +264,15 @@ fn run(
                 std::time::Duration::from_secs(60)
             };
             let command = match incoming.recv_timeout(wait) {
-                Ok(command) => command,
+                Ok(LocalCommand::Settings(command)) => command,
+                Ok(LocalCommand::SaveDiagnostics { directory, export }) => {
+                    let result = tallyline_app::api::save_local_diagnostics(
+                        std::path::Path::new(&directory),
+                        export,
+                    );
+                    deliver(outgoing, context, BackgroundEvent::DiagnosticsSaved(result))?;
+                    continue;
+                }
                 Err(mpsc::RecvTimeoutError::Timeout) => continue,
                 Err(mpsc::RecvTimeoutError::Disconnected) => break,
             };

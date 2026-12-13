@@ -3,7 +3,7 @@
 
 //! Native frame rendering and bounded UI message delivery.
 
-use crate::api::model::{BackgroundEvent, BackgroundFailure, SettingsCommand};
+use crate::api::model::{BackgroundEvent, BackgroundFailure, LocalCommand};
 use crate::api::{Catalogue, FanKitUnit, ShellState, show_shell};
 use std::sync::mpsc::{Receiver, SyncSender};
 use tallyline_egui::{Density, Motion, Theme as UiTheme, apply_theme};
@@ -14,7 +14,7 @@ pub struct DesktopShell {
     catalogue: Catalogue,
     unit: FanKitUnit,
     dark_unit: FanKitUnit,
-    commands: Option<SyncSender<SettingsCommand>>,
+    commands: Option<SyncSender<LocalCommand>>,
     reference_commands: Option<SyncSender<crate::api::model::ReferenceCommand>>,
     manual_commands: Option<SyncSender<crate::api::model::ManualCommand>>,
     credential_commands: Option<SyncSender<crate::api::model::CredentialCommand>>,
@@ -32,7 +32,7 @@ impl DesktopShell {
         catalogue: Catalogue,
         light_pixels: egui::ColorImage,
         dark_pixels: egui::ColorImage,
-        commands: SyncSender<SettingsCommand>,
+        commands: SyncSender<LocalCommand>,
         events: Receiver<BackgroundEvent>,
     ) -> Self {
         Self {
@@ -163,9 +163,19 @@ impl eframe::App for DesktopShell {
                 self.state.submission_delivery_failed();
             }
         }
+        if let Some(command) = self.state.take_diagnostic_export()
+            && !self
+                .commands
+                .as_ref()
+                .is_some_and(|sender| sender.try_send(command).is_ok())
+        {
+            self.state.receive(BackgroundEvent::DiagnosticsSaved(Err(
+                tallyline_workflows::api::DiagnosticExportFailure::StorageUnavailable,
+            )));
+        }
         for command in commands {
             if let Some(sender) = &self.commands
-                && sender.try_send(command).is_err()
+                && sender.try_send(LocalCommand::Settings(command)).is_err()
             {
                 self.state.receive(BackgroundEvent::Failure(
                     BackgroundFailure::SettingsUnavailable,

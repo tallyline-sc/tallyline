@@ -1,4 +1,4 @@
-# Diagnostics export foundation
+# Diagnostics export
 
 > **Doc type:** Living reference — local desktop preview, application and file contracts. Last reviewed: 2026-12-13.
 
@@ -12,7 +12,15 @@ The #94 foundation prepares support evidence through the public Workflows applic
 
 The worker derives privacy rules from the active account and its available credentials, the installation token and the OS login hint (`USERNAME` on Windows or `USER` on Linux) if supplied. An environment hint cannot authenticate the OS account. Neither source section accepts free-form identity data, paths, command arguments, a settings document, HTTP data, captures or log text. An invalid privacy input, rejected account or remembered identity without access to its validated values blocks the preview. No secret store lookup, validation or change of sending authority is triggered by the command.
 
-Only one request can be outstanding. Results arrive without opening a window. An update of credentials or any of the three display choices discards the prior text and invalidates a pending reply. The preview consists of two read-only documents with fixed filenames. A live message announces the warning about public attachments without reading either document. This view has no desktop save or publish action.
+Only one request can be outstanding. Results arrive without opening a window. An update of credentials or any of the three display choices discards the prior text and invalidates a pending reply. The preview consists of two read-only documents with fixed filenames. A live message announces the warning about public attachments without reading either document.
+
+## Save the displayed files
+
+The user enters an existing private local directory, acknowledges the public-attachment warning and chooses **Save diagnostics locally**. Editing the directory clears the acknowledgement. The input accepts an absolute path of at most 4,096 characters without control characters. The UI never stores this choice in preferences. It consumes the preview once and passes its frozen entries and transient directory to the bounded settings and file worker. No new source or connection is opened to collect data. The credential and submission worker remains available during the write.
+
+The file worker creates `tallyline-diagnostics.json` exclusively. It checks each visible parent before writing and refuses traversal, symbolic links, Windows reparse points, UNC paths and device prefixes. Use a private local folder that stays in place. These checks cannot identify a mapped network drive, a synchronised folder or a remote mount, or prevent a concurrent replacement of an ancestor.
+
+Confirmation authorises only that snapshot. Account or display changes invalidate unconfirmed previews. An accepted write can finish after such a change. While saving, the controls are unavailable. A failed delivery or write gives one closed status without a path. A new attempt needs a new preview and confirmation. There is no upload action.
 
 ## Privacy and resource bounds
 
@@ -36,4 +44,4 @@ Outside-in contracts exercise a DEBUG-style submit/VLM log, known credentials an
 
 Corrected 2026-11-03: the masking fixture uses an explicit low-entropy synthetic credential marker. The pinned gitleaks 8.30.1 generic-key rule detected its earlier constructed marker in commit `1a70a40766669fe1df71a85f4198d8f6a916e141`, `crates/workflows/tests/diagnostics.rs:62`. The root `.gitleaksignore` contains only that commit/file/rule/line fingerprint so the unchanged reachable history remains scannable without rewriting it. The fixture supplies the marker directly to the privacy context and constructed log, then asserts its removal through an in-memory sink; it neither reads nor sends a real credential. No path, rule, entropy threshold or future commit is exempted. The pinned [fingerprint implementation](https://github.com/gitleaks/gitleaks/blob/v8.30.1/detect/detect.go) compares all four fields; the [ignore-file documentation](https://github.com/gitleaks/gitleaks/blob/v8.30.1/README.md#gitleaksignore) describes the mechanism. A private isolated nearby-marker control still fails the unchanged rule.
 
-The [desktop tests](../crates/ui/tests/shell_layout/diagnostics.rs) cover both bundled languages, keyboard focus, read-only documents, invalidation and recovery. The [credential worker tests](../crates/app/tests/credential_worker.rs) use synthetic credentials, offline validation and no native provider. The connection-test worker, operating-system version collector, desktop save flow, bounded rotating tracing writer, context propagation and optional confirmed redacted-image export are still required before #94 is complete. Native usability and real-provider acceptance remain open (R-NF-6, R-UI-15, R-DOC-2).
+The [desktop tests](../crates/ui/tests/shell_layout/diagnostics.rs) cover both bundled languages, keyboard focus, read-only documents, invalidation, single-use confirmation, success and write failures. The [credential worker tests](../crates/app/tests/credential_worker.rs) use synthetic credentials, offline validation and no native provider. The connection-test worker, operating-system version collector, bounded rotating tracing writer, context propagation and optional confirmed redacted-image export are still required before #94 is complete. Native usability and real-provider acceptance remain open (R-NF-6, R-UI-15, R-DOC-2).
