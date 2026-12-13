@@ -1,6 +1,6 @@
 # Offline prebuilt packaging spike
 
-> **Doc type:** Living reference — in progress. Last reviewed: 2026-12-12.
+> **Doc type:** Living reference — in progress. Last reviewed: 2026-12-13.
 
 Issue #97 covers R-NF-2:installers, R-DOC-3, R-DOC-4, R-SEC-8 and R-NF-4. This new branch starts from the public M1–M5 integration, preserves Rust 1.99.0 and imports no held toolchain/dependency/native records. The owner-selected MSI direction is [ADR-0011](adr/0011-source-compiled-wix-packaging.md). Earlier Rust 1.99.1 packaging experiments are historical research; their outputs are not current package evidence.
 
@@ -126,9 +126,9 @@ Corrected 2026-11-03: the fixed asset allowlist additionally pins `assets/brandi
 
 The offline catalogue gains exactly one project-owned artwork record, with its actual GPL licence and source scope; all existing third-party components remain. Regenerated strict profiles contain 218 Windows and 272 Linux components. These counts and metadata contracts are source-only evidence: no WiX build, protected fixture, installer launch or installed desktop-icon acceptance is implied by this change. Prior package seals and acceptance evidence do not describe this new payload.
 
-## Embedded UI icons — 2026-12-12
+## Embedded UI icons — 2026-12-13
 
-The executable embeds 197 Tabler outline icons and one original Tallyline drawing. Both legal profiles bind the [reviewed source assets](dependency-pins.md#embedded-icon-artwork--2026-12-12) and the original MIT licence. Each image must contain the exact upstream `legal/tabler/LICENSE`. The offline About catalogue and Debian copyright record identify Tabler Icons 3.57.0 under MIT and the Tallyline drawing under GPL-3.0-or-later.
+The executable embeds 197 Tabler outline icons and one original Tallyline drawing. Both legal profiles bind the [reviewed source assets](dependency-pins.md#embedded-icon-artwork--2026-12-13) and the original MIT licence. Each image must contain the exact upstream `legal/tabler/LICENSE`. The offline About catalogue and Debian copyright record identify Tabler Icons 3.58.0 under MIT and the Tallyline drawing under GPL-3.0-or-later.
 
 The Material Symbols font, Apache licence and modification notice belong only to the source example. Keep them out of the desktop assets and the shipped catalogue. This supersedes the 2026-11-03 Material Symbols payload requirement.
 

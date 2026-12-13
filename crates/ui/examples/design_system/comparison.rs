@@ -14,7 +14,7 @@ use std::path::Path;
 
 fn sample(c: &Catalogue, set: Set) -> Result<String> {
     let (heading, status) = match set {
-        Set::Tabler => ("Tabler Outline 3.57.0", "Current"),
+        Set::Tabler => (c.tabler_label.as_str(), "Current"),
         Set::Material => ("Material Symbols Rounded", "Previous"),
     };
     let icon = |old: &str, size| c.sample(set, old, size);
@@ -115,6 +115,7 @@ pub(super) fn write(dir: &Path) -> Result<()> {
     let mut palette = String::new();
     crate::foundations::colours(&mut palette)?;
     let page = include_str!("comparison/page.html")
+        .replace("{{tabler_version}}", crate::TABLER_VERSION)
         .replace(
             "{{fonts}}",
             &crate::style::FONTS.replace("../crates", "../../crates"),
@@ -171,9 +172,11 @@ mod tests {
             );
             let (_, csv) = registers::contexts(&c, items, prefix)?;
             assert_eq!(csv.lines().count(), count + 1);
+            assert!(csv.contains("Tabler Outline 3.58.0"));
         }
         let (html, csv) = registers::register(&c)?;
         assert_eq!(csv.lines().count(), 157);
+        assert!(csv.contains("Tabler Outline 3.58.0"));
         assert!(html.contains("gamepad-off.svg"));
         assert!(html.contains("eye-question"));
         Ok(())

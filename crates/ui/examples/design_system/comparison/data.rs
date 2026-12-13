@@ -26,6 +26,7 @@ pub(super) struct Usage {
 }
 
 pub(super) struct Catalogue {
+    pub tabler_label: String,
     codes: BTreeMap<&'static str, &'static str>,
     symbols: BTreeMap<&'static str, Symbol>,
     pub names: BTreeMap<&'static str, &'static str>,
@@ -134,6 +135,7 @@ impl Catalogue {
             return Err("Comparison and desktop catalogues disagree".into());
         }
         Ok(Self {
+            tabler_label: crate::tabler_label(),
             codes,
             names,
             symbols,

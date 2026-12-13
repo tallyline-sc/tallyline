@@ -1,6 +1,6 @@
 # Design tokens
 
-> **Doc type:** Living spec — current. Last reviewed: 2026-12-12.
+> **Doc type:** Living spec — current. Last reviewed: 2026-12-13.
 
 Corrected 2026-12-12. [ADR-0005](../adr/0005-rust-and-egui.md) and O-112 place native styling in [tallyline-egui](../../crates/egui/). The JavaFX mapping is historical. The source and resolved values are checked in Rust. O-73 fixes the minimum viewport. The hover mark and light minor outline meet the contrast floor against their actual backgrounds. The egui crate reconciles its committed snapshot against the DTCG sources. See [component adoption](components.md) and the [measurements](accessibility-report.md).
 
@@ -79,7 +79,7 @@ Root font size = max(`Font.getDefault().getSize()`, 14 px) × the user's text-si
 
 ## Interface icons
 
-Corrected 2026-12-12. [ADR-0017](../adr/0017-tabler-outline-icons.md) and O-151 adopt [Tabler Icons 3.57.0](https://github.com/tabler/tabler-icons/tree/v3.57.0/icons/outline) and one Tallyline outline. The [sprite](../../crates/egui/assets/tabler.svg) contains 197 symbols. [Gamepad off](../../crates/egui/assets/gamepad-off.svg) represents a closed game. The text fonts, product artwork and Fan Kit unit are independent of this catalogue.
+Updated 2026-12-13. [ADR-0017](../adr/0017-tabler-outline-icons.md) and O-151 adopt [Tabler Icons 3.58.0](https://github.com/tabler/tabler-icons/tree/v3.58.0/icons/outline) and one Tallyline outline. The [sprite](../../crates/egui/assets/tabler.svg) contains 197 symbols. [Gamepad off](../../crates/egui/assets/gamepad-off.svg) represents a closed game. The text fonts, product artwork and Fan Kit unit are independent of this catalogue.
 
 | Size token | At 100% | Typical placement |
 |---|---|---|

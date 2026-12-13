@@ -65,7 +65,7 @@ Corrected 2026-11-03: both archives are available. [Component adoption](componen
 
 ## Outline icons
 
-Corrected 2026-12-12 (O-151). The desktop and offline preview use 197 Tabler Icons 3.57.0 outlines and Tallyline’s `gamepad-off`. Open **Icons** in the [preview](#explore-locally) to compare shapes. Open **State library** to read each label and its meaning. For example, `eye-question` asks for a reading check, `alert-octagon` flags a major change and `database-question` identifies a missing reference. Use the [catalogue](../../crates/egui/src/symbols.rs) and [icon rules](tokens.md#interface-icons) for new examples. No icon font is required. The text faces are IBM Plex Sans 3.006 and JetBrains Mono NL 2.304.
+Updated 2026-12-13 (O-151). The desktop and offline preview use 197 Tabler Icons 3.58.0 outlines and Tallyline’s `gamepad-off`. Open **Icons** in the [preview](#explore-locally) to compare shapes. Open **State library** to read each label and its meaning. For example, `eye-question` asks for a reading check, `alert-octagon` flags a major change and `database-question` identifies a missing reference. Use the [catalogue](../../crates/egui/src/symbols.rs) and [icon rules](tokens.md#interface-icons) for new examples. No icon font is required. The text faces are IBM Plex Sans 3.006 and JetBrains Mono NL 2.304.
 
 ## Desktop shell
 

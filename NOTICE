@@ -356,12 +356,12 @@ Source code
   immutable upstream sources and every TTF matches its previously recorded
   hash. The earlier adoption and source-comparison placeholders are closed.
 2.13 Icons
-  Set           Tabler Icons 3.57.0, 197 outline icons
+  Set           Tabler Icons 3.58.0, 197 outline icons
   Copyright     Copyright (c) 2020-2026 Paweł Kuna
   Licence       MIT. The complete upstream licence ships in legal/tabler/LICENSE.
-  Source        https://registry.npmjs.org/@tabler/icons/-/icons-3.57.0.tgz
-  SHA-256       Upstream archive (1,401,046 bytes)
-                2f8ece2bc721a92e5211f614dd1f14aed18e54627a0f285efc98ed2971b23d0f
+  Source        https://registry.npmjs.org/@tabler/icons/-/icons-3.58.0.tgz
+  SHA-256       Upstream archive (1,404,878 bytes)
+                c9cc69b659d11e9b2998e0e85c0037861afbd8cf581e067188482092548e2c06
                 crates/egui/assets/LICENSE
                 b740a1d46122672da62833e97f7e7c8a13fa85cbc7445b584b297cc00dde93db
                 crates/egui/assets/tabler.svg

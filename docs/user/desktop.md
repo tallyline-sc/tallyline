@@ -274,7 +274,7 @@ The desktop uses approved IBM Plex Sans weights and explicit line heights for re
 
 Read the label beside the outline in the review. An octagon with an exclamation mark flags a major change. Check the value before confirming it. A database with a question mark means **No reference**. UEX has no previous value for this terminal, commodity and side. The [design preview](../design-system/README.md#explore-locally) also shows an eye with a question mark for checking a screenshot reading. Screenshot recognition remains in development.
 
-Tallyline includes Tabler Icons 3.57.0 and its own crossed-out gamepad for a closed game. You need no extra icon font. See **Open-source licences** for the Tabler licence.
+Tallyline includes Tabler Icons 3.58.0 and its own crossed-out gamepad for a closed game. You need no extra icon font. See **Open-source licences** for the Tabler licence.
 
 Manual price/SCU and stock-tolerance inputs use right-aligned JetBrains Mono values with muted aUEC/SCU, SCU or % suffixes. Their accessible names include the unit. Reference values stay beside empty manual inputs until explicitly taken over. Manual values still commit on leaving a field; tolerance settings still require **Save SCU tolerance**. Whole input groups wrap within narrow views. Native display-scale and text-size acceptance remains pending.
 

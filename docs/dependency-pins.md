@@ -1,6 +1,6 @@
 # Dependency pins
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-12.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-13.
 
 This file maps GitHub Action commits to tags and records the versions and checksums of external tools and native libraries. Cargo packages are pinned in the manifests, `Cargo.lock` and the [vendor hashes](../supply-chain/vendor-hashes.txt). See [ADR-0015](adr/0015-dependency-updates.md) for the update policy.
 
@@ -169,11 +169,11 @@ Corrected 2026-11-02: the IBM Plex source-specific OFL file had been normalised 
 Verified 2026-11-02 for corresponding-source duties: ONNX Runtime 1.31.0 commit 402979ac1bef89dcd55add41eaa7277c407599eb retains Eigen revision 1d8b82b0740839c0de7f1242a3585e3390ff5f33. The exact ORT-pinned source ZIP matches legacy SHA-1 05b19b49e6fbb91246be711d801160528c135e34; its newly computed SHA-256 is 6a60d76351f97132669daeeb721d6bf14b008101883ad2d687a3201c5c461eb0. All 1891 archive files match primary Git tree 3de9ea2629ae2b4833ef3fb3844cd7a2e32f7020, including the original COPYING files; no symlinks, missing or changed blobs. The source-duty record is supply-chain/source-archives.json. This is not a publisher SHA-256 signature or a new native version/activation.
 
 
-## Embedded icon artwork — 2026-12-12
+## Embedded icon artwork — 2026-12-13
 
-The owner selected [Tabler Icons 3.57.0](https://github.com/tabler/tabler-icons/releases/tag/v3.57.0) for static artwork. The 10 December release was under seven days old at selection. Approval covers these drawings only. No npm package is installed, no upstream script runs and the S-7 rules for dependencies and tools stay in force.
+The owner selected [Tabler Icons 3.58.0](https://github.com/tabler/tabler-icons/releases/tag/v3.58.0) for static artwork. The [tagged release](https://github.com/tabler/tabler-icons/commit/652b8a72d96705a6f975cef1ba1552953af001aa) was published on 12 December, less than seven days before selection. Approval covers these drawings only. No npm package is installed, no upstream script runs and the S-7 rules for dependencies and tools stay in force.
 
-The [source archive](https://registry.npmjs.org/@tabler/icons/-/icons-3.57.0.tgz) contains 1,401,046 bytes with SHA-256 `2f8ece2bc721a92e5211f614dd1f14aed18e54627a0f285efc98ed2971b23d0f`. The extracted `package/tabler-nodes-outline.json` has SHA-256 `c1e0195f3b1fde4d0bea9bbbfb53a4c6442fd963de4c5fc7247bbf9d46f0514b`. The sprite groups the 197 selected outline icons by upstream name. All 752 path elements match the source in order and attributes within each icon. The complete upstream MIT licence is copied verbatim from `package/LICENSE`.
+The [source archive](https://registry.npmjs.org/@tabler/icons/-/icons-3.58.0.tgz) contains 1,404,878 bytes with SHA-256 `c9cc69b659d11e9b2998e0e85c0037861afbd8cf581e067188482092548e2c06`. The extracted `package/tabler-nodes-outline.json` has SHA-256 `09f1127d2e00e3e60e4de9fea379961fc06316d3a74b20299650e00b65079695`. The sprite groups the 197 selected outline icons by upstream name. All 752 path elements match the source in order and attributes within each icon. The complete upstream MIT licence matches `package/LICENSE` byte for byte.
 
 [`NOTICE` §2.13](../NOTICE) records the hashes of the sprite, the MIT licence and Tallyline's separate GPL-3.0-or-later `gamepad-off.svg` drawing. The legal profiles bind all three source files. Both SVGs are compiled into the application.
 

@@ -22,11 +22,11 @@ fn csv(fields: &[&str]) -> String {
     columns.join(",") + "\r\n"
 }
 
-fn origin(name: &str) -> &'static str {
+fn origin<'a>(catalogue: &'a Catalogue, name: &str) -> &'a str {
     match name {
         "" => "Unmarked",
         CUSTOM => "Tallyline drawing",
-        _ => "Tabler Outline 3.57.0",
+        _ => &catalogue.tabler_label,
     }
 }
 
@@ -117,7 +117,7 @@ pub(super) fn register(c: &Catalogue) -> Result<(String, String)> {
             old,
             &c.code(old),
             new,
-            origin(new),
+            origin(c, new),
             &count(&c.states),
             &count(&c.navigation),
             &total.to_string(),
@@ -200,7 +200,7 @@ pub(super) fn contexts(c: &Catalogue, rows: &[Usage], prefix: &str) -> Result<(S
             &c.code(row.old),
             base,
             row.icon,
-            origin(row.icon),
+            origin(c, row.icon),
             if changed { "yes" } else { "no" },
         ]);
     }

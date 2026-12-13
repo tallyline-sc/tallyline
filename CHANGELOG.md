@@ -136,7 +136,7 @@ All notable changes are recorded here.
 - Present offline open-source licences in a bounded, keyboard-selectable component browser with exact upstream SPDX declarations, attribution and all bundled licence/notice files. Share a wrapped, selectable, read-only text viewer with the full GPL dialog, including keyboard scrolling and copying at 200% scale (R-UI-17, R-UI-18).
 - Style existing manual price/SCU and stock-tolerance inputs with exact-string right-aligned Mono numerals, muted aUEC/SCU, SCU and % unit suffixes and unit-bearing accessible names. Preserve explicit reference takeover, field-leaving commits and saved tolerance validation; wrap whole numeric input groups in narrow views (R-MAN-2, R-UI-7, R-UI-17).
 
-- Recognise navigation and review states by their outline icons and labels. The desktop and offline preview use Tabler Icons 3.57.0 and a Tallyline gamepad-off symbol. IBM Plex Sans and JetBrains Mono NL remain the text faces (O-151, R-UI-4, R-UI-17, R-UI-18).
+- Recognise navigation and review states by their outline icons and labels. The desktop and offline preview use Tabler Icons 3.58.0 and a Tallyline gamepad-off symbol. IBM Plex Sans and JetBrains Mono NL remain the text faces (O-151, R-UI-4, R-UI-17, R-UI-18).
 - Compose every existing page within a persistent top bar, responsive sidebar or rail, scrollable content and bottom status. Preserve setup guards, account choices, reference warnings and update actions across views, with expandable endpoint details (R-UI-7, R-UI-8, R-UI-16, R-UI-17).
 
 - Use the approved fixed-colour Line mark for native window identity and packaged desktop icons. Provide durable project-logo, avatar and social-preview exports for manual GitHub upload (R-UI-9, R-DOC-1).

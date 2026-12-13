@@ -29,7 +29,7 @@
 <fieldset><legend>Example row density</legend><label><input name="rows" type="radio" checked>Comfortable</label><label><input name="rows" type="radio" id="compact">Compact</label></fieldset>
 </div>
 <div class="twins">{{samples}}</div>
-<div class="intro"><div><h2>Common actions</h2><p>Material on the left, Tabler 3.57.0 on the right.</p></div>
+<div class="intro"><div><h2>Common actions</h2><p>Material on the left, Tabler {{tabler_version}} on the right.</p></div>
 <fieldset><legend>Action icon size in pixels</legend><label><input type="radio" id="small" name="size">16 px</label><label><input type="radio" name="size" checked>20 px</label><label><input type="radio" id="large" name="size">24 px</label></fieldset>
 </div>
 <div class="tools">{{tools}}</div>
@@ -40,7 +40,7 @@
 <div class="next"><a href="#symbols">Compare all 156 symbols</a><a href="#states">Check the state labels</a></div>
 </section>
 <section id="symbols" tabindex="-1">
-<div class="intro"><div><h2>Symbol register</h2><p>155 Tabler 3.57.0 outlines and one custom drawing. Each set shows 16, 20 and 24 px.</p></div><a class="download" href="mapping.csv" download>Download mapping CSV</a></div>
+<div class="intro"><div><h2>Symbol register</h2><p>155 Tabler {{tabler_version}} outlines and one custom drawing. Each set shows 16, 20 and 24 px.</p></div><a class="download" href="mapping.csv" download>Download mapping CSV</a></div>
 <p class="hint">Open rows marked with a plus to compare their other meanings. Use Ctrl+F to find a name.</p>
 <div class="register">{{titles}}{{icons}}</div>
 </section>
@@ -69,9 +69,9 @@
 <p>IBM Plex Sans stays on labels and JetBrains Mono NL on values. In an egui layout check of 481 English messages at size 14, Noto Sans Regular needed 4.73% more total width than Plex. At a width of 304 logical pixels it added 14 lines. Noto Sans Mono and JetBrains Mono NL produced the same measured text widths to two decimal places. The comparison loads only the existing typefaces.</p>
 <h3>Sources and licensing</h3>
 <p>Local inputs include the <a href="../../ui/design-tokens/icon-mapping.csv">migration table</a>, <a href="../../ui/design-tokens/states.json">state register</a>, <a href="../../crates/ui/src/shell_navigation.rs">desktop navigation</a> and <a href="../../crates/ui/examples/design_system/main.rs">design system index</a>. See the <a href="../../crates/ui/examples/design_system/material-symbols/NOTICE">Material modification notice</a>, <a href="../../crates/ui/examples/design_system/material-symbols/LICENSE">Apache licence</a> and <a href="../../NOTICE">project notices</a> for font attribution. The <a href="gamepad-off.svg">custom gamepad</a> uses GPL-3.0-or-later.</p>
-<p>External references include <a href="https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/design/system/09-iconography.md">Spurwerk iconography</a> and <a href="https://github.com/tabler/tabler-icons/releases/tag/v3.57.0">Tabler Icons 3.57.0</a>. The selected outline paths are identical to those in Spurwerk’s reference release, 3.56.0.</p>
+<p>External references include <a href="https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/design/system/09-iconography.md">Spurwerk iconography</a> and <a href="https://github.com/tabler/tabler-icons/releases/tag/v{{tabler_version}}">Tabler Icons {{tabler_version}}</a>. All 197 desktop outlines match the paths in the linked Tabler release.</p>
 <details><summary>Tabler Icons · MIT licence</summary><pre>{{licence}}</pre></details>
 </div></section>
 </main>
-<footer><div class="wrap"><span>Local preview · Tabler Icons 3.57.0 · Desktop comparison</span><a class="go-compare" href="#compare">Back to top</a><a class="go-symbols" href="#symbols">Back to top</a><a class="go-states" href="#states">Back to top</a><a class="go-navigation" href="#navigation">Back to top</a><a class="go-notes" href="#notes">Back to top</a></div></footer>
+<footer><div class="wrap"><span>Local preview · Tabler Icons {{tabler_version}} · Desktop comparison</span><a class="go-compare" href="#compare">Back to top</a><a class="go-symbols" href="#symbols">Back to top</a><a class="go-states" href="#states">Back to top</a><a class="go-navigation" href="#navigation">Back to top</a><a class="go-notes" href="#notes">Back to top</a></div></footer>
 </body></html>

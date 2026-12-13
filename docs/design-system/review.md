@@ -1,6 +1,6 @@
 # Tallyline interaction review
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-12.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-13.
 
 A player should be able to start locally, enter an observation, spot what needs checking and know what will happen on release. The main risks are confusing a UEX price with an observation, approving the wrong value and mistaking a queued report for an accepted one.
 
@@ -18,7 +18,7 @@ Corrected 2026-12-12. [ADR-0016](../adr/0016-language-and-accessibility.md) make
 | High | F8 could move behind a confirmation. Long content competed with the actions at double zoom. | Keep navigation in the dialog while open, provide Page Up/Down for its contents and keep the value and actions reachable. Moving focus never confirms a price. |
 | High | The queue could obscure a hold or offer an action after completion. A local job and a UEX row could look like the same event. | Separate action counts, waiting times in UTC and reasons for holds. Prefix external row states with **UEX**. Hide cancellation on completed work. See [queue tests](../../crates/ui/tests/submission_queue/). |
 | High | The declared contrast set missed hover and outline combinations. The size tokens disagreed with the shell. | Corrected the dark and light hover mark and light minor outline. Added 18 declared pairs across the three themes, palette checks and minimum control sizes in [design system tests](../../crates/ui/tests/design_system.rs). See [measurements](accessibility-report.md). |
-| Medium | A shared symbol could suggest Help when the task was to verify a reading. Small marks needed a check at fractional scales. | Use `help-circle` for Help and `eye-question` for a reading check. [ADR-0017](../adr/0017-tabler-outline-icons.md) adopts Tabler 3.57.0 while retaining IBM Plex Sans and JetBrains Mono NL. Compare shapes in the [offline preview](README.md#explore-locally) and verify legibility on the desktop separately. |
+| Medium | A shared symbol could suggest Help when the task was to verify a reading. Small marks needed a check at fractional scales. | Use `help-circle` for Help and `eye-question` for a reading check. [ADR-0017](../adr/0017-tabler-outline-icons.md) adopts Tabler 3.58.0 while retaining IBM Plex Sans and JetBrains Mono NL. Compare shapes in the [offline preview](README.md#explore-locally) and verify legibility on the desktop separately. |
 | Medium | A long navigation label clipped at desktop width. The glyph and label could act like separate targets. | **Queue and history** fits the sidebar. The page retains its full heading. One icon button has one hit area and focus stop. Check both the sidebar and narrow rail. |
 | Medium | The export lacked labels, accessible wording, glyphs or token mappings and omitted workflow outcomes. | The [library](states.md) records 195 active states plus one retired ID. Each carries wording and colour roles. Three deliberately quiet defaults omit a glyph. The gallery separates retired entries. |
 

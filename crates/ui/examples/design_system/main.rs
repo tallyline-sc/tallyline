@@ -18,6 +18,12 @@ use tallyline_egui::symbols;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
+const TABLER_VERSION: &str = "3.58.0";
+
+fn tabler_label() -> String {
+    format!("Tabler Outline {TABLER_VERSION}")
+}
+
 fn main() -> Result<()> {
     let output = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design-previews");
     let page = render()?;
@@ -60,7 +66,10 @@ fn render() -> Result<String> {
         &mut html,
         "icons",
         "Icons",
-        "Tabler Outline 3.57.0 · 197 symbols and a custom gamepad. Each group shows 16, 20 and 24 px. Pair each state icon with text.",
+        &format!(
+            "{} · 197 symbols and a custom gamepad. Each group shows 16, 20 and 24 px. Pair each state icon with text.",
+            tabler_label()
+        ),
         &catalogue::icons()?,
     )?;
     section(

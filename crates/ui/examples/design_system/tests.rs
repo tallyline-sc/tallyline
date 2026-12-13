@@ -17,7 +17,7 @@ fn the_specimen_is_local_and_complete() -> super::Result<()> {
     assert_eq!(html.matches("<div class=\"colour\">").count(), 99);
     assert_eq!(html.matches("<code class=\"hex ").count(), 297);
     assert_eq!(html.matches("<div class=\"specimen\">").count(), 20);
-    assert!(html.contains("Tabler Outline 3.57.0"));
+    assert!(html.contains("Tabler Outline 3.58.0"));
     assert!(!html.contains("MaterialSymbolsRounded"));
     assert!(html.contains("width-icon:1.5px"));
     for &(name, symbol) in symbols::ALL {
