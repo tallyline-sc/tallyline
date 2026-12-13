@@ -3,11 +3,8 @@
 
 //! Relative field bands for one rectified shop layout.
 
-use crate::card_layout::CompleteCard;
+use crate::card_layout::{self, CompleteCard};
 use crate::numeric_reading::DecimalPrices;
-
-/// Relative round-off allowance for projection onto both edges and interpolation between them.
-const BAND_ROUNDING: f64 = 8. * f64::EPSILON;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Band {
@@ -53,8 +50,8 @@ impl NumericProfile {
         dimensions: [u32; 2],
         corners: [[f64; 2]; 4],
     ) -> Option<Band> {
-        let [width, height] = dimensions.map(f64::from);
-        let clearance = height * BAND_ROUNDING;
+        let width = f64::from(dimensions[0]);
+        let clearance = card_layout::edge_clearance(dimensions[1]);
         let centre = corners.map(|[x, _]| x).into_iter().sum::<f64>() / 4.;
         if centre < self.column_start * width {
             return None;

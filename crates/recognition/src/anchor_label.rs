@@ -3,6 +3,8 @@
 
 //! Literal vocabulary for terminal location.
 
+use crate::text_line;
+
 /// A recognised terminal label, with no free text or field interpretation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AnchorLabel {
@@ -22,20 +24,7 @@ impl AnchorLabel {
     }
 
     pub(crate) fn recognise(text: &str) -> Option<Self> {
-        if !text
-            .bytes()
-            .all(|byte| byte.is_ascii_alphabetic() || matches!(byte, b' ' | b'(' | b')'))
-        {
-            return None;
-        }
-        let matches = |expected: &str| {
-            let mut observed = text.split_ascii_whitespace();
-            expected.split(' ').all(|word| {
-                observed
-                    .next()
-                    .is_some_and(|s| s.eq_ignore_ascii_case(word))
-            }) && observed.next().is_none()
-        };
+        let matches = |expected| text_line::matches_label(text, expected);
         if matches("COMMODITIES") {
             Some(Self::Commodities)
         } else if matches("SHOP INVENTORY") {

@@ -21,15 +21,19 @@ impl PanelTone {
         self,
         pixels: &[u32],
     ) -> Option<impl ExactSizeIterator<Item = u8> + '_> {
+        Some(pixels.iter().copied().map(self.stretch()?))
+    }
+
+    pub(crate) fn stretch(self) -> Option<impl Fn(u32) -> u8> {
         let span = self.white.checked_sub(self.black)?;
         if span == 0 {
             return None;
         }
         let range = u32::from(span);
-        Some(pixels.iter().map(move |&pixel| {
+        Some(move |pixel| {
             let code = luma(pixel).clamp(self.black, self.white) - self.black;
             ((u32::from(code) * u32::from(u8::MAX) + range / 2) / range) as u8
-        }))
+        })
     }
 
     /// Returns the number of unmasked working pixels contributing to the measurement.

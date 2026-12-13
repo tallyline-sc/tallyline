@@ -7,6 +7,8 @@
 mod borders;
 #[path = "card_layout/fields.rs"]
 mod fields;
+#[path = "card_layout/shop.rs"]
+mod shop;
 #[path = "card_layout/text_height.rs"]
 mod text_height;
 

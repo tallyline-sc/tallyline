@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Read shop sections and compare the Buy and Local Market Value tabs on a prepared panel. Keep the trade side undecided when witnesses disagree, and exclude stock messages on cards from header evidence (R-OCR-4).
+
 - Test the UEX connection on demand from Diagnostics. See the HTTP response, masked API status and status counts without sending credentials or saving the result (R-UI-15).
 
 - Name the commodity on each UEX takeover button. Blocked releases identify the field to fill in or confirm. A new UEX rejection shows the next step on every page and can be dismissed independently of its queue entry (R-UI-17, R-UI-17a).

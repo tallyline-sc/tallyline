@@ -22,4 +22,6 @@ pub enum LayoutRefusal {
     Field,
     /// Too many lines or too many UTF-8 bytes in one line.
     FieldLimit,
+    /// The local reader could not finish the shop pass.
+    Detector,
 }

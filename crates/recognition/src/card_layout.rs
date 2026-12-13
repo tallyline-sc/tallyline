@@ -12,6 +12,12 @@ use crate::text_height::{GlyphSpan, Measurements, TextSize};
 const CARD_LIMIT: usize = 128;
 pub(crate) const PER_MILLE: u16 = 1_000;
 
+/// Allows for projection and interpolation at both ends of a sloping border.
+pub(crate) fn edge_clearance(height: u32) -> f64 {
+    const BAND_ROUNDING: f64 = 8. * f64::EPSILON;
+    f64::from(height) * BAND_ROUNDING
+}
+
 /// Top and bottom of the visible list with a relative safety margin.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ListViewport {
@@ -39,6 +45,10 @@ impl ListViewport {
             bottom,
             margin: f64::from(margin_per_mille) / f64::from(PER_MILLE),
         })
+    }
+
+    pub(crate) const fn top(self) -> f64 {
+        self.top
     }
 
     pub(crate) fn validate(self, height: u32, candidates: usize) -> Result<(), LayoutRefusal> {
@@ -139,6 +149,8 @@ fn above(bottom: CardBorder, top: CardBorder) -> bool {
 pub struct CaptureLayout {
     cards: Vec<CardLayout>,
     complete: Vec<CompleteCard>,
+    pub(crate) partial: Vec<[CardBorder; 2]>,
+    pub(crate) viewport: ListViewport,
     overlaps: bool,
     pub(crate) dimensions: [u32; 2],
     prices: Measurements,
@@ -190,6 +202,8 @@ pub fn assess_layout(
     let mut layout = CaptureLayout {
         cards: Vec::with_capacity(cards.len()),
         complete: Vec::with_capacity(cards.len()),
+        partial: Vec::new(),
+        viewport,
         dimensions: [raster.width(), raster.height()],
         overlaps: false,
         prices: Measurements::default(),
@@ -208,6 +222,8 @@ pub fn assess_layout(
                 |x| card.top.at(x / width)..card.bottom.at(x / width),
                 card.price_digits,
             )?;
+        } else {
+            layout.partial.push([card.top, card.bottom]);
         }
         layout.cards.push(decision);
     }

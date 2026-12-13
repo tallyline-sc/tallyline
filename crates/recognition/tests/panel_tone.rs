@@ -3,6 +3,9 @@
 
 //! Tone evidence from upright, privacy-filtered panels.
 
+#[path = "panel_tone/tab_fill.rs"]
+mod tab_fill;
+
 use tallyline_recognition::api;
 use tallyline_recognition::api::model::{
     GeometryProvenance, LowContrastCapture, PanelGeometry, PanelLimits, StrokeClipping,

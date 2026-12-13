@@ -26,7 +26,10 @@ pub use crate::profile_preview::{EstimatedPanels, ProfilePreview};
 pub use crate::quantity_token::{QuantityBoundary, QuantityLayout, QuantityToken};
 pub use crate::raw_transcription::{RawCard, RawField, RawTranscription};
 pub use crate::shop_frame::{ShopSearch, TerminalSearch};
+pub use crate::shop_header::{Expansion, Section, SectionHeader};
 pub use crate::shop_profile::{LocationProfile, ShopProfile, TerminalProfile};
+pub use crate::shop_sections::{ShopLines, ShopReading, SideDecision};
+pub use crate::tab_fill::TabFills;
 pub use crate::text_height::{GlyphSpan, TextSize};
 pub use crate::tone_evidence::{ToneEvidence, ToneRegion};
 pub use crate::tone_profile::{
