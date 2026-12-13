@@ -5,12 +5,13 @@
 
 use crate::api::Catalogue;
 use crate::catalogue::Message;
-use crate::{manual_age, number_text};
+use crate::{manual_review_text, number_text};
 use egui::{Color32, Sense, Shape, Stroke, Ui};
 use tallyline_egui::{Chip, DeltaBadge, Icon, Theme, TypeStyle};
 use tallyline_reference_data::api::model::PriceToleranceSource;
 use tallyline_reporting::api::model::{
-    Deviation, PriceAssessment, PriceReferenceSource, StatusAssessment, StockAssessment,
+    Deviation, ManualReview, PriceAssessment, PriceReferenceSource, StatusAssessment,
+    StockAssessment,
 };
 use tallyline_shared_kernel::api::model::Delta;
 
@@ -21,6 +22,7 @@ const STATE_STROKE: f32 = 2.0;
 
 pub(crate) fn price_details(
     ui: &mut Ui,
+    review: &ManualReview,
     assessment: PriceAssessment,
     catalogue: &Catalogue,
     theme: Theme,
@@ -41,6 +43,7 @@ pub(crate) fn price_details(
     } else {
         terminal_reference(
             ui,
+            manual_review_text::terminal_source(review, assessment.row()),
             number_text::price(reference, catalogue),
             assessment.reference_age_millis(),
             assessment.reference_outdated(),
@@ -82,6 +85,7 @@ pub(crate) fn price_details(
 
 pub(crate) fn stock_details(
     ui: &mut Ui,
+    review: &ManualReview,
     assessment: StockAssessment,
     catalogue: &Catalogue,
     theme: Theme,
@@ -91,6 +95,7 @@ pub(crate) fn stock_details(
     };
     terminal_reference(
         ui,
+        manual_review_text::terminal_source(review, assessment.row()),
         number_text::quantity(reference, catalogue),
         assessment.reference_age_millis(),
         assessment.reference_outdated(),
@@ -120,6 +125,7 @@ pub(crate) fn stock_details(
 
 pub(crate) fn status_details(
     ui: &mut Ui,
+    review: &ManualReview,
     assessment: StatusAssessment,
     catalogue: &Catalogue,
     theme: Theme,
@@ -129,6 +135,7 @@ pub(crate) fn status_details(
     };
     terminal_reference(
         ui,
+        manual_review_text::terminal_source(review, assessment.row()),
         reference,
         assessment.reference_age_millis(),
         assessment.reference_outdated(),
@@ -140,20 +147,15 @@ pub(crate) fn status_details(
 
 fn terminal_reference(
     ui: &mut Ui,
+    source: Message,
     value: impl std::fmt::Display,
     millis: Option<u128>,
     outdated: bool,
     catalogue: &Catalogue,
     theme: Theme,
 ) {
-    let age = millis.map_or_else(
-        || catalogue.label(Message::ReviewUnavailable).to_owned(),
-        |millis| manual_age::format(millis / 1_000, catalogue),
-    );
-    ui.label(TypeStyle::NUMERALS.text(format!(
-        "{}: {value} · {}: {age}",
-        catalogue.label(Message::ManualReference),
-        catalogue.label(Message::ReviewAge)
+    ui.label(TypeStyle::NUMERALS.text(manual_review_text::terminal_text(
+        source, value, millis, catalogue,
     )));
     if outdated {
         ui.horizontal(|ui| {
@@ -167,20 +169,7 @@ fn difference(ui: &mut Ui, delta: Option<Delta>, unit: &str, catalogue: &Catalog
     let Some(delta) = delta else {
         return;
     };
-    let percent = match delta.percentage_text() {
-        Ok(Some(percent)) => number_text::percentage(&percent, catalogue),
-        Ok(None) => catalogue
-            .label(Message::ReviewPercentageUnavailable)
-            .to_owned(),
-        Err(_) => catalogue
-            .label(Message::ReviewPrecisionUnavailable)
-            .to_owned(),
-    };
-    ui.label(TypeStyle::NUMERALS.text(format!(
-        "{}: {} {unit} · {percent}",
-        catalogue.label(Message::ReviewDifference),
-        number_text::difference(delta, catalogue)
-    )));
+    ui.label(TypeStyle::NUMERALS.text(manual_review_text::difference_text(delta, unit, catalogue)));
 }
 
 fn state_icon(ui: &mut Ui, icon: Icon, theme: Theme, token: &str) -> Color32 {

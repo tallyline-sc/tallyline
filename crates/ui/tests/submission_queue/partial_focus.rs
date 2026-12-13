@@ -18,7 +18,7 @@ use tallyline_ui::api::{self, Catalogue};
 fn r_sub_9_r_ui_1_q_reports_r_ui_17__partial_controls_keep_focus_text_and_frame_inside_minimum_scaled_viewport()
  {
     use egui::{Key, Shape};
-    use tallyline_egui::{Density, Motion, Theme};
+    use tallyline_egui::Theme;
     use tallyline_submission::api::model::{ReceiptDecision, SubmissionResolutionAction};
     use tallyline_ui::api::model::{QueueCommand, ResolutionQueueAction};
     for theme in [Theme::Dark, Theme::Light, Theme::HighContrast] {
@@ -55,31 +55,8 @@ fn r_sub_9_r_ui_1_q_reports_r_ui_17__partial_controls_keep_focus_text_and_frame_
                     state.received_copy_sources([(job.id(), job.revision())].into());
                 }
                 let catalogue = Catalogue::english().unwrap();
-                let mut fonts = Some(font_files().unwrap());
-                let mut harness = Harness::builder()
-                    .with_size(egui::vec2(800.0, 640.0))
-                    .build_ui_state(
-                        move |ui, state: &mut (SubmissionQueue, Vec<QueueCommand>)| {
-                            if let Some(fonts) = fonts.take() {
-                                api::configure_fonts(ui.ctx(), fonts);
-                                tallyline_egui::apply_theme(
-                                    ui.ctx(),
-                                    theme,
-                                    Density::Comfortable,
-                                    Motion::Reduced,
-                                );
-                                ui.ctx().set_zoom_factor(zoom);
-                            }
-                            egui::ScrollArea::vertical().show(ui, |ui| {
-                                if let Some(command) =
-                                    api::show_submission_queue(ui, &mut state.0, &catalogue, theme)
-                                {
-                                    state.1.push(command);
-                                }
-                            });
-                        },
-                        (state, Vec::new()),
-                    );
+                let mut harness =
+                    super::super::scaled::draw(state, catalogue, theme, zoom).unwrap();
                 harness.run();
                 if copied {
                     harness

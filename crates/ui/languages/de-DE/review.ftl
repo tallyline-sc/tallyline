@@ -16,6 +16,7 @@ review-next = Nächste Entscheidung (F8)
 review-price = Preis · Ware
 review-status = Status · Ware
 review-age = Alter zum Prüfzeitpunkt
+review-accepted_source = Deine angenommene Meldung
 review-average = Durchschnittspreis der Ware
 review-no_terminal = Kein Referenzwert für dieses Terminal
 review-outdated = Referenzwert veraltet

@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Label the reference used to check a manual price, including your own accepted report. Keep each price field's accessible description in sync with edits, reference updates and explicit confirmation. Keep a focused withdrawal action visible when a newer job arrives (R-UI-17, R-UI-17a).
+
 - Parse OCR price and quantity tokens separately. Retain uncertain currency prefixes and ambiguous digits for review, reject unsupported units and keep neighbouring size labels out of the quantity. Both numeric readers reject contradictory grouping and decimal separators (R-OCR-5).
 
 - Share the price, stock and status deviation rules between manual review and observed candidates. Assessing a candidate leaves the Draft and its approvals unchanged (R-MAN-4, R-VAL-2).

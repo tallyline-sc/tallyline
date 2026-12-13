@@ -52,6 +52,9 @@ review-status = Status · commodity
 # Value review. Caption for how old the reference was during the check.
 review-age = age at review
 
+# Value review. The compared value is from this user's accepted LIVE report.
+review-accepted_source = Your accepted report
+
 # Value review. Identifies the commodity-wide average used when no terminal price exists.
 review-average = Commodity average
 

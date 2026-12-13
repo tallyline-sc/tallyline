@@ -3,8 +3,10 @@
 
 //! Committed row removal results, focus and explicit recovery in the queue.
 
+use super::super::{scaled, symbol_paint};
 use egui::accesskit::Live;
 use egui_kittest::kittest::{NodeT, Queryable};
+use tallyline_egui::{Theme, symbols};
 use tallyline_shared_kernel::api::Clock;
 use tallyline_shared_kernel::api::model::{SubmissionMode, Timestamp};
 use tallyline_submission::api::model::{PayloadHash, SubmissionResult};
@@ -15,7 +17,7 @@ use tallyline_submission::api::model::{
 use tallyline_ui::api::Catalogue;
 use tallyline_ui::api::model::{QueueCommand, SubmissionQueue, WithdrawalSnapshot};
 
-fn german_row(id: &str) -> Option<String> {
+pub(super) fn german_row(id: &str) -> Option<String> {
     use fluent_bundle::{FluentArgs, FluentBundle, FluentResource};
     let resource =
         FluentResource::try_new(include_str!("../../languages/de-DE/queue.ftl").to_owned()).ok()?;
@@ -94,35 +96,53 @@ fn r_sub_4_r_ui_16_r_ui_17a_q_tree__a_pending_removal_becomes_a_persistent_live_
             removed.as_str(),
         ),
     ] {
-        let mut harness =
-            super::drawn(self::queue(&source, pending.clone()), catalogue).expect("draw queue");
-        harness.run();
-        let notice = harness
-            .get_by_role_and_label(egui::Role::Label, waiting)
-            .accesskit_node();
-        let id = notice.id();
-        assert_eq!(notice.live(), Live::Polite);
-        assert!(
-            harness
-                .get_by_role_and_label(egui::Role::Button, button)
-                .accesskit_node()
-                .is_disabled()
-        );
-        harness
-            .state_mut()
-            .0
-            .received_withdrawals(self::snapshot(&source, saved.clone()));
-        harness.run();
-        for _ in 0..2 {
+        for theme in [Theme::Light, Theme::Dark, Theme::HighContrast] {
+            let mut harness = scaled::draw(
+                self::queue(&source, pending.clone()),
+                catalogue.clone(),
+                theme,
+                2.0,
+            )
+            .expect("draw queue");
+            harness.run();
+            let panel = harness.ctx.global_style().visuals.panel_fill;
+            scaled::text(&harness, waiting, panel, theme).unwrap();
+            let (icon, tone) =
+                symbol_paint::find(harness.output(), symbols::CLOCK_DOWN).expect("pending status");
+            assert_eq!(Some(tone), theme.palette().color("info-fg"));
+            assert!(harness.ctx.content_rect().contains_rect(icon));
             let notice = harness
-                .get_by_role_and_label(egui::Role::Label, removed)
+                .get_by_role_and_label(egui::Role::Label, waiting)
                 .accesskit_node();
+            let id = notice.id();
             assert_eq!(notice.live(), Live::Polite);
-            assert_eq!(notice.id(), id);
-            assert!(harness.query_by_label(button).is_none());
-            assert!(!harness.state().0.can_refresh_lifecycle(source.job()));
-            assert!(harness.state().1.is_empty());
-            harness.step();
+            assert!(
+                harness
+                    .get_by_role_and_label(egui::Role::Button, button)
+                    .accesskit_node()
+                    .is_disabled()
+            );
+            harness
+                .state_mut()
+                .0
+                .received_withdrawals(self::snapshot(&source, saved.clone()));
+            harness.run();
+            for _ in 0..2 {
+                let notice = harness
+                    .get_by_role_and_label(egui::Role::Label, removed)
+                    .accesskit_node();
+                assert_eq!(notice.live(), Live::Polite);
+                assert_eq!(notice.id(), id);
+                scaled::text(&harness, removed, panel, theme).unwrap();
+                let (icon, tone) = symbol_paint::find(harness.output(), symbols::FILE_MINUS)
+                    .expect("committed status");
+                assert_eq!(Some(tone), theme.palette().color("neutral-fg"));
+                assert!(harness.ctx.content_rect().contains_rect(icon));
+                assert!(harness.query_by_label(button).is_none());
+                assert!(!harness.state().0.can_refresh_lifecycle(source.job()));
+                assert!(harness.state().1.is_empty());
+                harness.step();
+            }
         }
     }
 }

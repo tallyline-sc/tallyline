@@ -447,6 +447,7 @@ messages! {
     ReviewNext => "review-next",
     ReviewPrice => "review-price",
     ReviewStatus => "review-status",
+    ReviewAcceptedSource => "review-accepted_source",
     ReviewAge => "review-age",
     ReviewAverage => "review-average",
     ReviewNoTerminal => "review-no_terminal",

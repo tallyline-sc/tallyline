@@ -22,6 +22,9 @@ use tallyline_ui::api::model::{QueueCommand, SubmissionQueue};
 use tallyline_ui::api::{Catalogue, show_submission_queue};
 #[path = "resources/fonts.rs"]
 mod fonts;
+#[path = "submission_queue/scaled.rs"]
+mod scaled;
+mod symbol_paint;
 use fonts::font_files;
 fn queued(id: u64, mode: SubmissionMode) -> Option<SubmissionJob> {
     SubmissionJob::queued(

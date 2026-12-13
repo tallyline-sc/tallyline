@@ -22,6 +22,10 @@ pub(crate) struct Input {
 }
 
 impl Input {
+    pub(crate) fn accessible_id(&self, ui: &egui::Ui) -> Option<egui::Id> {
+        ui.ctx().has_accesskit_node(self.id).then_some(self.id)
+    }
+
     pub(crate) fn record(
         self,
         ui: &egui::Ui,

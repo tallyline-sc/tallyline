@@ -195,17 +195,17 @@ fn comparison(
     match field {
         ReviewField::Price(row) => {
             if let Some(price) = review.prices().iter().find(|price| price.row() == row) {
-                manual_review_details::price_details(ui, *price, catalogue, theme);
+                manual_review_details::price_details(ui, review, *price, catalogue, theme);
             }
         }
         ReviewField::Stock(row) => {
             if let Some(stock) = review.stocks().iter().find(|stock| stock.row() == row) {
-                manual_review_details::stock_details(ui, *stock, catalogue, theme);
+                manual_review_details::stock_details(ui, review, *stock, catalogue, theme);
             }
         }
         ReviewField::Status(row) => {
             if let Some(status) = review.statuses().iter().find(|status| status.row() == row) {
-                manual_review_details::status_details(ui, *status, catalogue, theme);
+                manual_review_details::status_details(ui, review, *status, catalogue, theme);
             }
         }
     }

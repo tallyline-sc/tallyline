@@ -220,13 +220,7 @@ fn r_sub_4_r_sub_9_r_ui_16__append_only_source_rebinding_preserves_final_evidenc
     assert!(!state.received_lifecycle(ledger));
 }
 
-#[test]
-#[expect(
-    non_snake_case,
-    reason = "Requirement tags use a double underscore separator."
-)]
-fn r_sub_4_r_sub_10_r_ui_17a_q_tree__the_focused_row_survives_a_passive_queue_update() {
-    let (_, ledger) = self::editable(9).expect("committed editable evidence");
+fn available_withdrawal(ledger: &SubmissionLifecycle) -> SubmissionQueue {
     let job = ledger.source();
     let mut state = SubmissionQueue::default();
     state.received(vec![job.clone()]);
@@ -237,38 +231,120 @@ fn r_sub_4_r_sub_10_r_ui_17a_q_tree__the_focused_row_survives_a_passive_queue_up
         ..Default::default()
     });
     assert!(state.received_lifecycle(ledger.clone()));
-    let mut harness =
-        self::drawn(state, Catalogue::english().expect("English messages")).expect("draw queue");
-    harness.run();
+    state
+}
+
+#[test]
+fn the_queue_respects_scrolling_away_from_a_focused_action()
+-> Result<(), Box<dyn std::error::Error>> {
+    let (_, ledger) = self::editable(9).ok_or("committed editable evidence")?;
+    let mut state = self::available_withdrawal(&ledger);
+    state.received(
+        (10..14)
+            .map(|id| super::queued(id, SubmissionMode::DryRun))
+            .collect::<Option<Vec<_>>>()
+            .ok_or("queued jobs")?,
+    );
+    let mut harness = super::scaled::draw(
+        state,
+        Catalogue::english()?,
+        tallyline_egui::Theme::Light,
+        2.0,
+    )?;
     let label = "Withdraw row 1 from submission 9 at UEX";
-    harness
-        .get_by_role_and_label(egui::Role::Button, label)
-        .focus();
+    harness.get_by_label(label).focus();
     harness.run();
-    harness.state_mut().0.received(vec![
-        super::queued(10, SubmissionMode::DryRun).expect("new queued job"),
-    ]);
-    harness.run();
-    let button = harness.get_by_role_and_label(egui::Role::Button, label);
-    assert!(button.is_focused());
-    assert!(!button.accesskit_node().is_disabled());
-    assert!(harness.state().1.is_empty());
+    let screen = harness.ctx.content_rect();
+    assert!(screen.contains_rect(harness.get_by_label(label).rect()));
+    harness.hover_at(screen.center());
+    harness.event(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, screen.height() * 2.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Unknown,
+        modifiers: egui::Modifiers::NONE,
+    });
+    for _ in 0..60 {
+        harness.step();
+    }
     for _ in 0..2 {
-        harness.key_press(egui::Key::Enter);
-        harness.run();
-        assert_eq!(
-            harness.state().1,
-            [QueueCommand::Withdraw {
-                id: job.id(),
-                expected_revision: job.revision(),
-                selection: tallyline_submission::api::model::WithdrawalSelection {
-                    row: ledger.receipts()[0].row(),
-                    lifecycle_revision: ledger.revision(),
-                    withdrawal_revision: None,
-                },
-                session: 5,
-            }]
-        );
+        let target = harness.get_by_label(label);
+        assert!(target.is_focused());
+        assert!(!screen.intersects(target.rect()));
+        assert!(harness.state().1.is_empty());
+        harness.step();
+    }
+    Ok(())
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_sub_4_r_sub_10_r_ui_17a_q_tree__the_focused_row_survives_a_passive_queue_update() {
+    let (_, ledger) = self::editable(9).expect("committed editable evidence");
+    let job = ledger.source();
+    let german = withdrawal::german_row("queue-withdraw-row").expect("translated withdrawal");
+    for theme in [
+        tallyline_egui::Theme::Light,
+        tallyline_egui::Theme::Dark,
+        tallyline_egui::Theme::HighContrast,
+    ] {
+        for (catalogue, label) in [
+            (
+                Catalogue::english().unwrap(),
+                "Withdraw row 1 from submission 9 at UEX",
+            ),
+            (Catalogue::german().unwrap(), german.as_str()),
+        ] {
+            for zoom in [1.0, 2.0] {
+                let state = self::available_withdrawal(&ledger);
+                let mut harness =
+                    super::scaled::draw(state, catalogue.clone(), theme, zoom).expect("draw queue");
+                harness.run();
+                harness
+                    .get_by_role_and_label(egui::Role::Button, label)
+                    .focus();
+                harness.run();
+                let focused = harness.get_by_role_and_label(egui::Role::Button, label);
+                assert!(focused.is_focused());
+                super::scaled::focus(&harness, label, focused.rect(), theme).unwrap();
+                harness.state_mut().0.received(vec![
+                    super::queued(10, SubmissionMode::DryRun).expect("new queued job"),
+                ]);
+                harness.run();
+                let button = harness.get_by_role_and_label(egui::Role::Button, label);
+                assert!(button.is_focused());
+                super::scaled::focus(&harness, label, button.rect(), theme).unwrap();
+                assert!(!button.accesskit_node().is_disabled());
+                assert!(harness.state().1.is_empty());
+                assert!(
+                    harness
+                        .output()
+                        .viewport_output
+                        .values()
+                        .all(|viewport| viewport.commands.is_empty())
+                );
+                for _ in 0..2 {
+                    harness.key_press(egui::Key::Enter);
+                    harness.run();
+                    assert_eq!(
+                        harness.state().1,
+                        [QueueCommand::Withdraw {
+                            id: job.id(),
+                            expected_revision: job.revision(),
+                            selection: tallyline_submission::api::model::WithdrawalSelection {
+                                row: ledger.receipts()[0].row(),
+                                lifecycle_revision: ledger.revision(),
+                                withdrawal_revision: None,
+                            },
+                            session: 5,
+                        }]
+                    );
+                }
+            }
+        }
     }
 }
 

@@ -3,7 +3,7 @@
 
 //! Drawn permanent-refusal copy intent and committed history presentation.
 
-use egui::{Key, Shape};
+use egui::Key;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use tallyline_egui::{Density, Motion, Theme};
@@ -101,53 +101,7 @@ fn r_sub_11_r_ui_16__rejected_copy_is_drawn_focused_once_and_new_capture_has_no_
         let button = harness.get_by_label("Duplicate as new Draft 88");
         assert!(button.is_focused());
         let bounds = button.rect();
-        assert!(harness.output().shapes.iter().any(|shape| matches!(&shape.shape,Shape::Rect(frame) if frame.rect==bounds && frame.stroke.width>0.0 && shape.clip_rect.contains_rect(frame.rect))),"the focused action must paint a visible frame");
-        assert!(harness.output().shapes.iter().any(|shape| matches!(&shape.shape,Shape::Text(text) if text.galley.job.text=="Duplicate as new Draft 88" && shape.clip_rect.contains_rect(text.galley.rect.translate(text.pos.to_vec2())))),"the complete action text must fit its clip at double zoom");
-        let background = harness
-            .output()
-            .shapes
-            .iter()
-            .find_map(|shape| {
-                if let Shape::Rect(frame) = &shape.shape {
-                    (frame.rect == bounds && frame.fill.a() == 255).then_some(frame.fill)
-                } else {
-                    None
-                }
-            })
-            .expect("the button must have an opaque painted background");
-        let luminance = |colour: egui::Color32| {
-            let [red, green, blue, _] = egui::Rgba::from(colour).to_array();
-            0.2126 * red + 0.7152 * green + 0.0722 * blue
-        };
-        let background_luminance = luminance(background);
-        let text = harness
-            .output()
-            .shapes
-            .iter()
-            .find_map(|shape| {
-                if let Shape::Text(text) = &shape.shape {
-                    (text.galley.job.text == "Duplicate as new Draft 88").then_some(text)
-                } else {
-                    None
-                }
-            })
-            .unwrap();
-        for section in &text.galley.job.sections {
-            let colour = text.override_text_color.unwrap_or(
-                if section.format.color == egui::Color32::PLACEHOLDER {
-                    text.fallback_color
-                } else {
-                    section.format.color
-                },
-            );
-            let foreground_luminance = luminance(colour);
-            let contrast = (foreground_luminance.max(background_luminance) + 0.05)
-                / (foreground_luminance.min(background_luminance) + 0.05);
-            assert!(
-                contrast >= 4.5,
-                "{theme:?}: focused copy text contrast must meet WCAG AA, got {contrast}"
-            );
-        }
+        super::scaled::focus(&harness, "Duplicate as new Draft 88", bounds, theme).unwrap();
         for label in [
             "Duplicate as new Draft 87",
             "Mark received 88",

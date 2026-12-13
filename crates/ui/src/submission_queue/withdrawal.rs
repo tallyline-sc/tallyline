@@ -62,7 +62,7 @@ fn button(
         .inner;
     response
         .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, response.enabled(), label));
-    crate::control_focus::reveal(ui, &response);
+    crate::control_focus::retain(ui, &response);
     response.clicked()
 }
 

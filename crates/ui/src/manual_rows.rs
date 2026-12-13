@@ -85,6 +85,7 @@ pub(crate) fn show(
         issue.show(ui, catalogue, theme, None);
     }
     ui.label(catalogue.label(Message::ManualAffinityHelp));
+    let mut price_fields = Vec::new();
     for row in &mut state.manual_mut().rows {
         let stored = || report.rows().iter().find(|saved| saved.id() == row.id);
         ui.push_id(row.id.0, |ui| {
@@ -121,6 +122,11 @@ pub(crate) fn show(
                             row.commodity.0
                         ),
                     );
+                    if let Some(id) = price.accessible_id(ui)
+                        && let Some(saved) = stored()
+                    {
+                        price_fields.push((saved, id));
+                    }
                     let stock = manual_input::numeric_field(
                         ui,
                         &mut row.stock,
@@ -181,6 +187,14 @@ pub(crate) fn show(
     if frame.finish(state.manual_mut(), &report, snapshot) {
         ui.label(catalogue.label(Message::ManualInvalid));
     }
+    crate::manual_review_text::describe_prices(
+        ui,
+        state.manual(),
+        &report,
+        snapshot,
+        &price_fields,
+        catalogue,
+    );
     if let Some(levels) = snapshot.status_levels() {
         let levels = levels.for_side(side);
         ui.label(

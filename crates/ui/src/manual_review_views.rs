@@ -8,7 +8,7 @@ use crate::api::model::{
     ManualReviewAction, ManualReviewCommand, ManualReviewState, ReviewDirection,
 };
 use crate::catalogue::Message;
-use crate::manual_review_details::{price_details, status_details};
+use crate::manual_review_details;
 use tallyline_egui::TypeStyle;
 use tallyline_reporting::api::model::ReviewField;
 
@@ -94,7 +94,7 @@ pub fn show_manual_review(
                         .map(|value| crate::number_text::price(value, catalogue))
                         .unwrap_or_default()
                 )));
-                price_details(ui, *assessment, catalogue, theme);
+                manual_review_details::price_details(ui, &review, *assessment, catalogue, theme);
                 decision(
                     ui,
                     state,
@@ -127,7 +127,7 @@ pub fn show_manual_review(
                         .unwrap_or_default(),
                     catalogue.label(Message::ReviewScu)
                 )));
-                crate::manual_review_details::stock_details(ui, *assessment, catalogue, theme);
+                manual_review_details::stock_details(ui, &review, *assessment, catalogue, theme);
                 decision(
                     ui,
                     state,
@@ -159,7 +159,7 @@ pub fn show_manual_review(
                         .map(|status| status.to_string())
                         .unwrap_or_default()
                 ));
-                status_details(ui, *assessment, catalogue, theme);
+                manual_review_details::status_details(ui, &review, *assessment, catalogue, theme);
                 decision(
                     ui,
                     state,

@@ -377,6 +377,8 @@ fn r_val_2a_q_manual_r_ui_11_q_manual__missing_prior_is_informational_and_never_
 }
 #[path = "manual_review/integration.rs"]
 mod integration;
+#[path = "manual_review/price_descriptions.rs"]
+mod price_descriptions;
 
 #[test]
 #[expect(
