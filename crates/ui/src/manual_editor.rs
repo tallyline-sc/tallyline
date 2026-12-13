@@ -207,6 +207,9 @@ impl ManualEditor {
                 .selected()
                 .map(|report| (report.id(), report.version()));
         if changed {
+            if let Some(report) = self.selected() {
+                self.set_context(report.key());
+            }
             self.review.invalidate();
         }
         if let Some(id) = selected {
@@ -248,6 +251,12 @@ impl ManualEditor {
         }
         matched
     }
+    fn set_context(&mut self, key: ReportKey) {
+        self.environment = Some(key.environment());
+        self.terminal = Some(key.terminal());
+        self.side = Some(key.side());
+    }
+
     pub(crate) fn select(&mut self, id: ReportId) {
         if let Some(report) = self.reports.iter().find(|report| report.id() == id) {
             if self.selected != Some(id) {
@@ -266,9 +275,6 @@ impl ManualEditor {
             }
             self.selected = Some(id);
             self.input_version = Some(report.version());
-            self.environment = Some(report.key().environment());
-            self.terminal = Some(report.key().terminal());
-            self.side = Some(report.key().side());
             self.faction_affinity = report
                 .faction_affinity()
                 .map(|value| value.to_string())
@@ -284,6 +290,7 @@ impl ManualEditor {
                     status: row.status().map(|v| v.to_string()).unwrap_or_default(),
                 })
                 .collect();
+            self.set_context(report.key());
         }
     }
     pub(crate) fn new_draft(&mut self) {

@@ -23,6 +23,7 @@ mod shell_content;
 mod shell_metrics;
 mod shell_navigation;
 mod shell_status;
+mod staff_notice;
 mod status_line;
 
 mod activation;

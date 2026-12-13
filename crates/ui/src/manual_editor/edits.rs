@@ -117,9 +117,7 @@ impl ManualEditor {
                         }
                         reconcile(&mut self.rows, before, &report, &pending.takeovers);
                         self.input_version = Some(report.version());
-                        self.environment = Some(report.key().environment());
-                        self.terminal = Some(report.key().terminal());
-                        self.side = Some(report.key().side());
+                        self.set_context(report.key());
                     }
                     self.reports.remove(index);
                     self.reports.insert(0, report);
@@ -141,10 +139,7 @@ impl ManualEditor {
     fn edit_refused(&mut self, id: ReportId, error: RepositoryError) {
         if self.selected == Some(id) {
             if let Some(report) = self.selected() {
-                let key = report.key();
-                self.environment = Some(key.environment());
-                self.terminal = Some(key.terminal());
-                self.side = Some(key.side());
+                self.set_context(report.key());
             }
             self.notice = Some(super::repository_message(error));
         }

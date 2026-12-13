@@ -102,6 +102,13 @@ fn show_contents(
             .and_then(|channel| references(state, channel))
             .cloned();
         if let Some(snapshot) = snapshot {
+            crate::staff_notice::banner(
+                ui,
+                &snapshot,
+                crate::reference_views::environment_name(snapshot.environment(), catalogue),
+                catalogue,
+                theme,
+            );
             if scope == EditorScope::Full {
                 terminals(ui, state, catalogue, &snapshot, &mut actions);
             }
@@ -258,13 +265,7 @@ fn terminals(
         let response = ui
             .add(egui::TextEdit::singleline(query).id_salt(key))
             .labelled_by(label.id);
-        if response.gained_focus() {
-            ui.scroll_to_rect_animation(
-                label.rect.union(response.rect),
-                None,
-                egui::style::ScrollAnimation::none(),
-            );
-        }
+        crate::control_focus::retain_labelled(ui, &response, &label);
     }
     let recents: Vec<_> = state
         .manual()

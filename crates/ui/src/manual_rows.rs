@@ -246,9 +246,7 @@ fn commodity_search(
     let response = ui
         .add(egui::TextEdit::singleline(query).id_salt("manual-commodity"))
         .labelled_by(label.id);
-    if response.gained_focus() {
-        ui.scroll_to_rect(label.rect.union(response.rect), None);
-    }
+    crate::control_focus::retain_labelled(ui, &response, &label);
     let query = query.trim();
     let mut selected = None;
     let mut available = false;

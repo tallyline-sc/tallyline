@@ -150,3 +150,6 @@ mod price_focus;
 
 #[path = "shell_layout/settings.rs"]
 mod settings;
+
+#[path = "shell_layout/staff.rs"]
+mod staff;

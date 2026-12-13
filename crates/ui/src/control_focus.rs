@@ -14,6 +14,20 @@ struct KeyboardTarget {
 }
 
 pub(crate) fn retain(ui: &egui::Ui, response: &egui::Response) {
+    retain_rect(ui, response, response.rect);
+}
+
+pub(crate) fn retain_labelled(ui: &egui::Ui, response: &egui::Response, label: &egui::Response) {
+    let both = label.rect.union(response.rect);
+    let target = if both.height() <= ui.clip_rect().height() {
+        both
+    } else {
+        response.rect
+    };
+    retain_rect(ui, response, target);
+}
+
+fn retain_rect(ui: &egui::Ui, response: &egui::Response, target: egui::Rect) {
     if !response.has_focus() {
         return;
     }
@@ -47,16 +61,16 @@ pub(crate) fn retain(ui: &egui::Ui, response: &egui::Response) {
         })
     });
     if !visible && (displaced || response.gained_focus()) {
-        self::scroll(ui, response);
+        self::scroll(ui, target);
     }
 }
 
 pub(crate) fn reveal(ui: &egui::Ui, response: &egui::Response) {
     if response.gained_focus() && !ui.clip_rect().contains_rect(response.rect) {
-        self::scroll(ui, response);
+        self::scroll(ui, response.rect);
     }
 }
 
-fn scroll(ui: &egui::Ui, response: &egui::Response) {
-    ui.scroll_to_rect_animation(response.rect, None, egui::style::ScrollAnimation::none());
+fn scroll(ui: &egui::Ui, target: egui::Rect) {
+    ui.scroll_to_rect_animation(target, None, egui::style::ScrollAnimation::none());
 }

@@ -84,6 +84,7 @@ pub(crate) fn show_reference_status(ui: &mut egui::Ui, state: &ShellState, catal
     show_reference_summary(ui, state, catalogue);
     show_reference_details(ui, state, catalogue);
     show_reference_warnings(ui, state, catalogue);
+    crate::staff_notice::summary(ui, state, catalogue);
     let mapping = &state.game_witness().settings.environment_mapping;
     let environment = mapping.environment(state.references().channel());
     ui.label(format!(
@@ -177,14 +178,6 @@ pub(crate) fn show_reference_warnings(
             catalogue.label(Message::ReferenceObservedMs),
             diagnostic.observed_at.millis()
         ));
-    }
-    if let Some(notification) = state
-        .reference_snapshot()
-        .and_then(|snapshot| snapshot.parameters())
-        .and_then(|parameters| parameters.staff_notification())
-    {
-        ui.label(catalogue.label(Message::ReferenceStaffNotification));
-        ui.label(notification);
     }
 }
 

@@ -91,7 +91,7 @@ impl Issue {
 }
 
 fn finish_input(ui: &egui::Ui, response: &egui::Response, cancel: impl FnOnce()) -> Input {
-    crate::control_focus::reveal(ui, response);
+    crate::control_focus::retain(ui, response);
     let leaving = ui.is_enabled()
         && response.lost_focus()
         && ui.memory(|memory| memory.allows_interaction(ui.layer_id()));

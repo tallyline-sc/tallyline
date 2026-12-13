@@ -28,6 +28,7 @@ pub(crate) fn summary(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Cat
             ui.label(catalogue.label(Message::StatusSaving));
         }
     });
+    crate::staff_notice::summary(ui, state, catalogue);
     if ui.min_rect().bottom() > ui.clip_rect().bottom() {
         ui.ctx().request_discard("Status bar needs another line");
     }
