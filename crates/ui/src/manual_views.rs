@@ -15,11 +15,32 @@ use tallyline_shared_kernel::api::model::TradeSide;
 /// Draws persistent manual Draft entry without requiring account credentials.
 pub fn show_manual_editor(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
     ui.add_enabled_ui(!state.submission_busy(), |ui| {
-        show_contents(ui, state, catalogue)
+        show_contents(ui, state, catalogue, EditorScope::Full)
     });
     crate::api::show_submission_controls(ui, state, catalogue);
 }
-fn show_contents(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
+
+/// Draws the selected Draft’s values and confirmation dialogue with fixed context.
+pub fn show_manual_values(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
+    if state.manual().selected().is_some() {
+        ui.add_enabled_ui(!state.submission_busy(), |ui| {
+            show_contents(ui, state, catalogue, EditorScope::Values)
+        });
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum EditorScope {
+    Full,
+    Values,
+}
+
+fn show_contents(
+    ui: &mut egui::Ui,
+    state: &mut ShellState,
+    catalogue: &Catalogue,
+    scope: EditorScope,
+) {
     ui.heading(catalogue.label(Message::ManualTitle));
     ui.label(catalogue.label(if state.manual().selected().is_some() {
         Message::ManualEditHelp
@@ -47,7 +68,14 @@ fn show_contents(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogu
     if state.manual().busy {
         ui.label(catalogue.label(Message::ManualWorking));
     }
-    drafts(ui, state, catalogue);
+    if scope == EditorScope::Full {
+        ui.scope_builder(
+            egui::UiBuilder::new().scope_id(egui::Id::unique("manual-drafts")),
+            |ui| drafts(ui, state, catalogue),
+        );
+    } else if let Some(report) = state.manual().selected() {
+        ui.label(context_label(report.key(), catalogue));
+    }
     let editor = ui.make_persistent_id(("manual-editor", state.manual().selected.map(|id| id.0)));
     ui.scope_builder(egui::UiBuilder::new().scope_id(editor), |ui| {
         if state.manual().busy || !state.manual().ready {
@@ -55,24 +83,28 @@ fn show_contents(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogu
         }
         let mut actions = Vec::new();
         let theme = crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
-        ui.add(tallyline_egui::Panel {
-            theme,
-            content: &mut |ui| {
-                ui.set_width(ui.available_width());
-                ui.heading(
-                    tallyline_egui::TypeStyle::HEADING_3
-                        .text(catalogue.label(Message::ManualContext)),
-                );
-                context(ui, state, catalogue, &mut actions);
-            },
-        });
+        if scope == EditorScope::Full {
+            ui.add(tallyline_egui::Panel {
+                theme,
+                content: &mut |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.heading(
+                        tallyline_egui::TypeStyle::HEADING_3
+                            .text(catalogue.label(Message::ManualContext)),
+                    );
+                    context(ui, state, catalogue, &mut actions);
+                },
+            });
+        }
         let snapshot = state
             .manual()
             .environment
             .and_then(|channel| references(state, channel))
             .cloned();
         if let Some(snapshot) = snapshot {
-            terminals(ui, state, catalogue, &snapshot, &mut actions);
+            if scope == EditorScope::Full {
+                terminals(ui, state, catalogue, &snapshot, &mut actions);
+            }
             if state.manual().selected().is_some() {
                 crate::manual_rows::show(ui, state, catalogue, &snapshot, actions, theme);
             } else {
@@ -85,8 +117,10 @@ fn show_contents(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogu
         }
     });
     state.show_review(ui, catalogue);
-    let account = state.credentials().account().clone();
-    crate::attachment_views::show_manual_attachment_editor(ui, state, catalogue, &account);
+    if scope == EditorScope::Full {
+        let account = state.credentials().account().clone();
+        crate::attachment_views::show_manual_attachment_editor(ui, state, catalogue, &account);
+    }
 }
 pub(crate) fn context_label(key: ReportKey, catalogue: &Catalogue) -> String {
     let channel = crate::reference_views::channel_name(key.environment(), catalogue);
@@ -106,12 +140,11 @@ fn drafts(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
         return;
     }
     ui.horizontal_wrapped(|ui| {
-        if ui
-            .button(tallyline_egui::button_text(
-                catalogue.label(Message::ManualNew),
-            ))
-            .clicked()
-        {
+        let new_draft = ui.button(tallyline_egui::button_text(
+            catalogue.label(Message::ManualNew),
+        ));
+        crate::control_focus::reveal(ui, &new_draft);
+        if new_draft.clicked() {
             state.manual_mut().new_draft();
         }
         let mut selected = None;

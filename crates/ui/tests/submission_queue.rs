@@ -8,10 +8,10 @@ use egui_kittest::{
     kittest::{NodeT, Queryable},
 };
 use tallyline_shared_kernel::api::model::{
-    CommodityId, ReportId, RowId, SubmissionMode, TerminalId, Timestamp, TradeSide, UexEnvironment,
+    CommodityId, RowId, SubmissionMode, TerminalId, Timestamp,
 };
 use tallyline_submission::api::model::{
-    JobId, PayloadHash, SubmissionHeader, SubmissionJob, SubmissionRequest, SubmissionRow,
+    JobId, PayloadHash, SubmissionJob, SubmissionRequest, SubmissionRow,
 };
 use tallyline_submission::api::model::{
     NotProcessed, SendReturnReason, SubmissionAccountCheck, SubmissionCorrection,
@@ -22,41 +22,14 @@ use tallyline_ui::api::model::{QueueCommand, SubmissionQueue};
 use tallyline_ui::api::{Catalogue, show_submission_queue};
 #[path = "resources/fonts.rs"]
 mod fonts;
+#[path = "resources/gallery_queue.rs"]
+mod gallery_queue;
 #[path = "submission_queue/scaled.rs"]
 mod scaled;
 mod symbol_paint;
 use fonts::font_files;
-fn queued(id: u64, mode: SubmissionMode) -> Option<SubmissionJob> {
-    SubmissionJob::queued(
-        JobId(id),
-        SubmissionRequest::new(
-            SubmissionHeader {
-                report: ReportId(id + 100),
-                report_version: 3,
-                account: "test-account".to_owned(),
-                mode,
-                terminal: TerminalId(89),
-                side: TradeSide::Sell,
-                environment: UexEnvironment::Live,
-                game_version: "4.10.2".to_owned(),
-                faction_affinity: None,
-                observed_at: Timestamp::from_seconds(100),
-            },
-            vec![
-                SubmissionRow::new(
-                    RowId(1),
-                    CommodityId(7),
-                    "120".parse().ok()?,
-                    "0".parse().ok()?,
-                    1,
-                )
-                .ok()?,
-            ],
-        )
-        .ok()?,
-    )
-    .ok()
-}
+use gallery_queue::queued;
+
 #[test]
 #[expect(
     non_snake_case,
@@ -830,3 +803,77 @@ mod rejected_copy;
 
 #[path = "submission_queue/lifecycle.rs"]
 mod lifecycle;
+
+#[test]
+fn gallery_queues_keep_recovery_copy_and_withdrawal_actions_explicit()
+-> Result<(), Box<dyn std::error::Error>> {
+    use tallyline_egui::Theme;
+    use tallyline_submission::api::model::JobPhase;
+    use tallyline_ui::api::model::ResolutionQueueAction;
+
+    let catalogue = Catalogue::english()?;
+    let draw = |queue| scaled::draw(queue, catalogue.clone(), Theme::Light, 1.0);
+    let recovery = draw(gallery_queue::recovery()?)?;
+    recovery.get_by_label(catalogue.text("release.reference"));
+    recovery.get_by_label("Next context check: 1970-01-01 00:05:00 UTC");
+    let queue = &recovery.state().0;
+    assert!(recovery.state().1.is_empty());
+    assert!(
+        queue
+            .jobs()
+            .iter()
+            .any(|job| job.phase() == JobPhase::Returned)
+    );
+    assert!(
+        queue
+            .jobs()
+            .iter()
+            .any(|job| job.phase() == JobPhase::OutcomeUnknown)
+    );
+    assert!(
+        queue
+            .jobs()
+            .iter()
+            .any(|job| { job.phase() == JobPhase::Held && job.can_retry() })
+    );
+    assert!(queue.jobs().iter().any(|job| {
+        job.phase() == JobPhase::Held && !job.can_retry() && !queue.can_cancel(job.id())
+    }));
+
+    let mut partial = draw(gallery_queue::partial()?)?;
+    let copy = "Copy selected rows to a new Draft · 89";
+    assert!(partial.get_by_label(copy).accesskit_node().is_disabled());
+    partial
+        .get_by_label("Select row 53 from submission 89")
+        .focus();
+    partial.run();
+    partial.key_press(egui::Key::Space);
+    partial.run();
+    assert!(partial.state().1.is_empty());
+    partial.get_by_label(copy).focus();
+    partial.run();
+    partial.key_press(egui::Key::Enter);
+    partial.run();
+    assert!(matches!(
+        partial.state().1.as_slice(),
+        [QueueCommand::Resolve {
+            id: JobId(89),
+            action: ResolutionQueueAction::DuplicateSelected(rows),
+            ..
+        }] if rows == &[RowId(53)]
+    ));
+
+    let mut withdrawal = draw(gallery_queue::withdrawal()?)?;
+    assert!(withdrawal.state().1.is_empty());
+    withdrawal
+        .get_by_label("Withdraw row 1 from submission 9 at UEX")
+        .focus();
+    withdrawal.run();
+    withdrawal.key_press(egui::Key::Enter);
+    withdrawal.run();
+    assert!(matches!(
+        withdrawal.state().1.as_slice(),
+        [QueueCommand::Withdraw { id: JobId(9), selection, .. }] if selection.row == RowId(1)
+    ));
+    Ok(())
+}

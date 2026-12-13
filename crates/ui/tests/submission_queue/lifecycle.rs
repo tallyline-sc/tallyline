@@ -6,51 +6,18 @@
 #[path = "withdrawal.rs"]
 mod withdrawal;
 
+use super::gallery_queue::{self, editable};
 use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
 };
 use tallyline_shared_kernel::api::model::{CommodityId, SubmissionMode, TerminalId, Timestamp};
 use tallyline_submission::api::model::{
-    LifecycleReadClaim, LifecycleRefresh, PayloadHash, RowEditability, SubmissionLifecycle,
-    SubmissionResult, UexLifecycleObservation, UexReportStatus, VerifiedUexReport,
+    LifecycleRefresh, RowEditability, SubmissionLifecycle, SubmissionResult,
+    UexLifecycleObservation, UexReportStatus, VerifiedUexReport,
 };
 use tallyline_ui::api::Catalogue;
-use tallyline_ui::api::model::{QueueCommand, SubmissionQueue, WithdrawalSnapshot};
-
-fn editable(id: u64) -> Option<(LifecycleReadClaim, SubmissionLifecycle)> {
-    let queued = super::queued(id, SubmissionMode::Production)?;
-    let proof = VerifiedUexReport::from_lookup_at(
-        81,
-        TerminalId(89),
-        CommodityId(7),
-        Timestamp::from_seconds(100),
-        queued.request(),
-        Timestamp::from_seconds(100),
-    )
-    .ok()?;
-    let accepted = queued
-        .begin(Timestamp::from_seconds(110), PayloadHash::new([1; 32]))
-        .ok()?
-        .complete(
-            SubmissionResult::ProductionSucceeded(vec![proof.clone()]),
-            Timestamp::from_seconds(115),
-        )
-        .ok()?;
-    let claim = SubmissionLifecycle::try_from_job(&accepted)
-        .ok()?
-        .claim(LifecycleRefresh::Manual, Timestamp::from_seconds(120))
-        .ok()??;
-    let ledger = claim
-        .observed(&[UexLifecycleObservation::new(
-            proof,
-            UexReportStatus::Pending,
-            RowEditability::Editable,
-            Timestamp::from_seconds(125),
-        )])
-        .ok()?;
-    Some((claim, ledger))
-}
+use tallyline_ui::api::model::{QueueCommand, SubmissionQueue};
 
 type QueueHarness = Harness<'static, (SubmissionQueue, Vec<QueueCommand>)>;
 
@@ -132,8 +99,7 @@ fn r_sub_4_r_sub_9_r_ui_16__append_only_source_rebinding_preserves_final_evidenc
         StoredSubmissionLifecycle, SubmissionCommand, SubmissionResolutionAction,
     };
     let partial =
-        super::partial_resolution::partial_with_result(SubmissionResult::Partial(Vec::new()))
-            .unwrap();
+        gallery_queue::partial_with_result(SubmissionResult::Partial(Vec::new())).unwrap();
     let request = partial.request();
     let proofs = [7, 8]
         .into_iter()
@@ -220,25 +186,10 @@ fn r_sub_4_r_sub_9_r_ui_16__append_only_source_rebinding_preserves_final_evidenc
     assert!(!state.received_lifecycle(ledger));
 }
 
-fn available_withdrawal(ledger: &SubmissionLifecycle) -> SubmissionQueue {
-    let job = ledger.source();
-    let mut state = SubmissionQueue::default();
-    state.received(vec![job.clone()]);
-    state.received_schedule_time(Timestamp::from_seconds(180));
-    state.received_lifecycle_account(Some(job.request().header().account.clone()));
-    state.received_withdrawals(WithdrawalSnapshot {
-        session: Some(5),
-        ..Default::default()
-    });
-    assert!(state.received_lifecycle(ledger.clone()));
-    state
-}
-
 #[test]
 fn the_queue_respects_scrolling_away_from_a_focused_action()
 -> Result<(), Box<dyn std::error::Error>> {
-    let (_, ledger) = self::editable(9).ok_or("committed editable evidence")?;
-    let mut state = self::available_withdrawal(&ledger);
+    let mut state = gallery_queue::withdrawal()?;
     state.received(
         (10..14)
             .map(|id| super::queued(id, SubmissionMode::DryRun))
@@ -299,7 +250,8 @@ fn r_sub_4_r_sub_10_r_ui_17a_q_tree__the_focused_row_survives_a_passive_queue_up
             (Catalogue::german().unwrap(), german.as_str()),
         ] {
             for zoom in [1.0, 2.0] {
-                let state = self::available_withdrawal(&ledger);
+                let state =
+                    gallery_queue::with_lifecycle(ledger.clone()).expect("matching receipt");
                 let mut harness =
                     super::scaled::draw(state, catalogue.clone(), theme, zoom).expect("draw queue");
                 harness.run();
@@ -363,15 +315,7 @@ fn r_sub_4_r_ui_16__consolidation_overrides_a_conflicting_editable_flag() {
             Timestamp::from_seconds(125),
         )])
         .expect("record both reported values");
-    let mut state = SubmissionQueue::default();
-    state.received(vec![finalised.source().clone()]);
-    state.received_lifecycle_account(Some(finalised.source().request().header().account.clone()));
-    state.received_schedule_time(Timestamp::from_seconds(180));
-    state.received_withdrawals(WithdrawalSnapshot {
-        session: Some(5),
-        ..Default::default()
-    });
-    assert!(state.received_lifecycle(finalised));
+    let state = gallery_queue::with_lifecycle(finalised).expect("matching final receipt");
     let mut harness =
         self::drawn(state, Catalogue::english().expect("English messages")).expect("draw queue");
     harness.run();

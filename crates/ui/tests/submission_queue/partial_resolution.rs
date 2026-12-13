@@ -3,51 +3,15 @@
 
 //! Drawn exact-row outcomes retain the immutable partial transport result.
 
+use super::gallery_queue::{self, partial_job as partial, partial_with_result};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use std::slice;
 use tallyline_shared_kernel::api::model::{CommodityId, RowId, SubmissionMode, Timestamp};
-use tallyline_submission::api::model::{
-    PayloadHash, RowFailureKind, RowFailureSource, SubmissionJob, SubmissionRequest,
-    SubmissionResult, SubmissionRow, UexErrorCode,
-};
+use tallyline_submission::api::model::{PayloadHash, RowFailureKind, SubmissionJob};
 use tallyline_ui::api::model::SubmissionQueue;
 use tallyline_ui::api::{self, Catalogue};
 
-fn partial() -> Option<SubmissionJob> {
-    partial_with_code("invalid_status_sell", RowFailureKind::InvalidSellStatus)
-}
-fn partial_with_code(code: &str, kind: RowFailureKind) -> Option<SubmissionJob> {
-    partial_with_result(SubmissionResult::PartialError {
-        code: UexErrorCode::classified(code.to_owned(), kind)?,
-        row: Some(1),
-        source: RowFailureSource::Index,
-        receipts: Vec::new(),
-    })
-}
-pub(super) fn partial_with_result(result: SubmissionResult) -> Option<SubmissionJob> {
-    let base = super::queued(89, SubmissionMode::Production)?;
-    let rows = [(31, 7), (42, 8), (53, 9)]
-        .into_iter()
-        .map(|(row, commodity)| {
-            SubmissionRow::new(
-                RowId(row),
-                CommodityId(commodity),
-                "120".parse().ok()?,
-                "0".parse().ok()?,
-                1,
-            )
-            .ok()
-        })
-        .collect::<Option<Vec<_>>>()?;
-    let request = SubmissionRequest::new(base.request().header().clone(), rows).ok()?;
-    SubmissionJob::queued(base.id(), request)
-        .ok()?
-        .begin(Timestamp::from_seconds(110), PayloadHash::new([8; 32]))
-        .ok()?
-        .complete(result, Timestamp::from_seconds(120))
-        .ok()
-}
 #[test]
 #[expect(
     non_snake_case,
@@ -148,16 +112,9 @@ fn r_sub_9_r_ui_1_q_reports__unmapped_partial_row_offers_explicit_keyboard_decis
 )]
 fn r_sub_9_r_ui_1_q_reports__resolved_partial_offers_explicit_new_draft_without_resending_original()
 {
-    use tallyline_submission::api::model::{ReceiptDecision, SubmissionResolutionAction};
+    use tallyline_submission::api::model::SubmissionResolutionAction;
     use tallyline_ui::api::model::{QueueCommand, ResolutionQueueAction};
-    let partial = partial()
-        .unwrap()
-        .resolve_delivery(SubmissionResolutionAction::RowDecision {
-            row: RowId(31),
-            decision: ReceiptDecision::NotReceived,
-            at: Timestamp::from_seconds(130),
-        })
-        .unwrap();
+    let partial = gallery_queue::resolved_partial().expect("record the missing receipt");
     let mut state = SubmissionQueue::default();
     state.received(vec![partial.clone()]);
     let catalogue = Catalogue::english().unwrap();
@@ -286,7 +243,8 @@ fn r_sub_9_r_ui_1_q_reports__resolved_partial_offers_explicit_new_draft_without_
 )]
 fn r_sub_9_r_sub_11_r_ui_1_q_reports__named_database_failure_shows_not_stored_without_permanent_rejection()
  {
-    let partial = partial_with_code("database_error", RowFailureKind::Database).unwrap();
+    let partial = gallery_queue::partial_with_code("database_error", RowFailureKind::Database)
+        .expect("database refusal");
     let mut state = SubmissionQueue::default();
     state.received(vec![partial]);
     let catalogue = Catalogue::english().unwrap();
@@ -324,17 +282,8 @@ fn r_sub_9_r_sub_11_r_ui_1_q_reports__named_database_failure_shows_not_stored_wi
 )]
 fn r_sub_9_r_ui_1_q_reports__late_positive_proof_keeps_prior_row_decision_and_copy_link_visible() {
     use tallyline_shared_kernel::api::model::{ReportId, TerminalId};
-    use tallyline_submission::api::model::{
-        ReceiptDecision, SubmissionResolutionAction, VerifiedUexReport,
-    };
-    let decided = partial()
-        .unwrap()
-        .resolve_delivery(SubmissionResolutionAction::RowDecision {
-            row: RowId(31),
-            decision: ReceiptDecision::NotReceived,
-            at: Timestamp::from_seconds(130),
-        })
-        .unwrap();
+    use tallyline_submission::api::model::{SubmissionResolutionAction, VerifiedUexReport};
+    let decided = gallery_queue::resolved_partial().expect("record the missing receipt");
     let copied = decided
         .resolve_delivery(SubmissionResolutionAction::RowsDuplicated {
             report: ReportId(999),

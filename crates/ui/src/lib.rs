@@ -12,6 +12,7 @@ mod state;
 mod catalogue;
 mod fan_kit;
 mod fonts;
+mod gallery_controls;
 
 mod control_focus;
 mod shell;

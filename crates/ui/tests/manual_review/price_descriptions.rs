@@ -7,7 +7,7 @@ use super::support;
 use egui_kittest::kittest::{NodeT, Queryable};
 use tallyline_reference_data::api::model::{ReferenceSnapshot, UexEnvironment};
 use tallyline_reporting::api::model::{ManualReview, ReviewField};
-use tallyline_shared_kernel::api::model::{CommodityId, Timestamp};
+use tallyline_shared_kernel::api::model::{CommodityId, RowId, Timestamp};
 use tallyline_ui::api::model::{BackgroundEvent, ManualCommand, ManualReviewAction};
 use tallyline_ui::api::{Catalogue, ShellState};
 
@@ -19,8 +19,9 @@ use tallyline_ui::api::{Catalogue, ShellState};
 fn r_ui_10_q_manual_r_ui_11_q_manual_r_ui_12_q_manual_r_ui_16_r_ui_17a_q_tree__manual_editor_passively_requests_review_and_keyboard_confirmation_is_explicit()
 -> Result<(), Box<dyn std::error::Error>> {
     for catalogue in [Catalogue::english()?, Catalogue::german()?] {
-        keyboard_confirmation(&catalogue, false)?;
-        keyboard_confirmation(&catalogue, true)?;
+        for outcome in [Approval::Continue, Approval::Moved, Approval::Refresh] {
+            keyboard_confirmation(&catalogue, outcome)?;
+        }
     }
     Ok(())
 }
@@ -160,9 +161,15 @@ fn accepted_prices_have_their_own_source_in_the_field_review_and_dialog()
     Ok(())
 }
 
+enum Approval {
+    Continue,
+    Moved,
+    Refresh,
+}
+
 fn keyboard_confirmation(
     catalogue: &Catalogue,
-    refresh: bool,
+    outcome: Approval,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let (review, snapshot) = support::review()?;
     let mut report = review.report().clone();
@@ -222,7 +229,7 @@ fn keyboard_confirmation(
         focus.action,
         ManualReviewAction::Focus(ReviewField::Price(row))
     );
-    let focused = support::execute(review, focus.clone())?;
+    let focused = support::execute(&review, &focus)?;
     harness
         .state_mut()
         .receive(BackgroundEvent::ReportReviewed {
@@ -272,7 +279,7 @@ fn keyboard_confirmation(
             .get_by_label(catalogue.text("review.approve"))
             .is_focused()
     );
-    if refresh {
+    if matches!(outcome, Approval::Refresh) {
         harness
             .state_mut()
             .receive(BackgroundEvent::ReferenceUpdated {
@@ -301,7 +308,13 @@ fn keyboard_confirmation(
         ManualReviewAction::Confirm(ReviewField::Price(row))
     );
     let expected = approval.expected;
-    let approved = support::execute(focused, approval)?;
+    let approved = support::execute(&focused, &approval)?;
+    let alternate = catalogue.text("manual.new");
+    if matches!(outcome, Approval::Moved) {
+        harness.get_by_label(alternate).focus();
+        harness.run();
+        assert!(harness.get_by_label(alternate).is_focused());
+    }
     harness
         .state_mut()
         .receive(BackgroundEvent::ReportReviewed {
@@ -310,9 +323,138 @@ fn keyboard_confirmation(
             snapshot,
         });
     harness.run();
+    if matches!(outcome, Approval::Moved) {
+        assert!(harness.get_by_label(alternate).is_focused());
+        assert!(harness.state_mut().manual_mut().take_command().is_none());
+    } else {
+        verify_next_decision(&mut harness, catalogue, row)?;
+    }
     let confirmed = comparison(&harness, &price).ok_or("Missing confirmed price comparison")?;
     assert!(confirmed.contains(catalogue.text("review.confirmed")));
     assert!(!confirmed.contains(catalogue.text("review.required")));
     assert_eq!(comparison(&harness, &other), Some(unrelated));
+    Ok(())
+}
+
+fn verify_next_decision(
+    harness: &mut egui_kittest::Harness<'_, ShellState>,
+    catalogue: &Catalogue,
+    row: RowId,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let label = format!("{} 42", catalogue.text("review.confirm_status"));
+    assert!(harness.get_by_label(&label).is_focused());
+    let Some(ManualCommand::Review(next)) = harness.state_mut().manual_mut().take_command() else {
+        return Err("Missing focus on the next decision".into());
+    };
+    assert_eq!(
+        next.action,
+        ManualReviewAction::Focus(ReviewField::Status(row))
+    );
+    let saved = harness
+        .state()
+        .manual()
+        .review()
+        .ok_or("Missing saved approval")?;
+    assert_eq!(next.expected, saved.report().version());
+    let reviewed = support::execute(saved, &next)?;
+    harness
+        .state_mut()
+        .receive(BackgroundEvent::ReportReviewed {
+            expected: next.expected,
+            review: reviewed.into(),
+            snapshot: next.snapshot,
+        });
+    harness.run();
+    assert!(harness.get_by_label(&label).is_focused());
+    assert!(harness.state_mut().manual_mut().take_command().is_none());
+    Ok(())
+}
+
+#[test]
+fn fixed_context_supports_keyboard_editing_without_files_or_submission_controls()
+-> Result<(), Box<dyn std::error::Error>> {
+    for catalogue in [Catalogue::english()?, Catalogue::german()?] {
+        let (review, snapshot) = support::review()?;
+        let mut shell = ShellState::default();
+        shell.receive(BackgroundEvent::ReportsLoaded {
+            reports: vec![review.report().clone()],
+            selected: Some(review.report().id()),
+        });
+        shell.receive(BackgroundEvent::ReferenceUpdated {
+            live: snapshot,
+            ptu: support::empty_snapshot(UexEnvironment::Ptu)?,
+            observed_at: Timestamp::from_seconds(1000),
+        });
+        let language = catalogue.clone();
+        let mut fonts = Some(support::fonts()?);
+        let mut harness = egui_kittest::Harness::builder()
+            .with_size(egui::vec2(1000., 1300.))
+            .build_ui_state(
+                move |ui, shell| {
+                    if let Some(files) = fonts.take() {
+                        tallyline_ui::api::configure_fonts(ui.ctx(), files);
+                    }
+                    tallyline_ui::api::show_manual_values(ui, shell, &language);
+                },
+                shell,
+            );
+        harness.run();
+        for hidden in [
+            "manual.context",
+            "manual.new",
+            "attachment.title",
+            "release.title",
+        ] {
+            assert!(harness.query_by_label(catalogue.text(hidden)).is_none());
+        }
+        let Some(ManualCommand::Review(command)) = harness.state_mut().manual_mut().take_command()
+        else {
+            return Err("Missing initial review".into());
+        };
+        let report = review.report();
+        harness
+            .state_mut()
+            .receive(BackgroundEvent::ReportReviewed {
+                expected: command.expected,
+                review: review.clone().into(),
+                snapshot: command.snapshot,
+            });
+        harness.run();
+        let price = format!("{} 42 (aUEC/SCU)", catalogue.text("manual.price_for"));
+        let field = harness.get_by_role_and_label(egui::Role::TextInput, &price);
+        assert!(
+            field
+                .accesskit_node()
+                .data()
+                .description()
+                .is_some_and(|text| text.contains(catalogue.text("review.major")))
+        );
+        field.focus();
+        harness.run();
+        harness
+            .get_by_role_and_label(egui::Role::TextInput, &price)
+            .set_text_value_accesskit("228");
+        harness.run();
+        harness.key_press(egui::Key::Enter);
+        harness.run();
+        let Some(ManualCommand::Edit {
+            id,
+            expected,
+            edits,
+            ..
+        }) = harness.state_mut().manual_mut().take_command()
+        else {
+            return Err("Missing explicit edit".into());
+        };
+        assert_eq!((id, expected), (report.id(), report.version()));
+        assert_eq!(
+            edits,
+            [tallyline_reporting::api::ManualEdit::Price(
+                report.rows()[0].id(),
+                Some("228".parse()?)
+            )]
+        );
+        assert!(harness.state_mut().manual_mut().take_command().is_none());
+    }
     Ok(())
 }

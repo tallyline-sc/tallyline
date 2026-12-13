@@ -53,7 +53,7 @@ fn r_ui_12_q_manual_r_ui_16__rapid_keyboard_focus_is_saved_after_the_pending_req
     harness.key_press(egui::Key::F8);
     harness.run();
     assert!(harness.state_mut().manual_mut().take_command().is_none());
-    let focused = support::execute(review, first.clone()).unwrap();
+    let focused = support::execute(&review, &first).unwrap();
     let version = focused.report().version();
     harness
         .state_mut()
@@ -111,7 +111,7 @@ fn r_val_7_q_manual_r_ui_16__passive_reference_reassessment_keeps_existing_keybo
     let Some(ManualCommand::Review(focus)) = harness.state_mut().manual_mut().take_command() else {
         panic!("expected focus request");
     };
-    let focused = support::execute(review, focus.clone()).unwrap();
+    let focused = support::execute(&review, &focus).unwrap();
     harness
         .state_mut()
         .receive(BackgroundEvent::ReportReviewed {

@@ -113,11 +113,9 @@ impl DialogPresenter {
                         page_details(ui, viewport.height());
                     });
                 ui.horizontal_wrapped(|ui| {
-                    let approved = ui
-                        .button(tallyline_egui::button_text(
-                            catalogue.label(Message::ReviewApprove),
-                        ))
-                        .clicked();
+                    let approve = ui.button(tallyline_egui::button_text(
+                        catalogue.label(Message::ReviewApprove),
+                    ));
                     let cancel = ui.button(tallyline_egui::button_text(
                         catalogue.label(Message::ReviewCancel),
                     ));
@@ -127,7 +125,11 @@ impl DialogPresenter {
                     if cancel.clicked() {
                         ui.close();
                     }
-                    approved
+                    if approve.clicked() {
+                        approve.surrender_focus();
+                        cancel.surrender_focus();
+                    }
+                    approve.clicked()
                 })
                 .inner
             });

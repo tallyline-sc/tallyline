@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Explore the manual price editor, confirmation dialogue and submission queue in a [native offline gallery](docs/design-system/README.md#native-widgets). Try both languages, all three themes, two spacing presets and all six interface sizes with synthetic data.
+
 - Measure separate black and white points for supplied shop and location panels. Exclude masked filter inputs from both estimates and expose a linear luma stretch for layout analysis. Recognition crops keep their original contrast (R-OCR-18).
 
 - Label the reference used to check a manual price, including your own accepted report. Keep each price field's accessible description in sync with edits, reference updates and explicit confirmation. Keep a focused withdrawal action visible when a newer job arrives (R-UI-17, R-UI-17a).

@@ -19,6 +19,7 @@ macro_rules! pack {
             include_str!(concat!("../../languages/", $tag, "/credentials.ftl")),
             include_str!(concat!("../../languages/", $tag, "/fan_kit.ftl")),
             include_str!(concat!("../../languages/", $tag, "/feedback.ftl")),
+            include_str!(concat!("../../languages/", $tag, "/gallery.ftl")),
             include_str!(concat!("../../languages/", $tag, "/home.ftl")),
             include_str!(concat!("../../languages/", $tag, "/instance.ftl")),
             include_str!(concat!("../../languages/", $tag, "/manual.ftl")),

@@ -73,7 +73,18 @@ pub fn show_manual_review(
             direction = Some(ReviewDirection::Next);
         }
     });
-    let mut command = direction.and_then(|direction| state.navigate(direction));
+    let can_continue = ui.is_enabled()
+        && ui.input(|input| input.focused)
+        && ui.memory(|memory| memory.focused().is_none());
+    let mut command = if let Some(direction) = direction {
+        state.cancel_continuation();
+        state.navigate(direction)
+    } else if can_continue {
+        state.continue_review()
+    } else {
+        state.cancel_continuation();
+        None
+    };
     let focus = command.as_ref().and_then(|command| match command.action {
         ManualReviewAction::Focus(field) => Some(field),
         ManualReviewAction::Reassess | ManualReviewAction::Confirm(_) => None,

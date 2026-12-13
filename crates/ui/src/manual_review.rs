@@ -47,8 +47,14 @@ pub struct ManualReviewState {
     focused: Option<ReviewField>,
     in_flight_focus: Option<ReviewField>,
     deferred_focus: Option<ReviewField>,
+    continuation: Option<ApprovalFocus>,
     current: bool,
 }
+enum ApprovalFocus {
+    Waiting(ReviewField),
+    Ready(ReviewField),
+}
+
 impl ManualReviewState {
     /// Returns the committed review currently displayed.
     #[must_use]
@@ -60,8 +66,11 @@ impl ManualReviewState {
     pub const fn focused(&self) -> Option<ReviewField> {
         self.focused
     }
-    /// Applies a committed result without moving keyboard focus.
+    /// Applies a committed result and resolves any pending explicit approval.
     pub fn received(&mut self, review: ManualReview, snapshot: ReferenceSnapshot) {
+        self.continuation = self
+            .after_approval(&review, &snapshot)
+            .map(ApprovalFocus::Ready);
         if self.report != Some(review.report().id()) {
             self.focused = None;
             self.deferred_focus = None;
@@ -75,6 +84,7 @@ impl ManualReviewState {
     /// Hides stale assessment data until a new committed review arrives.
     pub fn invalidate(&mut self) {
         self.current = false;
+        self.continuation = None;
         self.in_flight_focus = None;
         self.deferred_focus = None;
         self.review = None;
@@ -85,6 +95,7 @@ impl ManualReviewState {
     }
     pub(crate) fn suspend(&mut self) {
         self.current = false;
+        self.continuation = None;
         self.in_flight_focus = None;
         self.deferred_focus = None;
     }
@@ -147,6 +158,60 @@ impl ManualReviewState {
                 ReviewField::Stock(_) => row.stock_needs_confirmation(),
             })
     }
+    pub(crate) fn await_approval(&mut self, field: ReviewField) {
+        self.continuation = Some(ApprovalFocus::Waiting(field));
+    }
+
+    fn after_approval(
+        &self,
+        review: &ManualReview,
+        snapshot: &ReferenceSnapshot,
+    ) -> Option<ReviewField> {
+        let ApprovalFocus::Waiting(field) = self.continuation.as_ref()? else {
+            return None;
+        };
+        let before = self.review.as_ref()?;
+        if !self.current
+            || !self.reference_matches(snapshot)
+            || before.report().id() != review.report().id()
+            || before.stock_settings() != review.stock_settings()
+        {
+            return None;
+        }
+        let row = review
+            .report()
+            .rows()
+            .iter()
+            .find(|row| row.id() == field.row())?;
+        match field {
+            ReviewField::Price(_) => {
+                row.price_confirmation()?;
+            }
+            ReviewField::Stock(_) => {
+                row.stock_confirmation()?;
+            }
+            ReviewField::Status(_) => {
+                row.status_confirmation()?;
+            }
+        }
+        let targets = before.confirmation_fields();
+        let position = targets.iter().position(|candidate| candidate == field)?;
+        let next = *targets.get((position + 1) % targets.len())?;
+        (next != *field).then_some(next)
+    }
+
+    pub(crate) fn continue_review(&mut self) -> Option<ManualReviewCommand> {
+        let Some(ApprovalFocus::Ready(field)) = self.continuation else {
+            return None;
+        };
+        self.continuation = None;
+        self.focus(field)
+    }
+
+    pub(crate) fn cancel_continuation(&mut self) {
+        self.continuation = None;
+    }
+
     pub(crate) fn mark_focus_pending(&mut self, field: ReviewField) {
         self.in_flight_focus = Some(field);
     }

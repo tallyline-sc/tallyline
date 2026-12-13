@@ -1,12 +1,23 @@
 # Tallyline design system
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-12.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-13.
 
 Tallyline helps a player check a terminal observation before releasing it to UEX. Start with the task, keep the current channel and sending mode visible and let the user deal with one decision at a time. The [design review and acceptance walkthrough](review.md) explain the priorities and the limits of the current desktop implementation.
 
 For the egui implementation, see the [workflow checks](components.md#review-workflow-acceptance), [state and privacy rules](states.md#action-and-privacy-rules) and [rendered checks](tokens.md#rendered-checks). Each checkpoint covers the behaviours it measured. Native acceptance remains open.
 
 ## Explore locally
+
+### Native widgets
+
+Run `cargo run --offline --locked -p tallyline-ui --example widget_gallery` from a checkout with the dependencies cached. The [native gallery](../../crates/ui/examples/widget_gallery/main.rs) reads the bundled fonts and uses synthetic data. Language, theme, spacing and scale apply only to this window.
+
+- Edit the example price and press Enter. Select **Pause local saves** before editing to inspect a pending save. Clear it to continue. Press F8 to reach the next decision and Enter to inspect it. The dialogue starts on **Cancel**. When an approval is saved, focus moves to the next open decision unless you have already moved it.
+- Compare a major change with **Outdated reference**. The second example has a small difference, a 16-day-old reference and an empty status. The age and difference remain visible.
+- Try **After restart**, **Partial acceptance** and **Withdraw a row**. Selecting a row leaves the decision open. A queue command ends in a local preview and focuses **Reset example**. The gallery has no submission worker, credential store or network client.
+- **Reset example** and switching examples discard pending edits and approvals. Run `cargo test --offline --locked -p tallyline-ui --test widget_gallery` to exercise the [same views](../../crates/ui/tests/widget_gallery.rs) with the bundled fonts.
+
+### Browser previews
 
 From the repository root run `cargo run --locked -p tallyline-ui --example design_system`. Open **`design-previews/index.html`** in a modern browser. Keep it in the checkout for the local fonts and artwork. No server, credentials, scripts, live requests or service writes are involved.
 
@@ -18,7 +29,7 @@ The [Rust example](../../crates/ui/examples/design_system/main.rs) reads the rep
 
 ## Language and accessibility
 
-[ADR-0016](../adr/0016-language-and-accessibility.md) makes R-UI-17 and R-UI-17a mandatory. Apply them together with R-L10N-1 to every view, including setup, errors, dialogs, offline help and the gallery. The desktop [catalogue](../../crates/ui/src/catalogue.rs) embeds [British English and German Fluent packs](../../crates/ui/languages/). Use [Settings → Language](../user/languages-and-accessibility.md#choose-the-interface-language) to compare the two. In the offline specimen, open **Controls** to switch the welcome example between both languages. The surrounding guidance uses English. Check translations and keyboard behaviour in the app.
+[ADR-0016](../adr/0016-language-and-accessibility.md) makes R-UI-17 and R-UI-17a mandatory. Apply them together with R-L10N-1 to every view, including setup, errors, dialogs, offline help and the gallery. The desktop [catalogue](../../crates/ui/src/catalogue.rs) embeds [British English and German Fluent packs](../../crates/ui/languages/). Use [Settings → Language](../user/languages-and-accessibility.md#choose-the-interface-language) to compare the two. In the browser preview, open **Controls** to switch the welcome example between both languages. The surrounding guidance uses English. Check translations and keyboard behaviour in the app.
 
 - Define the [component contract](components.md#component-contract) before implementing a new control. Use one set of production widgets for the app, gallery and test fixtures.
 - Write complete Fluent messages for `en-GB` and `de-DE` together. Use [the same words and state changes](states.md#language-and-announcements) on screen and through assistive technology. Keep the game language independent of the UI.

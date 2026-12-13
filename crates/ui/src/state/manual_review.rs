@@ -120,6 +120,9 @@ impl ShellState {
                 }
             },
         ) {
+            if let ManualReviewAction::Confirm(field) = command.action {
+                self.manual.review.await_approval(field);
+            }
             self.manual.queue(ManualCommand::Review(command));
         }
     }
