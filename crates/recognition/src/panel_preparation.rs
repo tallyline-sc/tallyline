@@ -6,6 +6,7 @@
 use crate::panel_geometry::{
     PanelGeometry, PanelLimits, PanelRefusal, PreparedPanel, PreparedPanels, SuppliedPanels,
 };
+use crate::panel_tone::Histogram;
 use crate::privacy_mask::PrivacyMask;
 use tallyline_shared_kernel::api;
 use tallyline_shared_kernel::api::model::{AreaSampleError, ImageRaster, ProjectiveMap};
@@ -68,13 +69,23 @@ fn prepare(
     pixels
         .try_reserve_exact(width as usize * height as usize)
         .map_err(|_| PanelRefusal::OutputLimit)?;
+    let mut histogram = Histogram::new();
     for y in 0..height {
         for x in 0..width {
-            pixels.push(sample(image, &transform, mask, [x, y], remaining)?);
+            let sample = sample(image, &transform, mask, [x, y], remaining)?;
+            if !sample.masked {
+                histogram.observe(sample.pixel);
+            }
+            pixels.push(sample.pixel);
         }
     }
     let raster = ImageRaster::new(width, height, pixels).map_err(|_| PanelRefusal::Geometry)?;
-    Ok(PreparedPanel::new(raster, transform))
+    Ok(PreparedPanel::new(raster, transform, histogram.measured()))
+}
+
+struct Sample {
+    pixel: u32,
+    masked: bool,
 }
 
 fn sample(
@@ -83,9 +94,11 @@ fn sample(
     mask: &PrivacyMask,
     [x, y]: [u32; 2],
     remaining: &mut u64,
-) -> Result<u32, PanelRefusal> {
+) -> Result<Sample, PanelRefusal> {
+    let mut masked = false;
     let pixel = |x, y| {
         if mask.excludes(x, y) {
+            masked = true;
             Some(0xff00_0000)
         } else {
             image
@@ -111,7 +124,7 @@ fn sample(
         .iter()
         .zip(footprint.iter().cycle().skip(1))
         .any(|(a, b)| distance(*a, *b) > 1. + 1e-9);
-    if minifying {
+    let pixel = if minifying {
         api::sample_area(image, footprint, remaining, pixel).map_err(|error| match error {
             AreaSampleError::Geometry => PanelRefusal::Geometry,
             AreaSampleError::WorkLimit => PanelRefusal::SamplingLimit,
@@ -125,5 +138,6 @@ fn sample(
             .ok_or(PanelRefusal::Geometry)?;
         api::sample_bilinear(image, [source[0] - 0.5, source[1] - 0.5], pixel)
             .map_err(|_| PanelRefusal::Geometry)
-    }
+    }?;
+    Ok(Sample { pixel, masked })
 }

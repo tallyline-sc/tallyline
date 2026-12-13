@@ -1,6 +1,6 @@
 # Supplied panel preparation
 
-> **Doc type:** Living reference — implemented source slice; automatic locate and calibration open. Last reviewed: 2026-11-05.
+> **Doc type:** Living reference — implemented source slice; automatic locate and calibration open. Last reviewed: 2026-12-13.
 
 The model-free `recognition::api::prepare_panels` application interface accepts an immutable decoded `ImageRaster`, supplied shop/location/header quadrilaterals and constructor-validated tightenable limits. It produces read-only upright safe working rasters bound to observable forward/inverse projective transforms, or a typed geometry, privacy-extent, output or sampling refusal. Required privacy confirmation is derived from the supplied-geometry result and cannot be disabled by a caller. It does not run OCR or locate a terminal automatically. Manual and profile geometry remain supplied evidence and require the separate full-size R-SUB-7 privacy confirmation before upload; this tool neither uploads nor supplies that confirmation.
 
@@ -15,6 +15,14 @@ A source cell is the closed rectangle `[x,x+1] × [y,y+1]`. Because `dx > 0`, ei
 The private numerical enclosure rounds every subtraction and multiplication outwards to the adjacent representable binary64 values (`next_down`/`next_up`). Exact input coordinates start as singletons. A difference encloses the rounded result between its two neighbours; interval products take the extrema of all four endpoint products and expand both endpoints; final subtraction uses opposite endpoints and expands again. Induction over these operations encloses the real cross product on the supplied f64 operands, including cancellation and rounding of the bounds themselves. Adjacent-value expansion also encloses underflow through zero and subnormal values, unlike a relative-only epsilon. No fixed tolerance, slope division or final-result-only bound is used. Nonfinite arithmetic cannot prove safety; construction refuses nonfinite enclosures at source-domain extremes before sampling. Valid u32 raster coordinates and differences have magnitude at most `2^32`, and products at most `2^64`, far inside f64's finite range; interval expansion leaves ample range. The public thin-raster fixture actually allocates 262,144 × 8 pixels and tests translated small offsets; it does not claim a valid near-u32-sized allocated raster. The caller must independently review all supplied extents.
 
 Shared projective mathematics and sampling live in `shared-kernel`. `DetectionBox::rectify` uses those same primitives while retaining its source-scale, integer-centred text-line samples and anticlockwise tall-line rotation. Recognition lines still come from the original raster; normalised panels are layout evidence only. The existing pixel and BGR tensor goldens remain unchanged.
+
+## Working-panel luma
+
+Each upright panel has its own fixed 256-bin histogram. For each filtered RGB pixel the code is (2126 R + 7152 G + 722 B) / 10000, rounded to the nearest integer with halves rounded up. This measures eight-bit code values. It cannot identify a transfer function or physical brightness.
+
+`PreparedPanel::tone()` counts a working pixel only when every source pixel with positive filter weight falls outside the privacy mask. Real black pixels count. A mask fill, even mixed with visible content, cannot shift the levels. No eligible pixels yields `None`. For N samples the black and white points use one-based ranks ⌈N × 0.01⌉ and ⌈N × 0.995⌉ in ascending order.
+
+`normalised_luma()` streams the masked raster in row-major order for layout work. It clamps to the measured interval and maps it linearly onto 0–255 with the same rounding rule. Equal levels or absent measurements yield no stream. The recogniser and crop dump keep the original masked RGB samples. Synthetic tests in [panel_tone.rs](../crates/recognition/tests/panel_tone.rs) cover separate panel levels, rank boundaries, colour weights, masked filter footprints and the flat case.
 
 ## Offline crop dump
 

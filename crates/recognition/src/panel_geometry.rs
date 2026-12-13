@@ -3,6 +3,7 @@
 
 //! Supplied panel geometry and bounded preparation outcomes.
 
+use crate::panel_tone::PanelTone;
 use tallyline_shared_kernel::api::model::{ImageRaster, ProjectiveMap};
 
 /// The origin of caller-supplied geometry, without automatic locate evidence.
@@ -123,11 +124,33 @@ pub enum PanelRefusal {
 pub struct PreparedPanel {
     raster: ImageRaster,
     transform: ProjectiveMap,
+    tone: Option<PanelTone>,
 }
 
 impl PreparedPanel {
-    pub(crate) const fn new(raster: ImageRaster, transform: ProjectiveMap) -> Self {
-        Self { raster, transform }
+    pub(crate) const fn new(
+        raster: ImageRaster,
+        transform: ProjectiveMap,
+        tone: Option<PanelTone>,
+    ) -> Self {
+        Self {
+            raster,
+            transform,
+            tone,
+        }
+    }
+
+    /// Returns uncalibrated luma measurements when the panel has eligible pixels.
+    #[must_use]
+    pub const fn tone(&self) -> Option<PanelTone> {
+        self.tone
+    }
+
+    /// Streams row-major, linearly stretched layout luma without changing the recognition raster.
+    /// No eligible samples or a flat percentile interval yield no stretch.
+    #[must_use]
+    pub fn normalised_luma(&self) -> Option<impl ExactSizeIterator<Item = u8> + '_> {
+        self.tone?.normalise(self.raster.argb())
     }
 
     /// Returns safe un-stretched pixels for layout inspection.

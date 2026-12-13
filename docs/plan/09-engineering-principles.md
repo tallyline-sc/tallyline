@@ -1,6 +1,6 @@
 # Engineering Principles: Modularisation, Maintainability, Clean Code
 
-> **Doc type:** Living spec — binding. Last reviewed: 2026-12-12.
+> **Doc type:** Living spec — binding. Last reviewed: 2026-12-13.
 
 This document makes "best practices" **verifiable**: every rule states *how* it is enforced. Where possible this happens automatically (compiler, the Cargo crate graph, Clippy, `cargo-deny`, `xtask`, CI), otherwise via the review checklist and the Definition of Done.
 
@@ -73,6 +73,8 @@ The `unsafe` code of the platform adapter is registered here too. Corrected 2026
 | `crates/adapter-uex/src/quota_post_contract_tests.rs`, requirement-tagged local HTTP contract | `non_snake_case`, local `#[expect]` per tagged test | The required traceability grammar contains a double underscore | 2026-11-04 | the requirement-tag grammar changes |
 | `crates/submission/tests/error_code.rs` and `crates/workflows/tests/manual_release/row_failure_semantics.rs`, requirement-tagged tests | `non_snake_case`, local `#[expect(non_snake_case)]` per tagged test | The required traceability grammar contains a double underscore | 2026-11-04 | the requirement-tag grammar changes |
 | `crates/recognition/tests/panel_preparation.rs` and `tools/ocr-eval/tests/panel_dump_cli.rs`, requirement-tagged public preparation contracts | `non_snake_case`, local `#[expect]` per tagged test | Required traceability tags contain a double underscore | 2026-11-04 | the requirement-tag grammar changes |
+| `crates/recognition/tests/panel_tone.rs`, tagged public contracts | `non_snake_case`, local `#[expect]` per tagged test | Required traceability tags contain a double underscore | 2026-12-13 | the requirement-tag grammar changes |
+| `crates/recognition/src/panel_tone.rs`, `Histogram::observe` | `clippy::indexing_slicing`, local `#[expect]` | A `u8` luma index always fits an array of `u8::MAX + 1` bins | 2026-12-13 | the luma type, bin count or lint changes |
 | `.gitleaksignore`, exact commit `1a70a40766669fe1df71a85f4198d8f6a916e141`, `crates/workflows/tests/diagnostics.rs:62` | gitleaks `generic-api-key`, commit/file/rule/line fingerprint | Synthetic diagnostic privacy marker; current fixture uses a low-entropy marker, while reachable history is retained (see [verification](../diagnostics-export.md#verification-and-remaining-work)) | 2026-11-03 | The pinned scanner or retained commit identity changes |
 | `.gitleaksignore`, exact commit `d15e1847835c6d09f814b222eadb09d14dce8a56`, `supply-chain/native-assembly.json:629` | gitleaks `generic-api-key`, commit/file/rule/line fingerprint | SHA-256 of `src/fdo/credentials.rs` reproduced from the locked `zbus` 6.6.0 archive. Other commits and lines remain in scope. | 2026-12-12 | The scanner or retained commit identity changes |
 | `crates/reference-data/tests/local_priors.rs` and its `local_priors/` modules | `non_snake_case`, local `#[expect]` per tagged test | The required traceability grammar contains a double underscore | 2026-11-03 | the tag grammar changes or rustc accepts consecutive underscores |

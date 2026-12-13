@@ -12,6 +12,7 @@ pub use crate::panel_geometry::{
     GeometryProvenance, InvalidPanelLimits, PanelGeometry, PanelLimits, PanelRefusal,
     PreparedPanel, PreparedPanels, SuppliedPanels,
 };
+pub use crate::panel_tone::PanelTone;
 pub use crate::price_token::{PriceGeometry, PriceToken};
 pub use crate::quantity_token::{QuantityBoundary, QuantityLayout, QuantityToken};
 pub use crate::raw_transcription::{RawCard, RawField, RawTranscription};

@@ -152,14 +152,14 @@ fn mapped(numerator: [f64; 2], denominator: f64) -> Option<[f64; 2]> {
 }
 
 /// Samples integer-centred source pixels with bilinear weights and replicated raster edges.
-/// The pixel function runs before filtering and may replace prohibited source pixels.
+/// Only positive weights invoke the pixel function, which may replace prohibited pixels.
 ///
 /// # Errors
 /// Refuses nonfinite sampling coordinates.
 pub fn sample_bilinear(
     image: &ImageRaster,
     [x, y]: [f64; 2],
-    pixel: impl Fn(u32, u32) -> Option<u32>,
+    mut pixel: impl FnMut(u32, u32) -> Option<u32>,
 ) -> Result<u32, InvalidGeometry> {
     if !x.is_finite() || !y.is_finite() {
         return Err(InvalidGeometry);
@@ -180,7 +180,9 @@ pub fn sample_bilinear(
     ];
     let mut samples = [(0, 0.); 4];
     for (sample, (x, y, weight)) in samples.iter_mut().zip(coordinates) {
-        *sample = (pixel(x, y).ok_or(InvalidGeometry)?, weight);
+        if weight > 0. {
+            *sample = (pixel(x, y).ok_or(InvalidGeometry)?, weight);
+        }
     }
     let mut output = 0xff00_0000;
     for shift in [0, 8, 16] {

@@ -16,7 +16,7 @@ pub enum AreaSampleError {
 }
 
 /// Integrates piecewise constant source pixels over a clockwise raster-edge footprint.
-/// The replacement pixel function runs before filtering; the work budget counts candidate cells.
+/// Only positive weights invoke the pixel function. The budget counts all candidate cells.
 ///
 /// # Errors
 /// Refuses invalid footprints or insufficient work budget before traversing source pixels.
@@ -24,7 +24,7 @@ pub fn sample_area(
     image: &ImageRaster,
     footprint: [[f64; 2]; 4],
     remaining: &mut u64,
-    pixel: impl Fn(u32, u32) -> Option<u32>,
+    mut pixel: impl FnMut(u32, u32) -> Option<u32>,
 ) -> Result<u32, AreaSampleError> {
     ProjectiveMap::new(footprint, [image.width(), image.height()], [1, 1])
         .map_err(|_| AreaSampleError::Geometry)?;

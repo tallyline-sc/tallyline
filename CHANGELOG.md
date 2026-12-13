@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Measure separate black and white points for supplied shop and location panels. Exclude masked filter inputs from both estimates and expose a linear luma stretch for layout analysis. Recognition crops keep their original contrast (R-OCR-18).
+
 - Label the reference used to check a manual price, including your own accepted report. Keep each price field's accessible description in sync with edits, reference updates and explicit confirmation. Keep a focused withdrawal action visible when a newer job arrives (R-UI-17, R-UI-17a).
 
 - Parse OCR price and quantity tokens separately. Retain uncertain currency prefixes and ambiguous digits for review, reject unsupported units and keep neighbouring size labels out of the quantity. Both numeric readers reject contradictory grouping and decimal separators (R-OCR-5).
