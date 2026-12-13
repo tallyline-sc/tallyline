@@ -108,11 +108,11 @@ impl TerminalSearch<'_> {
     #[must_use]
     pub fn working_scale(&self, ratios: TextRatios) -> Option<WorkingScale<'_>> {
         let [shop_corners, location_corners] = self.preview_corners()?;
-        let frame = self.profile.shop.0;
+        let frame = self.profile().shop.0;
         let shop = PanelScale::from_heading(self, frame, shop_corners, ratios.price)?;
         let location = PanelScale::from_heading(
             self,
-            self.profile.location.0,
+            self.profile().location.0,
             location_corners,
             ratios.location,
         )?;

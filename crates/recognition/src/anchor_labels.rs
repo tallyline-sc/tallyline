@@ -23,6 +23,8 @@ enum CapEvidence<'a> {
 /// A complete locate pass could not be read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AnchorReadError {
+    /// The caller supplied no layouts or exceeded the frame fitting budget.
+    ProfileCount,
     /// Window planning or rendering failed.
     Window(AnchorRefusal),
     /// The local reader could not process a window.

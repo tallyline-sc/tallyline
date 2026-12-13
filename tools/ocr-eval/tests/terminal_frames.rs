@@ -6,13 +6,16 @@
 use tallyline_adapter_files::api as files;
 use tallyline_adapter_files::api::model::{ImageIntake, ImageIntakeSettings};
 use tallyline_recognition::api::model::{
-    AnchorLines, AnchorReadError, AnchorSettings, GeometryProvenance, LocationProfile, PanelLimits,
-    ShopProfile, TerminalProfile,
+    AnchorLines, AnchorReadError, AnchorSettings, EstimatedPanels, GeometryProvenance,
+    LocationProfile, PanelLimits, PreparedPanels, ShopProfile, TerminalProfile,
 };
 use tallyline_recognition::api::{self, TextDetector};
 use tallyline_shared_kernel::api::model::ImageRaster;
 
-struct PyroTitles;
+#[derive(Default)]
+struct PyroTitles {
+    calls: usize,
+}
 
 impl TextDetector for PyroTitles {
     fn read_tile(
@@ -20,6 +23,7 @@ impl TextDetector for PyroTitles {
         tile: &ImageRaster,
         lines: &mut AnchorLines<'_>,
     ) -> Result<(), AnchorReadError> {
+        self.calls += 1;
         if tile.height() != 1125 {
             return Ok(());
         }
@@ -36,6 +40,35 @@ impl TextDetector for PyroTitles {
     }
 }
 
+fn check_layout_selection(
+    raster: &ImageRaster,
+    profile: TerminalProfile,
+    masked: &PreparedPanels<Option<EstimatedPanels>>,
+) -> Result<(), &'static str> {
+    let off_screen = TerminalProfile {
+        shop: ShopProfile::new([14., 10.], 140., [900., 778.], 0.1).ok_or("invalid wide shop")?,
+        ..profile
+    };
+    for layouts in [[profile, off_screen], [off_screen, profile]] {
+        let mut titles = PyroTitles::default();
+        let selection =
+            api::match_terminal_profiles(raster, AnchorSettings::default(), &mut titles, &layouts)
+                .map_err(|_| "coarse or native search failed")?;
+        assert_eq!(titles.calls, 2);
+        assert!(selection.measured().is_none());
+        let candidate = selection.for_review().ok_or("missing unique preview")?;
+        assert_eq!(candidate.profile(), profile);
+        let prepared = candidate
+            .prepare_preview([452, 768], [404, 44], PanelLimits::default())
+            .map_err(|_| "could not prepare masked preview")?;
+        assert_eq!(prepared.provenance(), masked.provenance());
+        assert!(prepared.requires_privacy_confirmation());
+        assert_eq!(prepared.shop(), masked.shop());
+        assert_eq!(prepared.location(), masked.location());
+    }
+    Ok(())
+}
+
 #[test]
 fn the_buy_fixture_needs_an_explicit_profile_preview_below_the_header() {
     let source = include_bytes!("../../../corpus/public/pyro-gateway-stanton-01/buy-1.jpg");
@@ -50,7 +83,7 @@ fn the_buy_fixture_needs_an_explicit_profile_preview_below_the_header() {
     let search = api::find_terminal_frames(
         &decoded.raster,
         AnchorSettings::default(),
-        &mut PyroTitles,
+        &mut PyroTitles::default(),
         profile,
     )
     .unwrap();
@@ -63,6 +96,7 @@ fn the_buy_fixture_needs_an_explicit_profile_preview_below_the_header() {
         .prepare_preview([452, 768], [404, 44], PanelLimits::default())
         .expect("consistent title positions admit a masked preview");
     assert_eq!(masked.provenance(), Some(preview.estimated()));
+    check_layout_selection(&decoded.raster, profile, &masked).expect("match the reviewed layout");
     assert!(masked.requires_privacy_confirmation());
     let shop = masked.shop().raster().argb();
     assert!(shop[..452 * 12].iter().all(|pixel| *pixel == 0xff00_0000));

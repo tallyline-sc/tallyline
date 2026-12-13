@@ -22,6 +22,7 @@ pub use crate::panel_geometry::{
 };
 pub use crate::panel_tone::PanelTone;
 pub use crate::price_token::{PriceGeometry, PriceToken};
+pub use crate::profile_match::{ProfileMatch, ProfileMiss};
 pub use crate::profile_preview::{EstimatedPanels, ProfilePreview};
 pub use crate::quantity_token::{QuantityBoundary, QuantityLayout, QuantityToken};
 pub use crate::raw_transcription::{RawCard, RawField, RawTranscription};

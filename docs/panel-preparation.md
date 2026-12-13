@@ -72,6 +72,16 @@ For both frames, horizontal search strips follow the title slope. The measured u
 
 `ProfilePreview::prepare` borrows the original capture. The caller supplies independent header geometry, target dimensions and preparation limits. The existing pre-filter mask applies to both panels and a refusal yields neither crop. Every resulting pair carries profile provenance and requires full-size privacy confirmation. Preparing the pair never makes a release decision.
 
+## Matching terminal layouts
+
+[`match_terminal_profiles`](../crates/recognition/src/profile_match.rs) accepts one to eight supplied `TerminalProfile` entries. An empty or oversized list fails before the detector runs. The cap bounds frame fitting at 35,131,392 luma reads after the final anchor pass. The detector covers the image once at the search scale and retries at native resolution only under the usual heading rules. An incomplete pass fails the whole search. Fitting each layout borrows the same decoded image and final heading evidence.
+
+A layout needs both the shop and the upper inventory selector. A unique measured pair takes precedence over any projections. If no pair is fully measured, only one plausible projected pair can be offered for review. Competing pairs at the strongest level leave the choice open, including repeated entries. The search never combines panels from different layouts. With no plausible pair, the final observations distinguish a missing frame, unrecognised layout labels and a wrong screen.
+
+`ProfileMatch::measured` exposes only a unique fully measured layout. `for_review` also permits a unique projected pair, with the estimated panels identified by `profile_preview`. Both retain the chosen layout for working scale, header masking and full-size confirmation. They grant no clipboard, storage or upload permission. Colour does not identify a terminal or a star system.
+
+The [synthetic cases](../crates/recognition/tests/terminal_frames/profiles.rs) vary the panel width, foreground colour and candidate order. The [Pyro Gateway JPEG](../tools/ocr-eval/tests/terminal_frames.rs) checks the projected fallback with supplied headings. The tests do not establish detector recall or calibrate release profiles.
+
 ## Heading-based privacy preview
 
 `TerminalSearch::prepare_preview` uses only the capture that produced the final observations. It takes the measured frames if both are available. Otherwise it requires a complete profile proposal and records which frames were estimated. Both paths require full-size privacy confirmation. The caller can supply dimensions directly or derive them from the final headings. Both routes use the same preparation limits.
@@ -90,7 +100,7 @@ The [synthetic cases](../crates/recognition/tests/terminal_frames/header.rs) che
 
 `TerminalSearch::working_scale` uses each actual preview quadrilateral, measured or estimated. The vertical derivative of its projective map at the heading centre gives the local decoded pixels per unit panel height. Divide by the estimated field height and multiply by the 22 px working target. The width follows the profile aspect, accounting for the trimmed upper margin of an estimated shop. Round each side to the nearest pixel with half pixels rounded upwards. Reject zero, non-finite and oversized dimensions before sampling. The [scale tests](../crates/recognition/tests/terminal_frames/scale.rs) exercise perspective, mixed origins and shared limits.
 
-These are estimates for layout only. `WorkingScale::prepare_preview` preserves the source transforms and the requirement for privacy confirmation. The [field assessments](#card-completeness-and-text-size) accept supplied, measured and estimated panels directly. Only the independent field measurements decide legibility. The ratios in the tests are synthetic. Release calibration and profile selection remain open.
+These are estimates for layout only. `WorkingScale::prepare_preview` preserves the source transforms and the requirement for privacy confirmation. The [field assessments](#card-completeness-and-text-size) accept supplied, measured and estimated panels directly. Only the independent field measurements decide legibility. The ratios in the tests are synthetic. Release calibration and assignment of text ratios to the selected geometry remain open.
 
 ## Coordinates, filtering and privacy
 
@@ -200,6 +210,6 @@ Each invocation admits exactly one capture, two crops and one metadata file. Geo
 
 The tool explicitly reports text size as unavailable/not measured and tone as unavailable/uncalibrated. Missing source price-cap measurements, profile SDR references and paired tone thresholds cannot become absolute-RGB classifications, clipped-highlight findings on ordinary SDR glyphs, resolution coverage or confidence changes. Images, Golden values, verified flags, Fan Kit assets, licences and dependency pins are unchanged.
 
-Header validation across real detector outputs, profile selection, calibration and automatic discovery of the viewport, card candidates and glyphs remain open. The layout check can measure borders around supplied predictions. Tone calibration, confidence, repair, fusion, stitching, Scan persistence and capture lifecycle remain open.
+Header validation across real detector outputs, release profile calibration and automatic discovery of the viewport, card candidates and glyphs remain open. The layout check can measure borders around supplied predictions. Tone calibration, confidence, repair, fusion, stitching, Scan persistence and capture lifecycle remain open.
 
 Before a new raw-read sweep, independently place/review geometry and inspect dumps for **all 174 available public captures**, recording missing/failed/refused cases rather than selecting successful crops. Start development review with all 89 complete/partial observations in the 19 MIC-L2/Orbituary additions (62 complete, 27 partial); they are inspected development data, not an untouched holdout. Cargo-only clipping stays partial. No corpus-wide crop review or model inference has been performed by this implementation, and no geometry proposal is automatically promoted to verified Golden data.

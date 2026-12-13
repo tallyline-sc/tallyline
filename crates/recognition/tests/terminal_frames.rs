@@ -305,5 +305,7 @@ fn an_estimated_shop_must_still_match_the_profile_after_the_header_cut() {
 
 #[path = "terminal_frames/header.rs"]
 mod header;
+#[path = "terminal_frames/profiles.rs"]
+mod profiles;
 #[path = "terminal_frames/scale.rs"]
 mod scale;

@@ -3,15 +3,15 @@
 
 //! Conservative border fitting on the raster used by the final title search.
 
-use crate::anchor_evidence::{AnchorEvidence, TextAnchor};
+use crate::anchor_evidence::AnchorEvidence;
 use crate::anchor_label::AnchorLabel;
 use crate::anchor_labels::{self, AnchorReadError, TextDetector};
 use crate::anchor_search::AnchorSettings;
-use crate::frame_edge::{Axis, Band};
+use crate::frame_measurement;
 use crate::panel_geometry::{PanelGeometry, PanelLimits, PanelRefusal, PreparedPanels};
 use crate::panel_preparation;
 use crate::profile_preview::{self, EstimatedPanels, ProfilePreview};
-use crate::shop_profile::{Estimate, FrameProfile, ShopProfile, TerminalProfile};
+use crate::shop_profile::{FrameProfile, ShopProfile, TerminalProfile};
 use crate::terminal_header;
 use tallyline_shared_kernel::api::model::ImageRaster;
 
@@ -48,7 +48,7 @@ pub fn find_shop_frame(
     profile: ShopProfile,
 ) -> Result<ShopSearch, AnchorReadError> {
     let evidence = anchor_labels::find_text_anchors(source, settings, detector)?;
-    let corners = measure(source, &evidence, profile.0);
+    let corners = frame_measurement::measure(source, &evidence, profile.0);
     Ok(ShopSearch { evidence, corners })
 }
 
@@ -58,10 +58,16 @@ pub struct TerminalSearch<'image> {
     shop: ShopSearch,
     location: Option<[[f64; 2]; 4]>,
     preview: Option<ProfilePreview<'image>>,
-    pub(crate) profile: TerminalProfile,
+    profile: TerminalProfile,
 }
 
 impl TerminalSearch<'_> {
+    /// Returns the layout used for both panel measurements.
+    #[must_use]
+    pub const fn profile(&self) -> TerminalProfile {
+        self.profile
+    }
+
     /// Returns final observations even if one or both frames are missing.
     #[must_use]
     pub const fn evidence(&self) -> &AnchorEvidence {
@@ -140,31 +146,72 @@ pub fn find_terminal_frames<'image>(
     detector: &mut dyn TextDetector,
     profile: TerminalProfile,
 ) -> Result<TerminalSearch<'image>, AnchorReadError> {
-    let shop = find_shop_frame(source, settings, detector, profile.shop)?;
-    let location = measure(source, shop.evidence(), profile.location.0)
-        .filter(|field| left_of_shop(field, &shop));
-    let preview = complete_pair(&shop, location, profile, source);
-    Ok(TerminalSearch {
-        source,
-        shop,
-        location,
-        preview,
-        profile,
-    })
+    let evidence = anchor_labels::find_text_anchors(source, settings, detector)?;
+    Ok(FrameFit::measure(source, &evidence, profile).finish(evidence))
+}
+
+pub(crate) struct FrameFit<'image> {
+    source: &'image ImageRaster,
+    preview: Option<ProfilePreview<'image>>,
+    profile: TerminalProfile,
+    shop: Option<[[f64; 2]; 4]>,
+    location: Option<[[f64; 2]; 4]>,
+}
+
+impl<'image> FrameFit<'image> {
+    pub(crate) fn measure(
+        source: &'image ImageRaster,
+        evidence: &AnchorEvidence,
+        profile: TerminalProfile,
+    ) -> Self {
+        let shop = frame_measurement::measure(source, evidence, profile.shop.0);
+        let location = frame_measurement::measure(source, evidence, profile.location.0)
+            .filter(|field| left_of_shop(field, shop.as_ref(), evidence));
+        Self {
+            source,
+            preview: complete_pair(evidence, shop, location, profile, source),
+            profile,
+            shop,
+            location,
+        }
+    }
+
+    pub(crate) const fn complete(&self) -> bool {
+        self.shop.is_some() && self.location.is_some()
+    }
+
+    pub(crate) const fn has_preview(&self) -> bool {
+        self.preview.is_some()
+    }
+
+    pub(crate) fn finish(self, evidence: AnchorEvidence) -> TerminalSearch<'image> {
+        let shop = ShopSearch {
+            evidence,
+            corners: self.shop,
+        };
+        TerminalSearch {
+            source: self.source,
+            shop,
+            location: self.location,
+            preview: self.preview,
+            profile: self.profile,
+        }
+    }
 }
 
 fn complete_pair<'image>(
-    measured: &ShopSearch,
+    evidence: &AnchorEvidence,
+    measured: Option<[[f64; 2]; 4]>,
     location: Option<[[f64; 2]; 4]>,
     profile: TerminalProfile,
     source: &'image ImageRaster,
 ) -> Option<ProfilePreview<'image>> {
     let raster = [source.width(), source.height()];
     let project = |layout: FrameProfile| {
-        let title = inventory_title(measured.evidence(), layout.label)?;
+        let title = frame_measurement::inventory_title(evidence, layout.label)?;
         profile_preview::project(title, layout, raster)
     };
-    let (shop, location, estimated) = match (measured.corners(), location) {
+    let (shop, location, estimated) = match (measured, location) {
         (Some(_), Some(_)) => return None,
         (Some(shop), None) => (
             shop,
@@ -181,96 +228,18 @@ fn complete_pair<'image>(
     ProfilePreview::new(source, shop, location, estimated)
 }
 
-fn left_of_shop(field: &[[f64; 2]; 4], shop: &ShopSearch) -> bool {
+fn left_of_shop(
+    field: &[[f64; 2]; 4],
+    shop: Option<&[[f64; 2]; 4]>,
+    evidence: &AnchorEvidence,
+) -> bool {
     let edge = field.iter().map(|p| p[0]).fold(f64::NEG_INFINITY, f64::max);
-    if let Some(frame) = shop.corners() {
+    if let Some(frame) = shop {
         return frame.iter().all(|p| p[0] > edge);
     }
-    shop.evidence()
+    evidence
         .anchors()
         .iter()
         .filter(|item| item.label() == AnchorLabel::ShopInventory)
         .all(|item| item.corners().iter().all(|p| p[0] > edge))
-}
-
-fn measure(
-    source: &ImageRaster,
-    evidence: &AnchorEvidence,
-    profile: FrameProfile,
-) -> Option<[[f64; 2]; 4]> {
-    let title = inventory_title(evidence, profile.label)?;
-    let corners = fit(source, profile.estimate(title)?)?;
-    profile
-        .plausible(title, corners, [source.width(), source.height()])
-        .then_some(corners)
-}
-
-fn inventory_title(evidence: &AnchorEvidence, label: AnchorLabel) -> Option<TextAnchor> {
-    const TILE_DISPLACEMENT: f64 = 0.1;
-    let mut titles = evidence
-        .anchors()
-        .iter()
-        .copied()
-        .filter(|item| item.label() == label);
-    let canonical = titles
-        .clone()
-        .reduce(|a, b| if a.corners() < b.corners() { a } else { b })?;
-    let [[_, a], [_, b], [_, c], [_, d]] = canonical.corners();
-    let tolerance = (d - a).min(c - b) * TILE_DISPLACEMENT;
-    let same_title = |title: TextAnchor| {
-        canonical
-            .corners()
-            .into_iter()
-            .zip(title.corners())
-            .all(|([x, y], [u, v])| (x - u).hypot(y - v) <= tolerance)
-    };
-    titles.all(same_title).then_some(canonical)
-}
-
-fn fit(source: &ImageRaster, estimate: Estimate) -> Option<[[f64; 2]; 4]> {
-    let Estimate {
-        left,
-        top,
-        width,
-        height,
-        margin,
-        slope,
-    } = estimate;
-    let reference = width.min(height);
-    let horizontal = |centre| {
-        Axis::Horizontal.fit(
-            source,
-            Band {
-                start: left,
-                span: width,
-                centre,
-                slope,
-                radius: margin * height,
-                reference,
-            },
-        )
-    };
-    let bottom = horizontal(top + height)?;
-    let top = horizontal(top)?;
-    let vertical = |centre| {
-        Axis::Vertical.fit(
-            source,
-            Band {
-                start: top.at(centre),
-                span: bottom.at(centre) - top.at(centre),
-                centre,
-                slope: 0.,
-                radius: margin * width,
-                reference,
-            },
-        )
-    };
-    let right = vertical(left + width)?;
-    let left = vertical(left)?;
-    Some([
-        left.cross(&top),
-        right.cross(&top),
-        right.cross(&bottom),
-        left.cross(&bottom),
-    ])
 }

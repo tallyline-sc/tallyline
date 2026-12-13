@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Match terminal layouts by shop and inventory selector geometry across colours. A tie leaves the layout open. A unique estimate still needs a masked preview (R-OCR-3).
+
 - Read shop sections and compare the Buy and Local Market Value tabs on a prepared panel. Keep the trade side undecided when witnesses disagree, and exclude stock messages on cards from header evidence (R-OCR-4).
 
 - Test the UEX connection on demand from Diagnostics. See the HTTP response, masked API status and status counts without sending credentials or saving the result (R-UI-15).

@@ -12,6 +12,7 @@ pub use crate::metadata_ownership_session::MetadataOwnershipSession;
 pub use crate::numeric_reading::{parse_price_text, parse_quantity_text};
 pub use crate::panel_preparation::prepare_panels;
 pub use crate::price_token::parse_price_token;
+pub use crate::profile_match::match_terminal_profiles;
 pub use crate::quantity_token::parse_quantity_token;
 pub use crate::shop_frame::{find_shop_frame, find_terminal_frames};
 pub use crate::shop_sections::ShopDetector;

@@ -174,6 +174,8 @@ Verify persistent cooldowns and the rolling row budget. An ordinary unfinished j
 
 ## M3 – Pipeline and review UI (release 0.5)
 
+- [x] Compare [supplied terminal layouts](../panel-preparation.md#matching-terminal-layouts) by measured shop and selector geometry. Keep a unique projected fallback separate for review (R-OCR-3).
+- [ ] Calibrate layout profiles and verify automatic location on labelled orange, blue and other terminal captures before connecting the selection to the editor (R-OCR-3).
 - [x] Read [shop side and sections](../panel-preparation.md#shop-side-and-sections) in one prepared capture with supplied list, card and tab geometry (R-OCR-4).
 - [ ] Verify tab profiles and header recall against labelled captures. Connect the per-capture decisions to stitching, side selection and review with the selected side's priors (R-OCR-4, R-UI-2).
 
