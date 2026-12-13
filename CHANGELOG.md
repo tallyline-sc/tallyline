@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Keep eligible rows available to copy after reference prices change. Recheck the original values and exclude empty or withdrawn rows from partial corrections (R-SUB-11).
+
 - Allow withdrawal of submitted rows when the editor also contains empty rows. Reject inconsistent withdrawal histories and retain the original submission details for correction (R-SUB-4, R-SUB-10).
 
 - Exclude clipped cards from row extraction and assess supplied price and location ink heights in decoded pixels, even on magnified or tilted panels (R-OCR-11, R-OCR-17).

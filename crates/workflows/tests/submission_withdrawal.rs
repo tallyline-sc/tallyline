@@ -34,6 +34,18 @@ impl tallyline_shared_kernel::api::Clock for Clock {
     }
 }
 
+fn refresh_deviation(path: &std::path::Path) -> rusqlite::Result<()> {
+    let database = rusqlite::Connection::open(path)?;
+    assert_eq!(
+        database.execute(
+            "UPDATE reports SET version=version+1, payload=json_set(payload,'$.rows[0].price_decision.deviation','no-reference')",
+            [],
+        )?,
+        1,
+    );
+    Ok(())
+}
+
 fn withdraw(origin: &mut withdrawal_origin::Origin, index: usize, at: Timestamp) {
     let receipt = &origin.receipts[index];
     let withdrawal_revision = origin

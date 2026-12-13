@@ -8,7 +8,7 @@ use std::path::Path;
 use tallyline_adapter_storage::api::SqliteReferenceCache;
 use tallyline_reporting::api::model::ReportState;
 use tallyline_reporting::api::{ReportHistoryRepository, ReportRepository};
-use tallyline_shared_kernel::api::model::{CommodityId, RowId, Timestamp};
+use tallyline_shared_kernel::api::model::{CommodityId, ReportId, RowId, Timestamp};
 use tallyline_submission::api::SubmissionJobRepository;
 use tallyline_submission::api::model::{
     ReceiptDecision, SubmissionCommand, SubmissionJob, SubmissionResolutionAction,
@@ -16,7 +16,17 @@ use tallyline_submission::api::model::{
 use tallyline_workflows::api::{ManualReleaseStore, ResolutionDraftStore};
 
 fn resolved(path: &Path) -> (SqliteReferenceCache, SubmissionJob) {
-    let (mut store, gate) = three_rows::gate(path).expect("three production rows");
+    let (mut store, job) = resolved_partial(path, None);
+    withdraw_verified_row(&mut store, &job);
+    (store, job)
+}
+
+fn resolved_partial(
+    path: &Path,
+    placeholder: Option<CommodityId>,
+) -> (SqliteReferenceCache, SubmissionJob) {
+    let (mut store, gate) =
+        three_rows::configured_gate(path, None, placeholder).expect("three production rows");
     let release = store.release_manual(&gate).expect("release the Report");
     let partial = submit_partial(&mut store, release.job());
     let decision = partial
@@ -29,8 +39,122 @@ fn resolved(path: &Path) -> (SqliteReferenceCache, SubmissionJob) {
         ))
         .expect("record the middle row");
     store.save(&decision).expect("persist the statement");
-    withdraw_verified_row(&mut store, decision.state());
     (store, decision.into_state())
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_sub_11__report_copy_requires_ordered_entered_rows_without_confirmed_removals() {
+    let root = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("isolated directory");
+    let (mut store, job) = resolved_partial(&root.path().join("subset.db"), Some(CommodityId(45)));
+    withdraw_verified_row(&mut store, &job);
+    let report = store
+        .retained_report(job.request().header().report)
+        .expect("read source")
+        .expect("retained Report");
+    let target = ReportId(901);
+    let [removed, second, third, empty] = report.rows() else {
+        panic!("expected three entered rows and one placeholder");
+    };
+    assert_eq!(report.withdrawn_rows(), &[removed.id()]);
+    assert!(!empty.entered());
+    for rows in [
+        vec![removed.id(), third.id()],
+        vec![second.id(), empty.id()],
+        vec![third.id(), second.id()],
+        vec![second.id(), second.id()],
+        vec![RowId(404)],
+        vec![],
+    ] {
+        assert!(
+            report
+                .duplicate_partial_rows_as_draft(target, &rows)
+                .is_err(),
+            "invalid selection {rows:?}"
+        );
+    }
+    let copy = report
+        .duplicate_partial_rows_as_draft(target, &[second.id(), third.id()])
+        .expect("ordered, unaccepted production rows");
+    assert_eq!(copy.rows().len(), 2);
+    assert_eq!(copy.rows()[0].commodity(), second.commodity());
+    assert_eq!(copy.rows()[1].commodity(), third.commodity());
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_sub_11__copy_rechecks_values_independently_of_refreshed_deviations() {
+    use tallyline_reporting::api::model::Deviation;
+
+    let root = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("isolated directory");
+    let path = root.path().join("reassessment.db");
+    let (mut store, job) = self::resolved(&path);
+    let id = job.request().header().report;
+    let original = store.retained_report(id).unwrap().unwrap();
+    assert_ne!(
+        original.rows()[0].price_deviation(),
+        Some(Deviation::NoReference)
+    );
+    drop(store);
+    crate::refresh_deviation(&path).expect("refresh the comparison only");
+    let mut store = SqliteReferenceCache::open(&path).expect("reopen after reassessment");
+    let refreshed = store.retained_report(id).unwrap().unwrap();
+    assert_eq!(
+        refreshed.rows()[0].price_deviation(),
+        Some(Deviation::NoReference)
+    );
+    assert_eq!(store.copy_attachment(job.id(), job.revision()), Ok(None));
+    let copied = store
+        .duplicate_selected(
+            job.id(),
+            job.revision(),
+            vec![RowId(3)],
+            Timestamp::from_seconds(1007),
+            None,
+        )
+        .expect("copy after an unrelated reassessment");
+    assert_eq!(copied.draft.rows()[0].price(), original.rows()[2].price());
+    assert_eq!(store.retained_report(id).unwrap(), Some(refreshed));
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_sub_11__changed_selected_price_blocks_the_offer_and_the_transaction() {
+    let root = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("isolated directory");
+    let path = root.path().join("altered-row.db");
+    let (mut store, job) = resolved_partial(&path, None);
+    let at = Timestamp::from_seconds(1007);
+    let selection = vec![RowId(3)];
+    assert!(job.can_copy_selection(&selection));
+    assert_eq!(store.copy_attachment(job.id(), job.revision()), Ok(None));
+    let database = rusqlite::Connection::open(&path).unwrap();
+    assert_eq!(
+        database
+            .execute(
+                "UPDATE reports SET payload=json_set(payload,'$.rows[2].price','123.47')",
+                [],
+            )
+            .unwrap(),
+        1,
+    );
+    drop(database);
+    assert!(store.copy_attachment(job.id(), job.revision()).is_err());
+    assert!(
+        store
+            .duplicate_selected(job.id(), job.revision(), selection, at, None)
+            .is_err()
+    );
+    assert!(store.drafts().expect("after refusal").is_empty());
+    assert_eq!(store.load(job.id()).unwrap(), Some(job));
 }
 
 #[test]
@@ -59,7 +183,7 @@ fn r_sub_4_r_sub_9_r_sub_11_r_nf_11__selected_copy_after_withdrawal_survives_res
             .is_err()
     );
     assert!(store.drafts().expect("after refusals").is_empty());
-    let unallocated = tallyline_shared_kernel::api::model::ReportId(901);
+    let unallocated = ReportId(901);
     assert!(source.duplicate_as_draft(unallocated).is_err());
     for action in [
         SubmissionResolutionAction::RowsDuplicated {

@@ -238,15 +238,7 @@ fn refreshed_deviation_preserves_withdrawal_of_unchanged_values() {
     let row = &origin.report.rows()[0];
     assert_ne!(row.price_deviation(), Some(Deviation::NoReference));
     drop(origin.store);
-    let database = rusqlite::Connection::open(&path).unwrap();
-    assert_eq!(
-        database.execute(
-            "UPDATE reports SET version=version+1, payload=json_set(payload,'$.rows[0].price_decision.deviation','no-reference')",
-            [],
-        ).unwrap(),
-        1,
-    );
-    drop(database);
+    super::refresh_deviation(&path).expect("refresh the comparison only");
     origin.store = SqliteReferenceCache::open(&path).unwrap();
     let refreshed = origin.store.retained_report(id).unwrap().unwrap();
     assert_eq!(

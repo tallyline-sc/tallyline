@@ -67,7 +67,6 @@ fn copy_source(
                 ReportState::PartiallyAccepted | ReportState::Withdrawn
             )
     ) || !crate::queue::same_release(&report, &released)
-        || report.rows() != released.rows()
     {
         return Err(SubmissionRepositoryError::Invalid);
     }
