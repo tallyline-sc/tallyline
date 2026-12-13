@@ -3,6 +3,7 @@
 
 //! Pure preparation of caller-supplied shop and location geometry.
 
+use crate::exclusions::Exclusions;
 use crate::panel_geometry::{
     PanelGeometry, PanelLimits, PanelRefusal, PreparedPanel, PreparedPanels, SuppliedPanels,
 };
@@ -65,22 +66,33 @@ fn prepare(
     remaining: &mut u64,
 ) -> Result<PreparedPanel, PanelRefusal> {
     let [width, height] = geometry.output;
+    let count = width as usize * height as usize;
+    let mut exclusions = Exclusions::new(count).ok_or(PanelRefusal::OutputLimit)?;
     let mut pixels = Vec::new();
     pixels
-        .try_reserve_exact(width as usize * height as usize)
+        .try_reserve_exact(count)
         .map_err(|_| PanelRefusal::OutputLimit)?;
     let mut histogram = Histogram::new();
     for y in 0..height {
         for x in 0..width {
             let sample = sample(image, &transform, mask, [x, y], remaining)?;
-            if !sample.masked {
+            if sample.masked {
+                exclusions
+                    .exclude(pixels.len())
+                    .ok_or(PanelRefusal::OutputLimit)?;
+            } else {
                 histogram.observe(sample.pixel);
             }
             pixels.push(sample.pixel);
         }
     }
     let raster = ImageRaster::new(width, height, pixels).map_err(|_| PanelRefusal::Geometry)?;
-    Ok(PreparedPanel::new(raster, transform, histogram.measured()))
+    Ok(PreparedPanel::new(
+        raster,
+        transform,
+        histogram.measured(),
+        exclusions,
+    ))
 }
 
 struct Sample {

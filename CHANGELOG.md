@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Measure regional contrast and stroke saturation against a supplied SDR reference. Synthetic checks cover ordinary white glyphs, suspected PQ, clipping and confidence limits. Release calibration remains open.
+
 - Save the two masked documents shown under **Help → Diagnostics** to a new `tallyline-diagnostics.json` after acknowledging the public-attachment warning. Existing files are preserved.
 
 - Check explicit `self` and `super` imports for module cycles in the architecture gate. Submission results use the shared job identifier directly.

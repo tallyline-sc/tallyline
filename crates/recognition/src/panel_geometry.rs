@@ -3,6 +3,7 @@
 
 //! Supplied panel geometry and bounded preparation outcomes.
 
+use crate::exclusions::Exclusions;
 use crate::panel_tone::PanelTone;
 use tallyline_shared_kernel::api::model::{ImageRaster, ProjectiveMap};
 
@@ -125,6 +126,7 @@ pub struct PreparedPanel {
     raster: ImageRaster,
     transform: ProjectiveMap,
     tone: Option<PanelTone>,
+    exclusions: Exclusions,
 }
 
 impl PreparedPanel {
@@ -132,12 +134,18 @@ impl PreparedPanel {
         raster: ImageRaster,
         transform: ProjectiveMap,
         tone: Option<PanelTone>,
+        exclusions: Exclusions,
     ) -> Self {
         Self {
             raster,
             transform,
             tone,
+            exclusions,
         }
+    }
+
+    pub(crate) fn eligible(&self, index: usize) -> bool {
+        self.exclusions.eligible(index)
     }
 
     /// Returns uncalibrated luma measurements when the panel has eligible pixels.

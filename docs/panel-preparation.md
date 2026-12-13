@@ -70,6 +70,20 @@ Each upright panel has its own fixed 256-bin histogram. For each filtered RGB pi
 
 `normalised_luma()` streams the masked raster in row-major order for layout work. It clamps to the measured interval and maps it linearly onto 0–255 with the same rounding rule. Equal levels or absent measurements yield no stream. The recogniser and crop dump keep the original masked RGB samples. Synthetic tests in [panel_tone.rs](../crates/recognition/tests/panel_tone.rs) cover separate panel levels, rank boundaries, colour weights, masked filter footprints and the flat case.
 
+## Comparing tones with an SDR reference
+
+For a prepared panel or a rectangular card region, `measure_tone` accepts a row-major stroke mask covering the exact rectangle. Coordinates are half-open in the upright panel. An empty or out-of-range rectangle, a mismatched mask or a region without eligible pixels yields no measurement. The region and mask must describe the same panel. Neither the stroke mask nor the source pixels are retained by the result.
+
+The panel keeps one exclusion bit per output pixel, rounded up to whole bytes separately for each panel. At the combined pixel limit the two maps need at most 524,289 bytes. Exclusion follows the original filter footprint even when a masked sample has the same RGB value as a real black pixel. Each comparison visits the region once with fixed-size histograms.
+
+- All eligible pixels contribute to p1, p99.5 and median HSV saturation. For a non-black pixel the saturation code is 255 × (maximum − minimum) / maximum across RGB, rounded half up. Black has code zero. The median uses the nearest rank, including for even counts.
+- Only eligible stroke pixels contribute to the clipping comparison. A stroke counts once if any colour channel reaches 255. Integer cross-products compare the increase in this fraction with the minimum excess in thousandths. Bright backgrounds and the alpha channel have no vote in this comparison.
+- A `ToneProfile` requires measured SDR evidence and supplied limits for the corresponding region, capture method and layout. Its reference must have normal levels, non-zero median saturation, enough strokes and enough remaining headroom for the clipping test. No production profile is selected by default.
+
+A raised black point or compressed range gives a low-contrast finding. The suspected PQ subtype additionally requires raised black, reduced white and low saturation relative to the reference. This describes the observed codes and does not identify a transfer function. Excess clipping can occur alongside either subtype. Too few strokes leave clipping unmeasured while preserving any contrast finding.
+
+Either finding caps an individual or fused numeric score at 0.75. An incomplete comparison without a positive finding yields no score. Suspected PQ, excess clipping and missing stroke evidence require text support for tab colour and exclude the status-colour witness. The [synthetic tests](../crates/recognition/tests/panel_tone.rs) use explicit comparison limits. Automatic masks, paired SDR/HDR calibration, application of the cap in fusion and user-facing advice are still outstanding. The crop dump still reports uncalibrated tone.
+
 ## Card completeness and text size
 
 [`assess_layout`](../crates/recognition/src/card_layout.rs) evaluates one prepared capture and up to 128 supplied candidates. `ListViewport` starts below the tabs and ends at the lower shop frame. Use a positive clearance of 1–499 thousandths of the larger of the two side heights. The caller supplies the fraction explicitly. The 50 used in [tests](../crates/recognition/tests/card_layout.rs) is a synthetic example. The production profile still needs calibration.
