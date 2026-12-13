@@ -3,7 +3,7 @@
 
 //! Explicit download settings in the repository's block-style Actions workflows.
 
-use crate::guard::Problem;
+use crate::guard_problem::Problem;
 
 const CHECKOUT: &str = "actions/checkout@";
 const INDENT: usize = 2;

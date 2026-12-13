@@ -440,10 +440,16 @@ fn architecture_passes(root: &Path) -> io::Result<bool> {
     let mut findings = architecture::violations(&metadata);
     let paths: Vec<_> = tracked::paths(root)?
         .into_iter()
-        .filter(|path| path.starts_with("crates/") && path.ends_with(".rs"))
+        .filter(|path| {
+            path.ends_with(".rs")
+                && (path.starts_with("crates/")
+                    || path.starts_with("tools/")
+                    || path.starts_with("xtask/src/"))
+        })
         .collect();
     let files = tracked::read_text(root, &paths)?;
     findings.extend(xtask::public_api::violations(&metadata, &files));
+    findings.extend(xtask::module_cycles::violations(&metadata, &files));
     findings.extend(
         xtask::reconstitution::violations(&files)
             .into_iter()

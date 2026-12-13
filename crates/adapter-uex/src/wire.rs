@@ -7,11 +7,11 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Number, Value};
 
-use crate::api::ReadError;
 use crate::api::model::{
     CommodityId, ContainerSize, GameVersions, PriceRow, ReportAccess, StatusLevel, StatusLevels,
     TerminalId, TradedSide, UexAccount,
 };
+use crate::transport_error::ReadError;
 
 const HTML_ENTITIES: [(&str, &str); 6] = [
     ("&lt;", "<"),

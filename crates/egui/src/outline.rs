@@ -3,9 +3,11 @@
 
 //! Decodes the fixed set of path elements in the two embedded drawings.
 
-use crate::symbols;
 use egui::{Color32, Painter, Pos2, Rect, Shape, Vec2};
 use kurbo::{BezPath, PathEl};
+
+/// Stroke width in logical pixels for all display sizes.
+pub const STROKE: f32 = 1.5;
 
 const SPRITE: &str = include_str!("../assets/tabler.svg");
 const GAME_CLOSED: &str = include_str!("../assets/gamepad-off.svg");
@@ -58,11 +60,11 @@ impl Outline {
     pub(crate) fn paint(&self, painter: &Painter, rect: Rect, color: Color32) {
         let scale = rect.width().min(rect.height()) / GRID;
         let position = |point: &Vec2| rect.center() + *point * scale;
-        let stroke = egui::Stroke::new(symbols::STROKE, color);
+        let stroke = egui::Stroke::new(STROKE, color);
         for contour in &self.contours {
             let mut points: Vec<Pos2> = contour.iter().map(position).collect();
             if let [start, .., end] = points.as_slice() {
-                let radius = symbols::STROKE / 2.0;
+                let radius = STROKE / 2.0;
                 if points.len() == 2 && start.distance(*end) < radius {
                     painter.circle_filled(start.lerp(*end, 0.5), radius, color);
                     continue;

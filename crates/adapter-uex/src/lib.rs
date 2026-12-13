@@ -23,10 +23,12 @@ mod envelope;
 mod parameter_wire;
 mod prior_wire;
 mod public_contract;
+mod reader_settings;
 mod reference_fetcher;
 mod reference_wire;
 mod report_type;
 mod transport;
+mod transport_error;
 mod wire;
 
 #[cfg(test)]

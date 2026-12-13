@@ -39,6 +39,7 @@ mod event_outbox;
 mod reference_consistency;
 
 mod queue_account_evidence;
+mod queue_attempt_outcome;
 
 mod resolution_action_document;
 

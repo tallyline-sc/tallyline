@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Public boundaries of context crates in the Cargo workspace.
+//! API boundaries and directed imports of production modules in the Cargo workspace.
 
 use serde_json::json;
 use xtask::guard::SourceFile;
-use xtask::public_api;
+use xtask::{module_cycles, public_api};
 
 fn metadata(name: &str) -> String {
     json!({
@@ -249,4 +249,133 @@ fn application_binary_only_declares_wiring_and_bootstrap_modules() {
             "{declaration}: {findings:?}"
         );
     }
+}
+
+#[test]
+fn nested_alias_and_direct_import_report_the_cycle_in_dependency_order() {
+    let member = metadata("tallyline-game");
+    let mut files = [
+        source("lib.rs", "mod alpha; mod beta; mod gamma;"),
+        source("alpha.rs", "use crate::{beta::{Item as Value}};"),
+        source("beta.rs", "use crate::gamma; pub struct Item;"),
+        source("gamma.rs", "use crate::alpha as first;"),
+    ];
+    let findings = module_cycles::violations(&member, &files);
+    assert_eq!(findings.len(), 1);
+    assert!(findings[0].0.contains("tallyline-game"));
+    assert!(findings[0].0.contains("alpha -> beta -> gamma -> alpha"));
+    files[3] = source("gamma.rs", "pub(crate) use crate::alpha as first;");
+    assert!(module_cycles::violations(&member, &files).is_empty());
+}
+
+#[test]
+fn targets_follow_inline_modules_directory_roots_and_explicit_paths_without_test_edges() {
+    let member = metadata("tallyline-game");
+    let mut files = [
+        source(
+            "lib.rs",
+            "mod left { pub mod node; } mod right; #[cfg(test)] mod tests;",
+        ),
+        source("left/node.rs", "use crate::right::note::{self, Contents};"),
+        source("right/mod.rs", r#"#[path = "data.rs"] mod note;"#),
+        source(
+            "right/data.rs",
+            "pub struct Contents; #[cfg(test)] use crate::left::node::*;",
+        ),
+        source("unused.rs", "use crate::right::note::Contents;"),
+    ];
+    let findings = module_cycles::violations(&member, &files);
+    assert!(findings.is_empty(), "{findings:?}");
+    files[3].text = "use crate::left::node::*; pub struct Contents;".to_owned();
+    let findings = module_cycles::violations(&member, &files);
+    assert_eq!(findings.len(), 1);
+    assert!(
+        findings[0]
+            .0
+            .contains("left::node -> right::note -> left::node"),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn explicit_modules_resolve_parent_directories_and_ignore_test_only_files() {
+    let member = metadata("tallyline-game");
+    let mut files = [
+        source("lib.rs", "mod parent; mod other;"),
+        source(
+            "parent/mod.rs",
+            r#"#[path = "../shared.rs"] pub mod nested;"#,
+        ),
+        source("shared.rs", "use crate::other;"),
+        source("other.rs", "#![cfg(test)] use crate::parent::nested;"),
+    ];
+    let findings = module_cycles::violations(&member, &files);
+    assert!(findings.is_empty(), "{findings:?}");
+    files[3].text = "use crate::parent::nested;".to_owned();
+    let findings = module_cycles::violations(&member, &files);
+    assert!(
+        findings
+            .iter()
+            .any(|finding| finding.0.contains("other -> parent::nested -> other")),
+        "{findings:?}"
+    );
+    files[1].text = r#"#[path = "../../../../../outside.rs"] mod nested;"#.to_owned();
+    let findings = module_cycles::violations(&member, &files);
+    assert!(!findings.is_empty());
+}
+
+#[test]
+fn import_of_target_root_type_closes_a_cycle_without_following_reexports() {
+    let member = metadata("tallyline-game");
+    let mut files = [
+        source(
+            "lib.rs",
+            "use crate::item::Value; mod item; pub struct Root(Value);",
+        ),
+        source("item.rs", "use crate::Root; pub struct Value(Box<Root>);"),
+    ];
+    let findings = module_cycles::violations(&member, &files);
+    assert!(
+        findings
+            .iter()
+            .any(|finding| finding.0.contains("crate -> item -> crate")),
+        "{findings:?}"
+    );
+    files[0].text =
+        "use crate::item::Value; mod item; mod types { pub struct Root; } pub use types::Root;"
+            .to_owned();
+    assert!(module_cycles::violations(&member, &files).is_empty());
+}
+
+#[test]
+fn separate_targets_reject_recursive_or_ambiguous_sources_and_keep_distinct_graphs() {
+    let mut member: serde_json::Value = serde_json::from_str(&metadata("tallyline-game")).unwrap();
+    member["packages"][0]["targets"][1] =
+        json!({"kind":["bin"], "src_path":"/ws/crates/context/src/main.rs"});
+    let member = member.to_string();
+    let mut files = vec![
+        source("lib.rs", "mod item; mod nested {pub struct Flag;}"),
+        source("item.rs", "use crate::nested::Flag; pub struct Item;"),
+        source("main.rs", "mod nested; mod item {pub struct Item;}"),
+        source("nested.rs", "use crate::item::Item;"),
+    ];
+    let findings = module_cycles::violations(&member, &files);
+    assert!(findings.is_empty(), "{findings:?}");
+    files.push(source("item/mod.rs", ""));
+    let findings = module_cycles::violations(&member, &files);
+    assert!(
+        findings
+            .iter()
+            .any(|finding| finding.0.contains("ambiguous module item")),
+        "{findings:?}"
+    );
+    files.pop();
+    files[1].text = r#"#[path = "lib.rs"] mod repeated;"#.to_owned();
+    let findings = module_cycles::violations(&member, &files);
+    assert!(
+        findings
+            .iter()
+            .any(|finding| finding.0.contains("recursive module source")),
+        "{findings:?}"
+    );
 }

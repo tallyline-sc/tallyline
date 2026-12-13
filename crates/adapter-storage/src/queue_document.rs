@@ -3,9 +3,10 @@
 
 //! Validated queue persistence without credentials or encoded request bodies.
 
-use crate::queue_account_evidence::{AccountCheckDocument, AccountEvidenceDocument};
+use crate::queue_account_evidence::AccountEvidenceDocument;
+use crate::queue_attempt_outcome::OutcomeDocument;
 use crate::queue_client_version::ClientVersionDocument;
-use crate::queue_outcome_document::{OutcomeDocument, ReceiptDocument, ResultDocument};
+use crate::queue_outcome_document::{AccountCheckDocument, ReceiptDocument, ResultDocument};
 use crate::resolution_action_document::ResolutionActionDocument;
 pub(crate) use crate::submission_request_document::{EnvironmentDocument, SideDocument};
 use crate::submission_request_document::{HeaderDocument, RowDocument};

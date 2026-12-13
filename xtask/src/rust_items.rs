@@ -24,26 +24,27 @@ pub(crate) fn conditional(attrs: &[Attribute]) -> bool {
     })
 }
 
-pub(crate) fn exports(item: &Item, in_api: bool) -> Result<Vec<String>, String> {
-    let (visibility, name) = match item {
-        Item::Const(item) => (&item.vis, &item.ident),
-        Item::Enum(item) => (&item.vis, &item.ident),
-        Item::Fn(item) => (&item.vis, &item.sig.ident),
-        Item::Mod(item) => (&item.vis, &item.ident),
-        Item::Static(item) => (&item.vis, &item.ident),
-        Item::Struct(item) => (&item.vis, &item.ident),
-        Item::Trait(item) => (&item.vis, &item.ident),
-        Item::TraitAlias(item) => (&item.vis, &item.ident),
-        Item::Type(item) => (&item.vis, &item.ident),
-        Item::Union(item) => (&item.vis, &item.ident),
-        Item::Impl(_) => return Ok(Vec::new()),
-        Item::Use(item) => {
-            let mut names = Vec::new();
-            if matches!(item.vis, Visibility::Public(_)) {
-                imports(&item.tree, &mut Vec::new(), in_api, &mut names)?;
-            }
-            return Ok(names);
-        }
+pub(crate) enum Declaration<'a> {
+    Name(&'a Visibility, &'a Ident, &'a [Attribute]),
+    Import(&'a syn::ItemUse),
+    Ignored,
+    Unreviewable(&'static str),
+}
+
+pub(crate) fn declaration(item: &Item) -> Declaration<'_> {
+    let (visibility, name, attrs) = match item {
+        Item::Const(item) => (&item.vis, &item.ident, &item.attrs),
+        Item::Enum(item) => (&item.vis, &item.ident, &item.attrs),
+        Item::Fn(item) => (&item.vis, &item.sig.ident, &item.attrs),
+        Item::Mod(item) => (&item.vis, &item.ident, &item.attrs),
+        Item::Static(item) => (&item.vis, &item.ident, &item.attrs),
+        Item::Struct(item) => (&item.vis, &item.ident, &item.attrs),
+        Item::Trait(item) => (&item.vis, &item.ident, &item.attrs),
+        Item::TraitAlias(item) => (&item.vis, &item.ident, &item.attrs),
+        Item::Type(item) => (&item.vis, &item.ident, &item.attrs),
+        Item::Union(item) => (&item.vis, &item.ident, &item.attrs),
+        Item::Impl(_) => return Declaration::Ignored,
+        Item::Use(item) => return Declaration::Import(item),
         Item::Macro(item)
             if item.ident.is_some()
                 && item.mac.path.is_ident("macro_rules")
@@ -51,60 +52,88 @@ pub(crate) fn exports(item: &Item, in_api: bool) -> Result<Vec<String>, String> 
                     attr.path().is_ident("macro_export") || attr.path().is_ident("cfg_attr")
                 }) =>
         {
-            return Ok(Vec::new());
+            return Declaration::Ignored;
         }
         Item::ExternCrate(item) if !matches!(item.vis, Visibility::Public(_)) => {
-            return Ok(Vec::new());
+            return Declaration::Ignored;
         }
-        Item::Macro(_) => return Err("unreviewable macro at an API boundary".to_owned()),
+        Item::Macro(_) => {
+            return Declaration::Unreviewable("unreviewable macro at an API boundary");
+        }
         Item::ForeignMod(_) | Item::ExternCrate(_) => {
-            return Err("foreign declarations at an API boundary".to_owned());
+            return Declaration::Unreviewable("foreign declarations at an API boundary");
         }
-        Item::Verbatim(_) => return Err("unparsed declaration at an API boundary".to_owned()),
-        _ => return Err("unrecognised declaration at an API boundary".to_owned()),
+        Item::Verbatim(_) => {
+            return Declaration::Unreviewable("unparsed declaration at an API boundary");
+        }
+        _ => return Declaration::Unreviewable("unrecognised declaration at an API boundary"),
     };
-    if matches!(visibility, Visibility::Public(_)) {
-        Ok(vec![name.unraw().to_string()])
-    } else {
-        Ok(Vec::new())
+    Declaration::Name(visibility, name, attrs)
+}
+
+pub(crate) fn exports(item: &Item, in_api: bool) -> Result<Vec<String>, String> {
+    match declaration(item) {
+        Declaration::Name(Visibility::Public(_), name, _) => Ok(vec![name.unraw().to_string()]),
+        Declaration::Name(_, _, _) | Declaration::Ignored => Ok(Vec::new()),
+        Declaration::Unreviewable(message) => Err(message.to_owned()),
+        Declaration::Import(item) => {
+            let mut names = Vec::new();
+            if matches!(item.vis, Visibility::Public(_)) {
+                for_each_import(
+                    &item.tree,
+                    &mut Vec::new(),
+                    &mut |path, original, export| {
+                        names.push(export_name(path, original, export, in_api)?);
+                        Ok(())
+                    },
+                )?;
+            }
+            Ok(names)
+        }
     }
 }
 
-fn imports<'a>(
+pub(crate) fn for_each_import<'a>(
     tree: &'a UseTree,
     path: &mut Vec<&'a Ident>,
-    in_api: bool,
-    names: &mut Vec<String>,
+    visit: &mut impl FnMut(&[&Ident], Option<&Ident>, Option<&Ident>) -> Result<(), String>,
 ) -> Result<(), String> {
-    let (original, export) = match tree {
+    match tree {
         UseTree::Path(segment) => {
             path.push(&segment.ident);
-            imports(&segment.tree, path, in_api, names)?;
+            for_each_import(&segment.tree, path, visit)?;
             path.pop();
-            return Ok(());
         }
         UseTree::Group(group) => {
             for item in &group.items {
-                imports(item, path, in_api, names)?;
+                for_each_import(item, path, visit)?;
             }
-            return Ok(());
         }
-        UseTree::Glob(_) => return Err("unbounded public glob export".to_owned()),
-        UseTree::Name(item) => (&item.ident, None),
-        UseTree::Rename(item) => (&item.ident, Some(&item.rename)),
-    };
+        UseTree::Glob(_) => visit(path, None, None)?,
+        UseTree::Name(item) => visit(path, Some(&item.ident), None)?,
+        UseTree::Rename(item) => visit(path, Some(&item.ident), Some(&item.rename))?,
+    }
+    Ok(())
+}
+
+fn export_name(
+    path: &[&Ident],
+    original: Option<&Ident>,
+    export: Option<&Ident>,
+    in_api: bool,
+) -> Result<String, String> {
+    let original = original.ok_or("unbounded public glob export")?;
     let (name, prefix) = if original == "self" {
         let (name, prefix) = path.split_last().ok_or("unqualified self export")?;
         (*name, prefix)
     } else {
-        (original, path.as_slice())
+        (original, path)
     };
     let exported = export.unwrap_or(name).unraw().to_string();
     if in_api && name.unraw() == "model" && local_api(prefix) {
         return Err(format!("unexpected module alias {exported}"));
     }
-    names.push(exported);
-    Ok(())
+    Ok(exported)
 }
 
 fn local_api(prefix: &[&Ident]) -> bool {

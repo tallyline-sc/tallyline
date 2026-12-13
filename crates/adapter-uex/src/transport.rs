@@ -16,8 +16,10 @@ use serde::Serialize;
 use serde_json::Value;
 use tallyline_submission::api::model::SubmissionRetrySettings;
 
-use crate::api::{BuildError, ReadError, ReaderSettings};
 use crate::envelope;
+use crate::reader_settings::ReaderSettings;
+use crate::response_processing::ResponseProcessor;
+use crate::transport_error::{BuildError, ReadError, RejectedData};
 
 const CLIENT_VERSION_HEADER: &str = "x-client-version";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
@@ -28,7 +30,7 @@ pub(crate) struct Transport {
     client: reqwest::Client,
     settings: ReaderSettings,
     server_time: Option<crate::server_time::ServerTimeTracker>,
-    processor: Option<crate::api::ResponseProcessor>,
+    processor: Option<ResponseProcessor>,
 }
 
 pub(crate) struct CappedResponse {
@@ -63,7 +65,7 @@ impl Transport {
         })
     }
 
-    pub(crate) fn with_processor(mut self, processor: crate::api::ResponseProcessor) -> Self {
+    pub(crate) fn with_processor(mut self, processor: ResponseProcessor) -> Self {
         self.processor = Some(processor);
         self
     }
@@ -303,16 +305,14 @@ impl Transport {
                     data,
                 } => {
                     let data = data.map(|data| match data {
-                        crate::api::RejectedData::QuotaReset { reset, .. } => {
-                            crate::api::RejectedData::QuotaReset {
-                                reset,
-                                observed_at: response.server_time,
-                            }
-                        }
-                        other @ (crate::api::RejectedData::Row(_)
-                        | crate::api::RejectedData::Report { .. }
-                        | crate::api::RejectedData::AmbiguousPosition
-                        | crate::api::RejectedData::Other) => other,
+                        RejectedData::QuotaReset { reset, .. } => RejectedData::QuotaReset {
+                            reset,
+                            observed_at: response.server_time,
+                        },
+                        other @ (RejectedData::Row(_)
+                        | RejectedData::Report { .. }
+                        | RejectedData::AmbiguousPosition
+                        | RejectedData::Other) => other,
                     });
                     ReadError::Rejected {
                         http_status,

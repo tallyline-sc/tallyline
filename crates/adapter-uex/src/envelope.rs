@@ -5,7 +5,7 @@
 
 use serde_json::Value;
 
-use crate::api::{ReadError, RejectedData};
+use crate::transport_error::{ReadError, RejectedData};
 
 const OK_STATUS: &str = "ok";
 

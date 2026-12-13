@@ -8,7 +8,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use crate::workspace;
+use crate::{dependency_cycles, workspace};
 
 /// A violation of the documented Cargo context map.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -57,10 +57,8 @@ pub fn violations(metadata: &str) -> Vec<Violation> {
         }
     }
 
-    let mut visiting = BTreeSet::new();
-    let mut visited = BTreeSet::new();
-    for name in graph.keys().copied() {
-        visit(name, &graph, &mut visiting, &mut visited, &mut result);
+    for cycle in dependency_cycles::paths(&graph) {
+        result.push(Violation(format!("dependency cycle includes {cycle}")));
     }
     result.sort_by(|left, right| left.0.cmp(&right.0));
     result.dedup();
@@ -298,29 +296,6 @@ fn allowed_edges(name: &str) -> Option<&'static [&'static str]> {
         _ => return None,
     };
     Some(allowed)
-}
-
-fn visit<'a>(
-    name: &'a str,
-    graph: &BTreeMap<&'a str, BTreeSet<&'a str>>,
-    visiting: &mut BTreeSet<&'a str>,
-    visited: &mut BTreeSet<&'a str>,
-    result: &mut Vec<Violation>,
-) {
-    if visited.contains(name) {
-        return;
-    }
-    if !visiting.insert(name) {
-        result.push(Violation(format!("dependency cycle includes {name}")));
-        return;
-    }
-    if let Some(edges) = graph.get(name) {
-        for dependency in edges {
-            visit(dependency, graph, visiting, visited, result);
-        }
-    }
-    visiting.remove(name);
-    visited.insert(name);
 }
 
 #[cfg(test)]

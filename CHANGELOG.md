@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Report cycles between modules in each workspace library and binary for private module-level `use crate::…` imports.
+
 - Preserve the original submission result and completion time when saving fails. Treat contradictory replies as unknown outcomes requiring review.
 
 - Check the declared public modules of core libraries, the shared kernel’s exported names and the modules in the application entry point in `cargo xtask architecture`.

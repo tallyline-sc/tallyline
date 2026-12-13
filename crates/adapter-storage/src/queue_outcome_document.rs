@@ -1,17 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Durable closed-result and attempt-outcome documents without credential data.
+//! Durable submission results and their account checks without credentials.
 
 use crate::error_code_document::ErrorCodeDocument;
-use crate::queue_account_evidence::AccountCheckDocument;
 use crate::queue_client_version::ClientVersionDocument;
 use serde::{Deserialize, Serialize};
 use tallyline_shared_kernel::api::model::{Timestamp, UexReportId};
 use tallyline_submission::api::model::{
-    AttemptOutcome, JobId, NotProcessed, RowFailureSource, SubmissionCorrection,
-    SubmissionRejection, SubmissionRepositoryError, SubmissionRequest, SubmissionResult,
-    SubmissionReturnReason, VerifiedUexReport,
+    JobId, NotProcessed, RowFailureSource, SubmissionAccountCheck, SubmissionCorrection,
+    SubmissionPauseReason, SubmissionRejection, SubmissionRepositoryError, SubmissionRequest,
+    SubmissionResult, SubmissionReturnReason, VerifiedUexReport,
 };
 
 fn invalid<T>(_: T) -> SubmissionRepositoryError {
@@ -93,40 +92,38 @@ pub(crate) struct ReceiptDocument {
 }
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum OutcomeDocument {
-    OutcomeCheckRequired,
-    Rejected,
-    ProductionSucceeded,
-    Unknown,
-    DryRunSucceeded,
-    Partial,
-    AppToken,
-    UpdateRequired,
-    VersionLockedOut(Option<ClientVersionDocument>),
-    KeyChecked,
-    Reauthenticate,
-    KeyCheckUnavailable,
-    AcceptanceClosed,
-    DuplicateCooldown,
-    ApiChanged,
-    ConnectFailure,
-    ServiceUnavailable,
-    RateLimited,
-    RowBudget,
-    ImageUpload,
-    ImageStorage,
-    DailyQuota,
-    DailyQuotaUntil(u64, Option<u64>),
-
-    ScreenshotRequired,
-    InvalidObservationTime,
-    PreflightChanged,
-    PossiblyAlreadyReceived,
-    MaxRowsExceeded,
-    TerminalNotFound,
-    InvalidScreenshot,
-    ScreenshotTooLarge,
+pub(crate) enum AccountCheckDocument {
+    NotRequired,
+    Pending,
+    Completed(Box<ResultDocument>),
 }
+impl From<SubmissionAccountCheck> for AccountCheckDocument {
+    fn from(value: SubmissionAccountCheck) -> Self {
+        match value {
+            SubmissionAccountCheck::NotRequired => Self::NotRequired,
+            SubmissionAccountCheck::Pending => Self::Pending,
+            SubmissionAccountCheck::Completed(reason) => Self::Completed(Box::new(
+                ResultDocument::from(&SubmissionResult::Paused(reason)),
+            )),
+        }
+    }
+}
+impl AccountCheckDocument {
+    pub(crate) fn restore(
+        self,
+        request: &SubmissionRequest,
+        sent: Option<Timestamp>,
+    ) -> Result<SubmissionAccountCheck, SubmissionRepositoryError> {
+        Ok(match self {
+            Self::NotRequired => SubmissionAccountCheck::NotRequired,
+            Self::Pending => SubmissionAccountCheck::Pending,
+            Self::Completed(reason) => {
+                SubmissionAccountCheck::Completed(reason.restore_pause(request, sent)?)
+            }
+        })
+    }
+}
+
 fn id_document(value: &UexReportId) -> IdDocument {
     IdDocument {
         id: value.id(),
@@ -238,19 +235,11 @@ impl From<&SubmissionResult> for ResultDocument {
                 Self::VersionLockedOut(version.map(ClientVersionDocument))
             }
             SubmissionResult::Paused(reason) => match reason {
-                tallyline_submission::api::model::SubmissionPauseReason::AppToken => Self::AppToken,
-                tallyline_submission::api::model::SubmissionPauseReason::UpdateRequired => {
-                    Self::UpdateRequired
-                }
-                tallyline_submission::api::model::SubmissionPauseReason::KeyChecked => {
-                    Self::KeyChecked
-                }
-                tallyline_submission::api::model::SubmissionPauseReason::Reauthenticate => {
-                    Self::Reauthenticate
-                }
-                tallyline_submission::api::model::SubmissionPauseReason::KeyCheckUnavailable => {
-                    Self::KeyCheckUnavailable
-                }
+                SubmissionPauseReason::AppToken => Self::AppToken,
+                SubmissionPauseReason::UpdateRequired => Self::UpdateRequired,
+                SubmissionPauseReason::KeyChecked => Self::KeyChecked,
+                SubmissionPauseReason::Reauthenticate => Self::Reauthenticate,
+                SubmissionPauseReason::KeyCheckUnavailable => Self::KeyCheckUnavailable,
             },
             SubmissionResult::Held(
                 tallyline_submission::api::model::SubmissionHoldReason::AcceptanceClosed,
@@ -262,6 +251,17 @@ impl From<&SubmissionResult> for ResultDocument {
     }
 }
 impl ResultDocument {
+    pub(crate) fn restore_pause(
+        self,
+        request: &SubmissionRequest,
+        sent_at: Option<Timestamp>,
+    ) -> Result<SubmissionPauseReason, SubmissionRepositoryError> {
+        let SubmissionResult::Paused(reason) = self.restore(request, sent_at)? else {
+            return Err(SubmissionRepositoryError::Invalid);
+        };
+        Ok(reason)
+    }
+
     pub(crate) fn restore(
         self,
         request: &SubmissionRequest,
@@ -297,15 +297,11 @@ impl ResultDocument {
             Self::VersionLockedOut(version) => {
                 SubmissionResult::VersionLockedOut(version.map(|version| version.0))
             }
-            Self::KeyChecked => SubmissionResult::Paused(
-                tallyline_submission::api::model::SubmissionPauseReason::KeyChecked,
-            ),
-            Self::Reauthenticate => SubmissionResult::Paused(
-                tallyline_submission::api::model::SubmissionPauseReason::Reauthenticate,
-            ),
-            Self::KeyCheckUnavailable => SubmissionResult::Paused(
-                tallyline_submission::api::model::SubmissionPauseReason::KeyCheckUnavailable,
-            ),
+            Self::KeyChecked => SubmissionResult::Paused(SubmissionPauseReason::KeyChecked),
+            Self::Reauthenticate => SubmissionResult::Paused(SubmissionPauseReason::Reauthenticate),
+            Self::KeyCheckUnavailable => {
+                SubmissionResult::Paused(SubmissionPauseReason::KeyCheckUnavailable)
+            }
             Self::MaxRowsExceeded => {
                 SubmissionResult::Returned(SubmissionReturnReason::MaxRowsExceeded)
             }
@@ -319,9 +315,7 @@ impl ResultDocument {
                 SubmissionResult::Returned(SubmissionReturnReason::ScreenshotTooLarge)
             }
             Self::AccountRefusal(code, http_status, check, reason, outcome) => {
-                let SubmissionResult::Paused(reason) = reason.restore(request, sent_at)? else {
-                    return Err(SubmissionRepositoryError::Invalid);
-                };
+                let reason = reason.restore_pause(request, sent_at)?;
                 SubmissionResult::AccountRefusal {
                     code: match code {
                         Some(code) => Some(code.restore()?),
@@ -374,9 +368,7 @@ impl ResultDocument {
                     ),
                 ))
             }
-            Self::UpdateRequired => SubmissionResult::Paused(
-                tallyline_submission::api::model::SubmissionPauseReason::UpdateRequired,
-            ),
+            Self::UpdateRequired => SubmissionResult::Paused(SubmissionPauseReason::UpdateRequired),
             Self::DuplicateCooldown => SubmissionResult::Held(
                 tallyline_submission::api::model::SubmissionHoldReason::Cooldown,
             ),
@@ -385,9 +377,7 @@ impl ResultDocument {
                 SubmissionResult::Returned(SubmissionReturnReason::PossiblyAlreadyReceived)
             }
             Self::PausedCode(code, outcome) => {
-                let SubmissionResult::Paused(reason) = outcome.restore(request, sent_at)? else {
-                    return Err(SubmissionRepositoryError::Invalid);
-                };
+                let reason = outcome.restore_pause(request, sent_at)?;
                 SubmissionResult::PausedCode {
                     code: code.restore()?,
                     reason,
@@ -406,9 +396,7 @@ impl ResultDocument {
             Self::PermanentRefusal(code, correction) => SubmissionResult::Rejected(
                 SubmissionRejection::new(code.restore()?, correction.into()),
             ),
-            Self::AppToken => SubmissionResult::Paused(
-                tallyline_submission::api::model::SubmissionPauseReason::AppToken,
-            ),
+            Self::AppToken => SubmissionResult::Paused(SubmissionPauseReason::AppToken),
             Self::AcceptanceClosed => SubmissionResult::Held(
                 tallyline_submission::api::model::SubmissionHoldReason::AcceptanceClosed,
             ),
@@ -418,165 +406,6 @@ impl ResultDocument {
         })
     }
 }
-impl From<AttemptOutcome> for OutcomeDocument {
-    fn from(value: AttemptOutcome) -> Self {
-        match value {
-            AttemptOutcome::ProductionSucceeded => Self::ProductionSucceeded,
-            AttemptOutcome::Returned(SubmissionReturnReason::PreflightChanged) => {
-                Self::PreflightChanged
-            }
-            AttemptOutcome::Returned(SubmissionReturnReason::MaxRowsExceeded) => {
-                Self::MaxRowsExceeded
-            }
-            AttemptOutcome::Returned(SubmissionReturnReason::TerminalNotFound) => {
-                Self::TerminalNotFound
-            }
-            AttemptOutcome::Returned(SubmissionReturnReason::InvalidScreenshot) => {
-                Self::InvalidScreenshot
-            }
-            AttemptOutcome::Returned(SubmissionReturnReason::ScreenshotTooLarge) => {
-                Self::ScreenshotTooLarge
-            }
-            AttemptOutcome::OutcomeCheckRequired => Self::OutcomeCheckRequired,
-            AttemptOutcome::NotProcessed(NotProcessed::RateLimited) => Self::RateLimited,
-            AttemptOutcome::NotProcessed(NotProcessed::RowBudget) => Self::RowBudget,
-            AttemptOutcome::NotProcessed(NotProcessed::ImageUpload) => Self::ImageUpload,
-            AttemptOutcome::NotProcessed(NotProcessed::ImageStorage) => Self::ImageStorage,
-            AttemptOutcome::NotProcessed(NotProcessed::DailyQuota) => Self::DailyQuota,
-            AttemptOutcome::NotProcessed(NotProcessed::DailyQuotaUntil(at)) => {
-                Self::DailyQuotaUntil(
-                    at.reset().seconds(),
-                    at.observed_at().map(|at| at.seconds()),
-                )
-            }
-            AttemptOutcome::Held(
-                tallyline_submission::api::model::SubmissionHoldReason::Cooldown,
-            ) => Self::DuplicateCooldown,
-            AttemptOutcome::Returned(SubmissionReturnReason::PossiblyAlreadyReceived) => {
-                Self::PossiblyAlreadyReceived
-            }
-            AttemptOutcome::Unknown => Self::Unknown,
-            AttemptOutcome::Rejected => Self::Rejected,
-            AttemptOutcome::VersionLockedOut(version) => {
-                Self::VersionLockedOut(version.map(ClientVersionDocument))
-            }
-            AttemptOutcome::Paused(reason) => match reason {
-                tallyline_submission::api::model::SubmissionPauseReason::AppToken => Self::AppToken,
-                tallyline_submission::api::model::SubmissionPauseReason::UpdateRequired => {
-                    Self::UpdateRequired
-                }
-                tallyline_submission::api::model::SubmissionPauseReason::KeyChecked => {
-                    Self::KeyChecked
-                }
-                tallyline_submission::api::model::SubmissionPauseReason::Reauthenticate => {
-                    Self::Reauthenticate
-                }
-                tallyline_submission::api::model::SubmissionPauseReason::KeyCheckUnavailable => {
-                    Self::KeyCheckUnavailable
-                }
-            },
-            AttemptOutcome::Held(
-                tallyline_submission::api::model::SubmissionHoldReason::AcceptanceClosed,
-            ) => Self::AcceptanceClosed,
-            AttemptOutcome::Held(
-                tallyline_submission::api::model::SubmissionHoldReason::ApiChanged,
-            ) => Self::ApiChanged,
-            AttemptOutcome::DryRunSucceeded => Self::DryRunSucceeded,
-            AttemptOutcome::Partial => Self::Partial,
-            AttemptOutcome::NotProcessed(NotProcessed::ConnectFailure) => Self::ConnectFailure,
-            AttemptOutcome::NotProcessed(NotProcessed::ServiceUnavailable) => {
-                Self::ServiceUnavailable
-            }
-            AttemptOutcome::Returned(SubmissionReturnReason::ScreenshotRequired) => {
-                Self::ScreenshotRequired
-            }
-            AttemptOutcome::Returned(SubmissionReturnReason::InvalidObservationTime) => {
-                Self::InvalidObservationTime
-            }
-        }
-    }
-}
-impl From<OutcomeDocument> for AttemptOutcome {
-    fn from(value: OutcomeDocument) -> Self {
-        match value {
-            OutcomeDocument::VersionLockedOut(version) => {
-                Self::VersionLockedOut(version.map(|version| version.0))
-            }
-            OutcomeDocument::ProductionSucceeded => Self::ProductionSucceeded,
-            OutcomeDocument::PreflightChanged => {
-                Self::Returned(SubmissionReturnReason::PreflightChanged)
-            }
-            OutcomeDocument::KeyChecked => {
-                Self::Paused(tallyline_submission::api::model::SubmissionPauseReason::KeyChecked)
-            }
-            OutcomeDocument::Reauthenticate => Self::Paused(
-                tallyline_submission::api::model::SubmissionPauseReason::Reauthenticate,
-            ),
-            OutcomeDocument::KeyCheckUnavailable => Self::Paused(
-                tallyline_submission::api::model::SubmissionPauseReason::KeyCheckUnavailable,
-            ),
-            OutcomeDocument::MaxRowsExceeded => {
-                Self::Returned(SubmissionReturnReason::MaxRowsExceeded)
-            }
-            OutcomeDocument::TerminalNotFound => {
-                Self::Returned(SubmissionReturnReason::TerminalNotFound)
-            }
-            OutcomeDocument::InvalidScreenshot => {
-                Self::Returned(SubmissionReturnReason::InvalidScreenshot)
-            }
-            OutcomeDocument::ScreenshotTooLarge => {
-                Self::Returned(SubmissionReturnReason::ScreenshotTooLarge)
-            }
-            OutcomeDocument::OutcomeCheckRequired => Self::OutcomeCheckRequired,
-            OutcomeDocument::RateLimited => Self::NotProcessed(NotProcessed::RateLimited),
-            OutcomeDocument::RowBudget => Self::NotProcessed(NotProcessed::RowBudget),
-            OutcomeDocument::ImageUpload => Self::NotProcessed(NotProcessed::ImageUpload),
-            OutcomeDocument::ImageStorage => Self::NotProcessed(NotProcessed::ImageStorage),
-            OutcomeDocument::DailyQuota => Self::NotProcessed(NotProcessed::DailyQuota),
-            OutcomeDocument::DailyQuotaUntil(at, observed) => {
-                Self::NotProcessed(NotProcessed::DailyQuotaUntil(
-                    tallyline_submission::api::model::TokenQuotaReset::new(
-                        Timestamp::from_seconds(at),
-                        observed.map(Timestamp::from_seconds),
-                    ),
-                ))
-            }
-            OutcomeDocument::UpdateRequired => Self::Paused(
-                tallyline_submission::api::model::SubmissionPauseReason::UpdateRequired,
-            ),
-            OutcomeDocument::DuplicateCooldown => {
-                Self::Held(tallyline_submission::api::model::SubmissionHoldReason::Cooldown)
-            }
-            OutcomeDocument::PossiblyAlreadyReceived => {
-                Self::Returned(SubmissionReturnReason::PossiblyAlreadyReceived)
-            }
-            OutcomeDocument::Unknown => Self::Unknown,
-            OutcomeDocument::Rejected => Self::Rejected,
-            OutcomeDocument::AppToken => {
-                Self::Paused(tallyline_submission::api::model::SubmissionPauseReason::AppToken)
-            }
-            OutcomeDocument::AcceptanceClosed => {
-                Self::Held(tallyline_submission::api::model::SubmissionHoldReason::AcceptanceClosed)
-            }
-            OutcomeDocument::ApiChanged => {
-                Self::Held(tallyline_submission::api::model::SubmissionHoldReason::ApiChanged)
-            }
-            OutcomeDocument::DryRunSucceeded => Self::DryRunSucceeded,
-            OutcomeDocument::Partial => Self::Partial,
-            OutcomeDocument::ConnectFailure => Self::NotProcessed(NotProcessed::ConnectFailure),
-            OutcomeDocument::ServiceUnavailable => {
-                Self::NotProcessed(NotProcessed::ServiceUnavailable)
-            }
-            OutcomeDocument::ScreenshotRequired => {
-                Self::Returned(SubmissionReturnReason::ScreenshotRequired)
-            }
-            OutcomeDocument::InvalidObservationTime => {
-                Self::Returned(SubmissionReturnReason::InvalidObservationTime)
-            }
-        }
-    }
-}
-
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum CorrectionDocument {

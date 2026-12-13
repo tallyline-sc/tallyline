@@ -4,11 +4,9 @@
 //! Named outlines shared by native widgets and the offline design reference.
 
 use crate::outline::Outline;
+pub use crate::outline::STROKE;
 use egui::{Color32, Painter, Rect};
 use std::sync::Arc;
-
-/// Stroke width in logical pixels for all display sizes.
-pub const STROKE: f32 = 1.5;
 
 /// A symbol in the embedded Tallyline catalogue.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
