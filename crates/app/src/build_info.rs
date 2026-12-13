@@ -21,6 +21,15 @@ pub enum BuildKind {
     Release,
 }
 
+impl BuildKind {
+    pub(crate) const fn label(self) -> &'static str {
+        match self {
+            Self::Development => "development",
+            Self::Release => "release",
+        }
+    }
+}
+
 /// Supported target identity derived from the app's compilation configuration.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BuildTarget {

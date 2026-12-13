@@ -37,6 +37,82 @@ fn r_nf_11__development_identity_is_fixed_and_contains_no_release_claim() {
 }
 
 #[test]
+fn r_nf_6__local_preview_admits_only_compiled_versions_and_display_preferences() {
+    use tallyline_shared_kernel::api::model::SubmissionMode;
+    use tallyline_workflows::api::DiagnosticPrivacy;
+    use tallyline_workflows::api::model::{AppSettings, Theme, UiLanguage, UiScale};
+
+    let build = BuildInformation::new(None, None, BuildTarget::LinuxX64).unwrap();
+    let settings = AppSettings::from_persisted(Theme::HighContrast, true)
+        .with_ui_language(UiLanguage::German)
+        .with_ui_scale(UiScale::Percent175)
+        .with_submission_mode(Some(SubmissionMode::Production));
+    let privacy = DiagnosticPrivacy::new(&[], &[]).unwrap();
+
+    let preview = tallyline_app::api::preview_local_diagnostics(
+        build,
+        settings.display_preferences(),
+        &privacy,
+    )
+    .unwrap();
+
+    let [identity, display] = preview.entries() else {
+        panic!("Only build and display data belong in the local preview");
+    };
+    assert_eq!(identity.name(), "build.txt");
+    assert_eq!(
+        identity.text(),
+        format!(
+            "product=tallyline\nkind=development\nversion=0.0.0\n\
+             target=x86_64-unknown-linux-gnu\nrustc={}\nonnx_runtime_pin=1.32.0",
+            env!("CARGO_PKG_RUST_VERSION")
+        )
+    );
+    assert_eq!(display.name(), "settings.txt");
+    assert_eq!(
+        display.text(),
+        "theme=high_contrast\nui_language=de-DE\nui_scale_percent=175"
+    );
+}
+
+#[test]
+fn r_nf_6__released_local_preview_masks_identity_and_credential_values() {
+    use tallyline_workflows::api::DiagnosticPrivacy;
+    use tallyline_workflows::api::model::AppSettings;
+
+    let build = BuildInformation::new(
+        Some("v9.8.7"),
+        Some("0123456789abcdef0123456789abcdef01234567"),
+        BuildTarget::WindowsX64,
+    )
+    .unwrap();
+    let privacy = DiagnosticPrivacy::new(&["9.8.7"], &["WiNdOwS", "system"]).unwrap();
+
+    let preview = tallyline_app::api::preview_local_diagnostics(
+        build,
+        AppSettings::default().display_preferences(),
+        &privacy,
+    )
+    .unwrap();
+
+    let [identity, display] = preview.entries() else {
+        panic!("Both preview sections must survive masking");
+    };
+    assert!(identity.text().contains("kind=release\nversion=[redacted]"));
+    assert!(identity.text().contains("target=x86_64-pc-[redacted]-msvc"));
+    assert!(
+        identity
+            .text()
+            .contains("source_commit=0123456789abcdef0123456789abcdef01234567")
+    );
+    assert!(!identity.text().contains("9.8.7"));
+    assert_eq!(
+        display.text(),
+        "theme=[redacted]\nui_language=[redacted]\nui_scale_percent=100"
+    );
+}
+
+#[test]
 fn r_nf_11__partial_or_invalid_release_metadata_is_rejected() {
     for (tag, commit) in [
         (Some("v9.8.7"), None),

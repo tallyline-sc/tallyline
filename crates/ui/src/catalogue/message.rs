@@ -190,6 +190,12 @@ messages! {
     ManualWorking => "manual-working",
 
     MenuHelp => "menu-help",
+    MenuDiagnostics => "menu-diagnostics",
+    MenuDiagnosticsScope => "menu-diagnostics_scope",
+    MenuPreview => "menu-preview",
+    MenuPreviewPending => "menu-preview_pending",
+    MenuPreviewFailed => "menu-preview_failed",
+    MenuAttachmentWarning => "menu-attachment_warning",
     MenuSettings => "menu-settings",
     MenuAbout => "menu-about",
     MenuHome => "menu-home",

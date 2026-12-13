@@ -17,6 +17,19 @@ pub enum Theme {
     HighContrast,
 }
 
+impl Theme {
+    /// Returns the stable settings and diagnostics value.
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::System => "system",
+            Self::Dark => "dark",
+            Self::Light => "light",
+            Self::HighContrast => "high_contrast",
+        }
+    }
+}
+
 /// The desktop language preference, independent of the game's language.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum UiLanguage {
@@ -32,6 +45,16 @@ pub enum UiLanguage {
 impl UiLanguage {
     /// Supported settings in display order.
     pub const ALL: [Self; 3] = [Self::System, Self::English, Self::German];
+
+    /// Returns the saved language tag or the system preference selector.
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::System => "system",
+            Self::English => "en-GB",
+            Self::German => "de-DE",
+        }
+    }
 }
 
 /// Application zoom relative to the operating system's display scale.
@@ -77,6 +100,17 @@ impl UiScale {
     }
 }
 
+/// The three display choices admitted in a local diagnostic preview.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct DisplayPreferences {
+    /// Saved colour theme.
+    pub theme: Theme,
+    /// Saved language selection before resolving the system preference.
+    pub language: UiLanguage,
+    /// Saved application zoom.
+    pub scale: UiScale,
+}
+
 /// User-owned application preferences.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AppSettings {
@@ -110,6 +144,16 @@ impl AppSettings {
             available_release: None,
             dismissed_release: None,
             last_update_attempt: None,
+        }
+    }
+
+    /// Takes an immutable snapshot of the display choices alone.
+    #[must_use]
+    pub const fn display_preferences(&self) -> DisplayPreferences {
+        DisplayPreferences {
+            theme: self.theme,
+            language: self.ui_language,
+            scale: self.ui_scale,
         }
     }
 

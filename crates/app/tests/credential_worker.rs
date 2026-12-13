@@ -102,6 +102,87 @@ fn r_api_4_r_nf_4__failed_durable_save_is_not_published_and_session_choice_is_ex
     worker.finish().unwrap();
 }
 
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_nf_6__local_preview_masks_both_tokens_the_session_key_and_account_on_the_owner() {
+    use tallyline_submission::api::model::ReleaseToken;
+    use tallyline_workflows::api::model::{AppSettings, Theme, UiLanguage};
+
+    struct LocalValidator;
+    impl CredentialValidator for LocalValidator {
+        async fn validate(
+            &self,
+            _: &CredentialValues,
+        ) -> Result<ValidatedAccount, CredentialFailure> {
+            Ok(ValidatedAccount::new("rustc".to_owned()))
+        }
+    }
+
+    let (commands, incoming) = mpsc::sync_channel(1);
+    let (outgoing, events) = mpsc::sync_channel(1);
+    let worker = tallyline_app::api::CredentialWorker::start(
+        || async { Ok(Store) },
+        LocalValidator,
+        Clock,
+        Some(ReleaseToken::new("Onnx_Runtime_Pin".to_owned()).unwrap()),
+        incoming,
+        outgoing,
+        || (),
+    )
+    .unwrap();
+    let timeout = Duration::from_secs(10);
+    assert!(matches!(
+        events.recv_timeout(timeout).unwrap(),
+        BackgroundEvent::CredentialsUpdated { .. }
+    ));
+    let candidate = CredentialCandidate::new(
+        CredentialValues::new("DarK".to_owned(), Some("en-GB".to_owned())).unwrap(),
+        Persistence::Session,
+    );
+    assert!(
+        commands
+            .send(CredentialCommand::Validate(candidate))
+            .is_ok()
+    );
+    assert!(matches!(
+        events.recv_timeout(timeout).unwrap(),
+        BackgroundEvent::CredentialsUpdated {
+            account: AccountState::Validated { .. },
+            failure: None,
+            ..
+        }
+    ));
+
+    let settings =
+        AppSettings::from_persisted(Theme::Dark, true).with_ui_language(UiLanguage::English);
+    assert!(
+        commands
+            .send(CredentialCommand::PreviewDiagnostics(
+                settings.display_preferences()
+            ))
+            .is_ok()
+    );
+    let BackgroundEvent::DiagnosticsPrepared(Ok(preview)) = events.recv_timeout(timeout).unwrap()
+    else {
+        panic!("Preview must not change credential state");
+    };
+    let [build, display] = preview.entries() else {
+        panic!("Expected both masked sections");
+    };
+    assert!(build.text().contains("[redacted]"));
+    assert!(!build.text().contains("onnx_runtime_pin"));
+    assert!(!build.text().contains("rustc"));
+    assert!(!display.text().contains("dark"));
+    assert!(!display.text().contains("en-GB"));
+    assert!(display.text().contains("[redacted]"));
+    assert!(events.try_recv().is_err());
+    drop(commands);
+    worker.finish().unwrap();
+}
+
 struct UncertainStore {
     dirty: bool,
 }
@@ -668,6 +749,19 @@ fn r_sub_2_r_sub_11_r_api_3__restored_account_waits_for_quota_admission_before_p
     )
     .unwrap();
     events.recv_timeout(Duration::from_secs(2)).unwrap();
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+    let display = tallyline_workflows::api::model::AppSettings::default().display_preferences();
+    assert!(
+        commands
+            .send(CredentialCommand::PreviewDiagnostics(display))
+            .is_ok()
+    );
+    assert!(matches!(
+        events.recv_timeout(Duration::from_secs(2)).unwrap(),
+        BackgroundEvent::DiagnosticsPrepared(Err(
+            tallyline_workflows::api::DiagnosticExportFailure::InvalidPrivacy
+        ))
+    ));
     assert_eq!(calls.load(Ordering::SeqCst), 0);
     ready.store(true, Ordering::SeqCst);
     events.recv_timeout(Duration::from_secs(2)).unwrap();

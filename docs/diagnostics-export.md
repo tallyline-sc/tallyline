@@ -1,10 +1,18 @@
 # Diagnostics export foundation
 
-> **Doc type:** Living reference — application and file contracts implemented; desktop composition pending. Last reviewed: 2026-11-03.
+> **Doc type:** Living reference — local desktop preview, application and file contracts. Last reviewed: 2026-12-13.
 
 The #94 foundation prepares support evidence through the public Workflows application boundary before permitting a write. `DiagnosticInput` admits only four named sections: compiled version information, selected non-credential preferences, connection-test metadata and application-log tails. A raw input and the privacy context have redacted debug representations. No raw capture, arbitrary filename or `Game.log` section exists in this contract. Callers must collect only these permitted sources; this boundary does not authorise copying raw HTTP bodies or game logs into an application-log section.
 
 `DiagnosticExportApplication::prepare` masks the supplied source snapshot and returns immutable entries named `build.txt`, `settings.txt`, `connection.txt` and `logs.txt`, in that order when present. The caller can list every included entry and inspect its exact masked text before saving. The public-attachment acknowledgement consumes that preview to produce `ConfirmedDiagnosticExport`; the sink receives only those frozen entries and cannot recollect different source data through this port. A failed sink write is returned without an automatic retry or a successful-export claim.
+
+## Desktop preview
+
+**Help → Diagnostics** opens a local view. A separate action sends just the three typed display choices to the existing credential worker. It combines them with the validated compiled build kind, product, version, compiler version, target, required ONNX Runtime pin and any release source commit. This does not load a model or read a library, report the running OS version or contact a service. Theme and language keys use the same encodings as the settings file.
+
+The worker derives privacy rules from the active account and its available credentials, the installation token and the OS login hint (`USERNAME` on Windows or `USER` on Linux) if supplied. An environment hint cannot authenticate the OS account. Neither source section accepts free-form identity data, paths, command arguments, a settings document, HTTP data, captures or log text. An invalid privacy input, rejected account or remembered identity without access to its validated values blocks the preview. No secret store lookup, validation or change of sending authority is triggered by the command.
+
+Only one request can be outstanding. Results arrive without opening a window. An update of credentials or any of the three display choices discards the prior text and invalidates a pending reply. The preview consists of two read-only documents with fixed filenames. A live message announces the warning about public attachments without reading either document. This view has no desktop save or publish action.
 
 ## Privacy and resource bounds
 
@@ -28,4 +36,4 @@ Outside-in contracts exercise a DEBUG-style submit/VLM log, known credentials an
 
 Corrected 2026-11-03: the masking fixture uses an explicit low-entropy synthetic credential marker. The pinned gitleaks 8.30.1 generic-key rule detected its earlier constructed marker in commit `1a70a40766669fe1df71a85f4198d8f6a916e141`, `crates/workflows/tests/diagnostics.rs:62`. The root `.gitleaksignore` contains only that commit/file/rule/line fingerprint so the unchanged reachable history remains scannable without rewriting it. The fixture supplies the marker directly to the privacy context and constructed log, then asserts its removal through an in-memory sink; it neither reads nor sends a real credential. No path, rule, entropy threshold or future commit is exempted. The pinned [fingerprint implementation](https://github.com/gitleaks/gitleaks/blob/v8.30.1/detect/detect.go) compares all four fields; the [ignore-file documentation](https://github.com/gitleaks/gitleaks/blob/v8.30.1/README.md#gitleaksignore) describes the mechanism. A private isolated nearby-marker control still fails the unchanged rule.
 
-The desktop Diagnostics view, actual connection-test worker, complete allowlisted version/settings collector, bounded rotating tracing writer, context propagation and optional confirmed redacted-image export are still required before #94 is complete. No new desktop command is enabled by this foundation, and no native visual or real-provider acceptance is claimed (R-NF-6, R-UI-15, R-DOC-2).
+The [desktop tests](../crates/ui/tests/shell_layout/diagnostics.rs) cover both bundled languages, keyboard focus, read-only documents, invalidation and recovery. The [credential worker tests](../crates/app/tests/credential_worker.rs) use synthetic credentials, offline validation and no native provider. The connection-test worker, operating-system version collector, desktop save flow, bounded rotating tracing writer, context propagation and optional confirmed redacted-image export are still required before #94 is complete. Native usability and real-provider acceptance remain open (R-NF-6, R-UI-15, R-DOC-2).

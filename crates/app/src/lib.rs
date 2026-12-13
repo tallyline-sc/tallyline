@@ -25,6 +25,7 @@ mod build_info;
 mod build_entry;
 
 mod dependency_diagnostics;
+mod diagnostics;
 mod http_client;
 mod http_driver;
 mod http_protocol;

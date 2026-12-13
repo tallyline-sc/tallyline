@@ -13,7 +13,8 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 use tallyline_shared_kernel::api::Clock;
 use tallyline_submission::api::model::{
-    CredentialFailure, Persistence, ReleaseToken, SavedCredentials, StorageFailure,
+    CredentialCandidate, CredentialFailure, Persistence, ReleaseToken, SavedCredentials,
+    StorageFailure,
 };
 use tallyline_submission::api::{CredentialApplication, CredentialValidator, SecretStore};
 use tallyline_ui::api::model::{BackgroundEvent, CredentialCommand};
@@ -184,43 +185,30 @@ impl CredentialWorker {
                             };
                             deliver(&outgoing, session.event(failure), &wake, &stopping)?;
                         }
-                        match incoming.try_recv() {
-                            Ok(command) => {
-                                let Some(failure) = runtime
-                                    .block_on(interruptible(session.process(command), &stopping))
-                                else {
-                                    break;
-                                };
-                                session.reconcile |= failure
-                                    == Some(CredentialFailure::Storage(
-                                        StorageFailure::OutcomeUnknown,
-                                    ));
-                                deliver(&outgoing, session.event(failure), &wake, &stopping)?;
-                                continue;
-                            }
-                            Err(std::sync::mpsc::TryRecvError::Disconnected) => break,
-                            Err(std::sync::mpsc::TryRecvError::Empty) => {}
-                        }
-                        if let Some(queue) = &mut queue {
-                            queue.poll(
-                                &session.application,
-                                session.token.as_ref(),
-                                session.clock.now(),
-                            )?;
-                        }
-                        let command = match incoming.recv_timeout(CONTROL_POLL) {
+                        let command = match incoming.try_recv() {
                             Ok(command) => command,
-                            Err(RecvTimeoutError::Timeout) => continue,
-                            Err(RecvTimeoutError::Disconnected) => break,
+                            Err(std::sync::mpsc::TryRecvError::Disconnected) => break,
+                            Err(std::sync::mpsc::TryRecvError::Empty) => {
+                                if let Some(queue) = &mut queue {
+                                    queue.poll(
+                                        &session.application,
+                                        session.token.as_ref(),
+                                        session.clock.now(),
+                                    )?;
+                                }
+                                match incoming.recv_timeout(CONTROL_POLL) {
+                                    Ok(command) => command,
+                                    Err(RecvTimeoutError::Timeout) => continue,
+                                    Err(RecvTimeoutError::Disconnected) => break,
+                                }
+                            }
                         };
-                        let Some(failure) =
+                        let Some(event) =
                             runtime.block_on(interruptible(session.process(command), &stopping))
                         else {
                             break;
                         };
-                        session.reconcile |= failure
-                            == Some(CredentialFailure::Storage(StorageFailure::OutcomeUnknown));
-                        deliver(&outgoing, session.event(failure), &wake, &stopping)?;
+                        deliver(&outgoing, event, &wake, &stopping)?;
                     }
                     Ok(())
                 })();
@@ -327,19 +315,35 @@ impl<S: SecretStore, V: CredentialValidator, C: Clock> Session<S, V, C> {
             failure
         }
     }
-    async fn process(&mut self, command: CredentialCommand) -> Option<CredentialFailure> {
-        let candidate = match command {
-            CredentialCommand::ConfirmFallback => {
-                if !self.fallback_available || self.reconcile {
-                    return Some(CredentialFailure::Storage(StorageFailure::Unavailable));
-                }
-                let fallback = self.fallback.take()?;
-                self.store = Ok(fallback);
-                self.fallback_available = false;
-                return self.restore().await;
+    async fn process(&mut self, command: CredentialCommand) -> BackgroundEvent {
+        let failure = match command {
+            CredentialCommand::PreviewDiagnostics(settings) => {
+                return BackgroundEvent::DiagnosticsPrepared(crate::diagnostics::session_preview(
+                    settings,
+                    &self.application,
+                    self.token.as_ref(),
+                ));
             }
-            CredentialCommand::Validate(candidate) => candidate,
+            CredentialCommand::ConfirmFallback => {
+                if self.fallback_available
+                    && !self.reconcile
+                    && let Some(fallback) = self.fallback.take()
+                {
+                    self.store = Ok(fallback);
+                    self.fallback_available = false;
+                    self.restore().await
+                } else {
+                    Some(CredentialFailure::Storage(StorageFailure::Unavailable))
+                }
+            }
+            CredentialCommand::Validate(candidate) => self.validate(candidate).await,
         };
+        self.reconcile |=
+            failure == Some(CredentialFailure::Storage(StorageFailure::OutcomeUnknown));
+        self.event(failure)
+    }
+
+    async fn validate(&mut self, candidate: CredentialCandidate) -> Option<CredentialFailure> {
         if self.reconcile && candidate.persistence() == Persistence::Durable {
             let loaded = match &mut self.store {
                 Ok(store) => store.load().await.map(|_| ()),

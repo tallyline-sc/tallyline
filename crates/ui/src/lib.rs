@@ -15,6 +15,7 @@ mod fonts;
 mod gallery_controls;
 
 mod control_focus;
+mod diagnostics;
 mod shell;
 mod shell_content;
 mod shell_metrics;

@@ -9,20 +9,9 @@ use tallyline_workflows::api::model::{UiLanguage, UiScale};
 
 pub(crate) const INTRODUCED_IN: u64 = 7;
 
-pub(crate) fn language_key(language: UiLanguage) -> &'static str {
-    match language {
-        UiLanguage::System => "system",
-        UiLanguage::English => "en-GB",
-        UiLanguage::German => "de-DE",
-    }
-}
-
 pub(crate) fn migrate(document: &mut Value) {
     if let Some(app) = document.get_mut("app").and_then(Value::as_object_mut) {
-        app.insert(
-            "ui_language".to_owned(),
-            json!(language_key(UiLanguage::default())),
-        );
+        app.insert("ui_language".to_owned(), json!(UiLanguage::default().key()));
         app.insert(
             "ui_scale_percent".to_owned(),
             json!(UiScale::default().percent()),
@@ -48,7 +37,7 @@ fn load_language(value: Option<&Value>, errors: &mut Vec<SettingsIssue>) -> UiLa
     if let Some(tag) = value.and_then(Value::as_str)
         && let Some(language) = UiLanguage::ALL
             .into_iter()
-            .find(|&choice| language_key(choice) == tag)
+            .find(|choice| choice.key() == tag)
     {
         return language;
     }
@@ -58,7 +47,7 @@ fn load_language(value: Option<&Value>, errors: &mut Vec<SettingsIssue>) -> UiLa
             None => "missing".to_owned(),
             Some(_) => "invalid language".to_owned(),
         },
-        default: language_key(UiLanguage::default()),
+        default: UiLanguage::default().key(),
     });
     UiLanguage::default()
 }

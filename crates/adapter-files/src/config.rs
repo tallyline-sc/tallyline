@@ -277,12 +277,6 @@ fn app_document(settings: &AppSettings) -> io::Result<serde_json::Value> {
                 "release-check time exceeds the settings range",
             )
         })?;
-    let theme = match settings.theme() {
-        Theme::System => "system",
-        Theme::Dark => "dark",
-        Theme::Light => "light",
-        Theme::HighContrast => "high_contrast",
-    };
     let mode = settings.submission_mode_override().map(|mode| match mode {
         tallyline_shared_kernel::api::model::SubmissionMode::DryRun => "dry_run",
         tallyline_shared_kernel::api::model::SubmissionMode::Production => "production",
@@ -292,8 +286,8 @@ fn app_document(settings: &AppSettings) -> io::Result<serde_json::Value> {
         "observation_age_ms": settings.observation_age().maximum().as_millis(),
         "stock_percent": settings.stock_settings().tolerance().percent().get(),
         "stock_minimum": settings.stock_settings().tolerance().minimum().to_string(),
-        "theme": theme,
-        "ui_language": crate::ui_config::language_key(settings.ui_language()),
+        "theme": settings.theme().key(),
+        "ui_language": settings.ui_language().key(),
         "ui_scale_percent": settings.ui_scale().percent(),
         "onboarding_complete": settings.onboarding_complete(),
         "update_checks": settings.update_checks() == UpdateChecks::Enabled,

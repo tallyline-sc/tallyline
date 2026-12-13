@@ -1,4 +1,10 @@
 menu-help = Hilfe
+menu-diagnostics = Diagnose
+menu-diagnostics_scope = Prüfe die Buildangaben, das Farbschema, die Sprache und den Zoom. Die Zielplattform und die erforderliche Version von ONNX Runtime beziehen sich auf den Build. Es findet kein Verbindungstest statt.
+menu-preview = Lokale Diagnose anzeigen
+menu-preview_pending = Die Vorschau wird vorbereitet…
+menu-preview_failed = Die Vorschau ist nicht verfügbar. Prüfe deine Einstellungen und versuche es erneut.
+menu-attachment_warning = Anhänge eines öffentlichen Issues sind für alle sichtbar. Prüfe beide Dateien vor dem Teilen. Es wurde nichts gespeichert oder gesendet.
 menu-settings = Einstellungen
 menu-about = Über Tallyline
 menu-home = Start

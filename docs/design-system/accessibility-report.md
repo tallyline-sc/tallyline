@@ -6,6 +6,8 @@
 
 ## Current desktop checks
 
+- **Local diagnostics.** The [Help menu tests](../../crates/ui/tests/shell_layout/diagnostics.rs) open the page with the keyboard in both bundled languages at 800 × 640. Focus reaches the preview action. Tab moves into the read-only documents identified by filename. The public-attachment warning and failure message are separate from the document contents. No native screen-reader result is claimed.
+
 Corrected 2026-12-12. The Tallyline floors are 4.5:1 for text, 7:1 for High contrast text and 3:1 for state indicators, focus rings and other meaningful non-text marks. Preserve higher declared ratios wherever they apply. Thresholds use the full ratio before rounding. See the [interaction review](review.md) for the application of these criteria to desktop software.
 
 Run `cargo test --locked -p tallyline-ui --test design_system`. The [Rust checks](../../crates/ui/tests/design_system.rs) use [resolved egui colours](../../crates/egui/src/tokens.rs) and the [declared matrix](../../ui/design-tokens/pairings.json). They compare the DTCG source against 99 colours in each theme and evaluate sRGB relative luminance, with the specified backdrop for translucent scrims.

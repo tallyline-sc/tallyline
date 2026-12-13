@@ -193,6 +193,7 @@ fn next_snapshot(
             | BackgroundEvent::Failure(_)
             | BackgroundEvent::SettingsLoaded(_)
             | BackgroundEvent::LicencesLoaded(_)
+            | BackgroundEvent::DiagnosticsPrepared(_)
             | BackgroundEvent::CredentialsUpdated { .. }
             | BackgroundEvent::SubmissionUpdated(_)
             | BackgroundEvent::LicencesUnavailable) => {
@@ -591,6 +592,7 @@ fn r_api_3__non_json_metadata_uses_the_injected_observation_time_without_replaci
             | BackgroundEvent::Failure(_)
             | BackgroundEvent::SettingsLoaded(_)
             | BackgroundEvent::LicencesLoaded(_)
+            | BackgroundEvent::DiagnosticsPrepared(_)
             | BackgroundEvent::CredentialsUpdated { .. }
             | BackgroundEvent::SubmissionUpdated(_)
             | BackgroundEvent::LicencesUnavailable) => panic!("unexpected event: {other:?}"),

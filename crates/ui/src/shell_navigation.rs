@@ -58,6 +58,7 @@ pub(crate) fn show(
                         View::Manual => state.show_manual(),
                         View::Queue => state.show_submission_queue(),
                         View::Settings => state.show_settings(),
+                        View::Diagnostics => state.show_diagnostics(),
                         View::Onboarding => state.return_to_setup(),
                     }
                 }
@@ -81,6 +82,17 @@ pub(crate) fn show(
                 let restore_focus =
                     menu.is_open() && ui.input(|input| input.key_pressed(egui::Key::Escape));
                 menu.show(|ui| {
+                    let diagnostics = ui
+                        .push_id(Message::MenuDiagnostics, |ui| {
+                            ui.button(tallyline_egui::button_text(
+                                catalogue.label(Message::MenuDiagnostics),
+                            ))
+                        })
+                        .inner;
+                    if diagnostics.clicked() {
+                        state.show_diagnostics();
+                        ui.close();
+                    }
                     if ui
                         .button(tallyline_egui::button_text(
                             catalogue.label(Message::MenuAbout),

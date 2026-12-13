@@ -73,6 +73,9 @@ pub struct OcrRuntime {
 }
 
 impl OcrRuntime {
+    /// Expected version of the verified sibling library, available before loading it.
+    pub const PINNED_VERSION: &'static str = "1.32.0";
+
     /// Checks startup, sibling library identity, host policy and mapped modules before the environment.
     /// The composition root owns one non-clone token and passes it exclusively to this loader.
     ///
@@ -116,7 +119,7 @@ impl OcrRuntime {
     /// Returns the accepted runtime release identity checked before native loading.
     #[must_use]
     pub const fn version(&self) -> &'static str {
-        "1.32.0"
+        Self::PINNED_VERSION
     }
 }
 

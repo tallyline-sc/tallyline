@@ -18,6 +18,8 @@ pub enum CredentialCommand {
     ConfirmFallback,
     /// Validate and explicitly accept the selected lifetime.
     Validate(CredentialCandidate),
+    /// Mask a frozen display selection on the owner of the current credential session.
+    PreviewDiagnostics(tallyline_workflows::api::model::DisplayPreferences),
 }
 
 /// Short-lived input and safe credential worker results.
@@ -88,6 +90,21 @@ impl CredentialSetup {
             Err(failure) => self.failure = Some(failure),
         }
     }
+    pub(crate) fn can_preview(&self) -> bool {
+        self.phase == SetupPhase::Ready
+            && matches!(
+                self.pending,
+                None | Some(CredentialCommand::PreviewDiagnostics(_))
+            )
+    }
+
+    pub(crate) fn request_preview(
+        &mut self,
+        display: tallyline_workflows::api::model::DisplayPreferences,
+    ) {
+        self.pending = Some(CredentialCommand::PreviewDiagnostics(display));
+    }
+
     /// Drains the bounded command for the app-owned worker.
     pub fn take_command(&mut self) -> Option<CredentialCommand> {
         self.pending.take()

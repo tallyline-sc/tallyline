@@ -72,6 +72,7 @@ pub(crate) fn show(
             View::Manual => crate::manual_views::show_manual_editor(ui, state, catalogue),
             View::Reference => crate::reference_views::show_browser_contents(ui, state, catalogue),
             View::Home => home(ui, state, catalogue),
+            View::Diagnostics => crate::diagnostics::show(ui, state, catalogue),
             View::Settings => {
                 let theme =
                     crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());

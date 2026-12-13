@@ -23,6 +23,7 @@ pub use crate::build_info::compiled_build_information;
 pub use crate::build_entry::enter_application;
 
 pub use crate::dependency_diagnostics::DependencyDiagnostics;
+pub use crate::diagnostics::preview_local_diagnostics;
 pub use crate::http_client::HttpClient;
 pub use crate::http_driver::HttpDriver;
 pub use crate::http_protocol::HttpBackend;

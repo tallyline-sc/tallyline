@@ -195,9 +195,14 @@ Corrected 2026-11-03: SQLite schema 9 retains private-copy integrity and account
 
 Open **Manual Report** and resume a Draft to use these controls, including offline reference state. The view uses the currently accepted credential account; another account never inherits its displayed requirement. Headless critical editor flows and real worker/storage restart paths are tested; no native visual acceptance is claimed. Attachment readiness checks do not complete the remaining Report release, observation-age, queue or sending rules; numeric review has its own gate.
 
-## Diagnostics verification status
+## Preview local diagnostics
 
-Diagnostics support exports are still being implemented. [The implementation record](../diagnostics-export.md) describes the tested masked-preview/file foundations; they do not yet expose an export action in this desktop checkpoint.
+Choose **Help → Diagnostics → Preview local diagnostics**. Wait for the app to finish loading settings and account state. The preview runs locally. It never tests a connection, loads an OCR model or writes a file.
+
+- **build.txt** lists the build kind, app and compiler versions, compilation target, required ONNX Runtime version and, for a release, the source commit. The target describes the build. It cannot tell you the installed operating system version or which library has loaded.
+- **settings.txt** lists the saved theme, interface language preference and zoom percentage. The value `system` means the app follows the operating system.
+
+Use Tab to reach each read-only document. Review both before sharing anything. Files attached to public issues are visible to everyone. The app masks matching private values. It discards the preview if the account is refreshed or the display settings change. If a stored account is waiting for validation, check its status and request a new preview when it is ready. The desktop cannot yet save the [support export](../diagnostics-export.md).
 
 ## Distribution verification status
 

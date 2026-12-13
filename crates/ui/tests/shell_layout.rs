@@ -127,6 +127,9 @@ mod age;
 #[path = "shell_layout/home.rs"]
 mod home;
 
+#[path = "shell_layout/diagnostics.rs"]
+mod diagnostics;
+
 #[path = "shell_layout/keyboard.rs"]
 mod keyboard;
 

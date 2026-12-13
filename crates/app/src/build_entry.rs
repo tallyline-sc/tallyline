@@ -3,7 +3,7 @@
 
 //! Headless identity dispatch before the native bootstrap port.
 
-use crate::api::model::{BuildInformation, BuildInformationError, BuildKind};
+use crate::api::model::{BuildInformation, BuildInformationError};
 use std::ffi::OsString;
 use std::io::{self, Write};
 use std::process::ExitCode;
@@ -28,10 +28,7 @@ pub fn enter_application(
     let query = information_requested(arguments)?;
     let information = information?;
     if query {
-        let kind = match information.kind() {
-            BuildKind::Development => "development",
-            BuildKind::Release => "release",
-        };
+        let kind = information.kind().label();
         let tag = json_option(information.release_tag());
         let commit = json_option(information.source_commit());
         let rustc = env!("TALLYLINE_RUSTC_VERSION");

@@ -25,11 +25,20 @@ pub enum View {
     Queue,
     /// Application preferences.
     Settings,
+    /// User-requested local support preview.
+    Diagnostics,
 }
 
 /// A worker result that never requests a dialog or window command.
 #[derive(Debug)]
 pub enum BackgroundEvent {
+    /// Closed result for an explicitly requested local diagnostic preview.
+    DiagnosticsPrepared(
+        Result<
+            tallyline_workflows::api::DiagnosticPreview,
+            tallyline_workflows::api::DiagnosticExportFailure,
+        >,
+    ),
     /// Committed queue state and passive feedback from the session owner.
     SubmissionUpdated(Box<crate::api::model::SubmissionUpdate>),
     /// Source-scale selected region delivered only for the exact current Report version.
@@ -151,6 +160,7 @@ pub enum BackgroundEvent {
 pub struct ShellState {
     pub(crate) submission: crate::submission_controls::SubmissionControlState,
     credentials: crate::credentials::CredentialSetup,
+    pub(crate) diagnostics: crate::diagnostics::Diagnostics,
     pub(crate) stock_settings_editor: crate::stock_settings::StockSettingsEditor,
     view: View,
     manual: crate::manual_editor::ManualEditor,
@@ -242,6 +252,7 @@ impl ShellState {
     /// Applies a worker result without changing the view or window state.
     pub fn receive(&mut self, event: BackgroundEvent) {
         match event {
+            BackgroundEvent::DiagnosticsPrepared(result) => self.diagnostics.receive(result),
             BackgroundEvent::SubmissionUpdated(mut update) => {
                 self.submission.background_feedback = update.background_feedback;
                 self.submission.queue.received(update.jobs);
@@ -322,6 +333,7 @@ impl ShellState {
                 available_token,
                 fallback_available,
             } => {
+                self.diagnostics.invalidate();
                 self.submission.queue.received_lifecycle_account(None);
                 self.submission
                     .accounts
@@ -399,6 +411,9 @@ impl ShellState {
             }
             BackgroundEvent::LicencesUnavailable => self.dialogs.set_licences(None),
             BackgroundEvent::SettingsLoaded(settings) => {
+                if settings.display_preferences() != self.settings.display_preferences() {
+                    self.diagnostics.invalidate();
+                }
                 if self.view == View::Onboarding && settings.onboarding_complete() {
                     self.view = View::Home;
                 }
@@ -452,6 +467,11 @@ impl ShellState {
         } else {
             View::Onboarding
         };
+    }
+
+    pub(crate) fn show_diagnostics(&mut self) {
+        self.view = View::Diagnostics;
+        self.diagnostics.enter();
     }
 
     /// Opens preferences after a user action.

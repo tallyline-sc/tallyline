@@ -136,12 +136,22 @@ impl eframe::App for DesktopShell {
             }
         }
         if let Some(command) = self.state.credentials_mut().take_command() {
+            let preview = matches!(
+                command,
+                crate::api::model::CredentialCommand::PreviewDiagnostics(_)
+            );
             let sent = self
                 .credential_commands
                 .as_ref()
                 .is_some_and(|sender| sender.try_send(command).is_ok());
             if !sent {
-                self.state.credentials_mut().failed_delivery();
+                if preview {
+                    self.state.diagnostics.receive(Err(
+                        tallyline_workflows::api::DiagnosticExportFailure::SourceUnavailable,
+                    ));
+                } else {
+                    self.state.credentials_mut().failed_delivery();
+                }
             }
         }
         if let Some(command) = self.state.take_submission_command() {
