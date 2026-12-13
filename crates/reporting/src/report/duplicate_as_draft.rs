@@ -7,22 +7,38 @@ use super::{InvalidReport, Report, ReportId, ReportRow};
 use crate::api::AttachmentEdit;
 use crate::api::model::ReportState;
 use std::collections::BTreeSet;
-use tallyline_shared_kernel::api::model::RowId;
+use tallyline_shared_kernel::api::model::{RowId, SubmissionMode};
 
 impl Report {
     /// Copies an eligible immutable origin into a separate unreviewed Draft.
+    /// A withdrawn origin needs confirmed removal of every original production row.
     ///
     /// # Errors
     /// Refuses another source phase or a reused or missing identity.
     pub fn duplicate_as_draft(&self, id: ReportId) -> Result<Self, InvalidReport> {
-        if !matches!(
-            self.state(),
-            ReportState::OutcomeUnknown | ReportState::Rejected
-        ) {
+        let eligible = match self.state() {
+            ReportState::OutcomeUnknown | ReportState::Rejected => true,
+            ReportState::Withdrawn => {
+                self.release_binding()
+                    .is_some_and(|binding| binding.mode() == SubmissionMode::Production)
+                    && self
+                        .entered_row_ids()
+                        .eq(self.withdrawn_rows().iter().copied())
+            }
+            ReportState::Draft
+            | ReportState::Released
+            | ReportState::Queued
+            | ReportState::WaitingForCooldown(_)
+            | ReportState::Submitted
+            | ReportState::PartiallyAccepted
+            | ReportState::Discarded => false,
+        };
+        if !eligible {
             return Err(InvalidReport);
         }
         self.copied_draft(id, self.rows())
     }
+
     /// Copies the workflow-selected resolved not-accepted subset into a separate unreviewed Draft.
     ///
     /// # Errors

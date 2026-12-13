@@ -179,11 +179,16 @@ fn r_sub_4_r_nf_11__inconsistent_removals_refuse_new_claims_and_retained_history
 
     for tamper in [
         "UPDATE reports SET payload=json_remove(payload,'$.lifecycle.withdrawn_rows')",
+        "UPDATE reports SET payload=json_set(payload,'$.lifecycle.release.mode','dry_run')",
+        "UPDATE reports SET payload=json_set(payload,'$.lifecycle.release.account','another')",
+        "UPDATE reports SET payload=json_set(payload,'$.game_version','other')",
+        "UPDATE reports SET payload=json_set(payload,'$.rows[0].price','123.47')",
+        "UPDATE reports SET phase='withdrawn', payload=json_set(payload,'$.lifecycle.state','withdrawn')",
         "UPDATE reports SET payload=json_insert(payload,'$.lifecycle.withdrawn_rows[#]',?1)",
         "UPDATE reports SET payload=json_set(payload,'$.lifecycle.withdrawn_rows[0]',?1)",
         "DELETE FROM submission_withdrawals",
     ] {
-        let directory = tempfile::tempdir_in(std::env::temp_dir()).unwrap();
+        let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
         let path = directory.path().join("mismatch.db");
         let mut origin = withdrawal_origin::accepted(&path);
         let revision = remove_first(&mut origin);
@@ -218,4 +223,39 @@ fn r_sub_4_r_nf_11__inconsistent_removals_refuse_new_claims_and_retained_history
             "{tamper}"
         );
     }
+}
+
+#[test]
+fn refreshed_deviation_preserves_withdrawal_of_unchanged_values() {
+    use tallyline_adapter_storage::api::SqliteReferenceCache;
+    use tallyline_reporting::api::ReportHistoryRepository;
+    use tallyline_reporting::api::model::Deviation;
+
+    let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let path = directory.path().join("deviation.db");
+    let mut origin = withdrawal_origin::accepted(&path);
+    let id = origin.report.id();
+    let row = &origin.report.rows()[0];
+    assert_ne!(row.price_deviation(), Some(Deviation::NoReference));
+    drop(origin.store);
+    let database = rusqlite::Connection::open(&path).unwrap();
+    assert_eq!(
+        database.execute(
+            "UPDATE reports SET version=version+1, payload=json_set(payload,'$.rows[0].price_decision.deviation','no-reference')",
+            [],
+        ).unwrap(),
+        1,
+    );
+    drop(database);
+    origin.store = SqliteReferenceCache::open(&path).unwrap();
+    let refreshed = origin.store.retained_report(id).unwrap().unwrap();
+    assert_eq!(
+        refreshed.rows()[0].price_deviation(),
+        Some(Deviation::NoReference)
+    );
+    assert_eq!(refreshed.rows()[0].price(), row.price());
+    super::withdraw(&mut origin, 0, Timestamp::from_seconds(1007));
+    let after = origin.store.retained_report(id).unwrap().unwrap();
+    assert_eq!(after.rows(), refreshed.rows());
+    assert_eq!(after.withdrawn_rows(), &[refreshed.rows()[0].id()]);
 }

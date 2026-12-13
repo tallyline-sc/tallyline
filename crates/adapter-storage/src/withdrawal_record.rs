@@ -46,8 +46,9 @@ pub(crate) fn append_service_fences(
         "SELECT job_id FROM submission_withdrawals WHERE service_hold=1 ORDER BY job_id",
     )?;
     for job in held {
-        let source = crate::lifecycle_source::load(connection, job)?;
-        let ledger = load(connection, &source)?.ok_or(SubmissionRepositoryError::Invalid)?;
+        let (source, released) = crate::lifecycle_source::load_with_release(connection, job)?;
+        let ledger =
+            load(connection, &source, &released)?.ok_or(SubmissionRepositoryError::Invalid)?;
         fences.extend(ledger.service_fences());
     }
     Ok(())
@@ -72,8 +73,8 @@ pub(crate) fn verify_report(
     if let Some(job) = report.release_binding().and_then(ReportReleaseBinding::job)
         && exists(connection, job)?
     {
-        let source = crate::lifecycle_source::load(connection, job)?;
-        return checked_ledger(connection, &source, report).map(|_| ());
+        let (source, released) = crate::lifecycle_source::load_with_release(connection, job)?;
+        return checked_ledger(connection, &source, &released, report).map(|_| ());
     }
     if !report.withdrawn_rows().is_empty() {
         return Err(SubmissionRepositoryError::Invalid);
@@ -84,28 +85,33 @@ pub(crate) fn verify_report(
 pub(crate) fn load(
     connection: &Connection,
     source: &SubmissionLifecycle,
+    released: &Report,
 ) -> Result<Option<SubmissionWithdrawal>, SubmissionRepositoryError> {
-    load_with_report(connection, source).map(|(_, ledger)| ledger)
+    load_with_report(connection, source, released).map(|(_, ledger)| ledger)
 }
 
 pub(crate) fn load_with_report(
     connection: &Connection,
     source: &SubmissionLifecycle,
+    released: &Report,
 ) -> Result<(Report, Option<SubmissionWithdrawal>), SubmissionRepositoryError> {
     let report =
         crate::queue::report_document(connection, source.source().request().header().report)?
             .ok_or(SubmissionRepositoryError::Invalid)?;
-    let ledger = checked_ledger(connection, source, &report)?;
+    let ledger = checked_ledger(connection, source, released, &report)?;
     Ok((report, ledger))
 }
 
 fn checked_ledger(
     connection: &Connection,
     source: &SubmissionLifecycle,
+    released: &Report,
     report: &Report,
 ) -> Result<Option<SubmissionWithdrawal>, SubmissionRepositoryError> {
-    if report.id() != source.source().request().header().report
-        || report.release_binding().and_then(ReportReleaseBinding::job) != Some(source.job())
+    if !crate::queue::same_release(report, released)
+        || tallyline_workflows::api::apply_submission_delivery(report, source.source())
+            .map_err(invalid)?
+            .is_none_or(|expected| expected.state() != report)
     {
         return Err(SubmissionRepositoryError::Invalid);
     }
@@ -178,9 +184,9 @@ pub(crate) fn clearances(
 ) -> Result<Vec<WithdrawalClearance>, SubmissionRepositoryError> {
     let mut values = Vec::new();
     for job in jobs(connection)? {
-        let source = crate::lifecycle_source::load(connection, job)?;
+        let (source, released) = crate::lifecycle_source::load_with_release(connection, job)?;
         values.extend(
-            load(connection, &source)?
+            load(connection, &source, &released)?
                 .ok_or(SubmissionRepositoryError::Invalid)?
                 .clearances(),
         );

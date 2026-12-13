@@ -90,7 +90,8 @@ impl SubmissionLifecycleStore for SqliteReferenceCache {
             {
                 break;
             }
-            let source = crate::lifecycle_source::load(&transaction, expected.id())?;
+            let (source, released) =
+                crate::lifecycle_source::load_with_release(&transaction, expected.id())?;
             if source.source() != *expected {
                 return Err(SubmissionRepositoryError::Conflict);
             }
@@ -98,7 +99,7 @@ impl SubmissionLifecycleStore for SqliteReferenceCache {
             let expected_revision = stored.as_ref().map(SubmissionLifecycle::revision);
             let lifecycle = stored.unwrap_or(source);
             let withdrawals = if crate::withdrawal_record::exists(&transaction, expected.id())? {
-                crate::withdrawal_record::load(&transaction, &lifecycle)?
+                crate::withdrawal_record::load(&transaction, &lifecycle, &released)?
             } else {
                 None
             };

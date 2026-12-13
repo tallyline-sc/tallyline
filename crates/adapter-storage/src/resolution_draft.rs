@@ -66,12 +66,7 @@ fn copy_source(
                 JobPhase::PartiallyAccepted,
                 ReportState::PartiallyAccepted | ReportState::Withdrawn
             )
-    ) || report.release_binding() != released.release_binding()
-        || report.attachment() != released.attachment()
-        || report.key() != released.key()
-        || report.game_version() != released.game_version()
-        || report.observed_at() != released.observed_at()
-        || report.faction_affinity() != released.faction_affinity()
+    ) || !crate::queue::same_release(&report, &released)
         || report.rows() != released.rows()
     {
         return Err(SubmissionRepositoryError::Invalid);

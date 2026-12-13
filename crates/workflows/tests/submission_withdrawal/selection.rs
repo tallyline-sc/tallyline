@@ -60,6 +60,7 @@ fn r_sub_4_r_sub_9_r_sub_11_r_nf_11__selected_copy_after_withdrawal_survives_res
     );
     assert!(store.drafts().expect("after refusals").is_empty());
     let unallocated = tallyline_shared_kernel::api::model::ReportId(901);
+    assert!(source.duplicate_as_draft(unallocated).is_err());
     for action in [
         SubmissionResolutionAction::RowsDuplicated {
             report: unallocated,

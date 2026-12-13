@@ -364,6 +364,13 @@ impl Report {
     pub fn rows(&self) -> &[ReportRow] {
         &self.rows
     }
+
+    fn entered_row_ids(&self) -> impl Iterator<Item = RowId> + '_ {
+        self.rows()
+            .iter()
+            .filter(|row| row.entered())
+            .map(ReportRow::id)
+    }
 }
 
 /// Persistence-only state of one manual Report.

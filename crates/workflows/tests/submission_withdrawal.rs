@@ -34,6 +34,34 @@ impl tallyline_shared_kernel::api::Clock for Clock {
     }
 }
 
+fn withdraw(origin: &mut withdrawal_origin::Origin, index: usize, at: Timestamp) {
+    let receipt = &origin.receipts[index];
+    let withdrawal_revision = origin
+        .store
+        .load_withdrawal(origin.job.id())
+        .expect("read the previous removal")
+        .map(|ledger| ledger.revision());
+    let claim = origin
+        .store
+        .claim_withdrawal(
+            &origin.job,
+            WithdrawalSelection {
+                row: receipt.row(),
+                lifecycle_revision: origin.lifecycle.revision(),
+                withdrawal_revision,
+            },
+            at,
+        )
+        .expect("claim the selected row");
+    let removed = WithdrawalResponse::try_removed(claim, receipt.id(), at)
+        .expect("match the removal to its receipt")
+        .complete(&Clock(at));
+    origin
+        .store
+        .commit_withdrawal(&removed)
+        .expect("commit the removal");
+}
+
 #[test]
 #[expect(
     non_snake_case,
@@ -301,7 +329,7 @@ fn r_sub_4_r_sub_10_r_nf_11__only_the_last_confirmed_accepted_row_withdraws_the_
     use tallyline_reporting::api::model::ReportState;
     use tallyline_submission::api::model::LifecycleRefresh;
     use tallyline_workflows::api::{EventOutbox, OutboxKind, SubmissionLifecycleStore};
-    let directory = tempfile::tempdir_in(std::env::temp_dir()).unwrap();
+    let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
     let withdrawal_origin::Origin {
         mut store,
         job,
@@ -378,11 +406,95 @@ fn r_sub_4_r_sub_10_r_nf_11__only_the_last_confirmed_accepted_row_withdraws_the_
     non_snake_case,
     reason = "Requirement tags use a double underscore separator."
 )]
+fn r_sub_10__full_production_withdrawal_allows_a_fresh_unreviewed_correction() {
+    use tallyline_reporting::api::ReportRepository;
+    use tallyline_reporting::api::model::ReportState;
+    use tallyline_shared_kernel::api::model::{CommodityId, ReportId};
+    use tallyline_submission::api::SubmissionJobRepository;
+    use tallyline_workflows::api::EventOutbox;
+    let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let (store, gate) = three_rows::configured_gate(
+        &directory.path().join("correction.db"),
+        Some("0".parse().unwrap()),
+        Some(CommodityId(45)),
+    )
+    .unwrap();
+    let mut origin = withdrawal_origin::release_and_accept(store, gate);
+    assert_eq!(origin.report.rows().len(), 4);
+    assert_eq!(origin.job.request().rows().len(), 3);
+    let placeholder = &origin.report.rows()[3];
+    assert!(!placeholder.entered());
+    assert!(
+        origin
+            .report
+            .apply_withdrawal(origin.job.id(), placeholder.id(), None)
+            .is_err()
+    );
+    assert!(origin.report.rows()[0].price_confirmation().is_some());
+    assert!(origin.report.age_confirmation().is_some());
+    for (index, row) in [2, 0, 1].into_iter().enumerate() {
+        withdraw(&mut origin, row, Timestamp::from_seconds(1007));
+        let withdrawal_origin::Origin {
+            store,
+            job,
+            report,
+            receipts,
+            ..
+        } = &mut origin;
+        let current = store.retained_report(report.id()).unwrap().unwrap();
+        let events = store.pending_events().unwrap();
+        let copy = current.duplicate_as_draft(ReportId(901));
+        if index + 1 < receipts.len() {
+            assert!(copy.is_err());
+            continue;
+        }
+        let draft = copy.expect("all production rows are withdrawn");
+        assert!(current.duplicate_as_draft(current.id()).is_err());
+        assert!(current.duplicate_as_draft(ReportId(0)).is_err());
+        assert_eq!(draft.id(), ReportId(901));
+        assert_eq!(draft.state(), ReportState::Draft);
+        assert!(draft.release_binding().is_none());
+        assert!(draft.withdrawn_rows().is_empty());
+        assert!(draft.age_confirmation().is_none());
+        assert!(draft.newer_observation_confirmations().is_empty());
+        assert_eq!(draft.key(), report.key());
+        assert_eq!(draft.observed_at(), report.observed_at());
+        assert_eq!(draft.game_version(), report.game_version());
+        assert_eq!(draft.faction_affinity(), report.faction_affinity());
+        assert_eq!(draft.rows().len(), report.rows().len());
+        for (row, original) in draft.rows().iter().zip(report.rows()) {
+            assert_eq!(row.commodity(), original.commodity());
+            assert_eq!(row.price(), original.price());
+            assert_eq!(row.stock(), original.stock());
+            assert_eq!(row.status(), original.status());
+            assert!(row.price_confirmation().is_none());
+            assert!(row.stock_confirmation().is_none());
+            assert!(row.status_confirmation().is_none());
+        }
+        assert_eq!(store.retained_report(report.id()).unwrap(), Some(current));
+        assert_eq!(store.load(job.id()).unwrap().as_ref(), Some(&*job));
+        assert!(store.drafts().unwrap().is_empty());
+        let attached = draft.attachment().unwrap();
+        let original = report.attachment().unwrap();
+        assert_eq!(attached.binding(), original.binding());
+        assert_eq!(attached.time(), original.time());
+        assert!(!attached.preview_confirmed());
+        assert!(attached.working_copy().is_none());
+        assert!(attached.working_copy_owner().is_none());
+        assert_eq!(store.pending_events().unwrap(), events);
+    }
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
 fn r_sub_4_r_nf_11__dry_run_rows_have_no_remote_withdrawal_authority() {
     use tallyline_submission::api::SubmissionJobRepository;
     use tallyline_submission::api::model::{PayloadHash, SubmissionCommand, SubmissionResult};
     use tallyline_workflows::api::ManualReleaseStore;
-    let directory = tempfile::tempdir_in(std::env::temp_dir()).unwrap();
+    let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
     let (mut store, gate) = support::stored_gate(&directory.path().join("dry-run.db")).unwrap();
     let released = store.release_manual(&gate).unwrap();
     let sending = released
@@ -418,6 +530,16 @@ fn r_sub_4_r_nf_11__dry_run_rows_have_no_remote_withdrawal_authority() {
     );
     assert!(store.load_withdrawal(job.id()).unwrap().is_none());
     assert!(store.withdrawal_clearances().unwrap().is_empty());
+    let report = store
+        .retained_report(job.request().header().report)
+        .unwrap()
+        .unwrap();
+    let row = job.request().rows()[0].id();
+    assert!(
+        report
+            .apply_withdrawal(job.id(), row, Some(&[row]))
+            .is_err()
+    );
 }
 
 #[test]

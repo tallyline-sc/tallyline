@@ -8,7 +8,7 @@
 use super::three_rows;
 use tallyline_adapter_storage::api::SqliteReferenceCache;
 use tallyline_reporting::api::ReportHistoryRepository;
-use tallyline_reporting::api::model::Report;
+use tallyline_reporting::api::model::{Report, SubmissionGate};
 use tallyline_shared_kernel::api::model::{Timestamp, UexReportId};
 use tallyline_submission::api::SubmissionJobRepository;
 use tallyline_submission::api::model::{
@@ -28,7 +28,11 @@ pub(super) struct Origin {
     pub receipts: Vec<VerifiedUexReport>,
 }
 pub(super) fn accepted(path: &std::path::Path) -> Origin {
-    let (mut store, gate) = three_rows::gate(path).unwrap();
+    let (store, gate) = three_rows::gate(path).unwrap();
+    release_and_accept(store, gate)
+}
+
+pub(super) fn release_and_accept(mut store: SqliteReferenceCache, gate: SubmissionGate) -> Origin {
     let released = store.release_manual(&gate).unwrap();
     let sending = released
         .job()

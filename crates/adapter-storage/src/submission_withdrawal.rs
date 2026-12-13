@@ -46,8 +46,8 @@ impl SubmissionWithdrawalStore for SqliteReferenceCache {
         if !crate::withdrawal_record::exists(&self.connection, job)? {
             return Ok(None);
         }
-        let source = crate::lifecycle_source::load(&self.connection, job)?;
-        crate::withdrawal_record::load(&self.connection, &source)
+        let (source, released) = crate::lifecycle_source::load_with_release(&self.connection, job)?;
+        crate::withdrawal_record::load(&self.connection, &source, &released)
     }
     fn claim_withdrawal_with_admission(
         &mut self,
@@ -63,7 +63,8 @@ impl SubmissionWithdrawalStore for SqliteReferenceCache {
         if !crate::authenticated_quota::allows(&transaction, admission)? {
             return Err(SubmissionRepositoryError::Conflict);
         }
-        let source = crate::lifecycle_source::load(&transaction, job.id())?;
+        let (source, released) =
+            crate::lifecycle_source::load_with_release(&transaction, job.id())?;
         if source.source() != job {
             return Err(SubmissionRepositoryError::Conflict);
         }
@@ -72,7 +73,7 @@ impl SubmissionWithdrawalStore for SqliteReferenceCache {
         if lifecycle.revision() != selection.lifecycle_revision {
             return Err(SubmissionRepositoryError::Conflict);
         }
-        let current = crate::withdrawal_record::load(&transaction, &source)?;
+        let current = crate::withdrawal_record::load(&transaction, &source, &released)?;
         let expected = current.as_ref().map(SubmissionWithdrawal::revision);
         if expected != selection.withdrawal_revision {
             return Err(SubmissionRepositoryError::Conflict);
@@ -94,11 +95,13 @@ impl SubmissionWithdrawalStore for SqliteReferenceCache {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(unavailable)?;
         let claim = completed.claim();
-        let source = crate::lifecycle_source::load(&transaction, claim.job())?;
+        let (source, released) =
+            crate::lifecycle_source::load_with_release(&transaction, claim.job())?;
         if !claim.matches_job(source.source()) || !source.receipts().contains(claim.receipt()) {
             return Err(SubmissionRepositoryError::Conflict);
         }
-        let (report, ledger) = crate::withdrawal_record::load_with_report(&transaction, &source)?;
+        let (report, ledger) =
+            crate::withdrawal_record::load_with_report(&transaction, &source, &released)?;
         let current = ledger.ok_or(SubmissionRepositoryError::Invalid)?;
         let next = current.completed(completed).map_err(invalid)?;
         if next == current {
@@ -135,8 +138,9 @@ impl SubmissionWithdrawalStore for SqliteReferenceCache {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(unavailable)?;
-        let source = crate::lifecycle_source::load(&transaction, fence.source())?;
-        let current = crate::withdrawal_record::load(&transaction, &source)?
+        let (source, released) =
+            crate::lifecycle_source::load_with_release(&transaction, fence.source())?;
+        let current = crate::withdrawal_record::load(&transaction, &source, &released)?
             .ok_or(SubmissionRepositoryError::Conflict)?;
         let next = current
             .recover(fence, recovery)
@@ -162,8 +166,8 @@ impl SubmissionWithdrawalStore for SqliteReferenceCache {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(unavailable)?;
         for job in crate::withdrawal_record::jobs(&transaction)? {
-            let source = crate::lifecycle_source::load(&transaction, job)?;
-            let current = crate::withdrawal_record::load(&transaction, &source)?
+            let (source, released) = crate::lifecycle_source::load_with_release(&transaction, job)?;
+            let current = crate::withdrawal_record::load(&transaction, &source, &released)?
                 .ok_or(SubmissionRepositoryError::Invalid)?;
             let revision = current.revision();
             let pending = current

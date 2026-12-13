@@ -3,13 +3,12 @@
 
 //! A withdrawal clears exactly one contribution to the durable cooldown split.
 
-use super::{Clock, three_rows, withdrawal_origin};
+use super::{three_rows, withdrawal_origin};
 use tallyline_adapter_storage::api::SqliteReferenceCache;
 use tallyline_shared_kernel::api::model::Timestamp;
 use tallyline_submission::api::SubmissionSchedule;
 use tallyline_submission::api::model::{
     CooldownPartition, PayloadHash, SubmissionCommand, SubmissionJob, SubmissionRepositoryError,
-    WithdrawalResponse, WithdrawalSelection,
 };
 use tallyline_workflows::api::{
     CooldownSplitStore, ManualReleaseStore, SubmissionQueueStore, SubmissionWithdrawalStore,
@@ -29,34 +28,6 @@ fn preview(
     .expect("preview the mixed split")
 }
 
-fn withdraw(origin: &mut withdrawal_origin::Origin, index: usize, at: Timestamp) {
-    let receipt = &origin.receipts[index];
-    let withdrawal_revision = origin
-        .store
-        .load_withdrawal(origin.job.id())
-        .expect("read the previous removal")
-        .map(|ledger| ledger.revision());
-    let claim = origin
-        .store
-        .claim_withdrawal(
-            &origin.job,
-            WithdrawalSelection {
-                row: receipt.row(),
-                lifecycle_revision: origin.lifecycle.revision(),
-                withdrawal_revision,
-            },
-            at,
-        )
-        .expect("claim the selected row");
-    let removed = WithdrawalResponse::try_removed(claim, receipt.id(), at)
-        .expect("match the removal to its receipt")
-        .complete(&Clock(at));
-    origin
-        .store
-        .commit_withdrawal(&removed)
-        .expect("commit the removal");
-}
-
 #[test]
 #[expect(
     non_snake_case,
@@ -68,7 +39,7 @@ fn r_sub_4_r_nf_11__mixed_split_rechecks_each_committed_removal_after_restart() 
     let directory = tempfile::tempdir_in(std::env::temp_dir()).unwrap();
     let path = directory.path().join("withdrawal-split.db");
     let mut origin = withdrawal_origin::accepted(&path);
-    withdraw(&mut origin, 1, Timestamp::from_seconds(1006));
+    super::withdraw(&mut origin, 1, Timestamp::from_seconds(1006));
     drop(origin);
 
     let (mut store, gate) = three_rows::gate(&path).unwrap();
@@ -115,7 +86,7 @@ fn r_sub_4_r_nf_11__a_second_removal_requires_a_fresh_split_preview() {
     let directory = tempfile::tempdir_in(std::env::temp_dir()).expect("isolated queue");
     let path = directory.path().join("split-preview.db");
     let mut origin = withdrawal_origin::accepted(&path);
-    withdraw(&mut origin, 1, Timestamp::from_seconds(1006));
+    super::withdraw(&mut origin, 1, Timestamp::from_seconds(1006));
     let (mut store, gate) = three_rows::gate(&path).expect("open a second connection");
     let release = store.release_manual(&gate).expect("queue all three rows");
     let queued = release.job();
@@ -123,7 +94,7 @@ fn r_sub_4_r_nf_11__a_second_removal_requires_a_fresh_split_preview() {
     let displayed = preview(&mut store, queued, Timestamp::from_seconds(1007));
     assert_eq!(displayed.ready_rows(), &[rows[1].id()]);
 
-    withdraw(&mut origin, 0, Timestamp::from_seconds(1008));
+    super::withdraw(&mut origin, 0, Timestamp::from_seconds(1008));
     let jobs = store.queue_jobs().expect("read the unchanged queue");
     let events = store.pending_events().expect("read the removal events");
     let now = Timestamp::from_seconds(1010);

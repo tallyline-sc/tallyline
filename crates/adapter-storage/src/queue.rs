@@ -104,6 +104,28 @@ struct QueueRecord {
     copy: Option<crate::draft_copy::Binding>,
 }
 
+pub(crate) fn same_release(report: &Report, released: &Report) -> bool {
+    report.id() == released.id()
+        && report.release_binding() == released.release_binding()
+        && report.attachment() == released.attachment()
+        && report.key() == released.key()
+        && report.game_version() == released.game_version()
+        && report.observed_at() == released.observed_at()
+        && report.faction_affinity() == released.faction_affinity()
+        && report.rows().len() == released.rows().len()
+        && report
+            .rows()
+            .iter()
+            .zip(released.rows())
+            .all(|(current, original)| {
+                current.id() == original.id()
+                    && current.commodity() == original.commodity()
+                    && current.price() == original.price()
+                    && current.stock() == original.stock()
+                    && current.status() == original.status()
+            })
+}
+
 pub(crate) fn load_report(
     connection: &Connection,
     id: ReportId,
@@ -375,6 +397,10 @@ fn persist_change(
             return Err(SubmissionRepositoryError::Conflict);
         }
     }
+    let delivery = change
+        .event()
+        .map(|event| load_report(transaction, event.report()).map(|report| (event, report)))
+        .transpose()?;
     crate::draft_copy::record(transaction, &current, next, draft)?;
     let payload = crate::queue_document::encode(next)?;
     let changed = transaction.execute("UPDATE submission_jobs SET revision=?1,phase=?2,payload=?3 WHERE id=?4 AND revision=?5", (integer(next.revision())?, crate::queue_document::phase_name(next.phase()), payload, integer(next.id().0)?, integer(current.revision())?)).map_err(unavailable)?;
@@ -403,7 +429,7 @@ fn persist_change(
     let accepted = tallyline_workflows::api::accepted_submission_priors(next).map_err(invalid)?;
     crate::accepted_priors::accepted(transaction, &accepted)
         .map_err(|_| SubmissionRepositoryError::Unavailable)?;
-    if let Some(event) = change.event() {
+    if let Some((event, report)) = delivery {
         let kind = match event.kind() {
             SubmissionEventKind::Succeeded(_) => "succeeded",
             SubmissionEventKind::PartiallyAccepted(_) => "partially_accepted",
@@ -414,7 +440,6 @@ fn persist_change(
             SubmissionEventKind::Cancelled(_) => "cancelled",
         };
         outbox(transaction, "submission", event.id(), kind)?;
-        let report = load_report(transaction, event.report())?;
         if let Some(change) =
             tallyline_workflows::api::apply_submission_delivery(&report, next).map_err(invalid)?
         {
