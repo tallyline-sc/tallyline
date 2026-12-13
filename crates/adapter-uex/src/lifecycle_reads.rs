@@ -31,7 +31,7 @@ impl SubmissionLifecycleReader for UexReader {
                 .get(
                     "data_info/",
                     &[
-                        ("type", "commodity"),
+                        ("type", crate::report_type::SUBMISSION_TYPE),
                         ("username", batch.account()),
                         ("limit", "100"),
                     ],

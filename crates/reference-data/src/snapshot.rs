@@ -150,6 +150,17 @@ impl ReferenceSnapshot {
         })
     }
 
+    /// Returns the published version for this snapshot's environment, if known.
+    #[must_use]
+    pub fn environment_version(&self) -> Option<&str> {
+        let versions = self.game_versions()?;
+        match self.environment() {
+            UexEnvironment::Live => Some(versions.live.as_str()),
+            UexEnvironment::Ptu => versions.ptu.as_deref(),
+        }
+        .filter(|version| !version.trim().is_empty())
+    }
+
     /// Returns the cached per-side status vocabulary.
     #[must_use]
     pub fn status_levels(&self) -> Option<&StatusLevels> {

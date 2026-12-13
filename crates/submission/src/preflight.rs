@@ -108,7 +108,7 @@ impl SubmissionPreflight {
         let Some(version) = references
             .version
             .as_deref()
-            .filter(|version| !version.is_empty())
+            .filter(|version| !version.trim().is_empty())
         else {
             return SendReadiness::Held(SendHoldReason::ReferenceUnavailable);
         };

@@ -7,20 +7,8 @@ pub use crate::report::{
     FieldOrigin, InvalidReport, Report, ReportKey, ReportRow, StoredReport, StoredRow,
 };
 
-pub use tallyline_shared_kernel::api::model::{ReportId, RowId};
+pub use tallyline_shared_kernel::api::model::{ReportId, ReportType, RowId};
 
-/// Report kinds reserved by the domain model.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ReportType {
-    /// Commodity terminal observations.
-    Commodity,
-    /// Item observations, without an entry UI.
-    Item,
-    /// Vehicle purchase observations, without an entry UI.
-    VehicleBuy,
-    /// Vehicle rental observations, without an entry UI.
-    VehicleRent,
-}
 pub use crate::assessment::{Deviation, StatusAssessment};
 pub use crate::attachment::{
     AttachmentBinding, AttachmentBlock, AttachmentRegion, AttachmentTime, ImageHash,

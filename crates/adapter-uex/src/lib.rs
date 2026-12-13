@@ -25,6 +25,7 @@ mod prior_wire;
 mod public_contract;
 mod reference_fetcher;
 mod reference_wire;
+mod report_type;
 mod transport;
 mod wire;
 

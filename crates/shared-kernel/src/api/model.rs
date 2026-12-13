@@ -65,6 +65,19 @@ pub enum UexEnvironment {
     Ptu,
 }
 
+/// The observation family of a report.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReportType {
+    /// Commodity terminal observations.
+    Commodity,
+    /// Item observations.
+    Item,
+    /// Vehicle purchase observations.
+    VehicleBuy,
+    /// Vehicle rental observations.
+    VehicleRent,
+}
+
 /// The terminal's buy tab or local market value sell tab.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TradeSide {

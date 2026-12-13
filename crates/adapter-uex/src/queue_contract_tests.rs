@@ -6,7 +6,8 @@
 use crate::api::{ClientIdentity, ReaderSettings, UexReader};
 use serde_json::json;
 use tallyline_shared_kernel::api::model::{
-    CommodityId, ReportId, RowId, SubmissionMode, TerminalId, Timestamp, TradeSide, UexEnvironment,
+    CommodityId, ReportId, ReportType, RowId, SubmissionMode, TerminalId, Timestamp, TradeSide,
+    UexEnvironment,
 };
 use tallyline_submission::api::model::{
     CredentialValues, JobPhase, RefusalRead, SubmissionCorrection, SubmissionHeader,
@@ -22,16 +23,9 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
     non_snake_case,
     reason = "Requirement tags use a double underscore separator."
 )]
-async fn r_sub_1_r_sub_8_r_api_7__queue_dry_run_sends_exact_one_sided_values_and_omits_zero_scu() {
+async fn r_scope_1_r_sub_1_r_sub_8_r_api_7__commodity_sends_one_side_and_omits_zero_scu() {
+    assert_eq!(SubmissionRequest::REPORT_TYPE, ReportType::Commodity);
     let server = MockServer::start().await;
-    Mock::given(method("POST")).and(path("/2.0/data_submit/"))
-        .and(header("user-agent", "tallyline-test/1.2.3"))
-        .and(header("x-client-version", "1.2.3"))
-        .and(header("secret-key", "dummy-key"))
-        .and(header("authorization", "Bearer dummy-token"))
-        .and(body_json(json!({"id_terminal":89,"type":"commodity","is_production":0,"game_version":"4.10.2","date_added":100,"prices":[{"id_commodity":7,"price_sell":120.125,"status_sell":1}]})))
-        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"status":"ok","data":{"ids_reports":null,"date_added":100}})))
-        .expect(1).mount(&server).await;
     let settings = ReaderSettings::for_test_server(
         &format!("{}/2.0/", server.uri()),
         ClientIdentity::new("tallyline-test", "1.2.3"),
@@ -39,39 +33,64 @@ async fn r_sub_1_r_sub_8_r_api_7__queue_dry_run_sends_exact_one_sided_values_and
     .unwrap()
     .with_expert_host_confirmation();
     let reader = UexReader::new(&settings).unwrap();
-    let request = SubmissionRequest::new(
+    let credentials =
+        CredentialValues::new("dummy-key".to_owned(), Some("dummy-token".to_owned())).unwrap();
+    let sell = released_request().unwrap();
+    let buy = SubmissionRequest::new(
         SubmissionHeader {
-            report: ReportId(1),
-            report_version: 3,
-            account: "dummy-a".to_owned(),
-            mode: SubmissionMode::DryRun,
-            terminal: TerminalId(89),
-            side: TradeSide::Sell,
-            environment: UexEnvironment::Live,
-            game_version: "4.10.2".to_owned(),
-            faction_affinity: None,
-            observed_at: Timestamp::from_seconds(100),
+            side: TradeSide::Buy,
+            ..sell.header().clone()
         },
         vec![
             SubmissionRow::new(
                 RowId(1),
                 CommodityId(7),
-                "120.125".parse().unwrap(),
-                "0".parse().unwrap(),
-                1,
+                "140.25".parse().unwrap(),
+                "31".parse().unwrap(),
+                2,
             )
             .unwrap(),
         ],
     )
     .unwrap();
-    let credentials =
-        CredentialValues::new("dummy-key".to_owned(), Some("dummy-token".to_owned())).unwrap();
-    assert_eq!(
-        reader
-            .submit(reader.prepare(&request).unwrap().0, &credentials, None)
-            .await,
-        SubmissionResult::DryRunSucceeded
-    );
+    for (request, row) in [
+        (
+            sell,
+            json!({"id_commodity": 7, "price_sell": 120.125, "status_sell": 1}),
+        ),
+        (
+            buy,
+            json!({"id_commodity": 7, "price_buy": 140.25, "status_buy": 2, "scu_buy": 31}),
+        ),
+    ] {
+        Mock::given(method("POST"))
+            .and(path("/2.0/data_submit/"))
+            .and(header("user-agent", "tallyline-test/1.2.3"))
+            .and(header("x-client-version", "1.2.3"))
+            .and(header("secret-key", "dummy-key"))
+            .and(header("authorization", "Bearer dummy-token"))
+            .and(body_json(json!({
+                "id_terminal": 89,
+                "type": "commodity",
+                "is_production": 0,
+                "game_version": "4.10.2",
+                "date_added": 100,
+                "prices": [row],
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "status": "ok",
+                "data": {"ids_reports": null, "date_added": 100},
+            })))
+            .expect(1)
+            .mount(&server)
+            .await;
+        assert_eq!(
+            reader
+                .submit(reader.prepare(&request).unwrap().0, &credentials, None)
+                .await,
+            SubmissionResult::DryRunSucceeded
+        );
+    }
     server.verify().await;
 }
 

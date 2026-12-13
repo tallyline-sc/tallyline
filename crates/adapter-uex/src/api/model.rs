@@ -10,7 +10,7 @@ pub use crate::public_contract::{
     PublicContractCode, PublicContractEndpoint, PublicContractError, PublicContractPayload,
     PublicContractSchema, PublicContractSnapshot,
 };
-pub use tallyline_shared_kernel::api::model::ContainerSize;
+pub use tallyline_shared_kernel::api::model::{ContainerSize, ReportType};
 
 /// The current game versions of `GET /game_versions`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -134,9 +134,8 @@ pub struct SubmitPrice {
 pub struct DryRunReport {
     /// UEX terminal ID.
     pub id_terminal: u64,
-    /// UEX report type.
     #[serde(rename = "type")]
-    pub report_type: String,
+    report_type: &'static str,
     /// Test mode only; this type cannot construct a production report.
     is_production: u8,
     /// Current LIVE or accepted PTU version.
@@ -162,7 +161,7 @@ impl DryRunReport {
     ) -> Self {
         Self {
             id_terminal: terminal,
-            report_type: "commodity".to_owned(),
+            report_type: crate::report_type::SUBMISSION_TYPE,
             is_production: 0,
             game_version,
             date_added,

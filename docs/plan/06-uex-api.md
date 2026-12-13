@@ -1,6 +1,6 @@
 # UEX API 2.0 – working notes
 
-> **Doc type:** Living spec — binding. Last reviewed: 2026-12-12.
+> **Doc type:** Living spec — binding. Last reviewed: 2026-12-13.
 
 > **Sources.** Corrected 2026-10-09: the earlier notes were written without access to the official documentation and rested on search snippets, third-party copies and open-source clients ([3P]). On 2026-10-09 the official documentation and the live API were checked. Tags:
 >
@@ -59,6 +59,7 @@ Corrected 2026-10-26 [UEX]: `container_sizes` belongs to the row, not to the rep
 Report level [DOC]:
 
 - Required: `id_terminal`, `type` (`commodity | item | vehicle_buy | vehicle_rent`), `is_production` (1 production, 0 testing), `prices[]`.
+- The [report type mapping](../../crates/adapter-uex/src/report_type.rs) recognises these four names exactly (R-SCOPE-2, model). Only `commodity` has a submission format. Both modes use it for buy and sell rows. Receipt, status and withdrawal evidence must match the submitted type. Terminal categories have a separate vocabulary.
 - `game_version` string|null; **defaults to the LIVE version** when omitted. Only the current LIVE or PTU version is accepted (`invalid_game_version`: "game version does not exist. LIVE or PTU accepted only"). [UEX]: exactly `data_parameters.global.game_version` for LIVE, or exactly `global.game_version_ptu` while `is_accepting_ptu_reports` is 1; once LIVE moves to a new version, the previous one is rejected with `invalid_game_version`, with no grace period (A18 refuted). The version sent is the one `data_parameters` names, whatever the launcher calls the build; EPTU and Tech-Preview builds count only when their version equals `game_version_ptu` (A9, points 13 and 21).
 - `container_sizes` string|null: CSV subset of {1,2,4,8,16,24,32}. [DOC] showed it per report. Corrected 2026-10-26 [UEX]: the server reads it **per row**, as `prices[n].container_sizes` (a CSV string such as `"1,2,4,8,16,32"`); a top-level `container_sizes` is ignored, and the documentation now shows the row field. A row without it keeps the sizes already on record for that commodity at that terminal, so UEX asks to send it only where the player actually read it. The client sends each row's own set when it passes I2, and leaves the field out of every other row (R-OCR-9; decided 2026-10-26, O-136, superseding the one-report-per-set split of O-92).
 - `faction_affinity` int, −100..100, only for `commodity` and `item`: the reporter's affinity with the faction that runs the terminal (point 27). The client sends it only when the user entered it (R-SUB-13; decided 2026-10-09, O-93). [UEX]: the player's own affinity with that faction; the terminal does not show it, the player knows it from their reputation; optional, defaults to 0, and ignored at terminals with `is_affinity_influenceable` = 0; UEX has no published model of how far it moves prices.

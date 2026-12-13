@@ -13,7 +13,7 @@ use tallyline_game::api::model::GameEnvironment;
 use tallyline_reference_data::api::model::ReferenceSnapshot;
 use tallyline_shared_kernel::api::model::SubmissionJobId;
 use tallyline_shared_kernel::api::model::{
-    AgeValidity, ObservationAgeSettings, RowId, SubmissionMode, Timestamp, UexEnvironment,
+    AgeValidity, ObservationAgeSettings, RowId, SubmissionMode, Timestamp,
 };
 
 /// Accepted account identity supplied by the credential-owning workflow.
@@ -378,20 +378,9 @@ impl SubmissionGate {
                 blocks.push(ReleaseBlockReason::UnknownStatus(row.id()));
             }
         }
-        let version =
-            self.snapshot
-                .game_versions()
-                .and_then(|versions| match self.snapshot.environment() {
-                    UexEnvironment::Live => Some(versions.live.as_str()),
-                    UexEnvironment::Ptu => versions.ptu.as_deref(),
-                });
-        let version_block = match (report.game_version(), version) {
-            (Some(chosen), Some(current)) if chosen == current && !current.trim().is_empty() => {
-                None
-            }
-            (Some(_), Some(current)) if !current.trim().is_empty() => {
-                Some(ReleaseBlockReason::GameVersionChanged)
-            }
+        let version_block = match (report.game_version(), self.snapshot.environment_version()) {
+            (Some(chosen), Some(current)) if chosen == current => None,
+            (Some(_), Some(_)) => Some(ReleaseBlockReason::GameVersionChanged),
             _ => Some(ReleaseBlockReason::GameVersionUnavailable),
         };
         blocks.extend(version_block);

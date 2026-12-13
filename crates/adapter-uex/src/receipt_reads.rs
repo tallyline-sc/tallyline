@@ -28,7 +28,7 @@ impl UexReader {
         let terminal = request.header().terminal.0.to_string();
         let identity = id.map(|value| value.to_string());
         let mut filters = vec![
-            ("type", "commodity"),
+            ("type", crate::report_type::SUBMISSION_TYPE),
             ("id_terminal", terminal.as_str()),
             ("username", request.header().account.as_str()),
             ("limit", "100"),

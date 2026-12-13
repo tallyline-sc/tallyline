@@ -4,7 +4,7 @@
 //! Complete fresh pre-send review before an atomic write-ahead reservation.
 
 use tallyline_reporting::api::model::{ReleaseBlockReason, SubmissionGate};
-use tallyline_shared_kernel::api::model::{Timestamp, UexEnvironment};
+use tallyline_shared_kernel::api::model::Timestamp;
 use tallyline_submission::api::model::{
     AccountState, PayloadHash, SendHoldReason, SendReadiness, SendReferenceState, SendReturnReason,
     SubmissionAcceptance, SubmissionChange, SubmissionCommand, SubmissionJob,
@@ -260,27 +260,21 @@ pub fn assess_manual_send_context(
     age: tallyline_shared_kernel::api::model::ObservationAgeSettings,
     now: Timestamp,
 ) -> SendReadiness {
-    let references = snapshot
-        .game_versions()
-        .zip(snapshot.parameters())
-        .and_then(|(versions, parameters)| {
-            Some(SendReferenceState {
-                environment: snapshot.environment(),
-                version: match snapshot.environment() {
-                    UexEnvironment::Live => Some(versions.live.clone()),
-                    UexEnvironment::Ptu => versions.ptu.clone(),
-                },
-                versions_fetched_at: snapshot
-                    .fetched_at(tallyline_reference_data::api::model::Endpoint::GameVersions)?,
-                parameters_fetched_at: snapshot
-                    .fetched_at(tallyline_reference_data::api::model::Endpoint::Parameters)?,
-                acceptance: if parameters.acceptance().allows(snapshot.environment()) {
-                    SubmissionAcceptance::Open
-                } else {
-                    SubmissionAcceptance::Closed
-                },
-            })
-        });
+    let references = snapshot.parameters().and_then(|parameters| {
+        Some(SendReferenceState {
+            environment: snapshot.environment(),
+            version: snapshot.environment_version().map(str::to_owned),
+            versions_fetched_at: snapshot
+                .fetched_at(tallyline_reference_data::api::model::Endpoint::GameVersions)?,
+            parameters_fetched_at: snapshot
+                .fetched_at(tallyline_reference_data::api::model::Endpoint::Parameters)?,
+            acceptance: if parameters.acceptance().allows(snapshot.environment()) {
+                SubmissionAcceptance::Open
+            } else {
+                SubmissionAcceptance::Closed
+            },
+        })
+    });
     SubmissionPreflight::evaluate(
         request,
         account,

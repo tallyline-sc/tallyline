@@ -1,6 +1,6 @@
 # System architecture
 
-> **Doc type:** Living spec — binding. Last reviewed: 2026-12-12.
+> **Doc type:** Living spec — binding. Last reviewed: 2026-12-13.
 
 > Amended 2026-10-12 (ADR-0005): the implementation language is Rust with egui, native code only by registered exception. The context cut, the ports, the data flow and all behavioural rules of this document are unchanged; §2, §3, §4a, §4b, §7, §8, §9 (wording) and §10 name the Rust technology instead of Java, JavaFX and Gradle. [ADR-0015](../adr/0015-dependency-updates.md) governs dependency updates. [ADR-0016](../adr/0016-language-and-accessibility.md) sets the language and assistive technology requirements.
 
@@ -961,6 +961,8 @@ The editor gathers field-leaving commits and explicit takeover, Add commodity an
 ### Manual Draft persistence and entry (2026-11-01)
 
 `reporting` now owns the initial manual `Report`, `ReportKey`, typed user field commands, `ReportingApplication` and `ReportRepository`. Stable `ReportId`/`RowId` live in the Shared Kernel; future report kinds are reserved only in the core model. This slice permits Draft commands only; no release transition or submission DTO is exposed. Commodity uniqueness is enforced in construction, commands and persistence reconstitution. Reference values are never copied when a row is added; explicit takeover and typed values populate optional exact price/SCU/status fields. Changing a key preserves user decisions and observation time, and an environment change invalidates the old game-version assignment. Full shared assessments, confirmations and release invariants remain the following validation slices.
+
+**Updated 2026-12-13.** The Shared Kernel defines the four report families. The [UEX adapter](../../crates/adapter-uex/src/report_type.rs) maps their exact identifiers, with submission and evidence limited to commodities. Manual Draft creation and explicit game channel changes use the version of the mapped environment from the same reference snapshot. A missing target version stays unknown. Side and terminal changes preserve the recorded version. Release and dispatch check that version independently. A passive refresh never rewrites it (R-MAN-6, R-CAP-3, R-CAP-3b).
 
 SQLite schema 3 extends the same `tallyline.db` with Report payloads, optimistic concurrency versions and recent-edit ordering. Every save compares the version displayed by the editor and commits before publication. The existing schema-one migration continues through schema 2 to schema 3 in the same forward transaction; a schema-two migration adds the Report tables. Both require the established verified database/config backup callback before changing existing state. Ordinary cache opening refuses either old schema. Current-schema bootstrap requires no backup. Each connection has a bounded two-second SQLite busy timeout. No registry dependency or native feature was added.
 

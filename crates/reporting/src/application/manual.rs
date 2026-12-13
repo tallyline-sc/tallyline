@@ -132,7 +132,7 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
                 {
                     return Err(RepositoryError::Invalid);
                 }
-                report.change_key(key)
+                report.change_key_with_version(key, snapshot.environment_version())
             }
         };
         result.map_err(|_| RepositoryError::Invalid)

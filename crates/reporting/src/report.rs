@@ -205,13 +205,21 @@ impl Report {
     /// # Errors
     /// Refuses context changes after release.
     pub fn change_key(&mut self, key: ReportKey) -> Result<(), InvalidReport> {
+        self.change_key_with_version(key, None)
+    }
+
+    pub(crate) fn change_key_with_version(
+        &mut self,
+        key: ReportKey,
+        target_version: Option<&str>,
+    ) -> Result<(), InvalidReport> {
         self.ensure_draft()?;
         if self.key != key {
             if self.key.terminal != key.terminal {
                 self.faction_affinity = None;
             }
             if self.key.environment != key.environment {
-                self.game_version = None;
+                self.game_version = target_version.map(str::to_owned);
             }
             for row in &mut self.rows {
                 row.price_decision = crate::price_confirmation::PriceDecision::default();

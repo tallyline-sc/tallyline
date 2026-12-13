@@ -198,3 +198,52 @@ fn r_val_6__dispatch_rechecks_age_confirmation_and_the_fixed_hard_limit() {
         SendReadiness::Returned(SendReturnReason::ObservationTooOld)
     );
 }
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_cap_3b_q_manual_r_sub_5__each_attempt_requires_a_fresh_matching_game_version() {
+    let request = request().unwrap();
+    let account = account();
+    let now = Timestamp::from_seconds(1000);
+    let evaluate = |facts: &SendReferenceState| {
+        SubmissionPreflight::evaluate(
+            &request,
+            &account,
+            Some(facts),
+            None,
+            ObservationAgeSettings::default(),
+            now,
+        )
+    };
+    let mut facts = references();
+    facts.parameters_fetched_at = now;
+    assert_eq!(evaluate(&facts), SendReadiness::Ready);
+    let held = SendReadiness::Held(SendHoldReason::ReferenceUnavailable);
+    for unavailable in [
+        Timestamp::from_millis(99_999),
+        Timestamp::from_millis(1_000_001),
+    ] {
+        facts.versions_fetched_at = unavailable;
+        assert_eq!(evaluate(&facts), held);
+    }
+    facts.versions_fetched_at = now;
+    facts.environment = UexEnvironment::Ptu;
+    assert_eq!(evaluate(&facts), held);
+    facts.environment = UexEnvironment::Live;
+    for version in [None, Some(""), Some("   ")] {
+        facts.version = version.map(str::to_owned);
+        assert_eq!(evaluate(&facts), held);
+    }
+    facts.version = Some("4.10.2a".to_owned());
+    assert_eq!(
+        evaluate(&facts),
+        SendReadiness::Returned(SendReturnReason::GameVersionChanged)
+    );
+    assert_eq!(request.header().game_version, "4.10.2");
+    facts.version = Some(request.header().game_version.clone());
+    facts.parameters_fetched_at = Timestamp::from_millis(99_999);
+    assert_eq!(evaluate(&facts), held);
+}

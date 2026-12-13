@@ -72,7 +72,7 @@ impl SubmissionRow {
 }
 
 use tallyline_shared_kernel::api::model::{
-    ReportId, SubmissionMode, TerminalId, Timestamp, TradeSide, UexEnvironment,
+    ReportId, ReportType, SubmissionMode, TerminalId, Timestamp, TradeSide, UexEnvironment,
 };
 
 /// The selected account, target and immutable observation identity at release.
@@ -108,6 +108,9 @@ pub struct SubmissionRequest {
     newer_observation_confirmations: Vec<NewerObservationConfirmation>,
 }
 impl SubmissionRequest {
+    /// The report family represented by the submitted commodity rows.
+    pub const REPORT_TYPE: ReportType = ReportType::Commodity;
+
     /// Validates one to five hundred distinct resolved commodity rows.
     ///
     /// # Errors

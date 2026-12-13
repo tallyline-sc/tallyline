@@ -14,9 +14,30 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 #[tokio::test]
 async fn r_api_5_r_ui_8__parameters_map_strict_flags_tolerances_and_one_literal_unescape_pass() {
     let server = MockServer::start().await;
-    Mock::given(method("GET")).and(path("/2.0/data_parameters/"))
-        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"status":"ok","data":{"global":{"is_datacenter_enabled":"1","is_accepting_reports":1,"is_accepting_ptu_reports":"0"},"commodity":{"is_accepted":"1","price_variation":"25","ttl":15,"scu_variation":"5000","notification":"<b>&amp;amp;</b>"}}})))
-        .mount(&server).await;
+    Mock::given(method("GET"))
+        .and(path("/2.0/data_parameters/"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "status": "ok",
+            "data": {
+                "global": {
+                    "is_datacenter_enabled": "1",
+                    "is_accepting_reports": 1,
+                    "is_accepting_ptu_reports": "0",
+                },
+                "commodity": {
+                    "is_accepted": "1",
+                    "price_variation": "25",
+                    "ttl": 15,
+                    "scu_variation": "5000",
+                    "notification": "<b>&amp;amp;</b>",
+                },
+                "item": {"is_accepted": 0},
+                "vehicle_buy": {"is_accepted": 0},
+                "vehicle_rent": {"is_accepted": 0},
+            },
+        })))
+        .mount(&server)
+        .await;
     let settings = ReaderSettings::for_test_server(
         &format!("{}/2.0/", server.uri()),
         ClientIdentity::new("test", "1.0.0"),

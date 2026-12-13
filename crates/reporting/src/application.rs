@@ -81,15 +81,7 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
         {
             return Err(RepositoryError::Invalid);
         }
-        let version = snapshot
-            .game_versions()
-            .and_then(|versions| match snapshot.environment() {
-                tallyline_shared_kernel::api::model::UexEnvironment::Live => {
-                    Some(versions.live.as_str())
-                }
-                tallyline_shared_kernel::api::model::UexEnvironment::Ptu => versions.ptu.as_deref(),
-            });
-        let mut report = self.create(key, version)?;
+        let mut report = self.create(key, snapshot.environment_version())?;
         if let Some(priors) = snapshot.terminal_priors(key.terminal()) {
             for prior in priors
                 .rows()

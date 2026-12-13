@@ -10,7 +10,7 @@ mod support;
 use std::error::Error;
 use support::{Fixed, Repository, key, snapshot};
 use tallyline_game::api::model::{EnvironmentMapping, GameEnvironment};
-use tallyline_reference_data::api::model::UexEnvironment;
+use tallyline_reference_data::api::model::{EndpointData, GameVersions, UexEnvironment};
 use tallyline_reporting::api::model::{ReportKey, RowId};
 use tallyline_reporting::api::{ManualEdit, ReportingApplication, RepositoryError};
 use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp, TradeSide};
@@ -222,6 +222,100 @@ fn r_man_2_r_man_6__changed_side_and_mapping_reassess_status_and_takeover_withou
         report.rows().first().unwrap().stock().unwrap().to_string(),
         "0"
     );
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_cap_3_q_manual_r_man_6__switching_channels_uses_only_the_mapped_version() {
+    let live = snapshot(UexEnvironment::Live).unwrap();
+    let ptu = snapshot(UexEnvironment::Ptu).unwrap();
+    let target = ReportKey::new(TerminalId(11), TradeSide::Buy, GameEnvironment::Ptu).unwrap();
+    let mut app = ReportingApplication::new(Repository::default(), Fixed);
+    let draft = app.create(target, Some("4.10.2a")).unwrap();
+    let changed = app
+        .edit(
+            draft.id(),
+            draft.version(),
+            ManualEdit::ChangeKey(key().unwrap()),
+            &live,
+        )
+        .unwrap();
+    assert_eq!(changed.game_version(), Some("4.10.2"));
+    assert_eq!(changed.observed_at(), draft.observed_at());
+    assert_eq!(changed.version(), draft.version() + 1);
+    assert_eq!(
+        app.edit(
+            changed.id(),
+            changed.version(),
+            ManualEdit::ChangeKey(target),
+            &live
+        ),
+        Err(RepositoryError::Invalid)
+    );
+    assert_eq!(app.drafts().unwrap(), std::slice::from_ref(&changed));
+
+    let unavailable = app
+        .edit(
+            changed.id(),
+            changed.version(),
+            ManualEdit::ChangeKey(target),
+            &ptu,
+        )
+        .unwrap();
+    assert_eq!(unavailable.game_version(), None);
+    assert_eq!(unavailable.key(), target);
+    assert_eq!(app.drafts().unwrap(), [unavailable]);
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_cap_3_q_manual_r_cap_3b_q_manual__context_edits_keep_the_version_until_a_channel_switch() {
+    let mut app = ReportingApplication::new(Repository::default(), Fixed);
+    let live = snapshot(UexEnvironment::Live).unwrap();
+    let draft = app.create(key().unwrap(), Some("4.9")).unwrap();
+    let sell = ReportKey::new(TerminalId(11), TradeSide::Sell, GameEnvironment::Live).unwrap();
+    let unchanged = app
+        .edit(
+            draft.id(),
+            draft.version(),
+            ManualEdit::ChangeKey(sell),
+            &live,
+        )
+        .unwrap();
+    assert_eq!(unchanged.game_version(), Some("4.9"));
+
+    app.set_mapping(
+        EnvironmentMapping::default()
+            .with_environment(GameEnvironment::Hotfix, UexEnvironment::Ptu),
+    );
+    let ptu = support::cached_snapshot(
+        UexEnvironment::Ptu,
+        vec![
+            EndpointData::Terminals(live.terminals("").into_iter().cloned().collect()),
+            EndpointData::GameVersions(GameVersions {
+                live: "4.10.2".to_owned(),
+                ptu: Some("4.10.3a".to_owned()),
+            }),
+        ],
+    );
+    let hotfix = ReportKey::new(TerminalId(11), TradeSide::Sell, GameEnvironment::Hotfix).unwrap();
+    let changed = app
+        .edit(
+            unchanged.id(),
+            unchanged.version(),
+            ManualEdit::ChangeKey(hotfix),
+            &ptu,
+        )
+        .unwrap();
+    assert_eq!(changed.game_version(), Some("4.10.3a"));
+    assert_eq!(changed.observed_at(), draft.observed_at());
+    assert_eq!(app.drafts().unwrap(), [changed]);
 }
 
 #[test]

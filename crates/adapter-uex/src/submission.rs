@@ -161,7 +161,17 @@ fn payload(
         }
         prices.push(Value::Object(values));
     }
-    let mut payload = json!({"id_terminal": header.terminal.0, "type":"commodity", "is_production":match header.mode {SubmissionMode::DryRun=>0, SubmissionMode::Production=>1}, "game_version":header.game_version, "date_added":date_added.seconds(), "prices":prices});
+    let mut payload = json!({
+        "id_terminal": header.terminal.0,
+        "type": crate::report_type::SUBMISSION_TYPE,
+        "is_production": match header.mode {
+            SubmissionMode::DryRun => 0,
+            SubmissionMode::Production => 1,
+        },
+        "game_version": header.game_version,
+        "date_added": date_added.seconds(),
+        "prices": prices,
+    });
     if let Some(affinity) = header.faction_affinity {
         payload
             .as_object_mut()?
@@ -256,7 +266,7 @@ pub(super) fn lookup(
     request: &SubmissionRequest,
     date_added: Timestamp,
 ) -> Option<VerifiedUexReport> {
-    if number(record.get("id")?)? != id || record.get("type")?.as_str()? != "commodity" {
+    if number(record.get("id")?)? != id || !crate::report_type::matches_submission(record) {
         return None;
     }
     VerifiedUexReport::from_lookup_at(

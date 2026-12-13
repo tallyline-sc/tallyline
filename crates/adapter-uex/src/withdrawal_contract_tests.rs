@@ -155,6 +155,7 @@ async fn matching_documented_removal_is_the_only_positive_clearance() {
     for data in [
         json!({"id":124,"type":"commodity","date_removed":104}),
         json!({"id":123,"type":"fuel","date_removed":104}),
+        json!({"id":123,"type":"vehicle_rent","date_removed":104}),
         json!({"id":123,"type":"commodity","date_removed":99}),
         json!({"id":123,"type":"commodity"}),
         json!([]),

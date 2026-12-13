@@ -211,6 +211,7 @@ async fn r_sub_4_r_sub_9__only_documented_statuses_and_exact_binary_editability_
         assert!(completed.claims()[1].observations().is_empty());
     }
     for (field, invalid) in [
+        ("type", json!("vehicle_buy")),
         ("status", json!("deleted")),
         ("status", json!("APPROVED")),
         ("status", json!(1)),

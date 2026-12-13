@@ -19,7 +19,7 @@ pub(crate) const LIMIT: usize = 100;
 pub(crate) const TIMEOUT: Duration = Duration::from_secs(30);
 
 pub(crate) fn valid_record(record: &Value) -> bool {
-    record.get("type").and_then(Value::as_str) == Some("commodity")
+    crate::report_type::matches_submission(record)
         && record
             .get("id")
             .and_then(crate::submission::number)

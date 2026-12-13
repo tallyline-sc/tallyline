@@ -65,12 +65,9 @@ pub(crate) fn show_browser_contents(
         state.references_mut().refresh();
     }
     if let Some(snapshot) = state.reference_snapshot()
-        && let Some(versions) = snapshot.game_versions()
+        && snapshot.game_versions().is_some()
     {
-        let version = match snapshot.environment() {
-            UexEnvironment::Live => Some(versions.live.as_str()),
-            UexEnvironment::Ptu => versions.ptu.as_deref(),
-        };
+        let version = snapshot.environment_version();
         ui.label(format!(
             "{} {}",
             catalogue.label(Message::ReferenceVersion),

@@ -4,6 +4,10 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Pick the mapped UEX version when changing a manual Draft's game channel. Preserve the observation time and keep jobs on hold when the published version is blank (R-MAN-6, R-CAP-3, R-CAP-3b, R-SUB-5).
+
+- Keep buy and sell Reports bound to commodities. A matching ID from an item, vehicle purchase or rental cannot confirm a submission, status or withdrawal. The API model recognises all four report types (R-SCOPE-1, R-SCOPE-2).
+
 - Check the private screenshot region before offering a new Draft and again before creating it. A missing or changed region clears the row selection. Restoring it enables a fresh choice without resending the original Report (R-CAP-7, R-SUB-11).
 
 - Restore a single manual input with Escape. Identify the invalid field and commodity in the accessibility tree. Start exact-value confirmation on Cancel and return focus to the requesting control on dismissal (R-MAN-2, R-UI-12, R-UI-16, R-UI-17, R-UI-17a).

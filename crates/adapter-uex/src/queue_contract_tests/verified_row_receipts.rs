@@ -153,6 +153,10 @@ async fn r_sub_9__malformed_unknown_window_cannot_supply_receipt_authority() {
         read_window(data).await.is_none(),
         "malformed windows remain unavailable even beside a matching record"
     );
+    let other_kind = json!([
+        {"id":82,"type":"item","id_terminal":89,"id_commodity":7,"date_added":95}
+    ]);
+    assert!(read_window(other_kind).await.is_none());
 }
 
 #[tokio::test]

@@ -65,7 +65,7 @@ impl UexReader {
     }
 }
 fn parse(claim: WithdrawalClaim, data: &Value) -> Result<WithdrawalResponse, WithdrawalFailure> {
-    if data.get("type").and_then(Value::as_str) != Some("commodity") {
+    if !crate::report_type::matches_submission(data) {
         return Err(WithdrawalFailure::InvalidResponse);
     }
     let id = data

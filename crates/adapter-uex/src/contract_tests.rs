@@ -3,9 +3,10 @@
 
 //! Contract tests of the UEX client against responses written from documented and confirmed shapes.
 
+use crate::api;
 use crate::api::model::{
-    CommodityId, ContainerSize, DryRunReport, GameVersions, ReportAccess, StatusLevel, SubmitPrice,
-    SubmitSuccess, TerminalId, TradedSide, UexAccount,
+    CommodityId, ContainerSize, DryRunReport, GameVersions, ReportAccess, ReportType, StatusLevel,
+    SubmitPrice, SubmitSuccess, TerminalId, TradedSide, UexAccount,
 };
 use crate::api::{
     AppToken, ClientIdentity, ReadError, ReaderSettings, RejectedData, SecretKey, SettingsError,
@@ -19,6 +20,29 @@ type Outcome = Result<(), String>;
 
 const SECRET_KEY: &str = "test-secret-key-0000";
 const APP_TOKEN: &str = "test-app-token-0000";
+
+#[test]
+fn r_scope_2_q_model__report_types_round_trip_only_the_exact_uex_names() {
+    for (kind, name) in [
+        (ReportType::Commodity, "commodity"),
+        (ReportType::Item, "item"),
+        (ReportType::VehicleBuy, "vehicle_buy"),
+        (ReportType::VehicleRent, "vehicle_rent"),
+    ] {
+        assert_eq!(api::report_type_name(kind), name);
+        assert_eq!(api::parse_report_type(name), Some(kind));
+    }
+    for invalid in [
+        "",
+        "Commodity",
+        "commodity_raw",
+        "item ",
+        "vehicle",
+        "vehicle-rent",
+    ] {
+        assert_eq!(api::parse_report_type(invalid), None);
+    }
+}
 
 fn identity() -> ClientIdentity {
     ClientIdentity::new("tallyline-test", "1.2.3")

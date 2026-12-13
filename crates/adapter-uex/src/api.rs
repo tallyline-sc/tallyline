@@ -5,6 +5,8 @@
 
 pub mod model;
 
+pub use crate::report_type::{parse_report_type, report_type_name};
+
 use std::fmt;
 #[cfg(test)]
 use std::time::Duration;

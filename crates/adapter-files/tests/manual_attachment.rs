@@ -314,8 +314,7 @@ fn r_man_5_r_sub_7__confirmed_private_working_copy_survives_source_deletion_and_
     non_snake_case,
     reason = "Requirement tags use a double underscore separator."
 )]
-fn r_sub_4_r_sub_7_r_nf_9__split_metadata_reuses_exact_private_copy_and_detaching_either_report_retains_it()
- {
+fn r_sub_4_r_sub_7_r_nf_9__split_copy_survives_detaching_either_report() -> std::io::Result<()> {
     use tallyline_adapter_files::api::{ManualWorkingCopies, restore_manual_attachment};
     use tallyline_reporting::api::model::{
         AttachmentBinding, AttachmentTime, ImageHash, StoredAttachment, StoredReport,
@@ -356,7 +355,7 @@ fn r_sub_4_r_sub_7_r_nf_9__split_metadata_reuses_exact_private_copy_and_detachin
         .unwrap();
     let evidence = source.attachment().unwrap();
     #[cfg(unix)]
-    check_linked_directory(&root, &source, &raster, &mut copies);
+    check_linked_directory(&root, &source, &raster, &mut copies)?;
     let stored = StoredReport {
         id: ReportId(2),
         key: source.key(),
@@ -450,6 +449,7 @@ fn r_sub_4_r_sub_7_r_nf_9__split_metadata_reuses_exact_private_copy_and_detachin
     drop(copies);
     std::fs::remove_dir_all(&root).unwrap();
     assert!(!root.exists());
+    Ok(())
 }
 
 #[cfg(all(test, unix))]
@@ -458,21 +458,23 @@ fn check_linked_directory(
     report: &Report,
     raster: &tallyline_shared_kernel::api::model::ImageRaster,
     copies: &mut tallyline_adapter_files::api::ManualWorkingCopies,
-) {
+) -> std::io::Result<()> {
     use tallyline_adapter_files::api::model::CropCheck;
     use tallyline_workflows::api::WorkingCopyStore as _;
     let directory = root.join("private");
     let moved = root.join("moved");
     let mut check = CropCheck::default();
-    let attachment = report.attachment().unwrap();
+    let attachment = report
+        .attachment()
+        .ok_or_else(|| std::io::Error::other("missing attachment in the test report"))?;
     let now = report.observed_at();
-    copies.check_crop(attachment, now, &mut check).unwrap();
-    std::fs::rename(&directory, &moved).unwrap();
-    std::os::unix::fs::symlink(&moved, &directory).unwrap();
+    assert_eq!(copies.check_crop(attachment, now, &mut check), Ok(()));
+    std::fs::rename(&directory, &moved)?;
+    std::os::unix::fs::symlink(&moved, &directory)?;
     assert!(copies.check_crop(attachment, now, &mut check).is_err());
     assert!(copies.verify(report).is_err());
     assert!(copies.load(report).is_err());
     assert!(copies.save(report, raster).is_err());
-    std::fs::remove_file(&directory).unwrap();
-    std::fs::rename(moved, directory).unwrap();
+    std::fs::remove_file(&directory)?;
+    std::fs::rename(moved, directory)
 }
