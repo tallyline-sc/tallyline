@@ -13,6 +13,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  GIT_LFS_SKIP_SMUDGE: '1'
+
 jobs:
   actionlint:
     name: actionlint
@@ -26,6 +29,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          lfs: false
 
       - name: Install the pinned actionlint
         run: |
@@ -49,6 +53,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          lfs: false
 
       - name: Install the hash-locked zizmor
         run: |
@@ -75,6 +80,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          lfs: false
 
       - name: Initialise CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934
@@ -98,6 +104,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          lfs: false
 
       - name: Review the dependency changes
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
@@ -117,6 +124,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          lfs: false
 
       - name: Install the hash-locked reuse
         run: |
@@ -143,6 +151,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          lfs: false
 
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install

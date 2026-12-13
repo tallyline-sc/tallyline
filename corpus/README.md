@@ -19,7 +19,7 @@ This directory contains the **public** part of the golden corpus (see `docs/plan
 
 ## Image downloads
 
-Routine builds and CI need no LFS downloads. [The repository default](../.lfsconfig) excludes `corpus/public/**` from automatic LFS downloads. A local Git configuration can override this default. To inspect a single entry, install Git LFS and explicitly select its directory from the repository root.
+Routine builds and CI need no LFS downloads. [The workflow check](../xtask/README.md#keeping-ci-off-git-lfs) verifies the explicit checkout settings. [The repository default](../.lfsconfig) excludes `corpus/public/**` from automatic LFS downloads. A local Git configuration can override this default. To inspect a single entry, install Git LFS and explicitly select its directory from the repository root.
 
 ```sh
 git lfs pull --include="corpus/public/levski-01/**" --exclude=""

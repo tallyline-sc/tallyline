@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use crate::lockfile::{self, CRATES_IO, LockedPackage};
+use crate::workflow_storage;
 
 /// A file the guard reads, with its path relative to the repository root and `/` separators.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -62,6 +63,12 @@ pub enum Problem {
     AliasWithoutLocked(String),
     /// The toolchain channel is missing or is not an exact `MAJOR.MINOR.PATCH` version.
     ToolchainNotExact(Option<String>),
+    /// A checkout step lacks an explicit LFS opt-out at this line.
+    CheckoutWithoutLfsOptOut(usize),
+    /// A workflow explicitly requests a large file transfer.
+    LfsDownload(usize),
+    /// A workflow with checkout does not skip automatic smudging throughout.
+    MissingLfsSkip,
 }
 
 impl fmt::Display for Problem {
@@ -94,6 +101,18 @@ impl fmt::Display for Problem {
                 write!(f, "toolchain channel `{channel}` is not an exact version")
             }
             Self::ToolchainNotExact(None) => write!(f, "toolchain names no channel"),
+            Self::LfsDownload(line) => write!(
+                f,
+                "line {line}: workflows must not download LFS objects (O-43)"
+            ),
+            Self::MissingLfsSkip => write!(
+                f,
+                "set GIT_LFS_SKIP_SMUDGE to '1' in the workflow environment without overrides (O-43)"
+            ),
+            Self::CheckoutWithoutLfsOptOut(line) => write!(
+                f,
+                "line {line}: actions/checkout requires its own lfs: false (O-43)"
+            ),
         }
     }
 }
@@ -491,8 +510,7 @@ fn is_cargo_config(path: &str) -> bool {
 ///
 /// `Cargo.lock` gets the lockfile rules, a `Cargo.toml` the manifest rules, a Cargo configuration
 /// the configuration rules, `rust-toolchain.toml` the toolchain rule, and every file under
-/// `.github/` the section-header and `--locked` rules. All of them also get the
-/// environment-variable rule.
+/// `.github/` the section-header and `--locked` rules. Workflows also get the LFS rules.
 #[must_use]
 pub fn scan(files: &[SourceFile]) -> Vec<Finding> {
     let known_aliases: BTreeMap<String, Vec<String>> = files
@@ -521,6 +539,7 @@ pub fn scan(files: &[SourceFile]) -> Vec<Finding> {
             problems.extend(check_environment_overrides(&file.text));
             problems.extend(check_section_headers(&file.text));
             problems.extend(check_cargo_invocations(&file.text, &known_aliases));
+            problems.extend(workflow_storage::check(&file.path, &file.text));
         }
         findings.extend(problems.into_iter().map(|problem| Finding {
             file: file.path.clone(),

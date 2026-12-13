@@ -39,6 +39,7 @@ pub mod target_graph;
 pub mod tracked;
 pub mod vendor;
 pub mod work_paths;
+mod workflow_storage;
 mod workspace;
 
 #[cfg(test)]
