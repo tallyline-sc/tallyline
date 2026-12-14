@@ -12,6 +12,11 @@
 mod prices;
 #[path = "numbers/quantities.rs"]
 mod quantities;
+#[path = "numbers/repairs.rs"]
+mod repairs;
+
+#[path = "support/catalogue.rs"]
+mod catalogue;
 
 mod support;
 

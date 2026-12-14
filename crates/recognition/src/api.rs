@@ -13,6 +13,7 @@ pub use crate::commodity_rows::StitchingService;
 pub use crate::metadata_ownership_session::MetadataOwnershipSession;
 pub use crate::numeric_reading::{parse_price_text, parse_quantity_text};
 pub use crate::panel_preparation::prepare_panels;
+pub use crate::price_repair::PriceCandidateEvaluator;
 pub use crate::price_token::parse_price_token;
 pub use crate::profile_match::match_terminal_profiles;
 pub use crate::quantity_token::parse_quantity_token;

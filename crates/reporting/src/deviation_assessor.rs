@@ -4,7 +4,6 @@
 //! Reference-bound comparison of observed values without changing Reports or confirmations.
 
 use crate::api::model::{PriceAssessment, ReportKey, ReportRow, StatusAssessment, StockAssessment};
-use crate::price_assessment::PriceReference;
 use std::num::NonZeroU8;
 use tallyline_reference_data::api::model::{
     EffectiveStaleness, PriceTolerance, PriorReference, ReferenceSnapshot, ScuTolerance,
@@ -42,12 +41,9 @@ impl<'a> DeviationAssessor<'a> {
     /// Compares the proposed price for this commodity without selecting or approving it.
     #[must_use]
     pub fn price(&self, row: &ReportRow, value: PricePerScu) -> PriceAssessment {
-        let reference = self.prior(row).map(PriceReference::terminal).or_else(|| {
+        let reference =
             self.snapshot
-                .commodity(row.commodity())
-                .and_then(|item| item.average_price(self.snapshot.environment(), self.key.side()))
-                .map(PriceReference::average)
-        });
+                .price_reference(self.key.terminal(), row.commodity(), self.key.side());
         PriceAssessment::assess(
             row.id(),
             value,

@@ -599,6 +599,12 @@ After selection, [TerminalResolver::compare_catalogue](../../crates/recognition/
 
 [Group tests](../../crates/recognition/tests/card_layout/gaps.rs) distinguish listed but unobserved identities from geometric gaps. Ambiguous, excluded and legible partial candidates suppress absence for each possible identity. An unbounded name suppresses every absence hint. The comparison leaves values and section coverage intact. Only an explicit Draft decision with current evidence can mark an item missing (R-VAL-5).
 
+### Checking a price against digit evidence
+
+[PriceCandidateEvaluator](../../crates/recognition/src/price_repair.rs) takes the original price token, the layout’s decimal policy, digit probabilities, optional glyph judgements, currency geometry and text size. It uses the same [price reference](../../crates/reference-data/src/price_band.rs) and exact tolerance as manual deviation review. Its output is a proposal, a list of distinct prices for selection, an unreadable field or a refusal when a complete search would exceed the limit. No result edits a Draft or confirms a field.
+
+The [digit tests](../../crates/recognition/tests/numbers/topology.rs) cover the six confusable pairs in both directions. [Parity tests](../../crates/reporting/tests/deviation_parity.rs) pass proposed prices to the public manual assessor with the same side, environment, snapshot and tolerance. Image measurements, reader fusion, storing review decisions and applying the final release gate belong to the integration step.
+
 ## 4a. Image input (`capture`, technology in `adapter-files`)
 
 ```rust

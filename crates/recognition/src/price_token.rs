@@ -40,17 +40,57 @@ pub fn parse_price_token(
     decimals: DecimalPrices,
     geometry: Option<&PriceGeometry>,
 ) -> PriceToken {
-    if text.len() > numeric_reading::MAX_NUMBER_BYTES {
-        return PriceToken::AsRead(NumericReading::Unreadable);
+    let parse = |text| numeric_reading::price(text, decimals);
+    match spellings(text, geometry) {
+        None => PriceToken::AsRead(NumericReading::Unreadable),
+        Some(Spellings::AsRead(number)) => PriceToken::AsRead(parse(number)),
+        Some(Spellings::CurrencyGlyph { stripped, .. }) => {
+            PriceToken::CurrencyGlyph(parse(stripped))
+        }
+        Some(Spellings::Ambiguous { number, stripped }) => {
+            let as_read = parse(number);
+            let without_glyph = parse(stripped);
+            if as_read == NumericReading::Unreadable && without_glyph == NumericReading::Unreadable
+            {
+                PriceToken::AsRead(NumericReading::Unreadable)
+            } else {
+                PriceToken::Ambiguous {
+                    as_read,
+                    without_glyph,
+                }
+            }
+        }
     }
-    let Some(number) = number_before_unit(text) else {
-        return PriceToken::AsRead(NumericReading::Unreadable);
-    };
+}
+
+pub(crate) enum Spellings<'a> {
+    AsRead(&'a str),
+    CurrencyGlyph {
+        stripped: &'a str,
+        consumed_digit: bool,
+    },
+    Ambiguous {
+        number: &'a str,
+        stripped: &'a str,
+    },
+}
+
+pub(crate) fn spellings<'a>(
+    text: &'a str,
+    geometry: Option<&PriceGeometry>,
+) -> Option<Spellings<'a>> {
+    if text.len() > numeric_reading::MAX_NUMBER_BYTES {
+        return None;
+    }
+    let number = number_before_unit(text)?;
     if let Some(stripped) = number.strip_prefix('¤') {
-        return PriceToken::CurrencyGlyph(numeric_reading::price(stripped, decimals));
+        return Some(Spellings::CurrencyGlyph {
+            stripped,
+            consumed_digit: false,
+        });
     }
     let Some(stripped) = number.strip_prefix(['9', '8', '0', '1']) else {
-        return PriceToken::AsRead(numeric_reading::price(number, decimals));
+        return Some(Spellings::AsRead(number));
     };
     if let Some(PriceGeometry {
         currency,
@@ -60,21 +100,16 @@ pub fn parse_price_token(
         && !first_character.is_empty()
     {
         if first_character.start >= currency.end {
-            return PriceToken::AsRead(numeric_reading::price(number, decimals));
+            return Some(Spellings::AsRead(number));
         }
         if first_character.start >= currency.start && first_character.end <= currency.end {
-            return PriceToken::CurrencyGlyph(numeric_reading::price(stripped, decimals));
+            return Some(Spellings::CurrencyGlyph {
+                stripped,
+                consumed_digit: true,
+            });
         }
     }
-    let as_read = numeric_reading::price(number, decimals);
-    let without_glyph = numeric_reading::price(stripped, decimals);
-    if as_read == NumericReading::Unreadable && without_glyph == NumericReading::Unreadable {
-        return PriceToken::AsRead(NumericReading::Unreadable);
-    }
-    PriceToken::Ambiguous {
-        as_read,
-        without_glyph,
-    }
+    Some(Spellings::Ambiguous { number, stripped })
 }
 
 pub(crate) fn number_before_unit(text: &str) -> Option<&str> {

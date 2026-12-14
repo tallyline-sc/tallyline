@@ -14,6 +14,9 @@ pub use crate::catalogue_gaps::CatalogueComparison;
 pub use crate::commodity_name::{NameDecision, NameEvidence};
 pub use crate::commodity_rows::{CommodityRow, Scan, ScanError, StitchedScan};
 pub use crate::confidence::{Confidence, SendThreshold};
+pub use crate::digit_evidence::{
+    DigitEvidence, DigitShape, DigitThreshold, GlyphJudgement, InvalidDigitThreshold,
+};
 pub use crate::layout_refusal::LayoutRefusal;
 pub use crate::metadata_ownership_session::{
     LoopbackConnection, MetadataAttempt, MetadataGeneration, MetadataOwnership, MetadataRefusal,
@@ -27,6 +30,9 @@ pub use crate::panel_geometry::{
     PreparedPanel, PreparedPanels, SuppliedPanels,
 };
 pub use crate::panel_tone::PanelTone;
+pub use crate::price_decision::{
+    PriceBasis, PriceDecision, PriceMatch, PriceObservation, PriceProposal,
+};
 pub use crate::price_token::{PriceGeometry, PriceToken};
 pub use crate::profile_match::{ProfileMatch, ProfileMiss};
 pub use crate::profile_preview::{EstimatedPanels, ProfilePreview};

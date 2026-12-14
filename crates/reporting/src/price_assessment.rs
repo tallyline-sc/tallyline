@@ -5,7 +5,7 @@
 
 use crate::api::model::Deviation;
 use tallyline_reference_data::api::model::{
-    EffectiveStaleness, PriceReferenceSource, PriceTolerance, PriorReference,
+    EffectiveStaleness, PriceReference, PriceReferenceSource, PriceTolerance,
 };
 use tallyline_shared_kernel::api::model::{
     Delta, PrecisionUnavailable, PricePerScu, RowId, Timestamp,
@@ -40,19 +40,19 @@ impl PriceAssessment {
     ) -> Self {
         let (difference, result) = match reference {
             None => (None, Ok(Deviation::NoReference)),
-            Some(reference) => match value.difference(reference.value) {
+            Some(reference) => match value.difference(reference.value()) {
                 Err(PrecisionUnavailable) => {
                     (None, Err(AssessmentUnavailable::PrecisionUnavailable))
                 }
                 Ok(difference) => (
                     Some(difference),
-                    classify(difference, tolerance, reference.source),
+                    classify(difference, tolerance, reference.source()),
                 ),
             },
         };
         let reference_age_millis = reference.and_then(|reference| {
             reference
-                .modified_at
+                .modified_at()
                 .and_then(|at| now.millis().checked_sub(at.millis()))
         });
         Self {
@@ -74,7 +74,7 @@ impl PriceAssessment {
     /// Returns the comparable reference price without changing the entered value.
     #[must_use]
     pub fn reference(self) -> Option<PricePerScu> {
-        self.reference.map(|reference| reference.value)
+        self.reference.map(PriceReference::value)
     }
     /// Returns the exact signed unit difference when representable.
     #[must_use]
@@ -118,21 +118,6 @@ fn classify(
         .map_err(|PrecisionUnavailable| AssessmentUnavailable::PrecisionUnavailable)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct PriceReference {
-    value: PricePerScu,
-    modified_at: Option<Timestamp>,
-    source: PriceReferenceSource,
-}
-impl PriceReference {
-    pub(crate) fn terminal(prior: PriorReference<'_>) -> Self {
-        Self {
-            value: prior.values().price,
-            modified_at: Some(prior.modified_at()),
-            source: PriceReferenceSource::Terminal,
-        }
-    }
-}
 impl PriceAssessment {
     /// Returns terminal prior age, absent for an average, missing prior or future timestamp.
     #[must_use]
@@ -157,20 +142,11 @@ impl PriceAssessment {
     }
 }
 
-impl PriceReference {
-    pub(crate) fn average(value: PricePerScu) -> Self {
-        Self {
-            value,
-            modified_at: None,
-            source: PriceReferenceSource::CommodityAverage,
-        }
-    }
-}
 impl PriceAssessment {
     /// Returns the reference origin without treating an average as a terminal observation.
     #[must_use]
     pub fn reference_source(self) -> Option<PriceReferenceSource> {
-        self.reference.map(|reference| reference.source)
+        self.reference.map(PriceReference::source)
     }
 }
 

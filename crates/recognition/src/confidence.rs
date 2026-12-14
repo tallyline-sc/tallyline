@@ -8,6 +8,9 @@
 pub struct Confidence(f64);
 
 impl Confidence {
+    pub(crate) const CORRECT: Self = Self(0.30);
+    pub(crate) const CLEAN: Self = Self(0.95);
+    pub(crate) const WITNESSED: Self = Self(0.85);
     pub(crate) const SELECT: Self = Self(0.60);
     pub(crate) const CONFIRM: Self = Self(0.75);
 

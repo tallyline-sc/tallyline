@@ -17,6 +17,7 @@ pub use crate::name_tokens::NameLimit;
 pub use crate::parameters::{
     AcceptanceSwitch, CommodityConstraints, ReferenceParameters, SubmissionAcceptance,
 };
+pub use crate::price_band::PriceReference;
 pub use crate::priors::{InvalidPrior, PricePrior, PriorProvenance, PriorValues, TerminalPriors};
 pub use crate::snapshot::ReferenceSnapshot;
 pub use crate::terminal::{Terminal, TerminalText};

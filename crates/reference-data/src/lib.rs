@@ -14,6 +14,7 @@ mod name_comparison;
 mod name_score;
 mod name_tokens;
 mod parameters;
+mod price_band;
 mod prior_history;
 mod priors;
 mod scu_tolerance;

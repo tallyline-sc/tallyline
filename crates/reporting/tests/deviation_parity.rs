@@ -7,8 +7,13 @@ mod support;
 
 use support::{Fixed, Repository};
 use tallyline_recognition::api as recognition;
-use tallyline_recognition::api::model::{DecimalPrices, NumericReading, RawField};
-use tallyline_reference_data::api::model::UexEnvironment;
+use tallyline_recognition::api::model::{
+    DecimalPrices, DigitEvidence, NumericReading, PriceBasis, PriceDecision, PriceGeometry,
+    PriceMatch, PriceObservation, RawField, TextSize,
+};
+use tallyline_reference_data::api::model::{
+    Commodity, CommodityAverages, EndpointData, UexEnvironment,
+};
 use tallyline_reporting::api::model::{Deviation, NumericBlock, ReviewField};
 use tallyline_reporting::api::{ManualEdit, ReportingApplication, RepositoryError};
 use tallyline_shared_kernel::api::model::{Percent, Timestamp};
@@ -134,4 +139,122 @@ fn r_man_4_r_val_2_q_manual__comparing_a_substitution_never_edits_or_approves_th
     assert_eq!(default.price(row, price), proposed);
     assert_eq!(app.drafts()?, [entered]);
     Ok(())
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_ocr_6_q_price__every_in_band_proposal_agrees_with_manual_deviation_review()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut app = ReportingApplication::new(Repository::default(), Fixed);
+    let live = UexEnvironment::Live;
+    let terminal = support::snapshot(live)?;
+    let key = support::key()?;
+    let draft = app.create_from_reference(key, &terminal)?;
+    let [row] = draft.rows() else {
+        return Err("expected one known commodity".into());
+    };
+    let average = support::cached_snapshot(
+        live,
+        vec![
+            EndpointData::Terminals(vec![
+                terminal
+                    .terminal(key.terminal())
+                    .ok_or("missing terminal")?
+                    .clone(),
+            ]),
+            EndpointData::Commodities(vec![Commodity::new(
+                row.commodity(),
+                "Gold",
+                "GOLD",
+                true,
+                CommodityAverages::new(Some("80".parse()?), Some("40".parse()?)),
+            )]),
+        ],
+    );
+    for reference in [&terminal, &average] {
+        let mut saw_repair = false;
+        for percent in [1, 20, 25, 30] {
+            let tolerance = Percent::whole(percent);
+            app.set_price_tolerance_override(Some(tolerance));
+            let assessor =
+                app.manual_reviewer()
+                    .deviations(key, reference, Timestamp::from_seconds(1000))?;
+            let evaluator = recognition::PriceCandidateEvaluator::new(
+                reference,
+                live,
+                key.terminal(),
+                key.side(),
+            )
+            .with_price_tolerance(tolerance);
+            saw_repair |= compare_price_range(&evaluator, &assessor, row)?;
+        }
+        assert!(saw_repair);
+    }
+    assert_eq!(app.drafts()?, [draft]);
+    Ok(())
+}
+
+fn compare_price_range(
+    evaluator: &recognition::PriceCandidateEvaluator<'_>,
+    assessor: &tallyline_reporting::api::DeviationAssessor<'_>,
+    row: &tallyline_reporting::api::model::ReportRow,
+) -> Result<bool, Box<dyn std::error::Error>> {
+    let mut saw_repair = false;
+    let geometry = PriceGeometry {
+        currency: 0..10,
+        first_character: 10..14,
+    };
+    let strong = DigitEvidence::new(1.0).ok_or("strong digit")?;
+    let weak = DigitEvidence::new(0.79).ok_or("weak digit")?;
+    for number in 10..=199 {
+        let text = number.to_string();
+        let token = format!("{text}/SCU");
+        for position in 0..=text.len() {
+            let mut digits = vec![strong; text.len()];
+            if let Some(digit) = digits.get_mut(position) {
+                *digit = weak;
+            }
+            let decision = evaluator.evaluate(
+                row.commodity(),
+                PriceObservation {
+                    token: &token,
+                    digits: &digits,
+                    decimals: DecimalPrices::WholeOnly,
+                    geometry: Some(&geometry),
+                    size: TextSize::Normal,
+                },
+            );
+            saw_repair |= check_decision(decision, assessor, row)?;
+        }
+    }
+    Ok(saw_repair)
+}
+
+fn check_decision(
+    decision: PriceDecision,
+    assessor: &tallyline_reporting::api::DeviationAssessor<'_>,
+    row: &tallyline_reporting::api::model::ReportRow,
+) -> Result<bool, Box<dyn std::error::Error>> {
+    if let PriceDecision::Ambiguous(alternatives) = &decision {
+        for value in alternatives {
+            assert!(matches!(
+                assessor.price(row, *value).deviation(),
+                Some(Deviation::Equal | Deviation::Minor | Deviation::NoReference)
+            ));
+        }
+        return Ok(false);
+    }
+    let proposal = decision.proposal().ok_or("expected numeric proposal")?;
+    let manual = assessor.price(row, proposal.value());
+    assert!(manual.unavailable().is_none());
+    assert_eq!(manual.reference_source(), proposal.reference());
+    assert_ne!(proposal.comparison(), PriceMatch::NoReference);
+    assert_eq!(
+        proposal.comparison() == PriceMatch::WithinTolerance,
+        manual.deviation() != Some(Deviation::Major)
+    );
+    Ok(proposal.basis() == PriceBasis::PriorOnly)
 }
