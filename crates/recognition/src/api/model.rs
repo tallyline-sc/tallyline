@@ -8,8 +8,10 @@ pub use crate::anchor_label::AnchorLabel;
 pub use crate::anchor_labels::{AnchorLines, AnchorReadError};
 pub use crate::anchor_search::{AnchorPass, AnchorRefusal, AnchorSettings, AnchorTile};
 pub use crate::assortment::{Assortment, TerminalCandidate};
+pub use crate::card_field::{CardField, FieldSource};
 pub use crate::card_layout::{CaptureLayout, CardBorder, CardGeometry, CardLayout, ListViewport};
 pub use crate::commodity_name::{NameDecision, NameEvidence};
+pub use crate::confidence::{Confidence, SendThreshold};
 pub use crate::layout_refusal::LayoutRefusal;
 pub use crate::metadata_ownership_session::{
     LoopbackConnection, MetadataAttempt, MetadataGeneration, MetadataOwnership, MetadataRefusal,
@@ -32,6 +34,7 @@ pub use crate::shop_frame::{ShopSearch, TerminalSearch};
 pub use crate::shop_header::{Expansion, Section, SectionHeader};
 pub use crate::shop_profile::{LocationProfile, ShopProfile, TerminalProfile};
 pub use crate::shop_sections::{ShopLines, ShopReading, SideDecision};
+pub use crate::stitching::{FieldDecision, StitchError, StitchedField};
 pub use crate::tab_fill::TabFills;
 pub use crate::terminal_resolver::TerminalDecision;
 pub use crate::terminal_settings::{InvalidTerminalSettings, TerminalResolutionSettings};

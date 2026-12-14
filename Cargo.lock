@@ -3841,6 +3841,7 @@ name = "tallyline-recognition"
 version = "0.1.0"
 dependencies = [
  "proptest",
+ "tallyline-game",
  "tallyline-reference-data",
  "tallyline-shared-kernel",
 ]

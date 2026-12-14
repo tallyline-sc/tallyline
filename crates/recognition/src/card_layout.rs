@@ -61,6 +61,14 @@ impl ListViewport {
         Ok(())
     }
 
+    pub(crate) fn relative_clearance(self, card: &CompleteCard, height: u32) -> (f64, f64) {
+        let [a, b] = card.top.ends();
+        let [c, d] = card.bottom.ends();
+        let span = self.bottom - self.top;
+        let distance = (a.min(b) - self.top).min(self.bottom - c.max(d));
+        (distance / span, edge_clearance(height) / span)
+    }
+
     pub(crate) fn contains(self, top: f64, bottom: f64, margin: f64) -> bool {
         top - self.top >= margin && self.bottom - bottom >= margin
     }

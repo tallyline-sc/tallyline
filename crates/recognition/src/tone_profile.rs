@@ -3,10 +3,10 @@
 
 //! Tone decisions relative to a supplied SDR reference for the same layout region.
 
+use crate::confidence::Confidence;
 use crate::tone_evidence::ToneEvidence;
 
 const PER_MILLE: u16 = 1_000;
-const CONFIRM_CAP: f64 = 0.75;
 
 /// Comparison thresholds supplied by the layout calibration, with no user defaults.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,15 +83,13 @@ impl ToneFindings {
     /// Invalid scores or an incomplete assessment without a finding yield no confidence.
     #[must_use]
     pub fn cap_numeric_confidence(self, score: f64) -> Option<f64> {
-        if !(0.0..=1.0).contains(&score) {
-            return None;
-        }
+        let score = Confidence::new(score)?;
         match (self.low_contrast, self.clipping) {
             (Some(_), _) | (None, StrokeClipping::ClippedHighlights) => {
-                Some(score.min(CONFIRM_CAP))
+                Some(score.lower(Confidence::CONFIRM).score())
             }
             (None, StrokeClipping::Unmeasured) => None,
-            (None, StrokeClipping::WithinLimit) => Some(score),
+            (None, StrokeClipping::WithinLimit) => Some(score.score()),
         }
     }
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_inputs": {
-    "Cargo.lock": "d7f17e11d5270dc166bbc9b10677b8db72b1e9a560f521d58ab9b8ebcc966521",
+    "Cargo.lock": "c917d26f266dbbf03cdb182a33a0ab45fbd4f7a13d2beb5e5c57dff37f3c9da6",
     "NOTICE": "56b1da23bbcd9055a6cc80a12d3616eb3f05aff844f8df6eaa043ac94fe0a436",
     "supply-chain/notices.toml": "587a49f688550bc49238d632066f8123ec7e1d1c87cd40bc00de13dbf4d47f3c",
     "Cargo.toml": "27aaa7c01231dedc6626515de1133b9f2dc2b7c681eb12c77060d4fc8ae2afba",
@@ -24,7 +24,7 @@
     "crates/workflows/Cargo.toml": "2565b345089af156f8594cd0d589a802b500638934781e88cd5f4a41118faf41",
     "tools/ocr-eval/Cargo.toml": "f150e29f8c12c6c31c262253095cca031a2f84fa9aac7d775ee311b53128b2ca",
     "xtask/Cargo.toml": "a53eaf41a73f400d14a6d10e23abbf2ef1a5ece5fe2da6ffd4b96a4b6d255b46",
-    "crates/recognition/Cargo.toml": "eada2b5cc832c336622f96f8c0d777c63cebb9e76323c33d82624cc6d99e075b",
+    "crates/recognition/Cargo.toml": "335968b420084c144f4bdfb0b051e69be34c210785f07225f204fa6bedc81d88",
     "crates/adapter-vlm/Cargo.toml": "3344d8bc0bac0d7bedc8291c5f25ce198cb09915b53d5c458ca45198539fa8ba"
   },
   "targets": {

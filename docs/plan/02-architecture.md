@@ -569,6 +569,12 @@ At assignment, a batch of reliable times must still satisfy the current window. 
 
 These decisions cover membership in memory. Persisting them requires an atomic check of the affected Drafts and their revisions. Import, storage, re-stitching with confirmed fields preserved, version choice and editor controls remain open.
 
+### Comparing supplied fields across captures
+
+[Recognition](../../crates/recognition/src/stitching.rs) compares one assessed field from the same resolved commodity in a single report group. The caller supplies only comparable fields from eligible sections. `CaptureLayout::field_source` checks the original card index and refuses clipped cards and overlapping layouts. The source retains the capture ID, original card index and Game's `CaptureInstant`. Empty input, repeated captures and unresolved or mixed commodity IDs produce errors.
+
+[Field tests](../../crates/recognition/tests/stitching.rs) cover the timing, threshold and conflict rules in [07 §2.5b](07-ocr-concept.md#25b-stitching-without-overlap). The result keeps each original observation for review. The proposed value carries the combined decision and confidence. Edge distance provides a separate hint only when selection is required. This step takes assessed readings in memory. It does not update a Draft or establish coverage of the scrollable list.
+
 ## 4a. Image input (`capture`, technology in `adapter-files`)
 
 ```rust
