@@ -105,7 +105,7 @@ impl<'reference> TerminalResolver<'reference> {
     }
 
     fn goods(&self, shop: &ShopReading, names: &[NameDecision]) -> BTreeSet<CommodityId> {
-        if names.len() != shop.card_count {
+        if names.len() != shop.cards.len() {
             return BTreeSet::new();
         }
         let mut goods = BTreeSet::new();

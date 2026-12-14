@@ -583,6 +583,14 @@ These decisions cover membership in memory. Persisting them requires an atomic c
 
 Full coverage requires a measured continuous track, compatible evidence, every required section visibly expanded and no unresolved join or complete card. This in-memory check uses supplied thumb measurements. Row merging, catalogue checks, missing claims and editor decisions are separate steps.
 
+### Stitching supplied commodity rows
+
+[StitchingService](../../crates/recognition/src/commodity_rows.rs) receives the resolved group side and one `Scan` per capture. Each scan binds the shop reading and its scroll evidence to one name decision per original card. The shop retains the layout classification and the field positions from the same reading. The service refuses zero identifiers, a different card count and more than 16,384 candidate identities per scan, counting repetitions before indexing. Empty groups and repeated captures are invalid.
+
+[Row checks](../../crates/recognition/tests/card_layout/rows.rs) preserve the first scroll and screen position of each resolved commodity. Repeated cards retain their original source, time certainty and margin. Each unresolved name keeps its own row and candidates. A complete card without a heading remains reviewable with an unknown section. Conflicting sides, contested headings and explicit exclusions cannot contribute a field. Two complete cards for the same commodity within one capture require review before field comparison, even when only one supplies a particular value.
+
+A unique name on a clipped card counts toward a partial-only warning only when the name clears the margin. A complete identification clears that warning, including in an excluded section. Possible identities from exclusions and legible partial names remain relevant to the missing check. A name with no bounded alternatives rules out no commodity. These observations alone cannot authorize a missing claim or apply changes to a Draft.
+
 ## 4a. Image input (`capture`, technology in `adapter-files`)
 
 ```rust

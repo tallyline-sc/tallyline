@@ -11,7 +11,7 @@ use crate::scroll_coverage::{
 };
 use crate::scroll_thumb::ScrollThumb;
 use crate::shop_header::{Expansion, Section};
-use crate::shop_sections::{CardHeading, ShopReading, SideDecision};
+use crate::shop_sections::{CardHeading, ShopReading};
 use tallyline_shared_kernel::api::model::{CaptureId, TradeSide};
 
 /// Origin of the section assigned to a complete card.
@@ -77,22 +77,29 @@ pub fn stitch_sections(
     mut pages: Vec<(ScrollPage, &ShopReading)>,
 ) -> Result<SectionCoverage, ScrollError> {
     sort_pages(&mut pages, |(page, _)| *page)?;
+    Ok(assign_sorted(side, &pages))
+}
+
+pub(crate) fn assign_sorted(
+    side: TradeSide,
+    pages: &[(ScrollPage, &ShopReading)],
+) -> SectionCoverage {
     let order = OrderedCaptures::from_sorted(pages.iter().map(|(page, _)| *page).collect());
     let mut result = SectionCoverage {
-        complete: order.coverage() == &ScrollCoverage::Complete && all_expanded(side, &pages),
+        complete: order.coverage() == &ScrollCoverage::Complete && all_expanded(side, pages),
         order,
         assignments: BTreeMap::new(),
     };
     let mut joins = SectionJoins::default();
     let mut open = SectionAssignment::Unknown;
-    let mut remaining = pages.into_iter().peekable();
+    let mut remaining = pages.iter().copied().peekable();
     while let Some((page, shop)) = remaining.next() {
         let next = remaining.peek().and_then(|(next, _)| next.thumb());
         let join = joins.advance(page.thumb(), shop.last_header.as_ref(), next);
         if join != Join::Continuous {
             open = SectionAssignment::Unknown;
         }
-        let compatible = compatible(side, shop);
+        let compatible = shop.compatible(side);
         result.complete &= compatible && !shop.contested && !join.disputed();
         result.assign(page.capture(), shop, compatible, open);
         open = if compatible && join != Join::Disputed {
@@ -101,7 +108,7 @@ pub fn stitch_sections(
             SectionAssignment::Unknown
         };
     }
-    Ok(result)
+    result
 }
 
 impl SectionCoverage {
@@ -136,14 +143,6 @@ fn open_after(shop: &ShopReading, incoming: SectionAssignment) -> SectionAssignm
         }
         Some(last) if last.supported() => SectionAssignment::Inherited(last.section),
         Some(last) => SectionAssignment::Excluded(last.section),
-    }
-}
-
-fn compatible(side: TradeSide, shop: &ShopReading) -> bool {
-    match shop.side() {
-        SideDecision::Ambiguous => true,
-        SideDecision::Inconsistent => false,
-        SideDecision::Resolved(found) => found == side,
     }
 }
 

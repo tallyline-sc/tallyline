@@ -21,6 +21,16 @@ pub enum NameDecision {
     LimitExceeded,
 }
 
+impl NameDecision {
+    pub(crate) fn candidates(&self) -> &[CommodityId] {
+        match self {
+            Self::Unique(id) => std::slice::from_ref(id),
+            Self::Ambiguous(ids) => ids,
+            Self::Unmatched | Self::LimitExceeded => &[],
+        }
+    }
+}
+
 /// Reader evidence for the entire name block.
 #[derive(Clone, Copy)]
 pub enum NameEvidence<'text> {

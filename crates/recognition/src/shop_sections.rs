@@ -3,7 +3,8 @@
 
 //! Section headers in the gaps of one rectified shop list.
 
-use crate::card_layout::{self, CaptureLayout, CardBorder, CompleteCard};
+use crate::card_field::CardPosition;
+use crate::card_layout::{self, CaptureLayout, CardBorder, CardLayout, CompleteCard};
 use crate::layout_refusal::LayoutRefusal;
 use crate::panel_geometry::PreparedPanels;
 use crate::shop_header::{HeaderLines, SectionHeader};
@@ -36,9 +37,9 @@ impl SideDecision {
 /// Located shop evidence with no retained OCR strings.
 #[derive(Debug, PartialEq)]
 pub struct ShopReading {
-    pub(crate) card_count: usize,
+    pub(crate) cards: Box<[CardLayout]>,
     headers: Vec<SectionHeader>,
-    sections: Vec<(usize, Option<usize>)>,
+    sections: Vec<(CardPosition, Option<usize>)>,
     leading: usize,
     pub(crate) contested: bool,
     pub(crate) contested_bottom: bool,
@@ -53,17 +54,34 @@ pub(crate) enum CardHeading<'a> {
 }
 
 impl ShopReading {
+    pub(crate) fn compatible(&self, side: TradeSide) -> bool {
+        match self.side {
+            SideDecision::Ambiguous => true,
+            SideDecision::Inconsistent => false,
+            SideDecision::Resolved(found) => found == side,
+        }
+    }
+
+    pub(crate) fn uncontested_positions(&self) -> impl Iterator<Item = CardPosition> + '_ {
+        self.sections
+            .iter()
+            .enumerate()
+            .filter_map(|(position, &(card, header))| {
+                (position < self.leading || header.is_some()).then_some(card)
+            })
+    }
+
     pub(crate) fn headings(&self) -> impl Iterator<Item = (usize, CardHeading<'_>)> {
         self.sections
             .iter()
             .enumerate()
-            .map(|(position, &(index, header))| {
+            .map(|(position, &(card, header))| {
                 let heading = match header.and_then(|i| self.headers.get(i)) {
                     Some(header) => CardHeading::Local(header),
                     None if position < self.leading => CardHeading::Leading,
                     None => CardHeading::Contested,
                 };
-                (index, heading)
+                (card.index, heading)
             })
     }
 
@@ -76,15 +94,15 @@ impl ShopReading {
     /// Returns the preceding header by original card index, if complete and locally assigned.
     #[must_use]
     pub fn section_for(&self, index: usize) -> Option<&SectionHeader> {
-        let (_, header) = self.sections.iter().find(|(card, _)| *card == index)?;
+        let (_, header) = self.sections.iter().find(|(card, _)| card.index == index)?;
         self.headers.get((*header)?)
     }
 
     /// Yields complete indices in screen order under locally supported, non-collapsed headers.
     pub fn supported_indices(&self) -> impl Iterator<Item = usize> + '_ {
-        self.sections.iter().filter_map(|&(index, header)| {
+        self.sections.iter().filter_map(|&(card, header)| {
             let header = self.headers.get(header?)?;
-            header.supported().then_some(index)
+            header.supported().then_some(card.index)
         })
     }
 
@@ -200,7 +218,7 @@ impl ShopLines<'_> {
                 {
                     current = (!located.contested).then_some(index);
                 }
-                (card.index, current)
+                (self.layout.position(card), current)
             })
             .collect();
         let labels = if !self.quantities.is_empty() && self.quantities.iter().all(|&seen| seen) {
@@ -213,7 +231,7 @@ impl ShopLines<'_> {
             .filter_map(|located| located.header.section.witness())
             .fold(labels, SideDecision::combine);
         ShopReading {
-            card_count: self.layout.cards().len(),
+            cards: self.layout.cards().into(),
             leading: headers
                 .first()
                 .map_or(self.complete.len(), |first| first.preceding),

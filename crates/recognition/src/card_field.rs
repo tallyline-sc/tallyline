@@ -3,7 +3,7 @@
 
 //! Provenance of assessed field values on complete cards.
 
-use crate::card_layout::CaptureLayout;
+use crate::card_layout::{CaptureLayout, CompleteCard};
 use crate::confidence::Confidence;
 use tallyline_game::api::model::CaptureInstant;
 use tallyline_shared_kernel::api::model::{CaptureId, CommodityId};
@@ -38,7 +38,35 @@ impl FieldSource {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct CardPosition {
+    pub(crate) index: usize,
+    clearance: f64,
+    rounding: f64,
+}
+
+impl CardPosition {
+    pub(crate) fn source(self, capture: CaptureId, instant: CaptureInstant) -> FieldSource {
+        FieldSource {
+            capture,
+            instant,
+            card_index: self.index,
+            clearance: self.clearance,
+            rounding: self.rounding,
+        }
+    }
+}
+
 impl CaptureLayout {
+    pub(crate) fn position(&self, card: &CompleteCard) -> CardPosition {
+        let (clearance, rounding) = self.viewport.relative_clearance(card, self.dimensions[1]);
+        CardPosition {
+            index: card.index,
+            clearance,
+            rounding,
+        }
+    }
+
     /// Identifies a complete card in a separated layout by its original index.
     #[must_use]
     pub fn field_source(
@@ -52,14 +80,7 @@ impl CaptureLayout {
             .ok()?
             .iter()
             .find(|card| card.index == card_index)?;
-        let (clearance, rounding) = self.viewport.relative_clearance(card, self.dimensions[1]);
-        Some(FieldSource {
-            capture,
-            card_index,
-            instant,
-            clearance,
-            rounding,
-        })
+        Some(self.position(card).source(capture, instant))
     }
 }
 

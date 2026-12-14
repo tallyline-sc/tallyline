@@ -11,6 +11,7 @@ pub use crate::assortment::{Assortment, TerminalCandidate};
 pub use crate::card_field::{CardField, FieldSource};
 pub use crate::card_layout::{CaptureLayout, CardBorder, CardGeometry, CardLayout, ListViewport};
 pub use crate::commodity_name::{NameDecision, NameEvidence};
+pub use crate::commodity_rows::{CommodityRow, Scan, ScanError, StitchedScan};
 pub use crate::confidence::{Confidence, SendThreshold};
 pub use crate::layout_refusal::LayoutRefusal;
 pub use crate::metadata_ownership_session::{

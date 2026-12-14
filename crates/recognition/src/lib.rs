@@ -16,6 +16,7 @@ mod card_layout;
 mod cargo_outline;
 mod cargo_row;
 mod commodity_name;
+mod commodity_rows;
 mod confidence;
 mod exclusions;
 mod frame_edge;

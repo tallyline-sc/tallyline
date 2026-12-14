@@ -8,6 +8,9 @@
     reason = "Requirement tags use a double underscore separator."
 )]
 
+#[path = "rows.rs"]
+mod rows;
+
 use super::shop::Detector;
 use super::{card, panels};
 use tallyline_game::api::model::CaptureInstant;

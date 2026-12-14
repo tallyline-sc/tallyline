@@ -8,6 +8,7 @@ All notable changes are recorded here.
 - Match supplied inventory labels against individual location names and terminal display names. Compare the goods on the captured side and keep uncertain matches open for selection (R-OCR-8).
 - Compare supplied readings across complete cards for a single commodity. Retain the alternatives and require selection when timing or confidence cannot establish a later proposal (R-OCR-11).
 - Order supplied captures by scrollbar position and identify gaps. Carry open shop sections across reliable joins and keep excluded cargo out of report rows (R-OCR-11).
+- Group supplied complete cards by commodity and keep unresolved names separate. Compare fields across eligible sources and flag names seen only on clipped cards (R-OCR-11).
 
 - Group supplied scans in memory by terminal, side, launcher channel and recording time. Preserve version differences across a patch for review. Import and editor integration remain open (R-OCR-13, R-CAP-3b).
 
