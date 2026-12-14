@@ -48,7 +48,7 @@ The [outline check](../crates/recognition/src/cargo_outline.rs) measures horizon
 
 The input limit of 20 million pixels bounds the gradient histogram to fewer than 40 million differences. Each pass allows one million additional pixel probes and up to 4,096 observations. A probe overrun or invalid candidate geometry discards the entire pass. [Synthetic tests](../crates/recognition/tests/cargo_row.rs) cover window seams, repeated readings, polarity, profile limits, clipping and failures. [Geometry tests](../crates/recognition/tests/cargo_row/geometry.rs) reject shared dividers, weak strokes on patterned backgrounds and isolated speckles. These parameters need calibration on the corpus. Grouped digits or a missed outline can still hide a row.
 
-Call `AnchorEvidence::after_failed_location` only after a complete search and unsuccessful frame and profile fits. An English label yields `NotLocated`. A price pair or cargo row without English labels yields `LayoutLabelsNotRecognised`, the language hint for `NotLocated`. No evidence yields `WrongScreen`. A failed search yields no evidence object. This classification cannot admit clipboard content. Automatic header exclusion, the recovery screen and clipboard screening remain open.
+Call `AnchorEvidence::after_failed_location` only after a complete search and unsuccessful frame and profile fits. An English label yields `NotLocated`. A price pair or cargo row without English labels yields `LayoutLabelsNotRecognised`, the language hint for `NotLocated`. No evidence yields `WrongScreen`. A failed search yields no evidence object. This classification cannot admit clipboard content. The [automatic path](#automatic-clipboard-screening) discards all such misses. The manual recovery screen remains open.
 
 ## Shop frame candidates
 
@@ -81,6 +81,16 @@ A layout needs both the shop and the upper inventory selector. A unique measured
 `ProfileMatch::measured` exposes only a unique fully measured layout. `for_review` also permits a unique projected pair, with the estimated panels identified by `profile_preview`. Both retain the chosen layout for working scale, header masking and full-size confirmation. They grant no clipboard, storage or upload permission. Colour does not identify a terminal or a star system.
 
 The [synthetic cases](../crates/recognition/tests/terminal_frames/profiles.rs) vary the panel width, foreground colour and candidate order. The [Pyro Gateway JPEG](../tools/ocr-eval/tests/terminal_frames.rs) checks the projected fallback with supplied headings. The tests do not establish detector recall or calibrate release profiles.
+
+## Automatic clipboard screening
+
+[`screen_clipboard_image`](../crates/recognition/src/clipboard_screening.rs) takes ownership of a decoded raster. It uses supplied settings, a borrowed detector and one to eight layouts. The [anchor search](#anchor-search-windows) limit of 20,000,000 pixels applies before reading alpha. A single non-opaque pixel rejects the image before detection. Transparent pixels can hide terminal colours.
+
+The final pass must yield one fully measured shop and selector pair under the same profile. The `COMMODITIES` heading must share a nonempty horizontal interval across its full height with the left inventory title and clear the [heading exclusion check](#heading-based-privacy-preview). Repeated identical boxes count once. Distinct boxes for the same heading rule out automatic intake. A projected frame can still be reviewed after explicit import. Prices or cargo boxes alone cannot identify a terminal. The selected inventory, including `SELECT LOCATION`, does not affect screening.
+
+Success returns the original raster for ordinary admission. A miss, a detector failure or a budget violation drops it and returns only `None`. No error details or partial observations leave the function. The caller may increment a count. Screening grants no permission to persist a working copy or send an image.
+
+[Tests](../crates/recognition/tests/terminal_frames/screening.rs) use synthetic pixels and supplied readings. Clipboard access, bounded decoding, cancellation, queue pressure, retention and acceptance on real detector output remain open. No operating system monitoring is active.
 
 ## Heading-based privacy preview
 

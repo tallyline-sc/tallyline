@@ -147,6 +147,14 @@ pub struct AnchorPass {
     tiles: Vec<AnchorTile>,
 }
 
+pub(crate) fn check_dimensions([width, height]: [u32; 2]) -> Result<(), AnchorRefusal> {
+    let pixels = u64::from(width) * u64::from(height);
+    if !(1..=DECODED_PIXEL_LIMIT).contains(&pixels) {
+        return Err(AnchorRefusal::Dimensions);
+    }
+    Ok(())
+}
+
 impl AnchorPass {
     /// Plans a full-width search at or below the native decoded resolution.
     ///
@@ -156,10 +164,7 @@ impl AnchorPass {
         [width, height]: [u32; 2],
         settings: AnchorSettings,
     ) -> Result<Self, AnchorRefusal> {
-        let pixels = u64::from(width) * u64::from(height);
-        if !(1..=DECODED_PIXEL_LIMIT).contains(&pixels) {
-            return Err(AnchorRefusal::Dimensions);
-        }
+        check_dimensions([width, height])?;
         let rows = height.min(settings.coarse_height);
         let scaled =
             (u64::from(width) * u64::from(rows) + u64::from(height / 2)) / u64::from(height);

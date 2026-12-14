@@ -16,6 +16,7 @@ mod card_layout;
 mod cargo_outline;
 mod cargo_row;
 mod catalogue_gaps;
+mod clipboard_screening;
 mod commodity_name;
 mod commodity_rows;
 mod confidence;

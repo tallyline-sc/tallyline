@@ -70,6 +70,8 @@ The project owner supplied 150 original screenshots (3840×2160 JPEG, game 4.10.
 
 **Input and privacy boundary (R-CAP-2/7, R-OCR-16, R-SUB-7).** On an opted-in clipboard image change, screen the image locally in bounded memory before ordinary intake. Run the same structural checks without waiting for a version fetch, environment selection or optional AI. Only positive commodity-terminal identification admits the image to the normal intake path. A weak cue, unsupported screen, failed decode, uncertain outcome, cancellation or resource limit discards the bytes and leaves at most a count. No inbox file, fingerprint, thumbnail, text, history, retry action or diagnostic sample survives rejection. Test offline first start, missing environment, a full worker queue and interruption. Explicit paste and drop retain the R-OCR-16 recovery actions and bounded inbox retention.
 
+[Automatic clipboard screening](../panel-preparation.md#automatic-clipboard-screening) implements the structural decision on supplied rasters. The operating system adapter, bounded decode and intake worker remain open.
+
 For file-backed input, verify the registered identity against the actual bytes decoded on the worker. Stop on replacement, changed content or a link introduced after intake. Preserve the original registration and report the changed source. R-CAP-6 cleanup is off by default. When enabled, verify the same regular file and successful submission before any removal or archive. Preserve changed, shared or still-needed originals and any evidence for dry runs, partial or uncertain outcomes.
 
 1. **Anchor-search scale:** the coarse pass runs on a box-filtered copy at factor f = min(1, target height / image height), with a target height of 1080 px (start value). It never uses a fixed fraction and never upscales. basetool measured that bicubic loses hatched UI elements (25 % vs. 83 % hit rate with the box filter). A fixed factor such as 1/4 would shrink the anchors of a 1080p capture to ≈ 3 px, below the reading limit.
@@ -262,7 +264,7 @@ The [inventory label tests](../../crates/recognition/tests/card_layout/location.
      - The assortment never overrides a distinguishing token that was read exactly (near-duplicate rule).
      - While the terminal is still ambiguous, no assortment preference is applied; the candidate terminals' assortments are shown only as hints. No prior-based repair takes place (`NO_REFERENCE`) until the terminal is resolved. Resolving it is a key change ([02](02-architecture.md) §3) that re-runs stages 4–6.
    - **Tests** (red first):
-     - a single-terminal location whose page shows commodities mostly unknown at that terminal gives terminal `Ambiguous`, and `release()` is refused (Rust test tagged R-OCR-16 under [11 §B4](11-ddd-and-tdd.md)).
+     - a single-terminal location whose page shows commodities mostly unknown at that terminal gives terminal `Ambiguous`, and `release()` is refused (Rust test tagged `R-OCR-16:integration` under [11 §B4](11-ddd-and-tdd.md)).
      - `proptest` property: a candidate missing a recognised commodity never outranks one that contains all of R, whatever the assortment sizes;
      - golden test on `pyro-gateway-stanton-01`: expects Pyro Gateway (Stanton) or a mandatory selection, never the twin terminal;
      - a name that is not in the assortment never resolves to an assortment neighbour.

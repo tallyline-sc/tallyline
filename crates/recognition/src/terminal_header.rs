@@ -22,6 +22,19 @@ fn unique(evidence: &AnchorEvidence, label: AnchorLabel) -> Result<Corners, Pane
     Ok(first)
 }
 
+/// Requires a single commodity heading over the left inventory for automatic screening.
+pub(crate) fn over_inventory(evidence: &AnchorEvidence) -> bool {
+    let Ok(header) = unique(evidence, AnchorLabel::Commodities) else {
+        return false;
+    };
+    let Ok(inventory) = unique(evidence, AnchorLabel::YourInventories) else {
+        return false;
+    };
+    let left = |quad: Corners| quad[0][0].max(quad[3][0]);
+    let right = |quad: Corners| quad[1][0].min(quad[2][0]);
+    left(header).max(left(inventory)) < right(header).min(right(inventory))
+}
+
 /// Requires a strict gap at both ends of the pixel span extended for bilinear neighbours.
 fn check_span(mask: &PrivacyMask, edge: Corners, panel: Corners) -> Result<(), PanelRefusal> {
     let line = PrivacyMask::boundary(edge[0], edge[1]).ok_or(PanelRefusal::Geometry)?;

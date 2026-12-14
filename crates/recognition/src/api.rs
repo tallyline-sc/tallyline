@@ -8,6 +8,7 @@ pub mod model;
 pub use crate::anchor_labels::{TextDetector, find_text_anchors};
 pub use crate::card_borders::measure_card_borders;
 pub use crate::card_layout::assess_layout;
+pub use crate::clipboard_screening::screen_clipboard_image;
 pub use crate::commodity_name::CommodityResolver;
 pub use crate::commodity_rows::StitchingService;
 pub use crate::metadata_ownership_session::MetadataOwnershipSession;
