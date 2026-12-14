@@ -1,8 +1,8 @@
-# ADR-0007: `ort` 2.0.0-rc.14 with ONNX Runtime 1.31.0, loaded at run time
+# ADR-0007: `ort` 2.0.0-rc.14 with ONNX Runtime loaded at run time
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-10-14.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-12.
 
-- **Status:** Accepted (2026-10-14)
+- **Status:** Accepted (2026-10-14), amended by the owner for pre-release development on 2026-12-12
 - **Decider:** @greluc, in chat on 2026-10-14, after the M0 ONNX Runtime link-mode spike (issue #25) that [ADR-0005](0005-rust-and-egui.md) D2 and O-108 call for
 - **Amends:** ADR-0005 D2, the `ort` version (`2.0.0-rc.13` becomes `2.0.0-rc.14`); the exception itself, its reason and the other rows of D2 are unchanged
 - **Related:** O-108 and O-127 in [the register](0000-open-points.md), [09](../plan/09-engineering-principles.md) §3b, [10](../plan/10-supply-chain-security.md) S-1, S-2, S-7, S-22, S-24 and the spike result in §2.5, [02](../plan/02-architecture.md) §8, [01](../plan/01-requirements.md) R-SEC-8, [`docs/dependency-pins.md`](../dependency-pins.md)
@@ -34,12 +34,12 @@ The spike lives on the branch `prototype/ort-link-mode` (never merged; full reco
 ## Decision
 
 1. **`ort` `=2.0.0-rc.14`** (with `ort-sys` `=2.0.0-rc.14`), `default-features = false`, features `load-dynamic` and `api-31`. It stays the one registered release-candidate exception (10 S-2); moving to a stable release is its own pull request.
-2. **ONNX Runtime 1.31.0**, the official release asset of `microsoft/onnxruntime` (tag `v1.31.0`, commit `402979ac1bef89dcd55add41eaa7277c407599eb`), pinned by the SHA-256 of each archive and of each shipped library in `docs/dependency-pins.md` and `NOTICE`.
-3. **Loaded at run time:** `onnxruntime.dll` (Windows x64) and `libonnxruntime.so.1.31.0` (Linux x64) sit next to the executable. `adapter-ocr`, the only crate that depends on `ort`, hashes the file, restricts the Windows DLL search path, loads it with `ort::init_from(<absolute path>)` before any other `ort` call, checks that the module the process mapped is the verified file, and only then builds the environment. `onnxruntime_providers_shared` is not shipped.
+2. **ONNX Runtime 1.32.0** for development. Use the official Microsoft CPU archives at tag `v1.32.0`, commit `fab30a46491a40f5e4c968b80e8a59acbbb91b53`. Keep the [SHA-256 pins](../dependency-pins.md#onnx-runtime-1320) for each archive and shipped library in sync with `NOTICE`. The API 31 binding remains unchanged.
+3. **Loaded at run time:** `onnxruntime.dll` (Windows x64) and `libonnxruntime.so.1.32.0` (Linux x64) sit next to the executable. `adapter-ocr`, the only crate that depends on `ort`, hashes the file, restricts the Windows DLL search path, loads it with `ort::init_from(<absolute path>)` before any other `ort` call, checks that the module the process mapped is the verified file, and only then builds the environment. `onnxruntime_providers_shared` is not shipped.
 4. **Trust anchor (O-127):** the official GitHub release of `microsoft/onnxruntime` is accepted as the source of the library hashes, also where no second source exists; a second source is recorded where one exists.
 
 ## Consequences
 
-- 09 §3b, 09 §12, 10 S-2 and §2.5, 02 §8, `NOTICE` 2.3, `docs/dependency-pins.md`, the 04 risk table and `CLAUDE.md` name rc.14 and 1.31.0.
+- Verify the library and binding together on each target. The pre-release update does not establish installer or telemetry acceptance.
 - An `ort` or ONNX Runtime update changes the pins, `NOTICE` and the hashes in the code together, and repeats the load test.
-- The spike passed on Windows and Linux in CI on 2026-10-14 (10 §2.5). The import analysis of the Windows library (O-12) and the telemetry spike (O-13) are still open; `with_telemetry(false)` is set by the spike but is not yet shown to be enough.
+- The 2026-10-14 spike covers 1.31.0. Repeat [both telemetry measurements](0008-onnx-runtime-telemetry.md) on the final libraries before the first release and follow [the Visual C++ runtime policy](0009-visual-cpp-runtime-as-prerequisite.md).

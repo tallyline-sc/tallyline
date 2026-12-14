@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "file_list_format": "Sort the retained relative paths by ordinal string order with forward slashes. For each file write its lowercase SHA-256, two spaces, its path and LF in UTF-8 without a BOM. Hash the resulting bytes.",
+  "prepared_archive_verification": "Checks of both prepared archives for ONNX Runtime 1.32.0 covered gzip OS 3 and zero time, the tallyline/ root, sorted children, exact USTAR names, header checksums, ownership, zero timestamps, directories 0755, regular files 0644, payload hashes, padding and end markers. The new SHA-256 values were computed locally.",
+  "historical_1_31_0": [
+    {
+      "component": "Eigen inside the approved ONNX Runtime 1.31.0",
+      "source_commit": "1d8b82b0740839c0de7f1242a3585e3390ff5f33",
+      "source_tree": "3de9ea2629ae2b4833ef3fb3844cd7a2e32f7020",
+      "upstream_pin_source": "https://github.com/microsoft/onnxruntime/blob/402979ac1bef89dcd55add41eaa7277c407599eb/cmake/deps.txt",
+      "url": "https://github.com/eigen-mirror/eigen/archive/1d8b82b0740839c0de7f1242a3585e3390ff5f33/eigen-1d8b82b0740839c0de7f1242a3585e3390ff5f33.zip",
+      "sha256": "6a60d76351f97132669daeeb721d6bf14b008101883ad2d687a3201c5c461eb0",
+      "upstream_legacy_sha1": "05b19b49e6fbb91246be711d801160528c135e34",
+      "verified_git_blobs": 1891,
+      "licence_files": [
+        "COPYING.APACHE",
+        "COPYING.BSD",
+        "COPYING.MINPACK",
+        "COPYING.MPL2",
+        "COPYING.README"
+      ],
+      "reviewed": "2026-11-02",
+      "evidence": "Newly computed source-duty SHA-256 after the existing ORT legacy checksum, ZIP commit comment and every primary-tree Git blob matched. No missing, extra, changed or linked files. This is not a publisher SHA-256 signature or a native version/activation change."
+    },
+    {
+      "component": "Existing approved ONNX Runtime 1.31.0 preferred source",
+      "source_commit": "402979ac1bef89dcd55add41eaa7277c407599eb",
+      "source_tree": "6ebffa882d87ca25e05568f369892e4036124e14",
+      "upstream_archive_sha256": "3381467e7b7b4b4b604eb75f10c595441f34ec8c828ff07f8bc4b53fe32586a4",
+      "prepared_archive": {
+        "file": "onnxruntime-preferred-source.tar.gz",
+        "sha256": "714e903395873f8c213f2877fa0d8eed185ccddbae525610a41dc4a59d1232f2",
+        "bytes": 278909979,
+        "verified_git_blobs": 11376,
+        "excluded_build_helper_binaries": [
+          "cmake/external/git.Win32.2.41.03.patch/msys-2.0.dll",
+          "cmake/external/git.Win32.2.41.03.patch/msys-gcc_s-1.dll",
+          "cmake/external/git.Win32.2.41.03.patch/patch.exe"
+        ],
+        "restored_git_blob_line_endings": [
+          "csharp/OnnxRuntime.CSharp.sln",
+          "csharp/OnnxRuntime.DesktopOnly.CSharp.sln",
+          "csharp/sample/Microsoft.ML.OnnxRuntime.FasterRcnnSample/Microsoft.ML.OnnxRuntime.FasterRcnnSample.sln",
+          "csharp/sample/Microsoft.ML.OnnxRuntime.ResNet50v2Sample/Microsoft.ML.OnnxRuntime.ResNet50v2Sample.sln",
+          "csharp/src/Microsoft.ML.OnnxRuntime/Microsoft.ML.OnnxRuntime.sln",
+          "csharp/test/Microsoft.AI.MachineLearning.Tests.Uwp/Microsoft.AI.MachineLearning.Tests.Uwp.sln",
+          "csharp/test/Microsoft.ML.OnnxRuntime.EndToEndTests.Mobile/Microsoft.ML.OnnxRuntime.EndToEndTests.Mobile.sln",
+          "csharp/test/Microsoft.ML.OnnxRuntime.EndToEndTests/Microsoft.ML.OnnxRuntime.EndToEndTests.sln",
+          "csharp/tools/MauiModelTester/MauiModelTester.sln"
+        ]
+      },
+      "licence_files": [
+        "LICENSE",
+        "ThirdPartyNotices.txt"
+      ],
+      "reviewed": "2026-11-02",
+      "evidence": "Newly computed source-duty hashes, not publisher SHA-256 signatures. Every retained file matches the primary upstream Git tree. Restore nine .sln export line endings to their Git blobs and exclude the three bundled MSYS/patch helper binaries. Canonical data-only source archive independently inspected without execution. Existing runtime identity and activation are unchanged.",
+      "primary_source": "https://github.com/microsoft/onnxruntime/tree/402979ac1bef89dcd55add41eaa7277c407599eb"
+    }
+  ],
+  "archives": [
+    {
+      "component": "ONNX Runtime 1.32.0 preferred source",
+      "source_commit": "fab30a46491a40f5e4c968b80e8a59acbbb91b53",
+      "source_tree": "65dbd7f0d881551343749845cb03b616f666e228",
+      "primary_source": "https://github.com/microsoft/onnxruntime/tree/fab30a46491a40f5e4c968b80e8a59acbbb91b53",
+      "upstream_archive_url": "https://codeload.github.com/microsoft/onnxruntime/tar.gz/fab30a46491a40f5e4c968b80e8a59acbbb91b53",
+      "upstream_archive_sha256": "b5e568e990dd07f9f8a48277baeded007db338156d0f2c6fc1e75de4340b0a68",
+      "upstream_archive_bytes": 282464170,
+      "source_root": "native-sources/ort-1.32.0",
+      "prepared_archive": {
+        "file": "ort-preferred-source.tar.gz",
+        "sha256": "39982c64c23bbf1662eec186f7af6c9ae73892e0c620ab08d7b543f6fb902ee5",
+        "bytes": 280988790,
+        "tar_bytes": 600189440,
+        "directories_including_root": 1327,
+        "verified_git_blobs": 11664,
+        "verified_file_bytes": 590506886,
+        "file_list_sha256": "8d888b00eb0f394aafd2acd654a5c8e3d9b244c76d0bf8326e97c74ff6863527",
+        "excluded_build_helper_binaries": [
+          "cmake/external/git.Win32.2.41.03.patch/msys-2.0.dll",
+          "cmake/external/git.Win32.2.41.03.patch/msys-gcc_s-1.dll",
+          "cmake/external/git.Win32.2.41.03.patch/patch.exe"
+        ],
+        "gitlinks_without_embedded_files": [
+          {
+            "path": "cmake/external/emsdk",
+            "commit": "c0bb220cb6e6f4e0fabb6f6db9efd53390ef5e56"
+          },
+          {
+            "path": "cmake/external/libprotobuf-mutator",
+            "commit": "4373c81cd7d50a65f7fbd8dc3779c0c3b1dc9d72"
+          },
+          {
+            "path": "cmake/external/onnx",
+            "commit": "e1ac8e74b620bbdc7ba07f0440806bd93f651a28"
+          }
+        ],
+        "restored_git_blob_line_endings": [
+          "csharp/OnnxRuntime.CSharp.sln",
+          "csharp/OnnxRuntime.DesktopOnly.CSharp.sln",
+          "csharp/sample/Microsoft.ML.OnnxRuntime.FasterRcnnSample/Microsoft.ML.OnnxRuntime.FasterRcnnSample.sln",
+          "csharp/sample/Microsoft.ML.OnnxRuntime.ResNet50v2Sample/Microsoft.ML.OnnxRuntime.ResNet50v2Sample.sln",
+          "csharp/src/Microsoft.ML.OnnxRuntime/Microsoft.ML.OnnxRuntime.sln",
+          "csharp/test/Microsoft.AI.MachineLearning.Tests.Uwp/Microsoft.AI.MachineLearning.Tests.Uwp.sln",
+          "csharp/test/Microsoft.ML.OnnxRuntime.EndToEndTests.Mobile/Microsoft.ML.OnnxRuntime.EndToEndTests.Mobile.sln",
+          "csharp/test/Microsoft.ML.OnnxRuntime.EndToEndTests/Microsoft.ML.OnnxRuntime.EndToEndTests.sln",
+          "csharp/tools/MauiModelTester/MauiModelTester.sln"
+        ]
+      },
+      "licence_files": [
+        "LICENSE",
+        "ThirdPartyNotices.txt"
+      ],
+      "reviewed": "2026-12-12",
+      "evidence": "The official Microsoft export and primary tree identify the same revision. The source copy excludes three binary helpers and restores nine solution files to the Git blob bytes. The three gitlinks contain no embedded files. Every retained file matched the primary tree and its SHA-256 manifest entry in the prepared archive."
+    },
+    {
+      "component": "Eigen inside ONNX Runtime 1.32.0",
+      "source_commit": "bc3b39870ecb690a623a3f49149a358b95c5781d",
+      "source_tree": "aa17dd206dcf99140aa5bfbcfc19068a1fa58f6b",
+      "upstream_pin_source": "https://github.com/microsoft/onnxruntime/blob/fab30a46491a40f5e4c968b80e8a59acbbb91b53/cmake/deps.txt#L20",
+      "upstream_build_archive_url": "https://github.com/eigen-mirror/eigen/archive/bc3b39870ecb690a623a3f49149a358b95c5781d/eigen-bc3b39870ecb690a623a3f49149a358b95c5781d.zip",
+      "upstream_build_archive_sha1": "18eca78e961ac5e9123ccdff5035ab340dcc5e11",
+      "upstream_build_archive_sha256": "851549d5c28971ba2ed322e764f3c05929235d37187caa252f0019e9755c6b89",
+      "upstream_build_archive_bytes": 4163441,
+      "upstream_archive_url": "https://gitlab.com/api/v4/projects/libeigen%2Feigen/repository/archive.zip?sha=bc3b39870ecb690a623a3f49149a358b95c5781d&include_lfs_blobs=false",
+      "upstream_archive_sha256": "8130a459295cd3f0f6b9e136761f9125b777cf34ee59530f39c617618d3e7c51",
+      "upstream_archive_bytes": 4336898,
+      "source_root": "native-sources/eigen-bc3b39870ecb690a623a3f49149a358b95c5781d",
+      "prepared_archive": {
+        "file": "eigen-preferred-source.tar.gz",
+        "sha256": "4bb8cc605327d5cbfc87e557749fe8587ab1f84afe6b9c92518cf4815341697d",
+        "bytes": 2955890,
+        "tar_bytes": 18817536,
+        "directories_including_root": 138,
+        "verified_git_blobs": 1913,
+        "verified_file_bytes": 17249018,
+        "file_list_sha256": "84b86242b157d85b454d1615bbcaf90319c62a5b60381e1b91fd27adb64556d3",
+        "restored_git_blob_line_endings": [
+          "debug/msvc/eigen.natvis",
+          "debug/msvc/eigen_autoexp_part.dat"
+        ]
+      },
+      "licence_files": [
+        "COPYING.APACHE",
+        "COPYING.BSD",
+        "COPYING.MINPACK",
+        "COPYING.MPL2",
+        "COPYING.README",
+        "LICENSE"
+      ],
+      "reviewed": "2026-12-12",
+      "evidence": "The GitHub mirror ZIP matched the SHA-1 in cmake/deps.txt. Both GitHub and GitLab ZIP comments identify the pinned Eigen commit. Restoring the two CRLF exports to LF reproduced the GitLab tree bytes in both cases. Every retained file in the prepared archive matched its SHA-256 manifest entry."
+    },
+    {
+      "component": "Standard-library source of the Rust 1.100.1 toolchain",
+      "source_commit": "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf",
+      "url": "https://static.rust-lang.org/dist/2026-11-27/rust-src-1.100.1.tar.xz",
+      "sha256": "7fa2b6310c255785f6567c5745b38a7c75070703f777d0c8c53a867019b31128",
+      "sha256_source": "https://static.rust-lang.org/dist/channel-rust-1.100.1.toml",
+      "reviewed": "2026-12-12",
+      "evidence": "Computed SHA-256 over the 5,942,796-byte rust-src archive and matched pkg.rust-src.target.*.xz_hash in the official release manifest. Retain the source and its licences without executing the installer."
+    }
+  ]
+}

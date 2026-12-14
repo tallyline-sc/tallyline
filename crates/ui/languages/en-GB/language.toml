@@ -1,0 +1,10 @@
+schema_version = 1
+version = "1.0.0"
+tag = "en-GB"
+native_name = "English (UK)"
+english_name = "English (UK)"
+parents = []
+number_locale = "en-GB"
+date_locale = "en-GB"
+time_locale = "en-GB"
+licence = "GPL-3.0-or-later"

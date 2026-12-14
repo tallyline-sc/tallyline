@@ -1,0 +1,256 @@
+// SPDX-FileCopyrightText: 2026 Lucas Greuloch
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Transient detector input and whitelisted geometry for terminal location.
+
+use crate::anchor_evidence::{AnchorEvidence, TextAnchor};
+use crate::anchor_label::AnchorLabel;
+use crate::anchor_search::{AnchorPass, AnchorRefusal, AnchorSettings, AnchorTile};
+use crate::cargo_row::{self, CargoRow};
+use crate::inventory_ink::{self, CapHeight};
+use crate::terminal_structure::{self, PriceOverlap};
+use crate::text_line;
+use tallyline_shared_kernel::api::model::ImageRaster;
+
+const MAX_PASS_LINES: usize = 4_096;
+const MAX_INVENTORY_PIXELS: usize = 1_048_576;
+
+enum CapEvidence<'a> {
+    Measured(Option<f64>),
+    Rectified(&'a ImageRaster),
+}
+
+/// A complete locate pass could not be read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AnchorReadError {
+    /// The caller supplied no layouts or exceeded the frame fitting budget.
+    ProfileCount,
+    /// Window planning or rendering failed.
+    Window(AnchorRefusal),
+    /// The local reader could not process a window.
+    Detector,
+    /// A window, pass, line, cargo probe or group of overlapping prices exceeded its budget.
+    Limit,
+    /// A label or structural clue has invalid geometry.
+    Geometry,
+}
+
+/// A transient sink for one window on the local OCR worker.
+pub struct AnchorLines<'a> {
+    tile: &'a AnchorTile,
+    anchors: &'a mut Vec<TextAnchor>,
+    prices: &'a mut PriceOverlap,
+    source: &'a ImageRaster,
+    contrast: &'a mut Option<u8>,
+    cargo: &'a mut CargoRow,
+    remaining: &'a mut usize,
+    remaining_ink: &'a mut usize,
+    tile_remaining: usize,
+    refusal: Option<AnchorReadError>,
+}
+
+impl AnchorLines<'_> {
+    /// Accepts a tile-local line and an optional independent vertical ink measurement in tile pixels.
+    /// The detector's expanded box height is not a measurement of the glyphs.
+    ///
+    /// # Errors
+    /// Refuses invalid observation geometry or excessive input and invalidates the entire pass.
+    pub fn observe(
+        &mut self,
+        text: &str,
+        corners: [[f64; 2]; 4],
+        measured_cap: Option<f64>,
+    ) -> Result<(), AnchorReadError> {
+        self.accept(text, corners, CapEvidence::Measured(measured_cap))
+    }
+
+    /// Measures inventory ink in an unscaled rectified line before discarding the crop.
+    /// Ambiguous ink leaves the height unknown for the native retry decision.
+    ///
+    /// # Errors
+    /// Invalid geometry or excessive input invalidates the entire pass.
+    pub fn observe_rectified(
+        &mut self,
+        text: &str,
+        corners: [[f64; 2]; 4],
+        crop: &ImageRaster,
+    ) -> Result<(), AnchorReadError> {
+        self.accept(text, corners, CapEvidence::Rectified(crop))
+    }
+
+    fn accept(
+        &mut self,
+        text: &str,
+        corners: [[f64; 2]; 4],
+        evidence: CapEvidence<'_>,
+    ) -> Result<(), AnchorReadError> {
+        if let Some(reason) = self.refusal {
+            return Err(reason);
+        }
+        let result = self.record(text, corners, evidence);
+        self.refusal = result.err();
+        result
+    }
+
+    fn record(
+        &mut self,
+        text: &str,
+        corners: [[f64; 2]; 4],
+        evidence: CapEvidence<'_>,
+    ) -> Result<(), AnchorReadError> {
+        if self.tile_remaining == 0 || *self.remaining == 0 || text.len() > text_line::MAX_BYTES {
+            return Err(AnchorReadError::Limit);
+        }
+        self.tile_remaining -= 1;
+        *self.remaining -= 1;
+        let Some(label) = AnchorLabel::recognise(text) else {
+            if terminal_structure::literal_price(text) {
+                self.prices
+                    .observe(decoded_corners(self.tile, corners)?)
+                    .map_err(|_| AnchorReadError::Limit)?;
+            } else if let Some(size) = cargo_row::literal_size(text) {
+                self.cargo
+                    .observe(
+                        self.source,
+                        self.contrast,
+                        size,
+                        decoded_corners(self.tile, corners)?,
+                    )
+                    .map_err(|_| AnchorReadError::Limit)?;
+            }
+            return Ok(());
+        };
+        let mapped = decoded_corners(self.tile, corners)?;
+        let inventory_cap = if label.inventory() {
+            let measured = match evidence {
+                CapEvidence::Measured(height) => height.map(|window| CapHeight {
+                    window,
+                    source: window * self.tile.source_scale()[1],
+                }),
+                CapEvidence::Rectified(crop) => self.measure_inventory(text, corners, crop)?,
+            };
+            checked_cap(corners, measured)?
+        } else {
+            None
+        };
+        self.anchors.push(TextAnchor {
+            label,
+            corners: mapped,
+            inventory_cap,
+        });
+        Ok(())
+    }
+
+    fn measure_inventory(
+        &mut self,
+        text: &str,
+        corners: [[f64; 2]; 4],
+        crop: &ImageRaster,
+    ) -> Result<Option<CapHeight>, AnchorReadError> {
+        *self.remaining_ink = self
+            .remaining_ink
+            .checked_sub(crop.argb().len())
+            .ok_or(AnchorReadError::Limit)?;
+        let letters = text.bytes().filter(u8::is_ascii_alphabetic).count();
+        Ok(inventory_ink::measure(crop, corners, self.tile, letters))
+    }
+}
+
+fn checked_cap(
+    [a, b, c, d]: [[f64; 2]; 4],
+    measured: Option<CapHeight>,
+) -> Result<Option<CapHeight>, AnchorReadError> {
+    let left = (d[0] - a[0]).hypot(d[1] - a[1]);
+    let right = (c[0] - b[0]).hypot(c[1] - b[1]);
+    if measured.is_some_and(|height| {
+        !height.window.is_finite() || height.window <= 0. || height.window > left.max(right)
+    }) {
+        return Err(AnchorReadError::Geometry);
+    }
+    Ok(measured)
+}
+
+fn decoded_corners(
+    tile: &AnchorTile,
+    mut corners: [[f64; 2]; 4],
+) -> Result<[[f64; 2]; 4], AnchorReadError> {
+    if !text_line::valid_corners(corners, tile.dimensions()) {
+        return Err(AnchorReadError::Geometry);
+    }
+    for point in &mut corners {
+        *point = tile.source_point(*point).ok_or(AnchorReadError::Geometry)?;
+    }
+    Ok(corners)
+}
+
+/// Reads complete local search windows without retaining image pixels or text.
+pub trait TextDetector {
+    /// Emits all detected lines in window coordinates.
+    ///
+    /// # Errors
+    /// Propagates a rejected observation or local detector failure.
+    fn read_tile(
+        &mut self,
+        tile: &ImageRaster,
+        lines: &mut AnchorLines<'_>,
+    ) -> Result<(), AnchorReadError>;
+}
+
+/// Reads the full frame for label geometry and structural clues, discarding the text.
+///
+/// # Errors
+/// Discards incomplete results on a window, detector or geometry failure.
+pub fn find_text_anchors(
+    source: &ImageRaster,
+    settings: AnchorSettings,
+    detector: &mut dyn TextDetector,
+) -> Result<AnchorEvidence, AnchorReadError> {
+    let pass = AnchorPass::coarse([source.width(), source.height()], settings)
+        .map_err(AnchorReadError::Window)?;
+    let mut contrast = None;
+    let reduced = read_pass(source, &mut contrast, &pass, detector)?;
+    let Some(native) = pass
+        .native_retry(reduced.smallest_inventory_cap())
+        .map_err(AnchorReadError::Window)?
+    else {
+        return Ok(reduced);
+    };
+    read_pass(source, &mut contrast, &native, detector)
+}
+
+fn read_pass(
+    source: &ImageRaster,
+    contrast: &mut Option<u8>,
+    pass: &AnchorPass,
+    detector: &mut dyn TextDetector,
+) -> Result<AnchorEvidence, AnchorReadError> {
+    let mut anchors = Vec::new();
+    let mut prices = PriceOverlap::default();
+    let mut cargo = CargoRow::new();
+    let mut remaining = MAX_PASS_LINES;
+    let mut remaining_ink = MAX_INVENTORY_PIXELS;
+    for tile in pass.tiles() {
+        let raster = tile.raster(source).map_err(AnchorReadError::Window)?;
+        let mut lines = AnchorLines {
+            tile,
+            anchors: &mut anchors,
+            prices: &mut prices,
+            source,
+            contrast,
+            cargo: &mut cargo,
+            remaining: &mut remaining,
+            remaining_ink: &mut remaining_ink,
+            tile_remaining: text_line::MAX_PER_RASTER,
+            refusal: None,
+        };
+        detector.read_tile(&raster, &mut lines)?;
+        if let Some(reason) = lines.refusal {
+            return Err(reason);
+        }
+    }
+    Ok(AnchorEvidence {
+        anchors,
+        separate_prices: prices.separated(),
+        cargo_row: cargo.found(pass.minimum_cargo_boxes()),
+    })
+}

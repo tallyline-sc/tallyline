@@ -11,7 +11,7 @@ use crate::guard::SourceFile;
 
 const SKIPPED_DIRECTORIES: [&str; 4] = ["target", ".git", ".idea", "corpus-private"];
 
-/// Reads `Cargo.lock`, every `Cargo.toml`, every `.cargo/config.toml` (or `.cargo/config`),
+/// Reads the root `.lfsconfig` and `Cargo.lock`, all Cargo manifests and configuration,
 /// every `rust-toolchain.toml` and every file below `.github/` under `root`.
 ///
 /// Directories named `target`, `.git`, `.idea` and `corpus-private` are not entered. The result
@@ -58,7 +58,7 @@ fn walk(dir: &Path, prefix: &str, files: &mut Vec<SourceFile>) -> io::Result<()>
 
 fn is_read_by_the_guard(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
-    path == "Cargo.lock"
+    matches!(path, "Cargo.lock" | ".lfsconfig")
         || name == "Cargo.toml"
         || name == "rust-toolchain.toml"
         || path.starts_with(".github/")
@@ -82,6 +82,7 @@ mod tests {
     #[test]
     fn the_files_the_guard_reads_are_found_at_any_depth_with_slash_paths() {
         let scratch = Scratch::new();
+        scratch.write(".lfsconfig", "[lfs]\nfetchexclude = corpus/public/**\n");
         scratch.write("Cargo.lock", "version = 4\n");
         scratch.write("Cargo.toml", "[workspace]\n");
         scratch.write("rust-toolchain.toml", "[toolchain]\n");
@@ -96,6 +97,7 @@ mod tests {
                 ".cargo/config.toml",
                 ".github/requirements/zizmor.txt",
                 ".github/workflows/ci.yml",
+                ".lfsconfig",
                 "Cargo.lock",
                 "Cargo.toml",
                 "rust-toolchain.toml",
@@ -111,6 +113,7 @@ mod tests {
         scratch.write("README.md", "# readme\n");
         scratch.write("xtask/src/main.rs", "fn main() {}\n");
         scratch.write("docs/config.toml", "x = 1\n");
+        scratch.write("tools/.lfsconfig", "");
         assert_eq!(paths(&scratch), Vec::<String>::new());
     }
 

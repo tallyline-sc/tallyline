@@ -24,12 +24,18 @@ impl RequirementId {
         }
     }
 
-    /// The IDs of the same area from this number up to and including `last`, without refinements.
+    /// Expands an unrefined ascending range within the document's size.
     #[must_use]
-    pub fn through(&self, last: u32) -> Vec<Self> {
-        (self.number..=last)
-            .map(|number| Self::new(&self.area, number, None))
-            .collect()
+    pub fn through(&self, last: u32, limit: usize) -> Option<Vec<Self>> {
+        let span = usize::try_from(last.checked_sub(self.number)?).ok()?;
+        if self.refinement.is_some() || span >= limit {
+            return None;
+        }
+        Some(
+            (self.number..=last)
+                .map(|number| Self::new(&self.area, number, None))
+                .collect(),
+        )
     }
 
     /// Reads an ID such as `R-CAP-1a` from the start of `text` and returns it with the rest.

@@ -1,0 +1,264 @@
+{
+  "schema": [
+    "CREATE TABLE accepted_priors(sequence INTEGER PRIMARY KEY AUTOINCREMENT,submission_id INTEGER NOT NULL REFERENCES submission_jobs(id),commodity INTEGER NOT NULL,environment TEXT NOT NULL,projection TEXT NOT NULL,payload TEXT NOT NULL,UNIQUE(submission_id,commodity))",
+    "CREATE TABLE authenticated_token_quotas(id INTEGER PRIMARY KEY AUTOINCREMENT,payload TEXT NOT NULL UNIQUE,retired_at TEXT)",
+    "CREATE TABLE domain_outbox(event_source TEXT NOT NULL,aggregate_id INTEGER NOT NULL,revision INTEGER NOT NULL,event_kind TEXT NOT NULL,delivered INTEGER NOT NULL DEFAULT 0 CHECK(delivered IN(0,1)),PRIMARY KEY(event_source,aggregate_id,revision))",
+    "CREATE TABLE ref_cache(endpoint TEXT PRIMARY KEY, fetched_at TEXT NOT NULL, payload TEXT NOT NULL)",
+    "CREATE TABLE ref_commodities(id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL, available_live INTEGER NOT NULL)",
+    "CREATE TABLE ref_terminals(id INTEGER PRIMARY KEY,name TEXT NOT NULL,nickname TEXT NOT NULL,display_name TEXT NOT NULL,location TEXT NOT NULL,available_live INTEGER NOT NULL,max_container_size INTEGER CHECK(max_container_size IS NULL OR max_container_size>0))",
+    "CREATE TABLE report_recents(report_id INTEGER PRIMARY KEY REFERENCES reports(id),changed_order INTEGER NOT NULL)",
+    "CREATE TABLE reports(id INTEGER PRIMARY KEY AUTOINCREMENT,version INTEGER NOT NULL CHECK(version>=0),payload TEXT NOT NULL, phase TEXT NOT NULL DEFAULT 'draft')",
+    "CREATE TABLE screenshot_requirements(account_digest BLOB PRIMARY KEY CHECK(length(account_digest)=32),observed_at TEXT NOT NULL)",
+    "CREATE TABLE submission_jobs(id INTEGER PRIMARY KEY AUTOINCREMENT,report_id INTEGER NOT NULL REFERENCES reports(id),revision INTEGER NOT NULL CHECK(revision>0),phase TEXT NOT NULL,payload TEXT NOT NULL,release_report TEXT NOT NULL,release_report_version INTEGER NOT NULL CHECK(release_report_version>0))",
+    "CREATE TABLE submission_lifecycles(job_id INTEGER PRIMARY KEY REFERENCES submission_jobs(id),account TEXT NOT NULL CHECK(length(account)>0),admitted_at TEXT NOT NULL CHECK(length(admitted_at)>0),manual_admitted_at TEXT CHECK(manual_admitted_at IS NULL OR length(manual_admitted_at)>0),revision INTEGER NOT NULL CHECK(revision>0),payload TEXT NOT NULL)",
+    "CREATE TABLE submission_quota_expiries(source_job INTEGER NOT NULL REFERENCES submission_jobs(id),source_revision INTEGER NOT NULL CHECK(source_revision>0),expired_at TEXT NOT NULL,token_scope BLOB,reset_at TEXT NOT NULL,PRIMARY KEY(source_job,source_revision))",
+    "CREATE TABLE submission_receipt_enrichment(job_id INTEGER PRIMARY KEY REFERENCES submission_jobs(id),job_revision INTEGER NOT NULL CHECK(job_revision>0),payload TEXT)",
+    "CREATE TABLE submission_service_fences(cause TEXT NOT NULL CHECK(cause IN('api_changed','daily_quota','account_pause')),source_job INTEGER NOT NULL REFERENCES submission_jobs(id),source_revision INTEGER NOT NULL CHECK(source_revision>0), token_scope BLOB, reset_at TEXT,PRIMARY KEY(cause,source_job))",
+    "CREATE TABLE submission_splits(source_job INTEGER PRIMARY KEY REFERENCES submission_jobs(id),ready_job INTEGER NOT NULL UNIQUE REFERENCES submission_jobs(id),cooling_job INTEGER NOT NULL UNIQUE REFERENCES submission_jobs(id),created_at TEXT NOT NULL,CHECK(source_job<>ready_job AND source_job<>cooling_job AND ready_job<>cooling_job))",
+    "CREATE TABLE submission_token_bindings(job_id INTEGER NOT NULL REFERENCES submission_jobs(id),attempt INTEGER NOT NULL CHECK(attempt>0),token_scope BLOB CHECK(token_scope IS NULL OR length(token_scope)=32),PRIMARY KEY(job_id,attempt))",
+    "CREATE TABLE submission_withdrawals(\n            job_id INTEGER PRIMARY KEY REFERENCES submission_jobs(id),\n            revision INTEGER NOT NULL CHECK(revision>0),\n            payload TEXT NOT NULL,\n            service_hold INTEGER NOT NULL CHECK(service_hold IN (0,1))\n        )",
+    "CREATE INDEX accepted_priors_projection ON accepted_priors(environment,projection)",
+    "CREATE INDEX lifecycle_account_manual_admission ON submission_lifecycles(account,length(manual_admitted_at),manual_admitted_at)",
+    "CREATE INDEX ref_commodities_code ON ref_commodities(code)",
+    "CREATE INDEX ref_commodities_name ON ref_commodities(name)",
+    "CREATE INDEX ref_terminals_display_name ON ref_terminals(display_name)",
+    "CREATE INDEX ref_terminals_location ON ref_terminals(location)",
+    "CREATE INDEX ref_terminals_name ON ref_terminals(name)",
+    "CREATE INDEX ref_terminals_nickname ON ref_terminals(nickname)",
+    "CREATE UNIQUE INDEX submission_one_sending ON submission_jobs((1)) WHERE phase='sending'",
+    "CREATE INDEX withdrawal_service_holds ON submission_withdrawals(job_id)\n            WHERE service_hold=1"
+  ],
+  "tables": [
+    {
+      "name": "accepted_priors",
+      "rows": [
+        [
+          1,
+          1,
+          42,
+          "live",
+          "withdrawn",
+          "{\"report\":1,\"report_version\":17,\"submission\":1,\"environment\":\"live\",\"terminal\":11,\"side\":\"buy\",\"game_version\":\"4.10.2\",\"observed_at\":\"900000\",\"accepted_at\":\"1001000\",\"commodity\":42,\"price\":\"123.45\",\"stock\":\"0\",\"status\":3,\"container_sizes\":[]}"
+        ]
+      ]
+    },
+    {
+      "name": "authenticated_token_quotas",
+      "rows": []
+    },
+    {
+      "name": "domain_outbox",
+      "rows": [
+        [
+          "reporting",
+          1,
+          16,
+          "released",
+          0
+        ],
+        [
+          "submission",
+          1,
+          3,
+          "partially_accepted",
+          0
+        ],
+        [
+          "submission",
+          1,
+          4,
+          "partially_accepted",
+          0
+        ],
+        [
+          "submission",
+          1,
+          5,
+          "partially_accepted",
+          0
+        ],
+        [
+          "submission_lifecycle",
+          1,
+          3,
+          "status_changed",
+          0
+        ],
+        [
+          "reporting",
+          1,
+          19,
+          "withdrawn",
+          0
+        ],
+        [
+          "submission_withdrawal",
+          1,
+          2,
+          "row_changed",
+          0
+        ]
+      ]
+    },
+    {
+      "name": "ref_cache",
+      "rows": [
+        [
+          "terminals",
+          "950000",
+          "[{\"id\":11,\"name\":\"Depot\",\"nickname\":\"DP\",\"display_name\":\"Shop\",\"location\":\"Pyro\",\"available_live\":true,\"max_container_size\":null}]"
+        ],
+        [
+          "commodities",
+          "950000",
+          "[{\"id\":42,\"name\":\"Gold\",\"code\":\"GOLD\",\"available_live\":true,\"average_buy\":null,\"average_sell\":null},{\"id\":43,\"name\":\"Silver\",\"code\":\"SILV\",\"available_live\":true,\"average_buy\":null,\"average_sell\":null},{\"id\":44,\"name\":\"Iron\",\"code\":\"IRON\",\"available_live\":true,\"average_buy\":null,\"average_sell\":null}]"
+        ],
+        [
+          "terminal_priors:11",
+          "950000",
+          "{\"terminal\":11,\"rows\":[{\"commodity\":42,\"side\":\"Buy\",\"price\":\"123.45\",\"stock\":\"0\",\"status\":3,\"container_sizes\":[],\"game_version\":\"4.10.2\",\"modified_at\":\"900000\"},{\"commodity\":43,\"side\":\"Buy\",\"price\":\"123.45\",\"stock\":\"0\",\"status\":3,\"container_sizes\":[],\"game_version\":\"4.10.2\",\"modified_at\":\"900000\"},{\"commodity\":44,\"side\":\"Buy\",\"price\":\"123.45\",\"stock\":\"0\",\"status\":3,\"container_sizes\":[],\"game_version\":\"4.10.2\",\"modified_at\":\"900000\"}]}"
+        ],
+        [
+          "game_versions",
+          "950000",
+          "{\"live\":\"4.10.2\",\"ptu\":null}"
+        ],
+        [
+          "status_levels",
+          "950000",
+          "{\"buy\":[{\"code\":3,\"name\":\"Medium\",\"short_name\":\"Med\",\"abbreviation\":\"M\"}],\"sell\":[]}"
+        ]
+      ]
+    },
+    {
+      "name": "ref_commodities",
+      "rows": [
+        [
+          42,
+          "Gold",
+          "GOLD",
+          1
+        ],
+        [
+          43,
+          "Silver",
+          "SILV",
+          1
+        ],
+        [
+          44,
+          "Iron",
+          "IRON",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "ref_terminals",
+      "rows": [
+        [
+          11,
+          "Depot",
+          "DP",
+          "Shop",
+          "Pyro",
+          1,
+          null
+        ]
+      ]
+    },
+    {
+      "name": "report_recents",
+      "rows": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          4
+        ]
+      ]
+    },
+    {
+      "name": "reports",
+      "rows": [
+        [
+          1,
+          19,
+          "{\"lifecycle\":{\"withdrawn_rows\":[1],\"state\":\"withdrawn\",\"release\":{\"account\":\"dummy-a\",\"mode\":\"production\",\"environment\":\"live\",\"release_version\":16,\"job\":1},\"age\":null,\"finding\":null,\"newer_observations\":[]},\"terminal\":11,\"side\":\"buy\",\"environment\":\"live\",\"observed_at\":\"900000\",\"game_version\":\"4.10.2\",\"faction_affinity\":null,\"rows\":[{\"id\":1,\"commodity\":42,\"price\":\"123.45\",\"stock\":\"0\",\"status\":3,\"price_decision\":{\"confirmation\":null,\"deviation\":\"equal\",\"unreviewed\":false,\"revoked\":false},\"stock_decision\":{\"confirmation\":null,\"deviation\":\"equal\",\"unreviewed\":false,\"revoked\":false},\"status_confirmation\":null,\"status_deviation\":\"equal\",\"status_unreviewed\":false,\"status_confirmation_revoked\":false},{\"id\":2,\"commodity\":43,\"price\":\"123.45\",\"stock\":\"0\",\"status\":3,\"price_decision\":{\"confirmation\":null,\"deviation\":\"equal\",\"unreviewed\":false,\"revoked\":false},\"stock_decision\":{\"confirmation\":null,\"deviation\":\"equal\",\"unreviewed\":false,\"revoked\":false},\"status_confirmation\":null,\"status_deviation\":\"equal\",\"status_unreviewed\":false,\"status_confirmation_revoked\":false},{\"id\":3,\"commodity\":44,\"price\":\"123.45\",\"stock\":\"0\",\"status\":3,\"price_decision\":{\"confirmation\":null,\"deviation\":\"equal\",\"unreviewed\":false,\"revoked\":false},\"stock_decision\":{\"confirmation\":null,\"deviation\":\"equal\",\"unreviewed\":false,\"revoked\":false},\"status_confirmation\":null,\"status_deviation\":\"equal\",\"status_unreviewed\":false,\"status_confirmation_revoked\":false}],\"attachment\":null}",
+          "withdrawn"
+        ],
+        [
+          2,
+          8,
+          "{\"lifecycle\":{\"withdrawn_rows\":[],\"state\":\"draft\",\"release\":null,\"age\":null,\"finding\":null,\"newer_observations\":[]},\"terminal\":11,\"side\":\"buy\",\"environment\":\"live\",\"observed_at\":\"900000\",\"game_version\":\"4.10.2\",\"faction_affinity\":null,\"rows\":[{\"id\":1,\"commodity\":43,\"price\":\"123.45\",\"stock\":\"0\",\"status\":3,\"price_decision\":{\"confirmation\":null,\"deviation\":null,\"unreviewed\":false,\"revoked\":false},\"stock_decision\":{\"confirmation\":null,\"deviation\":null,\"unreviewed\":false,\"revoked\":false},\"status_confirmation\":null,\"status_deviation\":null,\"status_unreviewed\":false,\"status_confirmation_revoked\":false},{\"id\":2,\"commodity\":44,\"price\":\"123.45\",\"stock\":\"0\",\"status\":3,\"price_decision\":{\"confirmation\":null,\"deviation\":null,\"unreviewed\":false,\"revoked\":false},\"stock_decision\":{\"confirmation\":null,\"deviation\":null,\"unreviewed\":false,\"revoked\":false},\"status_confirmation\":null,\"status_deviation\":null,\"status_unreviewed\":false,\"status_confirmation_revoked\":false}],\"attachment\":null}",
+          "draft"
+        ]
+      ]
+    },
+    {
+      "name": "screenshot_requirements",
+      "rows": []
+    },
+    {
+      "name": "submission_jobs",
+      "rows": [
+        [
+          1,
+          1,
+          5,
+          "partially_accepted",
+          "{\"resolution_actions\":[{\"row_decision\":{\"row\":2,\"decision\":\"not_received\",\"at\":\"1002000\"}},{\"rows_duplicated\":{\"report\":2,\"rows\":[2,3],\"at\":\"1002000\"}}],\"header\":{\"report\":1,\"report_version\":17,\"account\":\"dummy-a\",\"mode\":\"production\",\"terminal\":11,\"side\":\"buy\",\"environment\":\"live\",\"game_version\":\"4.10.2\",\"faction_affinity\":null,\"observed_at\":\"900000\"},\"rows\":[{\"id\":1,\"commodity\":42,\"price\":\"123.45\",\"stock\":\"0\",\"status\":3},{\"id\":2,\"commodity\":43,\"price\":\"123.45\",\"stock\":\"0\",\"status\":3},{\"id\":3,\"commodity\":44,\"price\":\"123.45\",\"stock\":\"0\",\"status\":3}],\"newer_approvals\":[],\"phase\":\"partially_accepted\",\"attempts\":[{\"started_at\":\"1000000\",\"rows\":3,\"payload_hash\":[8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],\"date_added\":\"900000\",\"ended_at\":\"1001000\",\"outcome\":\"partial\",\"receipt_checked\":false,\"account_evidence\":null,\"account_checks\":[],\"client_update\":null}],\"result\":{\"partial_evidence\":[{\"value\":\"invalid_status_buy\",\"row_failure\":\"invalid_buy_status\"},2,\"index\",[{\"id\":730,\"row\":1,\"date_added\":\"900000\"}]]},\"review_reason\":null,\"service_pause_acknowledged\":false,\"client_update\":null}",
+          "{\"lifecycle\":{\"withdrawn_rows\":[],\"state\":\"queued\",\"release\":{\"account\":\"dummy-a\",\"mode\":\"production\",\"environment\":\"live\",\"release_version\":16,\"job\":1},\"age\":null,\"finding\":null,\"newer_observations\":[]},\"terminal\":11,\"side\":\"buy\",\"environment\":\"live\",\"observed_at\":\"900000\",\"game_version\":\"4.10.2\",\"faction_affinity\":null,\"rows\":[{\"id\":1,\"commodity\":42,\"price\":\"123.45\",\"stock\":\"0\",\"status\":3,\"price_decision\":{\"confirmation\":null,\"deviation\":\"equal\",\"unreviewed\":false,\"revoked\":false},\"stock_decision\":{\"confirmation\":null,\"deviation\":\"equal\",\"unreviewed\":false,\"revoked\":false},\"status_confirmation\":null,\"status_deviation\":\"equal\",\"status_unreviewed\":false,\"status_confirmation_revoked\":false},{\"id\":2,\"commodity\":43,\"price\":\"123.45\",\"stock\":\"0\",\"status\":3,\"price_decision\":{\"confirmation\":null,\"deviation\":\"equal\",\"unreviewed\":false,\"revoked\":false},\"stock_decision\":{\"confirmation\":null,\"deviation\":\"equal\",\"unreviewed\":false,\"revoked\":false},\"status_confirmation\":null,\"status_deviation\":\"equal\",\"status_unreviewed\":false,\"status_confirmation_revoked\":false},{\"id\":3,\"commodity\":44,\"price\":\"123.45\",\"stock\":\"0\",\"status\":3,\"price_decision\":{\"confirmation\":null,\"deviation\":\"equal\",\"unreviewed\":false,\"revoked\":false},\"stock_decision\":{\"confirmation\":null,\"deviation\":\"equal\",\"unreviewed\":false,\"revoked\":false},\"status_confirmation\":null,\"status_deviation\":\"equal\",\"status_unreviewed\":false,\"status_confirmation_revoked\":false}],\"attachment\":null}",
+          17
+        ]
+      ]
+    },
+    {
+      "name": "submission_lifecycles",
+      "rows": [
+        [
+          1,
+          "dummy-a",
+          "1002000",
+          "1002000",
+          3,
+          "{\"format\":1,\"job_revision\":5,\"source_hash\":[67,211,200,148,212,7,238,92,101,241,109,73,99,231,204,155,64,32,245,83,205,178,123,87,202,207,85,33,73,46,215,153],\"receipts\":[{\"id\":730,\"row\":1,\"date_added\":\"900000\"}],\"admitted_at\":\"1002000\",\"manual_admitted_at\":\"1002000\",\"observations\":[{\"receipt\":{\"id\":730,\"row\":1,\"date_added\":\"900000\"},\"status\":\"pending\",\"editable\":1,\"checked_at\":\"1003000\"}],\"row_admissions\":[{\"row\":1,\"admitted_at\":\"1002000\"}]}"
+        ]
+      ]
+    },
+    {
+      "name": "submission_quota_expiries",
+      "rows": []
+    },
+    {
+      "name": "submission_receipt_enrichment",
+      "rows": []
+    },
+    {
+      "name": "submission_service_fences",
+      "rows": []
+    },
+    {
+      "name": "submission_splits",
+      "rows": []
+    },
+    {
+      "name": "submission_token_bindings",
+      "rows": []
+    },
+    {
+      "name": "submission_withdrawals",
+      "rows": [
+        [
+          1,
+          2,
+          "{\"format\":1,\"source_hash\":[67,211,200,148,212,7,238,92,101,241,109,73,99,231,204,155,64,32,245,83,205,178,123,87,202,207,85,33,73,46,215,153],\"operations\":[{\"operation\":1,\"row\":1,\"id\":730,\"date_added\":\"900000\",\"admitted_at\":\"1004000\",\"checked_at\":\"1003000\",\"outcome\":{\"removed\":\"1005000\"},\"completed_at\":\"1006000\",\"account_checks\":[],\"acknowledgement\":null}]}",
+          0
+        ]
+      ]
+    }
+  ],
+  "user_version": 18
+}

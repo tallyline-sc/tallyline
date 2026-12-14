@@ -40,22 +40,30 @@ A change that contradicts a requirement or an accepted ADR needs @greluc's appro
 - [ ] `ui`
 - [ ] `app` or packaging
 - [ ] `tools/ocr-eval`
-- [ ] `xtask`, Cargo files (`Cargo.toml`, `Cargo.lock`, vendor directory, `deny.toml`, `rust-toolchain.toml`), `.github/`
+- [ ] `xtask`, Cargo files (`Cargo.toml`, `Cargo.lock`, vendor hashes, `deny.toml`, `rust-toolchain.toml`), `.github/`
 - [ ] Governance and licensing files (`LICENSE`, `LICENSES/`, `NOTICE`, `REUSE.toml`, `CLA.md`, `CONTRIBUTING.md`, `CLAUDE.md`)
 
 ## How was this tested?
 
 <!--
-Be concrete: which tests, on which OS (Windows, Linux), which corpus evaluation, which app launch and what you saw.
+Record the tested revision, environment, corpus or other inputs, app launch and observed outcome. Include the failing case that preceded the fix.
 If something could not be tested, say so explicitly. "Tests pass" is not a description.
 -->
+
+## Evidence by change
+
+| Context and requirement part | Negative test and observed result | Reviewer or pending review | Native checks still open |
+|---|---|---|---|
+| | | | |
+
+For changed screenshot, OCR, model or UEX inputs, give the enforced size, time or work bounds and what happens when an input exceeds them. Keep fixtures synthetic or redacted.
 
 ## Checklist
 
 ### Every pull request
 
 - [ ] Every commit carries a `Signed-off-by:` trailer that matches its author (DCO 1.1, `git commit -s`). A GitHub noreply address is fine if the commit author uses the same address.
-- [ ] I have signed the [CLA](https://github.com/greluc/tallyline/blob/main/CLA.md): my GitHub handle is in [`docs/cla-signatures.md`](https://github.com/greluc/tallyline/blob/main/docs/cla-signatures.md), or this pull request is my `cla: sign — <handle>` signature and quotes the acceptance sentence of CLA §11 verbatim in its description.
+- [ ] I have signed the [CLA](https://github.com/tallyline-sc/tallyline/blob/main/CLA.md): my GitHub handle is in [`docs/cla-signatures.md`](https://github.com/tallyline-sc/tallyline/blob/main/docs/cla-signatures.md), or this pull request is my `cla: sign — <handle>` signature and quotes the acceptance sentence of CLA §11 verbatim in its description.
 - [ ] Every commit message and the pull-request title follow Conventional Commits (`<type>(<scope>): <summary>`).
 - [ ] The documents this change affects are updated in the same commit as the change, not in a follow-up commit or pull request; contradictions I noticed are fixed or reported. A user-visible change also updates `README.md`, the user guide and `CHANGELOG.md`.
 - [ ] Every shipped component or bundled asset this pull request adds or changes has its `NOTICE` entry, and every bundled file (OCR model, font, icon, logo) also has its `REUSE.toml` annotation, its licence text under `LICENSES/` and its SHA-256 in `NOTICE`. Its licence is allowed by the "Stack rules" in `CLAUDE.md`.
@@ -64,7 +72,7 @@ If something could not be tested, say so explicitly. "Tests pass" is not a descr
 - [ ] No requirement, assumption, open point or other ID is reused or renumbered; a dropped requirement is marked `Withdrawn`.
 - [ ] Unverified statements are marked as assumptions; versions, API fields and licences name their source.
 - [ ] No secrets (UEX secret key, app token), personal data, private or unredacted screenshots, or large binary files in the diff.
-- [ ] Everything is written in English with British spelling; verbatim third-party text is unchanged.
+- [ ] Repository prose uses British English. Translations follow their locale. Verbatim third-party text is unchanged.
 
 ### Code (if affected)
 
@@ -74,7 +82,7 @@ If something could not be tested, say so explicitly. "Tests pass" is not a descr
 - [ ] The code sits in the right crate and module; no new crate dependency outside the context map (02 §2); no technology types cross a crate boundary.
 - [ ] No new Clippy, rustdoc, `cargo-deny` or architecture-test finding; a lint suppression is `#[expect(lint, reason = "…")]` (or `allow`) with one short sentence, has its row in the suppression register (09 §3a) and its longer reasoning in the commit message and this pull request.
 - [ ] No `unsafe` outside the platform adapter; every `unsafe` site is registered in 09 §3a; no native code in a new dependency unless it has a row in the native-code exception register (09 §3b) and @greluc approved it.
-- [ ] No comments besides rustdoc, also none in configuration files; rustdoc describes the actual contract.
+- [ ] Code and configuration follow the rustdoc-only rule. Rustdoc describes the actual contract. Translator comments belong in Fluent `.ftl` catalogues.
 - [ ] No magic numbers, boolean control parameters, `unwrap`/`expect`/`panic!` in non-test code or swallowed errors; error cases and cancellation are handled and tested.
 
 ### Recognition (if affected)
@@ -93,7 +101,8 @@ If something could not be tested, say so explicitly. "Tests pass" is not a descr
 
 ### UI (if affected)
 
-- [ ] All texts come from the message catalogue; colours only from the theme tokens, never as literals in view code.
+- [ ] Updated typed Fluent messages, translator comments and both bundled locales together. Checked fallback and long strings. Colours come from theme tokens.
+- [ ] Verified keyboard paths, visible focus, AccessKit semantics, contrast and scaling. Recorded native reader results or untested combinations under [ADR-0016](../docs/adr/0016-language-and-accessibility.md).
 - [ ] Deviations from the UEX value are shown with colour, icon and text (R-UI-10 to R-UI-12).
 - [ ] I launched the app and saw the change working.
 - [ ] The upload screenshot still never contains the balance (test).
@@ -105,10 +114,10 @@ If something could not be tested, say so explicitly. "Tests pass" is not a descr
 
 ### Dependencies (if affected)
 
-- [ ] Every new dependency is justified under "Dependencies and keys": purpose, SPDX licence ID and its source, maintenance status (S-29), native code or build script.
-- [ ] Changelog of the update read; new transitive crates checked in the `Cargo.lock` and vendor diff, including their `build.rs`, procedural macros and native parts (S-9).
-- [ ] `Cargo.lock`, the vendor directory and the `cargo-vet` records are updated in this pull request, the lockfile and vendor update as a separate commit (S-3, S-5); `cargo-deny` and `cargo-audit` pass without a new exception, or the exception has its justification and expiry date.
-- [ ] Source (crates.io only, no git dependencies), versions and licences follow the "Stack rules" and supply-chain rules in `CLAUDE.md` (S-1, S-2); any exception is recorded in 10 and named below.
+- [ ] New dependencies have a stated purpose, SPDX licence, maintenance status (S-29) and any native or build-time implications.
+- [ ] The lockfile and vendor hashes are updated together in a separate commit (S-3, S-5). The automated checks cover the resolved graph, build scripts, procedural macros and native restrictions.
+- [ ] `cargo-deny`, `cargo-audit` and the OSV vulnerability gate pass. Any permitted exception has a justification and an expiry date.
+- [ ] Sources, versions and licences follow the stack and supply-chain rules in `CLAUDE.md` (S-1, S-2). Dependencies come from crates.io. Record any permitted exception in plan 10 and name it below.
 
 ### Build and CI (if affected)
 
@@ -119,7 +128,7 @@ If something could not be tested, say so explicitly. "Tests pass" is not a descr
 
 ## Dependencies and keys (if affected)
 
-<!-- Per new or updated dependency: name, version, purpose, SPDX licence ID and where you read it, maintenance status, and whether it brings native code, a build script or `unsafe`. Per new `cargo-vet` audit or import: who audited and where it is recorded. Otherwise "None". -->
+<!-- Explain new dependencies and changes to keys, licences, build-time capabilities or native boundaries. Link the relevant automated checks or describe any exceptions. Otherwise write "None". -->
 
 ## Upgrade notes (if affected)
 

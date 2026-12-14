@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 egui.workspace = true
+kurbo = "=0.13.1"
 
 [lints]
 workspace = true

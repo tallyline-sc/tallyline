@@ -4,9 +4,10 @@
 //! The supply-chain guard of 10 S-4: the rules that no configuration may relax.
 
 use std::collections::BTreeMap;
-use std::fmt;
 
+pub use crate::guard_problem::Problem;
 use crate::lockfile::{self, CRATES_IO, LockedPackage};
+use crate::workflow_storage;
 
 /// A file the guard reads, with its path relative to the repository root and `/` separators.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -15,87 +16,6 @@ pub struct SourceFile {
     pub path: String,
     /// The file text.
     pub text: String,
-}
-
-/// What a rule found wrong.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Problem {
-    /// A TOML file cannot be parsed, so none of its rules can be checked.
-    Unparseable(String),
-    /// A `[[package]]` has a source but no checksum.
-    PackageWithoutChecksum(String),
-    /// A `[[package]]` comes from a source other than the crates.io registry.
-    PackageFromOtherSource {
-        /// The package as `name version`.
-        package: String,
-        /// The source the lockfile records.
-        source: String,
-    },
-    /// A top-level section that redirects or overrides dependency resolution.
-    ForbiddenSection(String),
-    /// A configuration key that changes how Cargo runs the compiler or fetches sources.
-    ForbiddenConfigKey(String),
-    /// A dependency that names a git repository or an alternative registry.
-    ForbiddenDependencyKey {
-        /// The dependency name.
-        dependency: String,
-        /// The offending key.
-        key: String,
-    },
-    /// A path dependency that leaves the workspace.
-    PathOutsideWorkspace {
-        /// The dependency name.
-        dependency: String,
-        /// The path as written.
-        path: String,
-    },
-    /// An environment variable that redirects sources or wraps the compiler.
-    ForbiddenEnvironmentOverride(String),
-    /// A resolving Cargo command without `--locked` (or `--frozen`) before any `--`.
-    CargoWithoutLocked {
-        /// The one-based line of the command.
-        line: usize,
-        /// The command as written, starting at `cargo`.
-        command: String,
-    },
-    /// An alias for a resolving Cargo command without `--locked` (or `--frozen`).
-    AliasWithoutLocked(String),
-    /// The toolchain channel is missing or is not an exact `MAJOR.MINOR.PATCH` version.
-    ToolchainNotExact(Option<String>),
-}
-
-impl fmt::Display for Problem {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Unparseable(message) => write!(f, "not valid TOML: {message}"),
-            Self::PackageWithoutChecksum(package) => {
-                write!(f, "{package} has a source but no checksum")
-            }
-            Self::PackageFromOtherSource { package, source } => {
-                write!(f, "{package} comes from {source}, not from crates.io")
-            }
-            Self::ForbiddenSection(section) => write!(f, "`[{section}]` is not allowed"),
-            Self::ForbiddenConfigKey(key) => write!(f, "`{key}` is not allowed"),
-            Self::ForbiddenDependencyKey { dependency, key } => {
-                write!(f, "dependency `{dependency}` uses `{key}`")
-            }
-            Self::PathOutsideWorkspace { dependency, path } => {
-                write!(
-                    f,
-                    "dependency `{dependency}` has the path `{path}` outside the workspace"
-                )
-            }
-            Self::ForbiddenEnvironmentOverride(name) => write!(f, "`{name}` is not allowed"),
-            Self::CargoWithoutLocked { line, command } => {
-                write!(f, "line {line}: `{command}` has no --locked")
-            }
-            Self::AliasWithoutLocked(alias) => write!(f, "alias `{alias}` has no --locked"),
-            Self::ToolchainNotExact(Some(channel)) => {
-                write!(f, "toolchain channel `{channel}` is not an exact version")
-            }
-            Self::ToolchainNotExact(None) => write!(f, "toolchain names no channel"),
-        }
-    }
 }
 
 /// A problem in one file.
@@ -487,12 +407,26 @@ fn is_cargo_config(path: &str) -> bool {
         || path.ends_with("/.cargo/config")
 }
 
-/// Applies every rule to the files and returns the findings in the order of the files.
+/// Checks the complete repository, including the presence of the corpus download policy.
+#[must_use]
+pub fn scan_repository(files: &[SourceFile]) -> Vec<Finding> {
+    let mut findings = scan(files);
+    if !files
+        .iter()
+        .any(|file| file.path == workflow_storage::POLICY)
+    {
+        findings.push(Finding {
+            file: workflow_storage::POLICY.to_owned(),
+            problem: Problem::CorpusDownloadPolicy,
+        });
+    }
+    findings
+}
+
+/// Applies the per-file rules to a selection of repository inputs in order.
 ///
-/// `Cargo.lock` gets the lockfile rules, a `Cargo.toml` the manifest rules, a Cargo configuration
-/// the configuration rules, `rust-toolchain.toml` the toolchain rule, and every file under
-/// `.github/` the section-header and `--locked` rules. All of them also get the
-/// environment-variable rule.
+/// Checks the supplied LFS policy, Cargo manifests, lockfile, toolchain and configuration.
+/// GitHub automation also gets the section-header, `--locked` and workflow download rules.
 #[must_use]
 pub fn scan(files: &[SourceFile]) -> Vec<Finding> {
     let known_aliases: BTreeMap<String, Vec<String>> = files
@@ -503,7 +437,11 @@ pub fn scan(files: &[SourceFile]) -> Vec<Finding> {
     let mut findings = Vec::new();
     for file in files {
         let mut problems = Vec::new();
-        if file.path == "Cargo.lock" {
+        if file.path == workflow_storage::POLICY {
+            if !workflow_storage::excludes_corpus(&file.text) {
+                problems.push(Problem::CorpusDownloadPolicy);
+            }
+        } else if file.path == "Cargo.lock" {
             match lockfile::parse(&file.text) {
                 Ok(packages) => problems.extend(check_lockfile(&packages)),
                 Err(error) => problems.push(Problem::Unparseable(error.to_string())),
@@ -521,6 +459,7 @@ pub fn scan(files: &[SourceFile]) -> Vec<Finding> {
             problems.extend(check_environment_overrides(&file.text));
             problems.extend(check_section_headers(&file.text));
             problems.extend(check_cargo_invocations(&file.text, &known_aliases));
+            problems.extend(workflow_storage::check(&file.path, &file.text));
         }
         findings.extend(problems.into_iter().map(|problem| Finding {
             file: file.path.clone(),
@@ -769,7 +708,7 @@ mod tests {
     #[test]
     fn r_sec_3__a_toolchain_with_an_exact_version_passes() {
         assert_eq!(
-            check_toolchain("[toolchain]\nchannel = \"1.99.0\"\n"),
+            check_toolchain("[toolchain]\nchannel = \"1.100.1\"\n"),
             Vec::new()
         );
     }
@@ -780,11 +719,11 @@ mod tests {
             "stable",
             "beta",
             "nightly",
-            "1.99",
+            "1.100",
             "1",
-            "1.99.x",
-            "nightly-2026-10-01",
-            "1.99.0-beta.1",
+            "1.100.x",
+            "nightly-2026-11-27",
+            "1.100.1-beta.1",
         ] {
             let text = format!("[toolchain]\nchannel = \"{channel}\"\n");
             assert_eq!(
@@ -1009,7 +948,10 @@ mod tests {
                  checksum = \"abc\"\n",
             ),
             file("Cargo.toml", "[workspace]\nmembers = [\"xtask\"]\n"),
-            file("rust-toolchain.toml", "[toolchain]\nchannel = \"1.99.0\"\n"),
+            file(
+                "rust-toolchain.toml",
+                "[toolchain]\nchannel = \"1.100.1\"\n",
+            ),
         ];
         assert_eq!(scan(&files), Vec::<Finding>::new());
     }

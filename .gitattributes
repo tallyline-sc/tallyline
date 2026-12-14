@@ -30,5 +30,30 @@
 corpus/public/**/*.jpg filter=lfs diff=lfs merge=lfs -text
 corpus/public/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
 corpus/public/**/*.png filter=lfs diff=lfs merge=lfs -text
+corpus/public/pyro-gateway-stanton-01/buy-1.jpg -filter binary
 
 Cargo.lock -linguist-generated
+crates/ui/assets/fonts/**/OFL.txt -text whitespace=-blank-at-eol
+supply-chain/notices/accesskit/NOTICE whitespace=-blank-at-eof
+supply-chain/notices/opencv-linear/LICENSE -text
+crates/adapter-ocr/assets/small/ppocrv6_dict.txt -text
+supply-chain/notices/paddleocr/LICENSE -text
+crates/adapter-ocr/assets/runtime/**/*.dll binary
+crates/adapter-ocr/assets/runtime/**/*.so.* binary
+supply-chain/notices/onnxruntime-windows/* -text whitespace=-blank-at-eol,-blank-at-eof
+supply-chain/notices/onnxruntime-linux/* -text whitespace=-blank-at-eol,-blank-at-eof
+
+supply-chain/wix/tool-manifest.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+supply-chain/wix/wix7-self-compiled.patch whitespace=-blank-at-eol
+
+crates/egui/assets/LICENSE -text
+crates/ui/examples/design_system/material-symbols/LICENSE -text
+crates/ui/examples/design_system/material-symbols/NOTICE -text
+
+supply-chain/notices/fluent-langneg/LICENSE-* -text
+supply-chain/notices/intl_pluralrules/LICENSE-* -text
+
+LICENSES/Unicode-DFS-2016.txt -text
+supply-chain/notices/cldr-layout/LICENSE -text
+supply-chain/notices/cldr-layout/NOTICE -text
