@@ -156,7 +156,7 @@ fn r_ocr_6_q_price__every_in_band_proposal_agrees_with_manual_deviation_review()
     let [row] = draft.rows() else {
         return Err("expected one known commodity".into());
     };
-    let average = support::cached_snapshot(
+    let average = support::catalogue::cached_snapshot(
         live,
         vec![
             EndpointData::Terminals(vec![

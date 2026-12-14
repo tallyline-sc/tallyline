@@ -26,7 +26,7 @@ use tallyline_shared_kernel::api::model::Timestamp;
 fn r_val_2_q_manual__price_review_uses_the_shared_sourced_fallback_when_parameters_are_unavailable()
 {
     let original = price_reference("123.45", 25).unwrap();
-    let reference = support::cached_snapshot(
+    let reference = support::catalogue::cached_snapshot(
         UexEnvironment::Live,
         vec![EndpointData::TerminalPriors(
             original.terminal_priors(TerminalId(11)).unwrap().clone(),

@@ -599,7 +599,7 @@ fn r_sub_2_r_sub_5__release_preserves_five_hundred_rows_and_refuses_the_next_wit
     };
     use tallyline_shared_kernel::api::model::{ObservationAgeSettings, SubmissionMode};
     let base = snapshot(UexEnvironment::Live).unwrap();
-    let references = support::cached_snapshot(
+    let references = support::catalogue::cached_snapshot(
         UexEnvironment::Live,
         vec![
             EndpointData::Terminals(base.terminals("").into_iter().cloned().collect()),

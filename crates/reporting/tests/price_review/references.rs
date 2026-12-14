@@ -67,7 +67,7 @@ fn r_val_2a_q_manual_r_api_6__missing_terminal_price_uses_only_its_environment_a
         ("120", Deviation::NoReference),
         ("120.00000000000000000000000001", Deviation::Major),
     ] {
-        let reference = support::cached_snapshot(
+        let reference = support::catalogue::cached_snapshot(
             UexEnvironment::Live,
             vec![EndpointData::Commodities(vec![Commodity::new(
                 CommodityId(42),
@@ -148,7 +148,7 @@ fn r_val_2a_q_manual_r_api_6__price_review_never_borrows_live_averages_for_ptu_o
             Some("40"),
         ),
     ] {
-        let reference = support::cached_snapshot(
+        let reference = support::catalogue::cached_snapshot(
             environment,
             vec![EndpointData::Commodities(vec![Commodity::new(
                 CommodityId(42),

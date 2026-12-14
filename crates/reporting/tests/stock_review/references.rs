@@ -39,7 +39,7 @@ fn r_val_2_q_manual_r_val_2a_q_manual__quantity_priors_require_exact_context_and
     for entry in entries {
         let report = entered(Some("1744")).unwrap();
         let mut app = ReportingApplication::new(Repository(vec![report.clone()]), Fixed);
-        let snapshot = support::cached_snapshot(UexEnvironment::Live, vec![entry]);
+        let snapshot = support::catalogue::cached_snapshot(UexEnvironment::Live, vec![entry]);
         let review = app
             .review_stock(
                 ReportId(1),

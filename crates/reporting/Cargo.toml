@@ -10,8 +10,6 @@ publish.workspace = true
 tallyline-reference-data.workspace = true
 tallyline-shared-kernel.workspace = true
 tallyline-game = { path = "../game" }
-
-[dev-dependencies]
 tallyline-recognition.workspace = true
 
 [lints]

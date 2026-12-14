@@ -101,7 +101,7 @@ fn r_man_2_r_man_6__batch_refusals_preserve_the_complete_draft() {
         );
         assert_eq!(app.drafts().unwrap(), vec![report.clone()]);
     }
-    let empty = support::cached_snapshot(UexEnvironment::Live, vec![]);
+    let empty = support::catalogue::cached_snapshot(UexEnvironment::Live, vec![]);
     assert_eq!(
         app.edit_batch(
             report.id(),

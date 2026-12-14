@@ -71,7 +71,7 @@ fn r_val_7_q_manual_r_ui_12_q_manual__reassessment_revokes_only_worsening_status
     };
     use tallyline_shared_kernel::api::model::{TerminalId, TradeSide};
     let reference = |status: Option<u8>| {
-        support::cached_snapshot(
+        support::catalogue::cached_snapshot(
             UexEnvironment::Live,
             vec![EndpointData::TerminalPriors(
                 TerminalPriors::new(
@@ -268,7 +268,7 @@ fn r_val_7_q_manual_r_ui_12_q_manual__revoked_minor_confirmation_remains_a_decis
     report.set_status(row, std::num::NonZeroU8::new(4)).unwrap();
     let version = report.version();
     let mut app = ReportingApplication::new(Repository(vec![report]), Fixed);
-    let empty = support::cached_snapshot(UexEnvironment::Live, vec![]);
+    let empty = support::catalogue::cached_snapshot(UexEnvironment::Live, vec![]);
     let confirmed = app
         .confirm_status(ReportId(1), version, row, &empty)
         .unwrap();
@@ -317,7 +317,7 @@ fn r_ui_12_q_manual__unreviewed_clears_when_an_unconfirmed_major_status_no_longe
         )
         .unwrap();
     assert!(assessed.rows()[0].status_unreviewed());
-    let missing = support::cached_snapshot(UexEnvironment::Live, vec![]);
+    let missing = support::catalogue::cached_snapshot(UexEnvironment::Live, vec![]);
     let improved = app
         .reassess_statuses(ReportId(1), assessed.version(), &missing)
         .unwrap();
@@ -423,7 +423,7 @@ fn r_ui_12_q_manual_r_nf_11__failed_decision_saves_never_publish_or_replace_the_
         app.reassess_statuses(
             ReportId(1),
             pending.version(),
-            &support::cached_snapshot(UexEnvironment::Live, vec![])
+            &support::catalogue::cached_snapshot(UexEnvironment::Live, vec![])
         ),
         Err(RepositoryError::Unavailable)
     );

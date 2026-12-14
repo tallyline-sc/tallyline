@@ -603,6 +603,12 @@ After selection, [TerminalResolver::compare_catalogue](../../crates/recognition/
 
 [Group tests](../../crates/recognition/tests/card_layout/gaps.rs) distinguish listed but unobserved identities from geometric gaps. Ambiguous, excluded and legible partial candidates suppress absence for each possible identity. An unbounded name suppresses every absence hint. The comparison leaves values and section coverage intact. Only an explicit Draft decision with current evidence can mark an item missing (R-VAL-5).
 
+### Checking explicit missing decisions
+
+[Reporting](../../crates/reporting/src/missing_review.rs) checks a supplied, editable scan group against its stitched pages. Every capture and recording instant must match, even when the pages come in a different order. The group supplies the terminal, side and launcher channel. Reporting maps that channel to the UEX environment and asks Recognition for the current unobserved goods. An unknown heading, collapsed section, disputed join, scroll gap or unreadable clipped name rules out a claim. A bounded candidate rules out the goods it could match, including goods in excluded sections.
+
+[Commands](../../crates/reporting/tests/report_grouping/missing.rs) select and clear one commodity at a time. Each set of choices carries its own eligible list. [Reassessment](../../crates/reporting/tests/report_grouping/missing_edits.rs) replaces the list for the same Draft and returns a reason for each revoked choice. A changed identity invalidates the affected choices. Renewing the reference cannot reinstate them. The caller must reassess after edits and before release. Durable missing rows, their row identities, editor controls and submission remain open (R-VAL-5 `:integration`). Manual Reports have no scan group.
+
 ### Checking a price against digit evidence
 
 [PriceCandidateEvaluator](../../crates/recognition/src/price_repair.rs) takes the original price token, the layout’s decimal policy, digit probabilities, optional glyph judgements, currency geometry and text size. It uses the same [price reference](../../crates/reference-data/src/price_band.rs) and exact tolerance as manual deviation review. Its output is a proposal, a list of distinct prices for selection, an unreadable field or a refusal when a complete search would exceed the limit. No result edits a Draft or confirms a field.

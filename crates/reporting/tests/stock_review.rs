@@ -97,7 +97,7 @@ fn reference(
             modified_at: at,
         },
     )?;
-    Ok(support::cached_snapshot(
+    Ok(support::catalogue::cached_snapshot(
         UexEnvironment::Live,
         vec![EndpointData::TerminalPriors(TerminalPriors::new(
             TerminalId(11),
@@ -155,7 +155,7 @@ fn r_val_2_q_manual_r_val_3_q_manual__missing_stock_has_no_assessment_and_missin
     let report = entered(Some("1744")).unwrap();
     let mut app = ReportingApplication::new(Repository(vec![report.clone()]), Fixed);
     for snapshot in [
-        support::cached_snapshot(UexEnvironment::Live, vec![]),
+        support::catalogue::cached_snapshot(UexEnvironment::Live, vec![]),
         reference("0", TradeSide::Sell, Timestamp::from_seconds(900)).unwrap(),
     ] {
         let review = app.review_stock(ReportId(1), &snapshot, tolerance).unwrap()[0];

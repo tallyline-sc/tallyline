@@ -84,7 +84,7 @@ fn reference(
             },
         )?);
     }
-    Ok(support::cached_snapshot(
+    Ok(support::catalogue::cached_snapshot(
         UexEnvironment::Live,
         vec![EndpointData::TerminalPriors(TerminalPriors::new(
             TerminalId(11),

@@ -39,7 +39,7 @@ fn price_reference(
             modified_at: Timestamp::from_seconds(900),
         },
     )?;
-    Ok(support::cached_snapshot(
+    Ok(support::catalogue::cached_snapshot(
         UexEnvironment::Live,
         vec![
             EndpointData::TerminalPriors(TerminalPriors::new(TerminalId(11), vec![prior])?),

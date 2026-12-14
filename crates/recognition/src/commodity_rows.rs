@@ -137,12 +137,20 @@ pub struct StitchedScan<'a> {
 }
 
 impl<'a> StitchedScan<'a> {
-    pub(crate) const fn agreed_side(&self) -> Option<TradeSide> {
+    /// Returns the selected side when no capture contradicts it.
+    #[must_use]
+    pub const fn agreed_side(&self) -> Option<TradeSide> {
         self.agreed_side
     }
 
     pub(crate) fn candidates(&self) -> &BTreeSet<CommodityId> {
         &self.evidence.candidates
+    }
+
+    /// Returns whether any clipped card has no usable name line.
+    #[must_use]
+    pub const fn has_clipped_name(&self) -> bool {
+        self.evidence.clipped_name
     }
 
     /// Includes exclusions and readable partial names, conservatively retaining unbounded candidates.
@@ -213,6 +221,7 @@ impl StitchingService {
 #[derive(Default, Debug)]
 struct NameObservations {
     candidates: BTreeSet<CommodityId>,
+    clipped_name: bool,
     unbounded: bool,
     partial_only: BTreeSet<CommodityId>,
     complete: BTreeSet<CommodityId>,
@@ -227,6 +236,7 @@ impl NameObservations {
                     name_for_gap: false
                 }
             ) {
+                self.clipped_name = true;
                 continue;
             }
             self.unbounded |= name.candidates().is_empty();

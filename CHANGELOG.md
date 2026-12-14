@@ -13,6 +13,7 @@ All notable changes are recorded here.
 - Check supplied OCR prices against digit evidence and the same reference as manual review. Keep real price changes visible and require confirmation when only a reference price supports a correction (R-OCR-6, R-VAL-2b).
 - Evaluate layout measurements for each game version and environment. Preserve the preview requirement when the user lifts the version confidence limit for one capture session (R-OCR-19).
 - Flag inconsistent sides, unsupported shop sections and unlisted goods in supplied OCR results. Keep the original commodity and distinguish outdated evidence from a current price on the opposite side (R-VAL-3).
+- Check explicit missing decisions for supplied scan groups. Reassess coverage, possible observations and the current listing when the evidence changes. Editor and release integration remain open (R-VAL-5).
 
 - Group supplied scans in memory by terminal, side, launcher channel and recording time. Preserve version differences across a patch for review. Import and editor integration remain open (R-OCR-13, R-CAP-3b).
 

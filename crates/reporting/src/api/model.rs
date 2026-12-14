@@ -16,6 +16,7 @@ pub use crate::attachment::{
 };
 pub use crate::confirmation::StatusConfirmation;
 pub use crate::manual_review::{ManualReview, ManualReviewSummary, ReviewField};
+pub use crate::missing_review::{MissingDecisions, MissingRecheck, MissingRefusal};
 pub use crate::price_assessment::{AssessmentUnavailable, PriceAssessment};
 pub use crate::price_confirmation::{PriceConfirmation, StoredPriceDecision};
 pub use crate::report_group::{

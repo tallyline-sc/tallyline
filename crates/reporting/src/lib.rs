@@ -18,6 +18,7 @@ mod report_grouper;
 mod scan_for_grouping;
 
 mod manual_review;
+mod missing_review;
 mod price_confirmation;
 mod stock_assessment;
 

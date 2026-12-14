@@ -79,11 +79,15 @@ impl ReportGroup {
         }
     }
 
+    pub(crate) fn resolved_key(&self) -> Result<Option<ReportKey>, GroupingError> {
+        self.first.key()
+    }
+
     pub(crate) fn automatic_key(&self) -> Result<Option<ReportKey>, GroupingError> {
         if self.time_is_uncertain() {
             return Ok(None);
         }
-        self.first.key()
+        self.resolved_key()
     }
 
     fn time_is_uncertain(&self) -> bool {
@@ -178,10 +182,9 @@ impl<'group> ReportMembership<'group> {
         }
         let key = self
             .group
-            .first
-            .key()?
+            .resolved_key()?
             .ok_or(GroupingError::IncompatibleKey)?;
-        if other.group.first.key()? != Some(key) {
+        if other.group.resolved_key()? != Some(key) {
             return Err(GroupingError::IncompatibleKey);
         }
         if other.group.overlaps(&self.group.identities()) {

@@ -17,7 +17,7 @@
     "crates/egui/assets/tabler.svg": "a27383199a6877fba6d6a80ba0028f185f76a525acf8a89c94550599699b069d",
     "crates/game/Cargo.toml": "13c7f3f89c6f97b7acb978f1e60fedbee078aa6965f35469ee19dc9f4deb9d64",
     "crates/reference-data/Cargo.toml": "5637afce81ff3272b6d91fbed5a5ae582556558945400008ed9959baf2b30fd3",
-    "crates/reporting/Cargo.toml": "4a6c9ddda388c3c483944340170badaf3345b750ff0295617e2fcc2e4ea8d1d0",
+    "crates/reporting/Cargo.toml": "731c50685a2d1f02cf769bbe1e23ba011731d0f3def4a0c06ad87d708f36cc44",
     "crates/shared-kernel/Cargo.toml": "191aed52719cb99e10366c9f8a497be0b56c6aeec823b01cf09ef5e38ce6596d",
     "crates/submission/Cargo.toml": "8a04bf0e4db0354f3707ac97be94c1f21f9deec6ad507c0ec1a3d6e6831905e0",
     "crates/ui/Cargo.toml": "3cda8056a5a9df182efe6518a3c818824a9a50244f127d67768f917bb18a69e1",

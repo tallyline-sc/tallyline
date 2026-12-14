@@ -294,7 +294,7 @@ fn r_cap_3_q_manual_r_cap_3b_q_manual__context_edits_keep_the_version_until_a_ch
         EnvironmentMapping::default()
             .with_environment(GameEnvironment::Hotfix, UexEnvironment::Ptu),
     );
-    let ptu = support::cached_snapshot(
+    let ptu = support::catalogue::cached_snapshot(
         UexEnvironment::Ptu,
         vec![
             EndpointData::Terminals(live.terminals("").into_iter().cloned().collect()),

@@ -8,6 +8,13 @@
     reason = "Requirement tags use a double underscore separator."
 )]
 
+#[path = "report_grouping/missing.rs"]
+mod missing;
+#[path = "report_grouping/shop.rs"]
+mod shop;
+#[path = "support/catalogue.rs"]
+mod support;
+
 use std::time::Duration;
 
 use tallyline_game::api::model::{CaptureInstant, GameEnvironment};

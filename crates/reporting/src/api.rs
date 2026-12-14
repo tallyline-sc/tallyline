@@ -68,6 +68,7 @@ pub use crate::attachment::AttachmentEdit;
 pub use crate::deviation_assessor::DeviationAssessor;
 
 pub use crate::manual_reviewer::ManualReviewer;
+pub use crate::missing_review::MissingReview;
 pub use crate::report_grouper::ReportGrouper;
 
 /// Reads retained Reports, including immutable delivery history.
