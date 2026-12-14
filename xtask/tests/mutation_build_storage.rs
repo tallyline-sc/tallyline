@@ -122,7 +122,10 @@ path = "src/recorder.rs"
         "workspace/cli/src/main.rs",
         &fs::read_to_string(xtask.join("src/main.rs")).unwrap(),
     );
-    fixture.write("workspace/cli/src/recorder.rs", RECORDER);
+    fixture.write(
+        "workspace/cli/src/recorder.rs",
+        include_str!("mutation_build_storage/recorder.rs"),
+    );
     fixture.write("workspace/cli/Cargo.lock", &lock);
 }
 
@@ -177,26 +180,11 @@ fn prepare_workspace(fixture: &Fixture) {
     ]));
 }
 
-const RECORDER: &str = r#"use std::env;
-use std::fs;
-use std::process::{Command, ExitCode};
-fn main() -> ExitCode {
-    let mut args = env::args_os().skip(1);
-    let compiler = args.next().unwrap();
-    let arguments: Vec<_> = args.collect();
-    if let Some(directory) = env::var_os("MUTATION_PROBE_COMPILERS") {
-        let record = arguments.iter().map(|arg| arg.to_string_lossy()).collect::<Vec<_>>().join("\n");
-        fs::write(std::path::Path::new(&directory).join(format!("{}.args", std::process::id())), record).unwrap();
-    }
-    let status = Command::new(compiler).args(arguments).status().unwrap();
-    ExitCode::from(u8::try_from(status.code().unwrap_or(1)).unwrap_or(1))
-}
-"#;
-
 fn observed_command(fixture: &Fixture, label: &str) -> Command {
     let compilers = fixture.0.join(format!("{label}-compilers"));
     let tests = fixture.0.join(format!("{label}-tests"));
     fs::create_dir(&compilers).unwrap();
+    fs::write(compilers.join("0.args"), "reserved").unwrap();
     fs::create_dir(&tests).unwrap();
     let recorder = fixture
         .0
@@ -230,7 +218,12 @@ fn assert_profile(args: &str, inherited: bool) {
 fn assert_compiler_settings(fixture: &Fixture, label: &str, inherited: bool) {
     let expected = ["adapter_probe", "tallyline_shared_kernel"];
     let mut missing = BTreeSet::from(expected);
-    for entry in fs::read_dir(fixture.0.join(format!("{label}-compilers"))).unwrap() {
+    let records = fixture.0.join(format!("{label}-compilers"));
+    assert_eq!(
+        fs::read_to_string(records.join("0.args")).unwrap(),
+        "reserved"
+    );
+    for entry in fs::read_dir(records).unwrap() {
         let args = fs::read_to_string(entry.unwrap().path()).unwrap();
         let name = args.lines().skip_while(|arg| *arg != "--crate-name").nth(1);
         assert!(
