@@ -127,10 +127,7 @@ impl<'reference> TerminalResolver<'reference> {
         if priors.rows().len() > MAX_PRICE_ROWS {
             return CatalogueComparison::LimitExceeded;
         }
-        let Some(listing) = self.coverage.current_listing(priors, side) else {
-            return CatalogueComparison::NoReference;
-        };
-        catalogue_gaps::compare(snapshot, listing, group)
+        catalogue_gaps::compare(&self.coverage, priors, side, group)
     }
 
     fn goods(&self, shop: &ShopReading, names: &[NameDecision]) -> BTreeSet<CommodityId> {

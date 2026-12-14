@@ -10,6 +10,8 @@
 
 #[path = "rows.rs"]
 mod rows;
+#[path = "section_review.rs"]
+mod section_review;
 
 use super::shop::Detector;
 use super::{card, panels};

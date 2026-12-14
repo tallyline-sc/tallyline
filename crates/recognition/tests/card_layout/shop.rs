@@ -244,7 +244,7 @@ fn competing_sections_over_the_same_card_have_no_order_dependent_winner() {
     }
 }
 
-struct BoxLines<'a>(&'a [(&'a str, f64, f64, f64)]);
+pub(super) struct BoxLines<'a>(pub(super) &'a [(&'a str, f64, f64, f64)]);
 
 impl ShopDetector for BoxLines<'_> {
     fn read_shop(

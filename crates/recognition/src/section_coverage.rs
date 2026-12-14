@@ -3,7 +3,7 @@
 
 //! Section continuity and per-card assignments in a single report group.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
 use crate::scroll_coverage::{
@@ -38,19 +38,93 @@ impl SectionAssignment {
     }
 }
 
+/// Side and header evidence for one complete card before row filtering.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SectionReview {
+    /// A supported header agrees with the resolved side.
+    Consistent,
+    /// The page contradicts the selected report side.
+    SideConflict,
+    /// Disputed headings exclude this card as a field source.
+    ContestedHeading,
+    /// No reliable header applies, so only the section check abstains.
+    SectionUnknown,
+    /// The section cannot supply report rows under the supported shop rules.
+    UnsupportedSection(Section),
+    /// The header is supported but the toggle is closed or disputed.
+    ClosedOrDisputed(Section),
+}
+
+#[derive(Clone, Copy, Debug)]
+struct CardSection {
+    assignment: SectionAssignment,
+    review: SectionReview,
+}
+
+impl CardSection {
+    fn assess(heading: CardHeading<'_>, open: SectionAssignment, compatible: bool) -> Self {
+        let assignment = match heading {
+            CardHeading::Contested => {
+                return Self {
+                    assignment: SectionAssignment::Unknown,
+                    review: SectionReview::ContestedHeading,
+                };
+            }
+            CardHeading::Leading if !compatible => SectionAssignment::Unknown,
+            CardHeading::Leading => open,
+            CardHeading::Local(header) if header.supported() => {
+                SectionAssignment::Local(header.section)
+            }
+            CardHeading::Local(header) => SectionAssignment::Excluded(header.section),
+        };
+        let review = match assignment {
+            SectionAssignment::Excluded(section) if !section.supports_rows() => {
+                SectionReview::UnsupportedSection(section)
+            }
+            SectionAssignment::Excluded(section) => SectionReview::ClosedOrDisputed(section),
+            _ if !compatible => SectionReview::SideConflict,
+            SectionAssignment::Local(_) | SectionAssignment::Inherited(_) => {
+                SectionReview::Consistent
+            }
+            SectionAssignment::Unknown => SectionReview::SectionUnknown,
+        };
+        Self {
+            assignment: if compatible {
+                assignment
+            } else {
+                SectionAssignment::Unknown
+            },
+            review,
+        }
+    }
+}
+
 /// Geometric and section evidence independent of the reference catalogue.
 #[derive(Debug)]
 pub struct SectionCoverage {
     order: OrderedCaptures,
-    assignments: BTreeMap<(CaptureId, usize), SectionAssignment>,
+    assignments: BTreeMap<(CaptureId, usize), CardSection>,
+    conflicts: BTreeSet<CaptureId>,
     complete: bool,
 }
 
 impl SectionCoverage {
-    /// Returns the assignment for an original complete card, if present.
+    /// Reports an observed page-level contradiction even when a local section is unsupported.
+    #[must_use]
+    pub fn side_conflict(&self, capture: CaptureId) -> bool {
+        self.conflicts.contains(&capture)
+    }
+
+    /// Returns the usable assignment, keeping cards on contradictory pages unassigned.
     #[must_use]
     pub fn assignment(&self, capture: CaptureId, index: usize) -> Option<SectionAssignment> {
-        self.assignments.get(&(capture, index)).copied()
+        Some(self.assignments.get(&(capture, index))?.assignment)
+    }
+
+    /// Returns the review outcome by original capture and card index, including excluded cards.
+    #[must_use]
+    pub fn review(&self, capture: CaptureId, index: usize) -> Option<SectionReview> {
+        Some(self.assignments.get(&(capture, index))?.review)
     }
 
     /// Returns capture order and geometric gaps.
@@ -89,6 +163,7 @@ pub(crate) fn assign_sorted(
         complete: order.coverage() == &ScrollCoverage::Complete && all_expanded(side, pages),
         order,
         assignments: BTreeMap::new(),
+        conflicts: BTreeSet::new(),
     };
     let mut joins = SectionJoins::default();
     let mut open = SectionAssignment::Unknown;
@@ -119,18 +194,13 @@ impl SectionCoverage {
         compatible: bool,
         open: SectionAssignment,
     ) {
+        if !compatible {
+            self.conflicts.insert(capture);
+        }
         for (index, heading) in shop.headings() {
-            let assignment = match heading {
-                _ if !compatible => SectionAssignment::Unknown,
-                CardHeading::Contested => SectionAssignment::Unknown,
-                CardHeading::Leading => open,
-                CardHeading::Local(header) if header.supported() => {
-                    SectionAssignment::Local(header.section)
-                }
-                CardHeading::Local(header) => SectionAssignment::Excluded(header.section),
-            };
-            self.complete &= assignment != SectionAssignment::Unknown;
-            self.assignments.insert((capture, index), assignment);
+            let card = CardSection::assess(heading, open, compatible);
+            self.complete &= card.assignment != SectionAssignment::Unknown;
+            self.assignments.insert((capture, index), card);
         }
     }
 }

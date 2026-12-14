@@ -10,7 +10,7 @@ pub use crate::anchor_search::{AnchorPass, AnchorRefusal, AnchorSettings, Anchor
 pub use crate::assortment::{Assortment, TerminalCandidate};
 pub use crate::card_field::{CardField, FieldSource};
 pub use crate::card_layout::{CaptureLayout, CardBorder, CardGeometry, CardLayout, ListViewport};
-pub use crate::catalogue_gaps::CatalogueComparison;
+pub use crate::catalogue_gaps::{CatalogueComparison, UnlistedCommodity};
 pub use crate::commodity_name::{NameDecision, NameEvidence};
 pub use crate::commodity_rows::{CommodityRow, Scan, ScanError, StitchedScan};
 pub use crate::confidence::{Confidence, SendThreshold};
@@ -47,7 +47,7 @@ pub use crate::scroll_coverage::{
     OrderedCaptures, ScrollCoverage, ScrollError, ScrollGap, ScrollPage,
 };
 pub use crate::scroll_thumb::ScrollThumb;
-pub use crate::section_coverage::{SectionAssignment, SectionCoverage};
+pub use crate::section_coverage::{SectionAssignment, SectionCoverage, SectionReview};
 pub use crate::shop_frame::{ShopSearch, TerminalSearch};
 pub use crate::shop_header::{Expansion, Section, SectionHeader};
 pub use crate::shop_profile::{LocationProfile, ShopProfile, TerminalProfile};

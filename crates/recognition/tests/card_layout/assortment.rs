@@ -3,6 +3,8 @@
 
 //! Independent captured-side assortment checks for supported card indices.
 
+#[path = "consistency.rs"]
+mod consistency;
 #[path = "containment.rs"]
 mod containment;
 #[path = "freshness.rs"]
@@ -16,10 +18,25 @@ use tallyline_recognition::api::model::{
     Assortment, LocationEvidence, NameDecision, TerminalDecision, TerminalResolutionSettings,
 };
 use tallyline_reference_data::api::model::{
-    Commodity, CommodityAverages, EndpointData, PricePrior, PriorProvenance, PriorValues,
-    TerminalPriors, UexEnvironment,
+    Commodity, CommodityAverages, EndpointData, InvalidPrior, PricePrior, PriorProvenance,
+    PriorValues, ReferenceSnapshot, TerminalPriors, UexEnvironment,
 };
 use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp, TradeSide};
+
+const LIVE: UexEnvironment = UexEnvironment::Live;
+const TERMINAL: TerminalId = TerminalId(9);
+
+fn labels() -> EndpointData {
+    EndpointData::Terminals(vec![kiosk(TERMINAL.0, "Desk")])
+}
+
+fn terminal_snapshot(rows: Vec<PricePrior>) -> Result<ReferenceSnapshot, InvalidPrior> {
+    let prices = TerminalPriors::new(TERMINAL, rows)?;
+    Ok(cached(
+        LIVE,
+        [goods(), labels(), EndpointData::TerminalPriors(prices)],
+    ))
+}
 
 fn price_rows(
     side: TradeSide,

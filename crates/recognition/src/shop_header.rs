@@ -34,6 +34,10 @@ impl Section {
         .find_map(|(label, section)| text_line::matches_label(text, label).then_some(section))
     }
 
+    pub(crate) fn supports_rows(self) -> bool {
+        matches!(self, Self::InStock | Self::OutOfStock | Self::InDemand)
+    }
+
     pub(crate) fn witness(self) -> Option<TradeSide> {
         match self {
             Self::InStock | Self::OutOfStock => Some(TradeSide::Buy),
@@ -83,10 +87,7 @@ pub struct SectionHeader {
 impl SectionHeader {
     pub(crate) fn supported(self) -> bool {
         matches!(self.expansion, Expansion::Expanded | Expansion::Unknown)
-            && matches!(
-                self.section,
-                Section::InStock | Section::OutOfStock | Section::InDemand
-            )
+            && self.section.supports_rows()
     }
 }
 

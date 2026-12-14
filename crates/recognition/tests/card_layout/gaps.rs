@@ -3,26 +3,20 @@
 
 //! Catalogue hints for groups with a chosen terminal.
 
-use super::{NOW, cached, goods, kiosk, price_rows, prices, shop, unique};
+use super::{
+    LIVE, NOW, TERMINAL, cached, goods, kiosk, labels, price_rows, prices, shop, terminal_snapshot,
+    unique,
+};
 use crate::shop::Detector;
 use crate::{card, panels};
 use tallyline_game::api::model::CaptureInstant;
 use tallyline_recognition::api::model::{
     CatalogueComparison, ListViewport, NameDecision, Scan, ScrollPage, ScrollThumb, ShopReading,
-    StitchedScan, TerminalResolutionSettings,
+    StitchedScan, TerminalResolutionSettings, UnlistedCommodity,
 };
 use tallyline_recognition::api::{self, StitchingService, TerminalResolver};
-use tallyline_reference_data::api::model::{EndpointData, TerminalPriors, UexEnvironment};
-use tallyline_shared_kernel::api::model::{
-    CaptureId, CommodityId, TerminalId, Timestamp, TradeSide,
-};
-
-const LIVE: UexEnvironment = UexEnvironment::Live;
-const TERMINAL: TerminalId = TerminalId(9);
-
-fn labels() -> EndpointData {
-    EndpointData::Terminals(vec![kiosk(TERMINAL.0, "Desk")])
-}
+use tallyline_reference_data::api::model::EndpointData;
+use tallyline_shared_kernel::api::model::{CaptureId, CommodityId, Timestamp, TradeSide};
 
 fn page(id: u8, start: u32, end: u32) -> ScrollPage {
     ScrollPage::new(
@@ -32,7 +26,7 @@ fn page(id: u8, start: u32, end: u32) -> ScrollPage {
     )
 }
 
-fn single_page<'a>(
+pub(super) fn single_page<'a>(
     shop: &'a ShopReading,
     names: &'a [NameDecision],
     side: TradeSide,
@@ -55,7 +49,10 @@ fn r_ocr_11_q_catalogue__listing_gaps_leave_full_geometry_and_original_readings_
         resolver.compare_catalogue(LIVE, TERMINAL, &group),
         CatalogueComparison::Compared {
             unobserved: vec![CommodityId(1), CommodityId(5)],
-            unlisted: vec![CommodityId(6), CommodityId(8)],
+            unlisted: vec![
+                UnlistedCommodity::UnexpectedCommodity(CommodityId(6)),
+                UnlistedCommodity::UnexpectedCommodity(CommodityId(8))
+            ],
         }
     );
     assert!(group.coverage().full_coverage());
@@ -71,11 +68,7 @@ fn r_ocr_11_q_catalogue__the_entire_captured_side_and_fetch_must_still_be_curren
         let mut rows = price_rows(TradeSide::Sell, NOW, &[1, 2, 3]).unwrap();
         rows.extend(price_rows(TradeSide::Sell, modified, &[4]).unwrap());
         rows.extend(price_rows(TradeSide::Buy, Timestamp::from_seconds(1), &[5]).unwrap());
-        let priors = TerminalPriors::new(TERMINAL, rows).unwrap();
-        let snapshot = cached(
-            LIVE,
-            [goods(), labels(), EndpointData::TerminalPriors(priors)],
-        );
+        let snapshot = terminal_snapshot(rows).unwrap();
         TerminalResolver::new(&snapshot, now, settings).compare_catalogue(LIVE, TERMINAL, &group)
     };
     let defaults = TerminalResolutionSettings::default;
@@ -95,39 +88,6 @@ fn r_ocr_11_q_catalogue__the_entire_captured_side_and_fetch_must_still_be_curren
     assert_eq!(compare(after(expired), NOW, defaults()), abstain);
     let raised = defaults().with_staleness(std::num::NonZeroU32::new(16));
     assert_eq!(compare(after(expired), NOW, raised), valid);
-}
-
-#[test]
-fn r_ocr_11_q_catalogue__absence_and_a_successfully_fetched_empty_side_are_distinct() {
-    let shop = shop(&[("IN STOCK x", 34.)]).unwrap();
-    let names = [unique(1), unique(2), unique(3)];
-    let group = single_page(&shop, &names, TradeSide::Buy).unwrap();
-    let compare = |environment, listing: Option<EndpointData>, from| {
-        let snapshot = cached(environment, [goods(), labels()].into_iter().chain(listing));
-        TerminalResolver::new(&snapshot, NOW, TerminalResolutionSettings::default())
-            .compare_catalogue(from, TERMINAL, &group)
-    };
-    let other = prices(TERMINAL.0, TradeSide::Sell, NOW, &[1, 2, 3]).unwrap();
-    let empty = prices(TERMINAL.0, TradeSide::Buy, NOW, &[]).unwrap();
-    let buy = prices(TERMINAL.0, TradeSide::Buy, NOW, &[4]).unwrap();
-    let unavailable = CatalogueComparison::NoReference;
-    assert_eq!(compare(LIVE, None, LIVE), unavailable);
-    assert_eq!(
-        compare(LIVE, Some(buy.clone()), UexEnvironment::Ptu),
-        unavailable
-    );
-    assert_eq!(
-        compare(UexEnvironment::Ptu, Some(buy), UexEnvironment::Ptu),
-        unavailable
-    );
-    for listing in [empty, other] {
-        assert_eq!(
-            compare(LIVE, Some(listing), LIVE),
-            CatalogueComparison::EmptySide {
-                unlisted: vec![CommodityId(1), CommodityId(2), CommodityId(3)],
-            }
-        );
-    }
 }
 
 #[test]
@@ -175,11 +135,7 @@ fn r_ocr_11_q_catalogue__the_work_limit_counts_prices_on_both_sides_before_compa
         let others: Vec<_> = (5..=total).collect();
         let mut rows = price_rows(TradeSide::Sell, NOW, &[1, 2, 3, 4]).unwrap();
         rows.extend(price_rows(TradeSide::Buy, NOW, &others).unwrap());
-        let priors = TerminalPriors::new(TERMINAL, rows).unwrap();
-        let snapshot = cached(
-            LIVE,
-            [goods(), labels(), EndpointData::TerminalPriors(priors)],
-        );
+        let snapshot = terminal_snapshot(rows).unwrap();
         TerminalResolver::new(&snapshot, NOW, TerminalResolutionSettings::default())
             .compare_catalogue(LIVE, TERMINAL, &group)
     };
@@ -238,7 +194,7 @@ fn r_ocr_11_q_catalogue__excluded_partial_and_ambiguous_names_can_only_suppress_
             compare(ids),
             CatalogueComparison::Compared {
                 unobserved: vec![CommodityId(6)],
-                unlisted: vec![CommodityId(4)],
+                unlisted: vec![UnlistedCommodity::UnexpectedCommodity(CommodityId(4))],
             }
         );
     }
@@ -263,7 +219,7 @@ fn r_ocr_11_q_catalogue__an_unbounded_name_keeps_unlisted_readings_but_blocks_ab
             resolver.compare_catalogue(LIVE, TERMINAL, &group),
             CatalogueComparison::Compared {
                 unobserved: vec![],
-                unlisted: vec![CommodityId(2)]
+                unlisted: vec![UnlistedCommodity::UnexpectedCommodity(CommodityId(2))]
             }
         );
         assert!(group.coverage().full_coverage());
@@ -286,7 +242,10 @@ fn r_ocr_11_q_catalogue__a_second_capture_clears_only_the_goods_it_accounts_for(
     let compare = |group| resolver.compare_catalogue(LIVE, TERMINAL, group);
     let expected = |unobserved| CatalogueComparison::Compared {
         unobserved,
-        unlisted: vec![CommodityId(2), CommodityId(3)],
+        unlisted: vec![
+            UnlistedCommodity::UnexpectedCommodity(CommodityId(2)),
+            UnlistedCommodity::UnexpectedCommodity(CommodityId(3)),
+        ],
     };
     assert_eq!(
         compare(&before),

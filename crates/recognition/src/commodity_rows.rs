@@ -195,7 +195,7 @@ impl StitchingService {
         let mut agreed_side = Some(self.side);
         for scan in ordered {
             evidence.record(scan);
-            if scan.shop.compatible(self.side) {
+            if !coverage.side_conflict(scan.page.capture()) {
                 rows.add(scan, &coverage);
             } else {
                 agreed_side = None;

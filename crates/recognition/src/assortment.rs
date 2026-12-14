@@ -92,7 +92,7 @@ impl<'reference> Coverage<'reference> {
         winner
     }
 
-    fn current(&self, time: Timestamp) -> bool {
+    pub(crate) fn current(&self, time: Timestamp) -> bool {
         self.now
             .millis()
             .checked_sub(time.millis())
