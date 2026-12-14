@@ -17,7 +17,12 @@ pub use crate::confidence::{Confidence, SendThreshold};
 pub use crate::digit_evidence::{
     DigitEvidence, DigitShape, DigitThreshold, GlyphJudgement, InvalidDigitThreshold,
 };
+pub use crate::layout_evaluation::{
+    CorpusCapture, EvaluationError, FieldCounts, FrozenBaseline, InvalidCounts, LayoutTheme,
+    Measurement, MeasurementMode, ProfileKey, Verification,
+};
 pub use crate::layout_refusal::LayoutRefusal;
+pub use crate::layout_versions::{LayoutVersions, VersionFinding, VersionReviewSession};
 pub use crate::metadata_ownership_session::{
     LoopbackConnection, MetadataAttempt, MetadataGeneration, MetadataOwnership, MetadataRefusal,
     MetadataSessionState,

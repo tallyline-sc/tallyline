@@ -729,7 +729,15 @@ Before the first successful fetch a capture waits. A missing version breaks a ru
 
 Between two published runs the earlier label remains the candidate and only the immediately following label is an alternative, even after another patch. The Report still has to enforce I5. For R-OCR-19 an earlier label must have its last observation strictly before the first observation of the later label in the same environment. A rollback can remove that evidence. Label spelling never determines order.
 
-The [tests](../../crates/workflows/tests/version_history.rs) cover the event boundary and classification. Durable history, desktop event delivery, the extra refresh triggers, Capture and Report transitions and the OCR confidence cap remain open.
+The [tests](../../crates/workflows/tests/version_history.rs) cover the event boundary and classification. Durable history, desktop event delivery, the extra refresh triggers, Capture and Report transitions and applying the OCR cap in that workflow remain open.
+
+### Checking game versions against layout measurements
+
+[LayoutVersions](../../crates/recognition/src/layout_versions.rs) starts with empty lists. A [frozen baseline](../../crates/recognition/src/layout_evaluation.rs) binds the visual theme, shop and location geometry, numeric field bands and decimal price policy to the SHA-256 digest of the complete layout profile. The caller supplies the measured profile and digest. Only verified captures with known versions contribute. Keep LIVE and PTU separate. Count an original capture once per layout and reject duplicate identities. Each version must have both shop sides, complete uncapped measurements, zero confidently wrong fields and a combined ratio of correct to expected fields at least as high as the baseline. Compare the counts with exact integer arithmetic.
+
+Classify the current report version again after edits or new history observations. A directly validated label or a label observed strictly earlier avoids the confidence cap. Every other recognised score is at most 0.75 unless the user acknowledges the warning for this capture session. Start with the first capture and pass each subsequent capture time to the [session](../../crates/recognition/src/layout_versions.rs). A gap longer than the configured maximum or a reversed timestamp resets the acknowledgement. Use the fused score with its other limits intact on each call. Only directly validated labels clear the version-specific preview requirement. Manual values and other privacy gates remain independent.
+
+[Contract tests](../../crates/recognition/tests/terminal_frames/versions.rs) supply synthetic measurements. [Review tests](../../crates/recognition/tests/terminal_frames/version_review.rs) cover changes in chronology and session boundaries. Production evidence, warning UI and integration with report review and release are pending. No game version is preapproved.
 
 ## 6. Submission (`reporting` gate, `submission` queue, HTTP in `adapter-uex`, persistence in `adapter-storage`)
 

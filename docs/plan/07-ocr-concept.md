@@ -467,6 +467,7 @@ Corrected 2026-10-08: basetool-sc-extractor is GPL-3.0-or-later. Since [ADR-0003
 ## 4. Measurement and test concept
 
 - **Corpus structure.** Each entry in `corpus/public/<id>/` or the private corpus has images and one schema-v2 `expected.json`. All seven public entries at the review checkpoint are owner-verified and cover 174 captures. None has a tracked `reference/` directory. There is no checked-in M3 accuracy baseline. The class readiness status in `inspect` counts samples only. Report absent replay or recognition evidence as unavailable.
+- **Layout evidence (R-OCR-19).** [Evaluate supplied field counts](02-architecture.md#checking-game-versions-against-layout-measurements) against a frozen baseline for the same complete layout profile, including numeric field geometry and price precision. Omit unverified captures and unknown versions. Missing results, the version cap during measurement or even one silently wrong field disqualify that version. A missing baseline leaves the validated lists empty.
 - **Schema version 2** records `conditions` per capture because pairs and ladders mix conditions. Entry-level defaults such as `gameVersion` may be overridden per capture.
   - `fileResolution`, `gameResolution`, `displayResolution`, `windowMode` (fullscreen/borderless/windowed), `fovSetting`;
   - `renderer` (DX11/Vulkan), `upscaler` (with percentage), `gammaBrightnessContrast`;

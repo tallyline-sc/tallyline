@@ -309,3 +309,7 @@ mod header;
 mod profiles;
 #[path = "terminal_frames/scale.rs"]
 mod scale;
+#[path = "terminal_frames/version_review.rs"]
+mod version_review;
+#[path = "terminal_frames/versions.rs"]
+mod versions;
