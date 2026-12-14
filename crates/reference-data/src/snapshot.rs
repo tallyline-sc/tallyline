@@ -120,6 +120,15 @@ impl ReferenceSnapshot {
         })
     }
 
+    /// Returns a selectable terminal in this snapshot's environment.
+    #[must_use]
+    pub fn terminal(
+        &self,
+        id: tallyline_shared_kernel::api::model::TerminalId,
+    ) -> Option<&Terminal> {
+        self.terminal_entries().find(|item| item.id() == id)
+    }
+
     /// Searches selectable terminal labels and location context for this environment.
     #[must_use]
     pub fn terminals(&self, query: &str) -> Vec<&Terminal> {

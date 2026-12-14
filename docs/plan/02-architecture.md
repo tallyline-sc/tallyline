@@ -591,6 +591,14 @@ Full coverage requires a measured continuous track, compatible evidence, every r
 
 A unique name on a clipped card counts toward a partial-only warning only when the name clears the margin. A complete identification clears that warning, including in an excluded section. Possible identities from exclusions and legible partial names remain relevant to the missing check. A name with no bounded alternatives rules out no commodity. These observations alone cannot authorize a missing claim or apply changes to a Draft.
 
+### Checking a stitched group against the terminal catalogue
+
+After selection, [TerminalResolver::compare_catalogue](../../crates/recognition/src/terminal_resolver.rs) takes the group’s mapped environment, selected terminal and stitched readings. The group supplies its side. Contradictory capture evidence stops the comparison. Selection already happened, so the three-card threshold for choosing a terminal does not apply.
+
+[Catalogue comparisons](../../crates/recognition/src/catalogue_gaps.rs) check the terminal and commodity identities against the mapped vocabulary. The 65,536-row budget includes both sides. A mismatch, unavailable listing, future timestamp or expired fetch or price on the captured side prevents a partial answer. A successful response with no rows on that side is distinct from an absent reference. Complete, uniquely resolved report rows outside the list remain visible for review even on an empty side.
+
+[Group tests](../../crates/recognition/tests/card_layout/gaps.rs) distinguish listed but unobserved identities from geometric gaps. Ambiguous, excluded and legible partial candidates suppress absence for each possible identity. An unbounded name suppresses every absence hint. The comparison leaves values and section coverage intact. Only an explicit Draft decision with current evidence can mark an item missing (R-VAL-5).
+
 ## 4a. Image input (`capture`, technology in `adapter-files`)
 
 ```rust

@@ -10,7 +10,9 @@ use std::time::Duration;
 use tallyline_reference_data::api::model::{
     Endpoint, PricePrior, ReferenceSnapshot, TerminalPriors,
 };
-use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp};
+use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp, TradeSide};
+
+pub(crate) const MAX_PRICE_ROWS: usize = 65_536;
 
 /// A matching terminal within the mapped environment.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -97,22 +99,40 @@ impl<'reference> Coverage<'reference> {
             .is_some_and(|age| age <= self.limit.as_millis())
     }
 
+    pub(crate) fn current_listing<'rows>(
+        &self,
+        priors: &'rows TerminalPriors,
+        side: TradeSide,
+    ) -> Option<impl Iterator<Item = CommodityId> + 'rows> {
+        let fetched = self
+            .snapshot
+            .fetched_at(Endpoint::TerminalPriors(priors.terminal()))?;
+        let traded = priors.rows().iter().filter(move |row| row.side() == side);
+        if !self.current(fetched)
+            || !traded
+                .clone()
+                .all(|row| self.current(row.provenance().modified_at))
+        {
+            return None;
+        }
+        Some(traded.map(PricePrior::commodity))
+    }
+
     pub(crate) fn candidates(
         &self,
         ids: &[TerminalId],
         side: SideDecision,
         goods: &BTreeSet<CommodityId>,
     ) -> Option<Vec<TerminalCandidate>> {
-        const MAX_PRICE_ROWS: usize = 65_536;
         let mut remaining = MAX_PRICE_ROWS;
         let mut candidates = Vec::with_capacity(ids.len());
         for &terminal in ids {
-            let rows = self
-                .snapshot
-                .terminal_priors(terminal)
-                .map_or(&[][..], TerminalPriors::rows);
-            remaining = remaining.checked_sub(rows.len())?;
-            let assessment = self.assess(terminal, side, goods, rows);
+            let assessment = if let Some(priors) = self.snapshot.terminal_priors(terminal) {
+                remaining = remaining.checked_sub(priors.rows().len())?;
+                self.assess(priors, side, goods)
+            } else {
+                Assortment::NoReference
+            };
             candidates.push(TerminalCandidate {
                 terminal,
                 assessment,
@@ -123,30 +143,24 @@ impl<'reference> Coverage<'reference> {
 
     fn assess(
         &self,
-        id: TerminalId,
+        priors: &TerminalPriors,
         side: SideDecision,
         goods: &BTreeSet<CommodityId>,
-        rows: &[PricePrior],
     ) -> Assortment {
         let SideDecision::Resolved(side) = side else {
             return Assortment::NoReference;
         };
-        if goods.len() < self.settings.minimum
-            || !self
-                .snapshot
-                .fetched_at(Endpoint::TerminalPriors(id))
-                .is_some_and(|time| self.current(time))
-        {
+        if goods.len() < self.settings.minimum {
             return Assortment::NoReference;
         }
+        let Some(listing) = self.current_listing(priors, side) else {
+            return Assortment::NoReference;
+        };
         let mut missing = goods.clone();
         let mut listed = false;
-        for row in rows.iter().filter(|row| row.side() == side) {
-            if !self.current(row.provenance().modified_at) {
-                return Assortment::NoReference;
-            }
+        for commodity in listing {
             listed = true;
-            missing.remove(&row.commodity());
+            missing.remove(&commodity);
         }
         if !listed {
             Assortment::NoReference

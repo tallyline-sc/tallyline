@@ -29,6 +29,19 @@ impl NameMatches {
 }
 
 impl ReferenceSnapshot {
+    /// Checks the required identities against the mapped commodity vocabulary.
+    #[must_use]
+    pub fn covers_commodities(&self, ids: impl Iterator<Item = CommodityId>) -> bool {
+        let mut remaining: BTreeSet<_> = ids.collect();
+        for item in self.commodity_entries() {
+            if remaining.is_empty() {
+                break;
+            }
+            remaining.remove(&item.id());
+        }
+        remaining.is_empty()
+    }
+
     /// Compares the full mapped vocabulary with the supplied card spelling.
     ///
     /// # Errors

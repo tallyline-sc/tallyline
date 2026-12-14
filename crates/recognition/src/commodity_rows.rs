@@ -130,12 +130,21 @@ impl CommodityRow<'_> {
 /// Card identities and scroll evidence from one report group.
 #[derive(Debug)]
 pub struct StitchedScan<'a> {
+    agreed_side: Option<TradeSide>,
     coverage: SectionCoverage,
     evidence: NameObservations,
     rows: Vec<CommodityRow<'a>>,
 }
 
 impl<'a> StitchedScan<'a> {
+    pub(crate) const fn agreed_side(&self) -> Option<TradeSide> {
+        self.agreed_side
+    }
+
+    pub(crate) fn candidates(&self) -> &BTreeSet<CommodityId> {
+        &self.evidence.candidates
+    }
+
     /// Includes exclusions and readable partial names, conservatively retaining unbounded candidates.
     #[must_use]
     pub fn may_contain(&self, id: CommodityId) -> bool {
@@ -183,13 +192,17 @@ impl StitchingService {
         let coverage = assign_sorted(self.side, &pages);
         let mut evidence = NameObservations::default();
         let mut rows = RowBuilder::default();
+        let mut agreed_side = Some(self.side);
         for scan in ordered {
             evidence.record(scan);
             if scan.shop.compatible(self.side) {
                 rows.add(scan, &coverage);
+            } else {
+                agreed_side = None;
             }
         }
         Ok(StitchedScan {
+            agreed_side,
             coverage,
             rows: rows.rows,
             evidence,

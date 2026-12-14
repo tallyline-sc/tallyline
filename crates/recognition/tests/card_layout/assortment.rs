@@ -7,6 +7,8 @@
 mod containment;
 #[path = "freshness.rs"]
 mod freshness;
+#[path = "gaps.rs"]
+mod gaps;
 
 use super::{NOW, cached, kiosk, shop};
 use tallyline_recognition::api::TerminalResolver;

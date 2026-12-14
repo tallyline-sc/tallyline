@@ -3,8 +3,10 @@
 
 //! Location evidence for supported shop readings.
 
-use crate::assortment::{Assortment, Coverage, TerminalCandidate};
+use crate::assortment::{Assortment, Coverage, MAX_PRICE_ROWS, TerminalCandidate};
+use crate::catalogue_gaps::{self, CatalogueComparison};
 use crate::commodity_name::NameDecision;
+use crate::commodity_rows::StitchedScan;
 use crate::shop_sections::ShopReading;
 use crate::terminal_settings::TerminalResolutionSettings;
 use std::collections::BTreeSet;
@@ -102,6 +104,33 @@ impl<'reference> TerminalResolver<'reference> {
                 None => TerminalDecision::Ambiguous(candidates),
             },
         }
+    }
+
+    /// Compares the chosen terminal with a stitched group without changing its rows.
+    #[must_use]
+    pub fn compare_catalogue(
+        &self,
+        environment: UexEnvironment,
+        terminal: TerminalId,
+        group: &StitchedScan<'_>,
+    ) -> CatalogueComparison {
+        let Some(side) = group.agreed_side() else {
+            return CatalogueComparison::SideConflict;
+        };
+        let snapshot = self.coverage.snapshot;
+        if snapshot.environment() != environment || snapshot.terminal(terminal).is_none() {
+            return CatalogueComparison::NoReference;
+        }
+        let Some(priors) = snapshot.terminal_priors(terminal) else {
+            return CatalogueComparison::NoReference;
+        };
+        if priors.rows().len() > MAX_PRICE_ROWS {
+            return CatalogueComparison::LimitExceeded;
+        }
+        let Some(listing) = self.coverage.current_listing(priors, side) else {
+            return CatalogueComparison::NoReference;
+        };
+        catalogue_gaps::compare(snapshot, listing, group)
     }
 
     fn goods(&self, shop: &ShopReading, names: &[NameDecision]) -> BTreeSet<CommodityId> {

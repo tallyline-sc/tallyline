@@ -9,6 +9,7 @@ All notable changes are recorded here.
 - Compare supplied readings across complete cards for a single commodity. Retain the alternatives and require selection when timing or confidence cannot establish a later proposal (R-OCR-11).
 - Order supplied captures by scrollbar position and identify gaps. Carry open shop sections across reliable joins and keep excluded cargo out of report rows (R-OCR-11).
 - Group supplied complete cards by commodity and keep unresolved names separate. Compare fields across eligible sources and flag names seen only on clipped cards (R-OCR-11).
+- Compare stitched readings with the selected terminal’s current price list. Keep unobserved and unlisted goods separate, and suppress absence hints for uncertain candidates (R-OCR-11).
 
 - Group supplied scans in memory by terminal, side, launcher channel and recording time. Preserve version differences across a patch for review. Import and editor integration remain open (R-OCR-13, R-CAP-3b).
 
