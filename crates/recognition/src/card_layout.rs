@@ -9,7 +9,7 @@ use crate::layout_refusal::LayoutRefusal;
 use crate::panel_geometry::PreparedPanels;
 use crate::text_height::{GlyphSpan, Measurements, TextSize};
 
-const CARD_LIMIT: usize = 128;
+pub(crate) const CARD_LIMIT: usize = 128;
 pub(crate) const PER_MILLE: u16 = 1_000;
 
 /// Allows for projection and interpolation at both ends of a sloping border.

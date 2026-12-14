@@ -9,12 +9,9 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 use tallyline_reference_data::api::ReferenceDataCache;
 use tallyline_reference_data::api::model::{
-    CachedReference, Commodity, CommodityAverages, EndpointData, GameVersions, Terminal,
-    TerminalText, UexEnvironment,
+    CachedReference, Commodity, CommodityAverages, EndpointData, GameVersions, UexEnvironment,
 };
-use tallyline_shared_kernel::api::model::{
-    CommodityId, PricePerScu, TerminalId, Timestamp, TradeSide,
-};
+use tallyline_shared_kernel::api::model::{CommodityId, PricePerScu, Timestamp, TradeSide};
 
 const SCHEMA_VERSION: u32 = 19;
 const SQLITE_BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
@@ -132,18 +129,6 @@ struct CommodityDocument {
 }
 
 #[derive(Serialize, Deserialize)]
-struct TerminalDocument {
-    id: u32,
-    name: String,
-    nickname: String,
-    display_name: String,
-    location: String,
-    available_live: bool,
-    #[serde(default)]
-    max_container_size: Option<std::num::NonZeroU32>,
-}
-
-#[derive(Serialize, Deserialize)]
 struct GameVersionsDocument {
     live: String,
     ptu: Option<String>,
@@ -193,28 +178,7 @@ pub(crate) fn decode(endpoint: &str, payload: &str) -> Result<EndpointData, Stor
                     .collect::<Result<Vec<_>, StorageError>>()?,
             ))
         }
-        "terminals" => {
-            let documents: Vec<TerminalDocument> =
-                serde_json::from_str(payload).map_err(|_| StorageError::InvalidCache)?;
-            Ok(EndpointData::Terminals(
-                documents
-                    .into_iter()
-                    .map(|document| {
-                        Terminal::new(
-                            TerminalId(document.id),
-                            TerminalText {
-                                name: document.name,
-                                nickname: document.nickname,
-                                display_name: document.display_name,
-                                location: document.location,
-                            },
-                            document.available_live,
-                        )
-                        .with_max_container_size(document.max_container_size)
-                    })
-                    .collect(),
-            ))
-        }
+        "terminals" => crate::terminal_document::decode(payload).map(EndpointData::Terminals),
         "game_versions" => {
             let document: GameVersionsDocument =
                 serde_json::from_str(payload).map_err(|_| StorageError::InvalidCache)?;
@@ -257,21 +221,10 @@ pub(crate) fn encode(data: &EndpointData) -> Result<(String, String), StorageErr
                 .collect::<Vec<_>>();
             ("commodities".to_owned(), serde_json::to_string(&documents))
         }
-        EndpointData::Terminals(terminals) => {
-            let documents = terminals
-                .iter()
-                .map(|terminal| TerminalDocument {
-                    id: terminal.id().0,
-                    name: terminal.text().name.clone(),
-                    nickname: terminal.text().nickname.clone(),
-                    display_name: terminal.text().display_name.clone(),
-                    location: terminal.text().location.clone(),
-                    available_live: terminal.available(UexEnvironment::Live),
-                    max_container_size: terminal.max_container_size(),
-                })
-                .collect::<Vec<_>>();
-            ("terminals".to_owned(), serde_json::to_string(&documents))
-        }
+        EndpointData::Terminals(terminals) => (
+            "terminals".to_owned(),
+            crate::terminal_document::encode(terminals),
+        ),
         EndpointData::GameVersions(versions) => (
             "game_versions".to_owned(),
             serde_json::to_string(&GameVersionsDocument {

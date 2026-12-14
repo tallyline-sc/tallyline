@@ -223,6 +223,8 @@ The provisional score gives normalised Levenshtein three parts and Jaro–Winkle
 
 Each comparison permits two non-empty lines, 4,096 UTF-8 bytes per spelling, 16,384 spellings including supplied aliases, 1 MiB of eligible catalogue text and 4,000,000 character pairs across all spelling variants. Exceeding a bound returns `LimitExceeded` without using partial scores. Glued boxes retain the 128-byte numeric box limit and an invalid split gives no match. [Public tests](../../crates/recognition/tests/commodity_names.rs) cover supplied names. Frozen per-entry vocabulary and raw reader results remain necessary for accuracy measurements under §4.
 
+The [inventory label tests](../../crates/recognition/tests/card_layout/location.rs) use the same name budget and permit up to 128 distinct terminal candidates and 65,536 price rows across them. Exceeding either limit discards the whole result. `TerminalResolutionSettings` accepts 3–128 distinct recognised goods and a margin of 25–100 percentage points. The permitted miss count is zero. Comparisons use exact integer ratios. The effective staleness window applies to both the successful fetch and every row on the captured side. Future timestamps and a single expired row on that side prevent confirmation by assortment. These are provisional rules for supplied readings pending calibration with frozen references.
+
 1. **Commodity, global pass:**
    - Every card name is matched against the full commodity vocabulary of the capture's environment (R-API-6: UEX names and localised `global.ini` names), never against an assortment first.
    - The score combines normalised Levenshtein with a prefix bonus.

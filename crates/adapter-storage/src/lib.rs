@@ -13,6 +13,7 @@ mod prior_document;
 mod reference_cache;
 mod reports;
 mod status_document;
+mod terminal_document;
 
 mod screenshot_policy;
 

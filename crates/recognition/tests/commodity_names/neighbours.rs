@@ -184,3 +184,15 @@ fn r_ocr_14__a_corrupt_final_grade_keeps_the_shorter_identity_as_an_alternative(
         );
     }
 }
+
+#[test]
+fn r_ocr_14__roman_numerals_remain_protected_as_a_single_word() {
+    let live = snapshot(
+        UexEnvironment::Live,
+        &[(1, "XXVIII", true), (2, "XXIII", true)],
+    );
+    assert_eq!(
+        resolve(&live, "XXVII?"),
+        NameDecision::Ambiguous(vec![CommodityId(1), CommodityId(2)])
+    );
+}

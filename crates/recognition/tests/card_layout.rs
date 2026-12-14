@@ -5,10 +5,15 @@
 
 #[path = "card_layout/borders.rs"]
 mod borders;
+#[path = "support/catalogue.rs"]
+mod catalogue;
 #[path = "card_layout/fields.rs"]
 mod fields;
+#[path = "card_layout/location.rs"]
+mod location;
 #[path = "card_layout/shop.rs"]
 mod shop;
+mod support;
 #[path = "card_layout/text_height.rs"]
 mod text_height;
 

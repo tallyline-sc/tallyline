@@ -9,7 +9,7 @@ use tallyline_recognition::api::model::{
 use tallyline_recognition::api::{self, ShopDetector};
 use tallyline_shared_kernel::api::model::{ImageRaster, TradeSide};
 
-struct Detector<'a>(&'a [(&'a str, f64)]);
+pub(super) struct Detector<'a>(pub(super) &'a [(&'a str, f64)]);
 
 impl ShopDetector for Detector<'_> {
     fn read_shop(

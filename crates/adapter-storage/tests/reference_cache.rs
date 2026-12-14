@@ -175,10 +175,11 @@ fn r_api_1_r_ui_8__terminals_and_commodities_reopen_with_independent_fetch_times
                     name: "Trade Centre".to_owned(),
                     nickname: "TDD".to_owned(),
                     display_name: "Trade Centre".to_owned(),
-                    location: "Stanton / ArcCorp / Area18".to_owned(),
+                    location: String::new(),
                 },
                 false,
             )
+            .with_location_names(vec!["Stanton".into(), "ArcCorp / Area18".into()])
             .with_max_container_size(std::num::NonZeroU32::new(32)),
         ]),
     );
@@ -189,6 +190,39 @@ fn r_api_1_r_ui_8__terminals_and_commodities_reopen_with_independent_fetch_times
     }
     let mut cache = SqliteReferenceCache::open(&path).unwrap();
     assert_eq!(cache.load().unwrap(), vec![commodity, terminals]);
+}
+
+#[test]
+fn terminal_locations_reopen_without_components_and_reject_contradictory_components() {
+    let directory = TestDirectory::new().unwrap();
+    let path = directory.0.join("tallyline.db");
+    let mut cache = SqliteReferenceCache::open(&path).unwrap();
+    let writer = Connection::open(&path).unwrap();
+    let document = r#"[{"id":17,"name":"Centre","nickname":"TDD","display_name":"Trade Centre","location":"Stanton / Area18","available_live":true}]"#;
+    writer
+        .execute(
+            "INSERT INTO ref_cache VALUES('terminals','1234',?1)",
+            [document],
+        )
+        .unwrap();
+    let cached = cache.load().unwrap();
+    assert!(
+        matches!(cached.first().unwrap().data(), EndpointData::Terminals(entries)
+            if entries.len() == 1 && entries[0].location_names().is_empty()
+                && entries[0].text().location == "Stanton / Area18"
+        )
+    );
+    let invalid = document.replace("}]", r#","location_names":["Levski"]}]"#);
+    writer
+        .execute(
+            "UPDATE ref_cache SET payload=?1 WHERE endpoint='terminals'",
+            [invalid],
+        )
+        .unwrap();
+    assert!(matches!(
+        cache.load(),
+        Err(tallyline_adapter_storage::api::StorageError::InvalidCache)
+    ));
 }
 
 #[test]

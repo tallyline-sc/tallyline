@@ -36,6 +36,7 @@ impl SideDecision {
 /// Located shop evidence with no retained OCR strings.
 #[derive(Debug, PartialEq)]
 pub struct ShopReading {
+    pub(crate) card_count: usize,
     headers: Vec<SectionHeader>,
     sections: Vec<(usize, Option<usize>)>,
     side: SideDecision,
@@ -193,6 +194,7 @@ impl ShopLines<'_> {
             .filter_map(|located| located.header.section.witness())
             .fold(labels, SideDecision::combine);
         ShopReading {
+            card_count: self.layout.cards().len(),
             headers: headers.into_iter().map(|located| located.header).collect(),
             sections,
             side,

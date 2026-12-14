@@ -87,10 +87,11 @@ pub(crate) fn terminals(data: Value) -> Result<Vec<Terminal>, ReadError> {
                     name: unescaped(&row.name),
                     nickname: unescaped(&row.nickname),
                     display_name: unescaped(&row.displayname),
-                    location: locations.join(" / "),
+                    location: String::new(),
                 },
                 row.is_available_live.flag("is_available_live")?,
             )
+            .with_location_names(locations)
             .with_max_container_size(maximum),
         );
     }

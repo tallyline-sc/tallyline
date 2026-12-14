@@ -25,6 +25,7 @@ async fn r_api_1_r_api_5_r_api_6__terminal_vocabulary_is_public_decoded_once_and
     test["id"] = json!(18);
     test["is_available_live"] = json!(0);
     test["planet_name"] = json!("Stanton");
+    test["city_name"] = json!("Habitat / 7");
     let mut player_owned = live.clone();
     player_owned["id"] = json!(19);
     player_owned["is_player_owned"] = json!(1);
@@ -67,7 +68,8 @@ async fn r_api_1_r_api_5_r_api_6__terminal_vocabulary_is_public_decoded_once_and
     assert_eq!(first.text().location, "Stanton / ArcCorp / Area18");
     let last = terminals.last().unwrap();
     assert_eq!(last.max_container_size(), None);
-    assert_eq!(last.text().location, "Stanton / Area18");
+    assert_eq!(last.text().location, "Stanton / Habitat / 7");
+    assert_eq!(last.location_names(), ["Stanton", "Habitat / 7"]);
     assert!(!last.available(UexEnvironment::Live));
     assert!(last.available(UexEnvironment::Ptu));
     let requests = server.received_requests().await.unwrap();

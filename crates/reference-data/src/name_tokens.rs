@@ -86,6 +86,13 @@ pub(crate) fn exact_distinction(
     candidate: &str,
     limit: usize,
 ) -> Option<bool> {
+    if !winner.contains(' ')
+        && !candidate.contains(' ')
+        && (winner.chars().any(char::is_numeric) || candidate.chars().any(char::is_numeric))
+        && !same_numbered_label(winner, candidate)
+    {
+        return None;
+    }
     if continues(candidate, winner) {
         return Some(reading.split_whitespace().count() <= winner.split_whitespace().count());
     }
@@ -120,4 +127,12 @@ fn protected(word: &str, limit: usize) -> bool {
     word.chars().count() <= limit
         || word.chars().any(char::is_numeric)
         || word.chars().all(|ch| "ivxlcdm".contains(ch))
+}
+
+fn same_numbered_label(left: &str, right: &str) -> bool {
+    fn stem(word: &str) -> Option<&str> {
+        word.find(char::is_numeric)
+            .and_then(|offset| word.get(..offset))
+    }
+    matches!((stem(left), stem(right)), (Some(a), Some(b)) if a == b)
 }

@@ -17,5 +17,6 @@ pub use crate::profile_match::match_terminal_profiles;
 pub use crate::quantity_token::parse_quantity_token;
 pub use crate::shop_frame::{find_shop_frame, find_terminal_frames};
 pub use crate::shop_sections::ShopDetector;
+pub use crate::terminal_resolver::TerminalResolver;
 pub use crate::text_height::location_text_size;
 pub use crate::tone_evidence::measure_tone;

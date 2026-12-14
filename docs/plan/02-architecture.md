@@ -549,7 +549,15 @@ The [terminal label search](../panel-preparation.md#terminal-labels) in `recogni
 
 Recognition's `CommodityResolver` uses one environment's `ReferenceSnapshot` and supplied localised spellings keyed by commodity ID. Reference Data scores every spelling before any terminal preference. Recognition keeps only the outcome and IDs. A complete card name can give one identity. Uncertain glyphs and unresolved continuation lines require a choice even with one candidate. A missing match or an exceeded [comparison bound](07-ocr-concept.md#25-resolution-and-validation-with-uex-data) supplies no identity. Neither the score nor the order of the IDs authorises a selection or release.
 
-This in-memory step covers R-OCR-7 `:uex-names` and R-OCR-14. Reading the game's language file, locating fragments on a card, combining observations with price evidence, the assortment check and the editor remain separate.
+This in-memory step covers R-OCR-7 `:uex-names` and R-OCR-14. Reading the game's language file, locating fragments on a card, combining observations with price evidence, the editor and per-field validation remain separate.
+
+### Resolving a supplied inventory location
+
+Recognition's `TerminalResolver` takes the observed inventory label, the shop reading and a global decision at each original card index. Reference Data compares the label with terminal display names and individual location names in the mapped snapshot. The UEX adapter retains each decoded component. SQLite stores these names as an optional array alongside their display string. When older records contain a combined location string without its components, manual search remains available but automatic terminal decisions wait for a vocabulary refresh. A contradictory array fails cache loading. This preserves the schema 19 tables and the existing search and display text.
+
+Only supported complete cards with distinct, unambiguous IDs in that snapshot contribute to containment. The resolver abstains on an inconsistent card count or foreign identity. It checks every candidate against the captured side and exposes missing IDs. A disputed spelling always requires selection. Only a clear shared spelling permits the assortment to break a tie. A sole candidate without a usable comparison needs confirmation. PTU never borrows LIVE prices.
+
+The [resolution contracts](07-ocr-concept.md#25-resolution-and-validation-with-uex-data) cover supplied input for R-OCR-8. Refinery labels can be supplied separately for recognition within the same environment. They never enter the selectable catalogue. The public reader still requests only commodity terminals. Live refinery acquisition, image-to-text reading, Game.log evidence and the editor hand-off remain open.
 
 ### Grouping scans before stitching
 

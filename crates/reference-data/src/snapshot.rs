@@ -124,6 +124,22 @@ impl ReferenceSnapshot {
     #[must_use]
     pub fn terminals(&self, query: &str) -> Vec<&Terminal> {
         let query = query.to_lowercase();
+        self.terminal_entries()
+            .filter(|terminal| {
+                let text = terminal.text();
+                [
+                    &text.name,
+                    &text.nickname,
+                    &text.display_name,
+                    &text.location,
+                ]
+                .iter()
+                .any(|field| fuzzy_match(field, &query))
+            })
+            .collect()
+    }
+
+    pub(crate) fn terminal_entries(&self) -> impl Iterator<Item = &Terminal> {
         self.entries
             .iter()
             .flat_map(|entry| match entry.data() {
@@ -134,19 +150,7 @@ impl ReferenceSnapshot {
                 | EndpointData::Parameters(_)
                 | EndpointData::TerminalPriors(_) => &[],
             })
-            .filter(|terminal| {
-                let text = terminal.text();
-                terminal.available(self.environment)
-                    && [
-                        &text.name,
-                        &text.nickname,
-                        &text.display_name,
-                        &text.location,
-                    ]
-                    .iter()
-                    .any(|field| fuzzy_match(field, &query))
-            })
-            .collect()
+            .filter(|terminal| terminal.available(self.environment))
     }
 
     /// Returns cached version read data, never a fresh network observation.

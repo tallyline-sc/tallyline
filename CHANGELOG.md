@@ -5,6 +5,7 @@ All notable changes are recorded here.
 ## [Unreleased]
 
 - Compare supplied card names with the whole commodity catalogue for the selected environment. Keep ambiguous sizes, incomplete names and close alternatives open for selection (R-OCR-7, R-OCR-14).
+- Match supplied inventory labels against individual location names and terminal display names. Compare the goods on the captured side and keep uncertain matches open for selection (R-OCR-8).
 
 - Group supplied scans in memory by terminal, side, launcher channel and recording time. Preserve version differences across a patch for review. Import and editor integration remain open (R-OCR-13, R-CAP-3b).
 

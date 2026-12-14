@@ -8,48 +8,18 @@
     reason = "Requirement tags use a double underscore separator."
 )]
 
+#[path = "support/catalogue.rs"]
+mod catalogue;
 #[path = "commodity_names/neighbours.rs"]
 mod neighbours;
 mod support;
 
-use std::convert::Infallible;
 use tallyline_recognition::api::CommodityResolver;
 use tallyline_recognition::api::model::{NameDecision, NameEvidence};
 use tallyline_reference_data::api::model::{
-    CachedReference, Commodity, CommodityAverages, EndpointData, NameSettings, ReferenceSnapshot,
-    UexEnvironment,
+    Commodity, CommodityAverages, EndpointData, NameSettings, ReferenceSnapshot, UexEnvironment,
 };
-use tallyline_reference_data::api::{ReferenceApplication, ReferenceDataCache};
-use tallyline_shared_kernel::api::Clock;
-use tallyline_shared_kernel::api::model::{CommodityId, Timestamp};
-
-struct Time;
-
-impl Clock for Time {
-    fn now(&self) -> Timestamp {
-        Timestamp::from_seconds(100)
-    }
-}
-
-struct Catalogue(Vec<Commodity>);
-
-impl ReferenceDataCache for Catalogue {
-    type Error = Infallible;
-
-    fn load(&mut self) -> Result<Vec<CachedReference>, Self::Error> {
-        Ok(vec![CachedReference::new(
-            Time.now(),
-            EndpointData::Commodities(self.0.clone()),
-        )])
-    }
-
-    fn replace(&mut self, entry: &CachedReference) -> Result<(), Self::Error> {
-        if let EndpointData::Commodities(items) = entry.data() {
-            self.0.clone_from(items);
-        }
-        Ok(())
-    }
-}
+use tallyline_shared_kernel::api::model::CommodityId;
 
 fn snapshot(environment: UexEnvironment, entries: &[(u32, &str, bool)]) -> ReferenceSnapshot {
     let items = entries
@@ -64,8 +34,7 @@ fn snapshot(environment: UexEnvironment, entries: &[(u32, &str, bool)]) -> Refer
             )
         })
         .collect();
-    let Ok(application) = ReferenceApplication::load(Catalogue(items), Time);
-    application.snapshot(environment)
+    catalogue::cached(environment, [EndpointData::Commodities(items)])
 }
 
 fn resolve(snapshot: &ReferenceSnapshot, text: &str) -> NameDecision {
