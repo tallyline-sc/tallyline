@@ -134,7 +134,7 @@ fn r_ocr_5__price_position_requires_a_supported_unit_and_keeps_substitutions_dis
 fn r_ocr_5__uncertain_alignment_keeps_both_spellings_exact()
 -> Result<(), proptest::test_runner::TestError<(u32, char)>> {
     let prefixes = proptest::sample::select(vec!['0', '1', '8', '9']);
-    super::numeric_property_runner().run(&(0_u32..=u32::MAX, prefixes), |(value, prefix)| {
+    super::support::property_runner().run(&(0_u32..=u32::MAX, prefixes), |(value, prefix)| {
         let text = format!("{prefix}{value}/SCU");
         let PriceToken::Ambiguous {
             as_read,

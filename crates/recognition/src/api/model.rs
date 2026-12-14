@@ -8,6 +8,7 @@ pub use crate::anchor_label::AnchorLabel;
 pub use crate::anchor_labels::{AnchorLines, AnchorReadError};
 pub use crate::anchor_search::{AnchorPass, AnchorRefusal, AnchorSettings, AnchorTile};
 pub use crate::card_layout::{CaptureLayout, CardBorder, CardGeometry, CardLayout, ListViewport};
+pub use crate::commodity_name::{NameDecision, NameEvidence};
 pub use crate::layout_refusal::LayoutRefusal;
 pub use crate::metadata_ownership_session::{
     LoopbackConnection, MetadataAttempt, MetadataGeneration, MetadataOwnership, MetadataRefusal,

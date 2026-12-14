@@ -7,8 +7,11 @@
 
 pub mod api;
 mod averages;
+mod commodity_names;
 mod connection;
 mod local_priors;
+mod name_score;
+mod name_tokens;
 mod parameters;
 mod prior_history;
 mod priors;

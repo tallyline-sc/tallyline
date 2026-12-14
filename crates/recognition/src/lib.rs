@@ -13,6 +13,7 @@ mod card_borders;
 mod card_layout;
 mod cargo_outline;
 mod cargo_row;
+mod commodity_name;
 mod exclusions;
 mod frame_edge;
 mod frame_measurement;

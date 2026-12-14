@@ -13,7 +13,9 @@ mod prices;
 #[path = "numbers/quantities.rs"]
 mod quantities;
 
-use proptest::test_runner::{Config, RngAlgorithm, RngSeed, TestError, TestRng, TestRunner};
+mod support;
+
+use proptest::test_runner::{RngAlgorithm, RngSeed, TestError};
 
 use tallyline_recognition::api as recognition_api;
 use tallyline_recognition::api::model::{DecimalPrices, NumericReading, RawField};
@@ -130,32 +132,9 @@ fn r_vlm_5__numeric_reading_never_silently_repairs_or_rounds()
     Ok(())
 }
 
-fn numeric_property_runner() -> TestRunner {
-    const SEED: [u8; 16] = [0x90, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-
-    let config = Config {
-        cases: 256,
-        max_local_rejects: 1024,
-        max_global_rejects: 1024,
-        max_flat_map_regens: 1024,
-        failure_persistence: None,
-        source_file: None,
-        test_name: None,
-        max_shrink_time: 1000,
-        max_shrink_iters: 1024,
-        max_default_size_range: 100,
-        result_cache: proptest::test_runner::noop_result_cache,
-        verbose: 0,
-        rng_algorithm: RngAlgorithm::XorShift,
-        rng_seed: RngSeed::Fixed(144),
-        ..Config::default()
-    };
-    TestRunner::new_with_rng(config, TestRng::from_seed(RngAlgorithm::XorShift, &SEED))
-}
-
 #[test]
 fn r_vlm_5__whole_scu_roundtrips_without_price_coercion() -> Result<(), TestError<u32>> {
-    numeric_property_runner().run(&(0_u32..=u32::MAX), |value| {
+    support::property_runner().run(&(0_u32..=u32::MAX), |value| {
         let result = recognition_api::parse_quantity_text(&RawField::Read(value.to_string()));
         proptest::prop_assert_eq!(
             result,
@@ -171,7 +150,7 @@ fn r_vlm_5__whole_scu_roundtrips_without_price_coercion() -> Result<(), TestErro
 
 #[test]
 fn r_vlm_5__thousands_groups_preserve_exact_values() -> Result<(), TestError<(u32, u32)>> {
-    numeric_property_runner().run(&(1_u32..=999, 0_u32..=999), |(prefix, tail)| {
+    support::property_runner().run(&(1_u32..=999, 0_u32..=999), |(prefix, tail)| {
         let result =
             recognition_api::parse_quantity_text(&RawField::Read(format!("{prefix},{tail:03}")));
         proptest::prop_assert_eq!(
@@ -193,7 +172,7 @@ fn r_vlm_5__unknown_trailing_characters_never_invent_a_number() -> Result<(), Te
         0_u32..=u32::MAX,
         proptest::sample::select(vec!['?', 'X', '/', '¤', '-', '+', '\n']),
     );
-    numeric_property_runner().run(&strategy, |(value, suffix)| {
+    support::property_runner().run(&strategy, |(value, suffix)| {
         let result =
             recognition_api::parse_quantity_text(&RawField::Read(format!("{value}{suffix}")));
         proptest::prop_assert_eq!(result, NumericReading::Unreadable);
@@ -220,7 +199,7 @@ fn r_vlm_5__fixed_property_profile_ignores_hostile_environment()
 
 fn verify_profile_child() -> Result<(), Box<dyn std::error::Error>> {
     use std::cell::RefCell;
-    let mut runner = numeric_property_runner();
+    let mut runner = support::property_runner();
     let config = runner.config();
     assert_eq!(config.cases, 256);
     assert_eq!(config.max_local_rejects, 1024);
@@ -251,7 +230,7 @@ fn verify_profile_child() -> Result<(), Box<dyn std::error::Error>> {
     })?;
     assert_eq!(values.borrow().len(), 256);
     let calls = std::cell::Cell::new(0);
-    numeric_property_runner().run(&proptest::strategy::Just(333_u32), |value| {
+    support::property_runner().run(&proptest::strategy::Just(333_u32), |value| {
         proptest::prop_assert_eq!(
             recognition_api::parse_quantity_text(&RawField::Read(value.to_string())),
             NumericReading::Candidates {

@@ -109,7 +109,7 @@ impl ReferenceSnapshot {
             .collect()
     }
 
-    fn commodity_entries(&self) -> impl Iterator<Item = &Commodity> {
+    pub(crate) fn commodity_entries(&self) -> impl Iterator<Item = &Commodity> {
         self.entries.iter().flat_map(|entry| match entry.data() {
             EndpointData::Commodities(items) => items.as_slice(),
             EndpointData::Terminals(_)

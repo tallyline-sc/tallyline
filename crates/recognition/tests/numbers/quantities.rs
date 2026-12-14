@@ -187,7 +187,7 @@ fn r_ocr_5__group_width_counts_confusable_positions_before_excluding_neighbours(
 fn r_ocr_5__subunits_and_unknown_units_never_yield_scu()
 -> Result<(), proptest::test_runner::TestError<(u32, &'static str)>> {
     let unsupported = proptest::sample::select(vec!["µ", "μ", "c", "m", "?", "/", "X", "¤"]);
-    super::numeric_property_runner().run(&(0_u32..=u32::MAX, unsupported), |(value, prefix)| {
+    super::support::property_runner().run(&(0_u32..=u32::MAX, unsupported), |(value, prefix)| {
         for unit in ["SCU", "5CU", "SCLI"] {
             for gap in ["", " "] {
                 let text = format!("{value}{gap}{prefix}{unit}");

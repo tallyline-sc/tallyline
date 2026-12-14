@@ -1,6 +1,6 @@
 # OCR concept
 
-> **Doc type:** Living spec — binding. Last reviewed: 2026-12-13.
+> **Doc type:** Living spec — binding. Last reviewed: 2026-12-14.
 
 Corrected 2026-12-12: the pipeline below separates evidence for card completeness, unit, reader identity, confidence and release. It applies the monitored clipboard privacy decision, O-104 and O-132 throughout. The dated implementation checkpoints retain their original scope. Automatic location, end-to-end resolution, fusion and native acceptance remain open.
 
@@ -216,6 +216,12 @@ The parsers get a **field-typed raw string** per card field. Deciding which toke
   - A set that is sent goes into its own row's `container_sizes` (R-OCR-9, O-136); rows with different sets share one report. Corrected 2026-10-26: the grouping of rows by set into separate reports (O-92) is withdrawn, because UEX reads the field per row.
 
 ### 2.5 Resolution and validation with UEX data
+
+**Supplied commodity names (M3).** The offline matcher folds case, whitespace and common Latin typographic ligatures for comparison. The displayed `[!]` prefix in the public corpus remains in the transcription. It supplies no identity or eligibility decision. A two-line spelling competes with the joined form when the break falls between letters. A supplied layout split must reproduce the surrounding name fragments. The matcher checks the name before parsing the remaining span as a quantity. A price, an excluded leading group or an inseparable size digit cannot establish that split.
+
+The provisional score gives normalised Levenshtein three parts and Jaro–Winkler one part. The latter rewards at most four initial characters when Jaro similarity exceeds 0.70. `NameSettings` defaults to a minimum of 8,500 basis points and a margin of 300. Both may be increased up to 10,000. A runner-up inside the margin remains a choice even below the minimum. The short-token rule covers up to four characters after trimming surrounding punctuation, plus numbers and Roman numerals of any length. This score measures spelling agreement. It has no role as a confidence or send threshold.
+
+Each comparison permits two non-empty lines, 4,096 UTF-8 bytes per spelling, 16,384 spellings including supplied aliases, 1 MiB of eligible catalogue text and 4,000,000 character pairs across all spelling variants. Exceeding a bound returns `LimitExceeded` without using partial scores. Glued boxes retain the 128-byte numeric box limit and an invalid split gives no match. [Public tests](../../crates/recognition/tests/commodity_names.rs) cover supplied names. Frozen per-entry vocabulary and raw reader results remain necessary for accuracy measurements under §4.
 
 1. **Commodity, global pass:**
    - Every card name is matched against the full commodity vocabulary of the capture's environment (R-API-6: UEX names and localised `global.ini` names), never against an assortment first.
