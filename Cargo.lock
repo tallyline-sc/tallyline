@@ -3822,6 +3822,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tallyline-capture"
+version = "0.1.0"
+dependencies = [
+ "tallyline-game",
+ "tallyline-shared-kernel",
+]
+
+[[package]]
 name = "tallyline-egui"
 version = "0.1.0"
 dependencies = [

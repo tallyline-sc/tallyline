@@ -14,6 +14,7 @@ All notable changes are recorded here.
 - Evaluate layout measurements for each game version and environment. Preserve the preview requirement when the user lifts the version confidence limit for one capture session (R-OCR-19).
 - Flag inconsistent sides, unsupported shop sections and unlisted goods in supplied OCR results. Keep the original commodity and distinguish outdated evidence from a current price on the opposite side (R-VAL-3).
 - Check explicit missing decisions for supplied scan groups. Reassess coverage, possible observations and the current listing when the evidence changes. Editor and release integration remain open (R-VAL-5).
+- Derive a capture time and its certainty from supplied Star Citizen names, file events or clipboard events. Preserve uncertainty across daylight saving transitions. Import and editor wiring remain open (R-CAP-5).
 
 - Group supplied scans in memory by terminal, side, launcher channel and recording time. Preserve version differences across a patch for review. Import and editor integration remain open (R-OCR-13, R-CAP-3b).
 

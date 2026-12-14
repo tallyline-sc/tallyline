@@ -77,6 +77,10 @@ pub(super) fn compiled() -> io::Result<BTreeMap<&'static str, &'static [u8]>> {
             include_bytes!("../../../crates/app/Cargo.toml").as_slice(),
         ),
         (
+            "crates/capture/Cargo.toml",
+            include_bytes!("../../../crates/capture/Cargo.toml").as_slice(),
+        ),
+        (
             "crates/egui/Cargo.toml",
             include_bytes!("../../../crates/egui/Cargo.toml").as_slice(),
         ),

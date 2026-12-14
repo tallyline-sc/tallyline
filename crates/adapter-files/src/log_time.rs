@@ -3,7 +3,10 @@
 
 //! Validated UTC game-log timestamps.
 
-use tallyline_shared_kernel::api::model::Timestamp;
+use std::ops::Range;
+use std::str::FromStr;
+use std::time::Duration;
+use tallyline_shared_kernel::api::model::{CivilTime, Timestamp};
 
 pub(crate) fn parse(text: &str) -> Option<Timestamp> {
     let value = text.strip_prefix('<')?.split_once('>')?.0;
@@ -18,43 +21,23 @@ pub(crate) fn parse(text: &str) -> Option<Timestamp> {
     {
         return None;
     }
-    let number = |range: std::ops::Range<usize>| {
-        let digits = value.get(range)?;
-        if !digits.bytes().all(|digit| digit.is_ascii_digit()) {
-            return None;
-        }
-        digits.parse::<u64>().ok()
-    };
-    let year = number(0..4)?;
-    let month = number(5..7)?;
-    let day = number(8..10)?;
-    let hour = number(11..13)?;
-    let minute = number(14..16)?;
-    let second = number(17..19)?;
-    let millisecond = number(20..23)?;
-    if !(1970..=9999).contains(&year)
-        || !(1..=12).contains(&month)
-        || hour > 23
-        || minute > 59
-        || second > 59
-    {
+    let second = CivilTime::new(
+        number(value, 0..4)?,
+        number(value, 5..7)?,
+        number(value, 8..10)?,
+        number(value, 11..13)?,
+        number(value, 14..16)?,
+        number(value, 17..19)?,
+    )?;
+    second
+        .as_utc()
+        .checked_add(Duration::from_millis(number(value, 20..23)?))
+}
+
+fn number<T: FromStr>(text: &str, range: Range<usize>) -> Option<T> {
+    let digits = text.get(range)?;
+    if !digits.bytes().all(|digit| digit.is_ascii_digit()) {
         return None;
     }
-    let leap = |y: u64| y.is_multiple_of(4) && (!y.is_multiple_of(100) || y.is_multiple_of(400));
-    let days_in_month = |m| match m {
-        2 if leap(year) => 29,
-        2 => 28,
-        4 | 6 | 9 | 11 => 30,
-        _ => 31,
-    };
-    if day == 0 || day > days_in_month(month) {
-        return None;
-    }
-    let preceding_days: u64 = (1970..year).map(|y| if leap(y) { 366 } else { 365 }).sum();
-    let month_days: u64 = (1..month).map(days_in_month).sum();
-    Some(Timestamp::from_millis(
-        ((((preceding_days + month_days + day - 1) * 24 + hour) * 3600 + minute * 60 + second)
-            * 1000)
-            + millisecond,
-    ))
+    digits.parse().ok()
 }

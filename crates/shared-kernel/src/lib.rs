@@ -7,6 +7,7 @@
 
 pub mod api;
 mod area_sample;
+mod civil_time;
 mod container_sizes;
 mod decimal;
 mod delta;
