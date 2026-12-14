@@ -575,6 +575,14 @@ These decisions cover membership in memory. Persisting them requires an atomic c
 
 [Field tests](../../crates/recognition/tests/stitching.rs) cover the timing, threshold and conflict rules in [07 §2.5b](07-ocr-concept.md#25b-stitching-without-overlap). The result keeps each original observation for review. The proposed value carries the combined decision and confidence. Edge distance provides a separate hint only when selection is required. This step takes assessed readings in memory. It does not update a Draft or establish coverage of the scrollable list.
 
+### Checking supplied scroll positions and sections
+
+[Scroll order](../../crates/recognition/src/scroll_coverage.rs) accepts one nonempty report group with distinct capture IDs. Each measured thumb supplies its start and end relative to the same track. Integer cross-products compare these fractions across resolutions. The union keeps the furthest edge of overlapping intervals and reports uncovered ranges at either end and between pages. Unmeasured pages follow the measured ones and leave overall geometry unknown. At equal positions certain times come first in chronological order. Capture ID breaks remaining display ties.
+
+[Section assignment](../../crates/recognition/src/section_coverage.rs) uses the resolved group side and the shop reading from each corresponding page. Only a proven continuous join can carry an expanded section into leading complete cards. Tied positions, nested views and conflicting headings block inheritance across the disputed extent. A fresh heading wholly beyond that extent can establish the outgoing section. Opposite or inconsistent side evidence blocks assignments on the page and inheritance through it. Unsupported sections stay excluded across joins. The result indexes complete cards by capture ID and original card index.
+
+Full coverage requires a measured continuous track, compatible evidence, every required section visibly expanded and no unresolved join or complete card. This in-memory check uses supplied thumb measurements. Row merging, catalogue checks, missing claims and editor decisions are separate steps.
+
 ## 4a. Image input (`capture`, technology in `adapter-files`)
 
 ```rust

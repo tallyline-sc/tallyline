@@ -6,7 +6,7 @@
 use crate::card_layout::{self, CaptureLayout, CardBorder, CompleteCard};
 use crate::layout_refusal::LayoutRefusal;
 use crate::panel_geometry::PreparedPanels;
-use crate::shop_header::{Expansion, HeaderLines, Section, SectionHeader};
+use crate::shop_header::{HeaderLines, SectionHeader};
 use crate::tab_fill::TabFills;
 use crate::text_line;
 use crate::tone_profile::ToneFindings;
@@ -39,10 +39,34 @@ pub struct ShopReading {
     pub(crate) card_count: usize,
     headers: Vec<SectionHeader>,
     sections: Vec<(usize, Option<usize>)>,
+    leading: usize,
+    pub(crate) contested: bool,
+    pub(crate) contested_bottom: bool,
+    pub(crate) last_header: Option<std::ops::Range<f64>>,
     side: SideDecision,
 }
 
+pub(crate) enum CardHeading<'a> {
+    Leading,
+    Contested,
+    Local(&'a SectionHeader),
+}
+
 impl ShopReading {
+    pub(crate) fn headings(&self) -> impl Iterator<Item = (usize, CardHeading<'_>)> {
+        self.sections
+            .iter()
+            .enumerate()
+            .map(|(position, &(index, header))| {
+                let heading = match header.and_then(|i| self.headers.get(i)) {
+                    Some(header) => CardHeading::Local(header),
+                    None if position < self.leading => CardHeading::Leading,
+                    None => CardHeading::Contested,
+                };
+                (index, heading)
+            })
+    }
+
     /// Returns visible headers in screen order.
     #[must_use]
     pub fn headers(&self) -> &[SectionHeader] {
@@ -60,12 +84,7 @@ impl ShopReading {
     pub fn supported_indices(&self) -> impl Iterator<Item = usize> + '_ {
         self.sections.iter().filter_map(|&(index, header)| {
             let header = self.headers.get(header?)?;
-            (matches!(header.expansion, Expansion::Expanded | Expansion::Unknown)
-                && matches!(
-                    header.section,
-                    Section::InStock | Section::OutOfStock | Section::InDemand
-                ))
-            .then_some(index)
+            header.supported().then_some(index)
         })
     }
 
@@ -195,6 +214,15 @@ impl ShopLines<'_> {
             .fold(labels, SideDecision::combine);
         ShopReading {
             card_count: self.layout.cards().len(),
+            leading: headers
+                .first()
+                .map_or(self.complete.len(), |first| first.preceding),
+            contested: headers.iter().any(|header| header.contested),
+            last_header: headers.last().map(|last| {
+                self.layout.viewport.fraction(last.header.top)
+                    ..self.layout.viewport.fraction(last.bottom)
+            }),
+            contested_bottom: headers.last().is_some_and(|last| last.contested),
             headers: headers.into_iter().map(|located| located.header).collect(),
             sections,
             side,

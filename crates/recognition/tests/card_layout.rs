@@ -7,6 +7,8 @@
 mod borders;
 #[path = "support/catalogue.rs"]
 mod catalogue;
+#[path = "card_layout/coverage.rs"]
+mod coverage;
 #[path = "card_layout/fields.rs"]
 mod fields;
 #[path = "card_layout/location.rs"]

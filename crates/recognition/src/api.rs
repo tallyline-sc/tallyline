@@ -15,6 +15,8 @@ pub use crate::panel_preparation::prepare_panels;
 pub use crate::price_token::parse_price_token;
 pub use crate::profile_match::match_terminal_profiles;
 pub use crate::quantity_token::parse_quantity_token;
+pub use crate::scroll_coverage::order_captures;
+pub use crate::section_coverage::stitch_sections;
 pub use crate::shop_frame::{find_shop_frame, find_terminal_frames};
 pub use crate::shop_sections::ShopDetector;
 pub use crate::stitching::stitch_field;

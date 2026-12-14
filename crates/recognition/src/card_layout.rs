@@ -61,6 +61,10 @@ impl ListViewport {
         Ok(())
     }
 
+    pub(crate) fn fraction(self, y: f64) -> f64 {
+        (y - self.top) / (self.bottom - self.top)
+    }
+
     pub(crate) fn relative_clearance(self, card: &CompleteCard, height: u32) -> (f64, f64) {
         let [a, b] = card.top.ends();
         let [c, d] = card.bottom.ends();

@@ -80,6 +80,16 @@ pub struct SectionHeader {
     pub top: f64,
 }
 
+impl SectionHeader {
+    pub(crate) fn supported(self) -> bool {
+        matches!(self.expansion, Expansion::Expanded | Expansion::Unknown)
+            && matches!(
+                self.section,
+                Section::InStock | Section::OutOfStock | Section::InDemand
+            )
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Bounds {
     left: f64,
@@ -167,6 +177,7 @@ impl HeaderLines {
                 previous = Some(extent);
                 LocatedHeader {
                     header,
+                    bottom: extent.bottom,
                     preceding: bounds.preceding,
                     contested,
                 }
@@ -177,6 +188,7 @@ impl HeaderLines {
 
 pub(crate) struct LocatedHeader {
     pub(crate) header: SectionHeader,
+    pub(crate) bottom: f64,
     pub(crate) preceding: usize,
     pub(crate) contested: bool,
 }

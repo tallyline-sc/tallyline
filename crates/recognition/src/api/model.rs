@@ -30,6 +30,11 @@ pub use crate::profile_match::{ProfileMatch, ProfileMiss};
 pub use crate::profile_preview::{EstimatedPanels, ProfilePreview};
 pub use crate::quantity_token::{QuantityBoundary, QuantityLayout, QuantityToken};
 pub use crate::raw_transcription::{RawCard, RawField, RawTranscription};
+pub use crate::scroll_coverage::{
+    OrderedCaptures, ScrollCoverage, ScrollError, ScrollGap, ScrollPage,
+};
+pub use crate::scroll_thumb::ScrollThumb;
+pub use crate::section_coverage::{SectionAssignment, SectionCoverage};
 pub use crate::shop_frame::{ShopSearch, TerminalSearch};
 pub use crate::shop_header::{Expansion, Section, SectionHeader};
 pub use crate::shop_profile::{LocationProfile, ShopProfile, TerminalProfile};
