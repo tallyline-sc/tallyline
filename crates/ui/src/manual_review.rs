@@ -6,14 +6,35 @@
 use tallyline_reference_data::api::model::ReferenceSnapshot;
 use tallyline_reporting::api::model::{ManualReview, ReportId, ReviewField};
 
-/// An explicit direction through unresolved price and status decisions.
+/// Traversal through review fields in display order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ReviewDirection {
-    /// Move to the next required decision, wrapping at the end.
+    /// Move to the next review field, wrapping at the end.
     Next,
-    /// Move to the previous required decision, wrapping at the start.
+    /// Move to the previous review field, wrapping at the start.
     Previous,
 }
+
+impl ReviewDirection {
+    pub(crate) fn adjacent<T: Copy + PartialEq>(
+        self,
+        targets: &[T],
+        current: Option<T>,
+    ) -> Option<T> {
+        if targets.is_empty() {
+            return None;
+        }
+        let position = current.and_then(|item| targets.iter().position(|target| *target == item));
+        let index = match (position, self) {
+            (None, Self::Next) => 0,
+            (None, Self::Previous) => targets.len() - 1,
+            (Some(index), Self::Next) => (index + 1) % targets.len(),
+            (Some(index), Self::Previous) => (index + targets.len() - 1) % targets.len(),
+        };
+        targets.get(index).copied()
+    }
+}
+
 /// A review operation performed by the app-owned manual worker.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ManualReviewAction {
@@ -130,19 +151,7 @@ impl ManualReviewState {
             return None;
         }
         let targets = self.review.as_ref()?.confirmation_fields();
-        if targets.is_empty() {
-            return None;
-        }
-        let position = self
-            .focused
-            .and_then(|focused| targets.iter().position(|field| *field == focused));
-        let index = match (position, direction) {
-            (None, ReviewDirection::Next) => 0,
-            (None, ReviewDirection::Previous) => targets.len() - 1,
-            (Some(index), ReviewDirection::Next) => (index + 1) % targets.len(),
-            (Some(index), ReviewDirection::Previous) => (index + targets.len() - 1) % targets.len(),
-        };
-        let field = *targets.get(index)?;
+        let field = direction.adjacent(&targets, self.focused)?;
         self.focused = Some(field);
         self.command(ManualReviewAction::Focus(field))
     }

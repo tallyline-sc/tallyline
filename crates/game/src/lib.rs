@@ -8,3 +8,4 @@
 pub mod api;
 mod environment_mapping;
 mod game_version_history;
+mod localisation;

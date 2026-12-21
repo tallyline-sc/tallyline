@@ -3,7 +3,14 @@
 
 //! Deviation policy for observed candidates and manually edited fields.
 
+#[path = "deviation_parity/average.rs"]
+mod average;
+#[path = "deviation_parity/cargo.rs"]
+mod cargo;
 mod support;
+
+#[path = "../../recognition/tests/support/tone.rs"]
+mod tone;
 
 use support::{Fixed, Repository};
 use tallyline_recognition::api as recognition;
@@ -197,6 +204,16 @@ fn r_ocr_6_q_price__every_in_band_proposal_agrees_with_manual_deviation_review()
     Ok(())
 }
 
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags use a double underscore separator."
+)]
+fn r_val_2a_q_ocr__price_repair_and_review_share_the_live_average_and_never_approve_an_uncertain_digit()
+-> Result<(), Box<dyn std::error::Error>> {
+    average::check_bands()
+}
+
 fn compare_price_range(
     evaluator: &recognition::PriceCandidateEvaluator<'_>,
     assessor: &tallyline_reporting::api::DeviationAssessor<'_>,
@@ -209,6 +226,8 @@ fn compare_price_range(
     };
     let strong = DigitEvidence::new(1.0).ok_or("strong digit")?;
     let weak = DigitEvidence::new(0.79).ok_or("weak digit")?;
+    let (_, profile, reference) = tone::reference_profile().ok_or("tone reference")?;
+    let tone = profile.assess(reference);
     for number in 10..=199 {
         let text = number.to_string();
         let token = format!("{text}/SCU");
@@ -220,6 +239,7 @@ fn compare_price_range(
             let decision = evaluator.evaluate(
                 row.commodity(),
                 PriceObservation {
+                    tone,
                     token: &token,
                     digits: &digits,
                     decimals: DecimalPrices::WholeOnly,

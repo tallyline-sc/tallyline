@@ -9,6 +9,9 @@ use tallyline_workflows::api::{EventOutbox, OutboxError, OutboxEvent, OutboxKind
 
 fn meaning(source: &str, kind: &str) -> Result<(EventSource, OutboxKind), OutboxError> {
     match (source, kind) {
+        ("reporting", "draft_created") => {
+            Ok((EventSource::Reporting, OutboxKind::ReportDraftCreated))
+        }
         ("submission_withdrawal", "row_changed") => Ok((
             EventSource::SubmissionWithdrawal,
             OutboxKind::RowWithdrawalChanged,
@@ -46,6 +49,7 @@ fn meaning(source: &str, kind: &str) -> Result<(EventSource, OutboxKind), Outbox
 }
 fn names(kind: OutboxKind) -> (&'static str, &'static str) {
     match kind {
+        OutboxKind::ReportDraftCreated => ("reporting", "draft_created"),
         OutboxKind::RowWithdrawalChanged => ("submission_withdrawal", "row_changed"),
         OutboxKind::ReportWithdrawn => ("reporting", "withdrawn"),
         OutboxKind::UexReportStatusChanged => ("submission_lifecycle", "status_changed"),

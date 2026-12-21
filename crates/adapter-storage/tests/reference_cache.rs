@@ -3,10 +3,21 @@
 
 //! Reference cache contracts against real temporary SQLite files.
 
+#[path = "reference_cache/choice.rs"]
+mod choice;
+#[path = "reference_cache/imports.rs"]
+mod imports;
+#[path = "reference_cache/processed_files.rs"]
+mod processed_files;
+#[path = "reference_cache/restore.rs"]
+mod restore;
+#[path = "reference_cache/version_observations.rs"]
+mod version_observations;
+
 use rusqlite::Connection;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use tallyline_adapter_storage::api::SqliteReferenceCache;
+use tallyline_adapter_storage::api::{DatabaseBackup, SqliteReferenceCache};
 use tallyline_reference_data::api::ReferenceDataCache;
 use tallyline_reference_data::api::model::{
     CachedReference, Commodity, CommodityAverages, EndpointData,
@@ -90,15 +101,15 @@ fn r_nf_11__future_database_is_refused_without_modifying_its_bytes() {
     let path = directory.0.join("future.db");
     {
         let database = rusqlite::Connection::open(&path).unwrap();
-        database.pragma_update(None, "user_version", 20).unwrap();
+        database.pragma_update(None, "user_version", 29).unwrap();
     }
     let before = std::fs::read(&path).unwrap();
     assert!(matches!(
         SqliteReferenceCache::open(&path),
         Err(
             tallyline_adapter_storage::api::StorageError::UnsupportedSchema {
-                found: 20,
-                supported: 19
+                found: 29,
+                supported: 28
             }
         )
     ));
@@ -285,17 +296,17 @@ fn r_nf_11__sqlite_backup_includes_uncheckpointed_wal_and_a_restore_marker() {
     let taken_at = Timestamp::from_millis(123_456_789);
     assert_eq!(
         cache.backup_into(&destination, taken_at, Some(3)).unwrap(),
-        19
+        28
     );
-    let mut backup = SqliteReferenceCache::open(&destination).unwrap();
-    assert_eq!(backup.load().unwrap(), vec![entry.clone()]);
+    let backup = DatabaseBackup::open(&destination).unwrap();
+    assert_eq!(backup.load_references().unwrap(), vec![entry.clone()]);
     assert_eq!(
-        backup.backup_metadata().unwrap(),
-        Some(BackupMetadata {
+        backup.metadata(),
+        BackupMetadata {
             taken_at,
-            from_schema: 19,
+            from_schema: 28,
             configuration_schema: Some(3)
-        })
+        }
     );
     assert_eq!(cache.backup_metadata().unwrap(), None);
     assert_eq!(cache.load().unwrap(), vec![entry]);
@@ -336,8 +347,8 @@ fn r_nf_11__backup_never_replaces_a_file_and_keeps_absent_config_and_exact_time(
     let fresh = directory.0.join("new.db");
     let taken_at = Timestamp::from_seconds(u64::MAX);
     cache.backup_into(&fresh, taken_at, None).unwrap();
-    let backup = SqliteReferenceCache::open(&fresh).unwrap();
-    let metadata = backup.backup_metadata().unwrap().unwrap();
+    let backup = DatabaseBackup::open(&fresh).unwrap();
+    let metadata = backup.metadata();
     assert_eq!(metadata.taken_at, taken_at);
     assert_eq!(metadata.configuration_schema, None);
 }
@@ -509,7 +520,7 @@ fn r_nf_11_r_api_6__schema_one_requires_backup_and_drops_ambiguous_legacy_averag
                 Some(4)
             )
             .unwrap(),
-        19
+        28
     );
     drop(migrated);
     assert!(SqliteReferenceCache::open(&path).is_ok());
@@ -656,7 +667,7 @@ fn r_nf_11_r_sub_9__new_database_uses_current_schema_for_partial_resolution_hist
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
     assert_eq!(
-        version, 19,
+        version, 28,
         "partial-resolution history must have an explicit older-reader format gate"
     );
 }
@@ -709,7 +720,7 @@ fn r_nf_11_r_sub_9__schema_ten_requires_exact_backup_and_its_reader_refuses_reso
     assert!(matches!(
         schema_ten_reader::open(&path),
         Err(StorageError::UnsupportedSchema {
-            found: 19,
+            found: 28,
             supported: 10
         })
     ));
@@ -718,7 +729,7 @@ fn r_nf_11_r_sub_9__schema_ten_requires_exact_backup_and_its_reader_refuses_reso
         migrated
             .pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        19
+        28
     );
     let backed_up = Connection::open(&backup).unwrap();
     assert_eq!(

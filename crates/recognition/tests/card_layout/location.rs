@@ -23,7 +23,43 @@ use tallyline_reference_data::api::model::{
 };
 use tallyline_shared_kernel::api::model::TerminalId;
 
-fn kiosk(id: u32, name: &str) -> Terminal {
+#[test]
+fn r_ocr_8__masked_location_readings_keep_nearby_labels_without_choosing() {
+    use tallyline_recognition::api::model::LocationHints;
+
+    let panels = super::panels().unwrap();
+    let snapshot = cached(
+        UexEnvironment::Live,
+        [EndpointData::Terminals(vec![
+            kiosk(5, "MIC-L5"),
+            kiosk(1, "MIC-L1"),
+        ])],
+    );
+    let hints = panels.location_hints(&snapshot, |image| {
+        assert!(std::ptr::eq(image, panels.location().raster()));
+        Some("MIC-L1".to_owned())
+    });
+    assert_eq!(
+        hints,
+        LocationHints::Candidates(vec![TerminalId(1), TerminalId(5)])
+    );
+}
+
+#[test]
+fn r_ocr_8__masked_location_failures_never_reveal_partial_or_private_text() {
+    use tallyline_recognition::api::model::LocationHints;
+
+    let panels = super::panels().unwrap();
+    let snapshot = cached(UexEnvironment::Live, []);
+    let read = |text| panels.location_hints(&snapshot, |_| text);
+    for input in ["", "SELECT LOCATION", "private ship", "MIC-L1"] {
+        assert_eq!(read(Some(input.to_owned())), LocationHints::Unknown);
+    }
+    assert_eq!(read(Some("a".repeat(4097))), LocationHints::LimitExceeded);
+    assert_eq!(read(None), LocationHints::Unavailable);
+}
+
+pub(super) fn kiosk(id: u32, name: &str) -> Terminal {
     Terminal::new(
         TerminalId(id),
         TerminalText {
@@ -134,9 +170,72 @@ fn r_ocr_8__an_unreadable_location_suffix_keeps_neighbours_and_excludes_placehol
         ),
         TerminalDecision::Unknown
     );
-    assert_eq!(read("SELECT   LOCATION"), TerminalDecision::Unknown);
-    assert_eq!(read("SELECT LOCATION"), TerminalDecision::Unknown);
+    assert_eq!(
+        read("SELECT   LOCATION"),
+        TerminalDecision::NoInventorySelected
+    );
+    assert_eq!(
+        read("SELECT LOCATION"),
+        TerminalDecision::NoInventorySelected
+    );
     assert_eq!(read(""), TerminalDecision::Unknown);
+}
+
+#[test]
+fn only_a_complete_inventory_prompt_identifies_the_missing_selection() {
+    let snapshot = cached(UexEnvironment::Live, []);
+    let resolver = TerminalResolver::new(&snapshot, NOW, TerminalResolutionSettings::default());
+    let shop = shop(&[("IN DEMAND", 34.)]).unwrap();
+    let resolve = |evidence| resolver.resolve(evidence, &shop, &[]);
+    for text in [
+        "SELECT LOCATION",
+        "  Select \t LOCATION  ",
+        "select\nlocation",
+    ] {
+        assert_eq!(
+            resolve(LocationEvidence::Complete(text)),
+            TerminalDecision::NoInventorySelected
+        );
+        assert_eq!(
+            resolve(LocationEvidence::Uncertain(text)),
+            TerminalDecision::Unknown
+        );
+    }
+    for text in [
+        "",
+        "  ",
+        "SELECT",
+        "SELECT LOCAT?ON",
+        "[!] SELECT LOCATION",
+        "MIC-L2",
+    ] {
+        assert_eq!(
+            resolve(LocationEvidence::Complete(text)),
+            TerminalDecision::Unknown
+        );
+    }
+}
+
+#[test]
+fn a_misread_inventory_prompt_cannot_match_a_catalogue_or_refinery_entry() {
+    let snapshot = cached(
+        UexEnvironment::Live,
+        [EndpointData::Terminals(vec![kiosk(7, "SELECT LOCATION")])],
+    );
+    let resolver = TerminalResolver::new(&snapshot, NOW, TerminalResolutionSettings::default());
+    let shop = shop(&[("IN DEMAND", 34.)]).unwrap();
+    let damaged = LocationEvidence::Complete("SELECT LOCATlON");
+    assert_eq!(
+        resolver.resolve(damaged, &shop, &[]),
+        TerminalDecision::Unknown
+    );
+    let empty = cached(UexEnvironment::Live, []);
+    let only_refinery = TerminalResolver::new(&empty, NOW, TerminalResolutionSettings::default())
+        .with_refinery_labels(UexEnvironment::Live, &["SELECT LOCATION"]);
+    assert_eq!(
+        only_refinery.resolve(damaged, &shop, &[]),
+        TerminalDecision::Unknown
+    );
 }
 
 #[test]
@@ -163,7 +262,10 @@ fn r_ocr_8__only_exclusive_refinery_labels_are_set_aside() {
         TerminalDecision::UnsupportedRefinery
     );
     assert_eq!(read("TDD"), TerminalDecision::NoReference(TerminalId(9)));
-    assert_eq!(read("SELECT LOCATION"), TerminalDecision::Unknown);
+    assert_eq!(
+        read("SELECT LOCATION"),
+        TerminalDecision::NoInventorySelected
+    );
     assert_eq!(read(&"X".repeat(4097)), TerminalDecision::LimitExceeded);
     let ptu = cached(UexEnvironment::Ptu, []);
     let other = TerminalResolver::new(&ptu, NOW, TerminalResolutionSettings::default())

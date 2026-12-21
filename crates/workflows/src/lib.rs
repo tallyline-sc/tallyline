@@ -8,8 +8,29 @@
 pub mod api;
 
 mod attachments;
+mod capture_queue;
+mod cargo_review;
 mod diagnostics;
+mod draft_evidence;
+mod group_review;
+mod observed_commodity;
+mod ocr_decision;
+mod ocr_draft;
+mod ocr_merge_plan;
+mod ocr_merge_preview;
+mod ocr_page_order;
+mod ocr_price;
+mod ocr_reading;
+mod ocr_split;
+mod ocr_version_choice;
+mod panel_copies;
+mod panel_reserve;
+mod panel_usage;
+mod selected_shop;
+mod shop_comparison;
+mod shop_worksheet;
 mod submission_priors;
+mod version_stamp_max_age;
 
 mod submission_request;
 
@@ -35,3 +56,5 @@ mod resolution_draft;
 mod submission_lifecycle;
 
 mod submission_withdrawal;
+
+mod tone_notices;

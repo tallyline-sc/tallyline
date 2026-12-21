@@ -8,8 +8,9 @@ use zeroize::Zeroize;
 
 mod linear;
 
-pub(crate) const HEIGHT: usize = 48;
-pub(crate) const MAX_WIDTH: usize = 3200;
+const HEIGHT: usize = 48;
+const MIN_READER_WIDTH: usize = 320;
+const MAX_WIDTH: usize = 3200;
 const DETECTOR_MIN_SIDE: f64 = 736.0;
 const DETECTOR_STRIDE: f64 = 32.0;
 const DETECTOR_MAX_SIDE: usize = 4096;
@@ -49,6 +50,25 @@ pub struct OcrInputTensor<'a> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TensorInputError;
 
+pub(crate) struct LineWidth {
+    pub(crate) resized: usize,
+    pub(crate) padded: usize,
+}
+
+impl LineWidth {
+    pub(crate) fn for_crop(image: &ImageRaster) -> Result<Self, TensorInputError> {
+        let width = (u64::from(image.width()) * HEIGHT as u64).div_ceil(u64::from(image.height()));
+        let resized = usize::try_from(width).map_err(|_| TensorInputError)?;
+        if resized > MAX_WIDTH {
+            return Err(TensorInputError);
+        }
+        Ok(Self {
+            resized,
+            padded: resized.max(MIN_READER_WIDTH),
+        })
+    }
+}
+
 impl OcrTensorBuffer {
     pub(crate) fn worker_input(&mut self) -> WorkerInput<'_> {
         WorkerInput { buffer: self }
@@ -67,9 +87,8 @@ impl OcrTensorBuffer {
         image: &ImageRaster,
         padded_width: usize,
     ) -> Result<OcrInputTensor<'_>, TensorInputError> {
-        let width = (u64::from(image.width()) * HEIGHT as u64).div_ceil(u64::from(image.height()));
-        let resized_width = usize::try_from(width).map_err(|_| TensorInputError)?;
-        if padded_width == 0 || padded_width > MAX_WIDTH || resized_width > padded_width {
+        let resized_width = LineWidth::for_crop(image)?.resized;
+        if padded_width > MAX_WIDTH || resized_width > padded_width {
             return Err(TensorInputError);
         }
         self.values.resize(3 * HEIGHT * padded_width, 0.0);

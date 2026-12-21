@@ -27,7 +27,7 @@ pub(crate) fn checked(parent: &Path) -> Result<PathBuf, PrivateArtifactError> {
     Ok(directory)
 }
 
-fn valid_component(component: Component<'_>) -> bool {
+pub(crate) fn valid_component(component: Component<'_>) -> bool {
     match component {
         Component::Prefix(prefix) => matches!(prefix.kind(), Prefix::Disk(_)),
         Component::RootDir => true,

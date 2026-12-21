@@ -10,13 +10,13 @@ mod executor;
 mod game_wiring;
 mod http_wiring;
 mod instance_wiring;
+mod location_wiring;
 mod reference_wiring;
 mod settings_wiring;
 mod submission_wiring;
 mod update_wiring;
 
-// Keep the OCR asset integrity checks in standalone app builds (S-22).
-use tallyline_adapter_ocr as _;
+use tallyline_adapter_ocr::api::model::OcrRuntimeLoadToken;
 use tallyline_ui::api::{Catalogue, DesktopShell, configure_fonts};
 
 fn main() -> Result<std::process::ExitCode, Box<dyn std::error::Error>> {
@@ -94,6 +94,7 @@ fn run(
         }
     };
     let (_writer_lease, listener) = primary.into_parts();
+    let ocr_token = OcrRuntimeLoadToken::new();
     let (files, light_logo, dark_logo, icon) =
         executor::spawn("tallyline-resources", || -> std::io::Result<_> {
             Ok((
@@ -138,7 +139,7 @@ fn run(
                 events,
                 worker,
                 credential_worker,
-            ) = settings_wiring::start(creation.egui_ctx.clone(), layout, http_client)?;
+            ) = settings_wiring::start(creation.egui_ctx.clone(), layout, http_client, ocr_token)?;
             lifecycle_sender.send((worker, activation_worker, credential_worker))?;
             Ok(Box::new(
                 DesktopShell::new(

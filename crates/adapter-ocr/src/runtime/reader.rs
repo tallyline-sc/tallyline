@@ -10,8 +10,7 @@ use super::{NativeSmokeError, OcrRuntime, OcrRuntimeSettings, RuntimeLoadError};
 use crate::assets::SmallOcrAssets;
 use crate::ctc::CtcReading;
 use crate::detection::{DbError, DetectionBox};
-use crate::preprocessing::OcrTensorBuffer;
-use crate::preprocessing::TensorInputError;
+use crate::preprocessing::{LineWidth, OcrTensorBuffer, TensorInputError};
 use ort::session::Session;
 use research::ReaderAssets;
 use tallyline_shared_kernel::api::model::ImageRaster;
@@ -112,14 +111,9 @@ impl<'a> SmallOcrReader<'a> {
     /// Refuses oversized input before runtime initialisation and rejects runtime/model,
     /// output-shape, probability or monotonic-clock failures without repairing text.
     pub fn read_line(&mut self, image: &ImageRaster) -> Result<CtcReading, SmallReaderError> {
-        let width = (u64::from(image.width()) * crate::preprocessing::HEIGHT as u64)
-            .div_ceil(u64::from(image.height()));
-        let width = usize::try_from(width)
-            .map_err(|_| SmallReaderError::Input(TensorInputError))?
-            .max(320);
-        if width > crate::preprocessing::MAX_WIDTH {
-            return Err(SmallReaderError::Input(TensorInputError));
-        }
+        let width = LineWidth::for_crop(image)
+            .map_err(SmallReaderError::Input)?
+            .padded;
         self.close_if_idle()?;
         Self::ensure_runtime(&mut self.runtime, &mut self.initialise)?;
         if self.recognizer.is_none() {

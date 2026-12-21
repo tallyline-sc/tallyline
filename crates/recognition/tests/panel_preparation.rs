@@ -31,6 +31,7 @@ fn r_ocr_2__supplied_skewed_and_tall_panels_keep_upright_mapping_and_source_pixe
     };
     let prepared = prepare_panels(&image, &supplied, PanelLimits::default()).unwrap();
     assert_eq!(prepared.provenance(), GeometryProvenance::Manual);
+    assert!(prepared.source_geometry().is_none());
     assert!(prepared.requires_privacy_confirmation());
     assert_eq!(
         [
@@ -675,4 +676,110 @@ fn r_cap_7__allocated_translated_thin_raster_keeps_safe_cells_with_small_edge_of
     let result = prepare_panels(&image, &supplied, PanelLimits::default()).unwrap();
     assert_eq!(result.shop().raster().argb()[18], 0xff00_0000);
     assert_eq!(result.shop().raster().argb()[26], 0xff12_3456);
+}
+
+#[test]
+fn manual_corners_preserve_source_scale_and_mask_both_panels_before_display() {
+    use tallyline_recognition::api::model::ManualPanels;
+
+    let image = ImageRaster::new(12, 10, vec![0xff12_3456; 120]).unwrap();
+    let panels = ManualPanels::new(
+        [[6, 1], [10, 1], [11, 8], [5, 8]],
+        [[0, 1], [3, 1], [3, 6], [0, 6]],
+        2,
+    );
+    let pair = panels.preview(&image).unwrap();
+    assert!(pair.requires_privacy_confirmation());
+    assert_eq!(pair.provenance(), GeometryProvenance::Manual);
+    let source = pair.source_geometry().unwrap();
+    assert_eq!(source.dimensions(), [12, 10]);
+    assert_eq!(source.header_bottom(), 2);
+    assert_eq!(source.shop(), [[6, 1], [10, 1], [11, 8], [5, 8]]);
+    assert_eq!(source.location(), [[0, 1], [3, 1], [3, 6], [0, 6]]);
+    for (panel, size) in [(pair.shop(), [6, 8]), (pair.location(), [3, 5])] {
+        let raster = panel.raster();
+        assert_eq!([raster.width(), raster.height()], size);
+        assert_eq!(raster.argb().first(), Some(&0xff00_0000));
+        assert_eq!(raster.argb().last(), Some(&0xff12_3456));
+    }
+}
+
+#[test]
+fn correction_rejects_rotated_overlapping_and_fully_masked_selections() {
+    use tallyline_recognition::api::model::{ManualPanels, PanelRefusal};
+
+    let image = ImageRaster::new(12, 10, vec![0xff12_3456; 120]).unwrap();
+    let location = [[0, 1], [3, 1], [3, 6], [0, 6]];
+    let shop = [[6, 1], [10, 1], [11, 8], [5, 8]];
+    for invalid in [
+        [[10, 1], [11, 8], [5, 8], [6, 1]],
+        [[6, 1], [10, 1], [11, 8], [2, 8]],
+        [[6, 1], [13, 1], [11, 8], [5, 8]],
+    ] {
+        assert_eq!(
+            ManualPanels::new(invalid, location, 2).preview(&image),
+            Err(PanelRefusal::Geometry)
+        );
+    }
+    assert_eq!(
+        ManualPanels::new(shop, location, 0).preview(&image),
+        Err(PanelRefusal::Geometry)
+    );
+    assert_eq!(
+        ManualPanels::new(shop, location, 5).preview(&image),
+        Err(PanelRefusal::PrivacyExtent)
+    );
+}
+
+#[test]
+#[expect(
+    non_snake_case,
+    reason = "Requirement tags contain a double underscore."
+)]
+fn r_cap_7__stored_edges_restore_only_bounded_source_geometry_without_pixels() {
+    use tallyline_recognition::api::model::{ManualPanels, PanelRefusal};
+
+    let dimensions = [12, 10];
+    let shop = [[6, 1], [10, 1], [11, 8], [5, 8]];
+    let location = [[0, 1], [3, 1], [3, 6], [0, 6]];
+    let panels = ManualPanels::new(shop, location, 2);
+    let source = panels
+        .source_geometry(dimensions)
+        .expect("valid saved edges");
+    assert_eq!(source.dimensions(), dimensions);
+    assert_eq!(source.shop(), shop);
+    assert_eq!(source.location(), location);
+    assert_eq!(source.header_bottom(), 2);
+    assert_eq!(source.shop_dimensions(), [6, 8]);
+    assert_eq!(source.location_dimensions(), [3, 5]);
+    assert_eq!(
+        panels.source_geometry([10, 10]),
+        Err(PanelRefusal::Geometry)
+    );
+    for (invalid, refusal) in [
+        (ManualPanels::new(location, shop, 2), PanelRefusal::Geometry),
+        (ManualPanels::new(shop, location, 0), PanelRefusal::Geometry),
+        (
+            ManualPanels::new(shop, location, 11),
+            PanelRefusal::Geometry,
+        ),
+        (
+            ManualPanels::new(shop, location, 5),
+            PanelRefusal::PrivacyExtent,
+        ),
+    ] {
+        assert_eq!(
+            invalid.source_geometry(dimensions),
+            Err(refusal),
+            "{invalid:?}"
+        );
+    }
+    let full_budget = [[4, 1], [2052, 1], [2052, 2049], [4, 2049]];
+    let too_wide = [[4, 1], [4101, 1], [4101, 8], [4, 8]];
+    for outline in [full_budget, too_wide] {
+        assert_eq!(
+            ManualPanels::new(outline, location, 2).source_geometry([4101, 2049]),
+            Err(PanelRefusal::OutputLimit)
+        );
+    }
 }

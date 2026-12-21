@@ -3,6 +3,9 @@
 
 //! Real-directory manual privacy preview and upload contracts.
 
+#[path = "support/pair_dimensions.rs"]
+mod pair_dimensions;
+
 use tallyline_adapter_files::api::model::{
     AttachmentEncodingSettings, ImageIntake, ImageIntakeSettings,
 };
@@ -477,4 +480,89 @@ fn check_linked_directory(
     assert!(copies.save(report, raster).is_err());
     std::fs::remove_file(&directory)?;
     std::fs::rename(moved, directory)
+}
+
+#[test]
+fn correction_rechecks_the_imported_bytes_even_with_identical_size_and_time() {
+    use sha2::{Digest, Sha256};
+    use tallyline_adapter_files::api;
+    use tallyline_adapter_files::api::model::PanelSourceError;
+    use tallyline_shared_kernel::api::model::CaptureId;
+
+    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("tallyline-correction-{}", std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let path = root.join("original.png");
+    image::RgbImage::from_pixel(12, 10, image::Rgb([7, 85, 23]))
+        .save(&path)
+        .unwrap();
+    let mut bytes = std::fs::read(&path).unwrap();
+    let id = CaptureId::from_sha256(Sha256::digest(&bytes).into());
+    let modified = path.metadata().unwrap().modified().unwrap();
+    let pixel = |path| api::read_panel_source(path, id).map(|raster| raster.argb()[0]);
+    assert_eq!(pixel(&path).unwrap(), 0xff07_5517);
+    bytes[0] ^= 1;
+    std::fs::write(&path, &bytes).unwrap();
+    std::fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(modified)
+        .unwrap();
+    assert!(matches!(pixel(&path), Err(PanelSourceError::Changed)));
+    bytes[0] ^= 1;
+    std::fs::write(&path, bytes).unwrap();
+    assert_eq!(pixel(&path).unwrap(), 0xff07_5517);
+    std::fs::remove_file(path).unwrap();
+    std::fs::remove_dir(root).unwrap();
+}
+
+#[test]
+fn explicit_panel_file_only_returns_the_two_masked_regions() {
+    use tallyline_adapter_files::api;
+    use tallyline_adapter_files::api::model::PanelFileError;
+    use tallyline_workflows::api::model::{ManualPanels, PanelRefusal};
+
+    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("tallyline-manual-panels-{}", std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let path = root.join("source.png");
+    let mut source = image::RgbImage::from_pixel(12, 10, image::Rgb([0, 200, 0]));
+    for y in 0..3 {
+        for x in 0..12 {
+            source.put_pixel(x, y, image::Rgb([255, 0, 255]));
+        }
+    }
+    source.save(&path).unwrap();
+    let inspect = |path: &std::path::Path, bottom| {
+        let selection = ManualPanels::new(
+            [[6, 1], [10, 1], [11, 8], [5, 8]],
+            [[0, 1], [3, 1], [3, 6], [0, 6]],
+            bottom,
+        );
+        api::prepare_manual_panel_file(path, selection)
+    };
+    let pair = inspect(&path, 2).unwrap();
+    for panel in [pair.shop(), pair.location()] {
+        let pixels = panel.raster().argb();
+        assert!(pixels.iter().all(|pixel| pixel & 0x00ff_00ff == 0));
+        assert!(pixels.contains(&0xff00_c800));
+    }
+    assert!(matches!(
+        inspect(&path, 0),
+        Err(PanelFileError::Selection(PanelRefusal::Geometry))
+    ));
+    for invalid in [
+        root.clone(),
+        root.join("missing.png"),
+        root.join("child/../source.png"),
+    ] {
+        assert!(matches!(
+            inspect(&invalid, 2),
+            Err(PanelFileError::Input(_))
+        ));
+    }
+    assert_eq!(std::fs::read_dir(&root).unwrap().count(), 1);
+    std::fs::remove_file(path).unwrap();
+    std::fs::remove_dir(root).unwrap();
 }

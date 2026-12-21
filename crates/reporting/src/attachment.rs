@@ -7,7 +7,7 @@ use crate::api::model::InvalidReport;
 use tallyline_shared_kernel::api::model::{ReportId, Timestamp};
 
 /// SHA-256 of source image bytes or a private crop artifact, according to its owning binding.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ImageHash([u8; 32]);
 impl ImageHash {
     /// Wraps a digest computed by the image adapter.
@@ -69,6 +69,25 @@ impl AttachmentBinding {
     pub const fn new(image: ImageHash, region: AttachmentRegion) -> Self {
         Self { image, region }
     }
+    /// Binds a strict subregion in relative pixels to the same original image.
+    ///
+    /// # Errors
+    /// Refuses the unchanged extent and any region outside the current selection.
+    pub fn cropped(self, local: AttachmentRegion) -> Result<Self, InvalidReport> {
+        let [left, top, width, height] = local.rectangle();
+        let [x, y, columns, rows] = self.region.rectangle();
+        if left + width > columns || top + height > rows || (width, height) == (columns, rows) {
+            return Err(InvalidReport);
+        }
+        let region = AttachmentRegion::new(
+            x.checked_add(left).ok_or(InvalidReport)?,
+            y.checked_add(top).ok_or(InvalidReport)?,
+            width,
+            height,
+        )?;
+        Ok(Self::new(self.image, region))
+    }
+
     /// Returns the complete source-image digest.
     #[must_use]
     pub const fn image(self) -> ImageHash {

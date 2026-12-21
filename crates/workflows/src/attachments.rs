@@ -4,7 +4,13 @@
 //! Report-bound private working-copy contracts.
 
 use std::sync::Arc;
-use tallyline_reporting::api::model::{AttachmentBinding, ImageHash, Report, ReportId};
+use tallyline_reporting::api::model::{
+    AttachmentBinding, AttachmentRegion, ImageHash, Report, ReportId,
+};
+use tallyline_reporting::api::{
+    AttachmentEdit, ReportRepository, ReportingApplication, RepositoryError,
+};
+use tallyline_shared_kernel::api::Clock;
 use tallyline_shared_kernel::api::model::ImageRaster;
 
 /// A closed private-copy failure without paths or pixels.
@@ -23,7 +29,7 @@ pub trait WorkingCopyStore {
     /// Writes a confirmed region before its digest is published in Report metadata.
     ///
     /// # Errors
-    /// Refuses unconfirmed evidence, mismatched dimensions and failed durable writes.
+    /// Refuses unconfirmed evidence, dimensions or pixels that contradict the binding, and failed writes.
     fn save(
         &mut self,
         report: &Report,
@@ -178,33 +184,90 @@ pub enum ManualAttachmentFailure {
 ///
 /// # Errors
 /// Refuses changed Report versions/bindings, mismatched previews and failed filesystem/database writes.
-pub fn confirm_manual_attachment<
-    R: tallyline_reporting::api::ReportRepository,
-    C: tallyline_shared_kernel::api::Clock,
->(
-    application: &mut tallyline_reporting::api::ReportingApplication<R, C>,
+pub fn confirm_manual_attachment<R: ReportRepository, C: Clock>(
+    application: &mut ReportingApplication<R, C>,
     copies: &mut impl WorkingCopyStore,
     id: ReportId,
     expected: u64,
     preview: &ManualAttachmentPreview,
 ) -> Result<Report, ManualAttachmentFailure> {
-    use tallyline_reporting::api::{AttachmentEdit, RepositoryError};
-    let mut report = application
+    let report = self::current_draft(application, id, expected)?;
+    let digest = self::save_reviewed(copies, report, preview.binding(), preview.raster())?;
+    application
+        .confirm_attachment_copy(id, expected, preview.binding(), digest)
+        .map_err(ManualAttachmentFailure::Report)
+}
+
+/// Saves only the part of the full-size preview explicitly approved by the user.
+///
+/// # Errors
+/// Refuses a changed Draft or private copy, invalid geometry and failed persistence.
+pub fn confirm_manual_crop<R: ReportRepository, C: Clock>(
+    application: &mut ReportingApplication<R, C>,
+    copies: &mut impl WorkingCopyStore,
+    id: ReportId,
+    expected: u64,
+    preview: &ManualAttachmentPreview,
+    local: AttachmentRegion,
+) -> Result<Report, ManualAttachmentFailure> {
+    let mut report = self::current_draft(application, id, expected)?;
+    let parent = preview.binding();
+    let attachment = report
+        .attachment()
+        .filter(|value| value.binding() == parent)
+        .ok_or(ManualAttachmentFailure::Report(RepositoryError::Invalid))?;
+    let invalid = ManualAttachmentFailure::Input(ManualAttachmentInputFailure::InvalidRegion);
+    let binding = parent.cropped(local).map_err(|_| invalid)?;
+    if attachment.working_copy().is_some()
+        && &copies
+            .load(&report)
+            .map_err(ManualAttachmentFailure::WorkingCopy)?
+            != preview.raster()
+    {
+        return Err(ManualAttachmentFailure::WorkingCopy(
+            WorkingCopyFailure::MissingOrChanged,
+        ));
+    }
+    let pixels = preview
+        .raster()
+        .crop(local.rectangle())
+        .map_err(|_| invalid)?;
+    report
+        .edit_attachment(AttachmentEdit::Select(binding, attachment.time()))
+        .map_err(|_| ManualAttachmentFailure::Report(RepositoryError::Invalid))?;
+    let digest = self::save_reviewed(copies, report, binding, &pixels)?;
+    application
+        .confirm_attachment_crop(id, expected, parent, local, digest)
+        .map_err(ManualAttachmentFailure::Report)
+}
+
+fn current_draft<R: ReportRepository, C: Clock>(
+    application: &mut ReportingApplication<R, C>,
+    id: ReportId,
+    expected: u64,
+) -> Result<Report, ManualAttachmentFailure> {
+    let report = application
         .draft(id)
         .map_err(ManualAttachmentFailure::Report)?
         .ok_or(ManualAttachmentFailure::Report(RepositoryError::Invalid))?;
     if report.version() != expected {
         return Err(ManualAttachmentFailure::Report(RepositoryError::Conflict));
     }
+    Ok(report)
+}
+
+fn save_reviewed(
+    copies: &mut impl WorkingCopyStore,
+    mut report: Report,
+    binding: AttachmentBinding,
+    pixels: &ImageRaster,
+) -> Result<ImageHash, ManualAttachmentFailure> {
     report
-        .edit_attachment(AttachmentEdit::ConfirmPreview(preview.binding()))
+        .edit_attachment(AttachmentEdit::ConfirmPreview(binding))
         .map_err(|_| ManualAttachmentFailure::Report(RepositoryError::Invalid))?;
-    let digest = copies
-        .save(&report, preview.raster())
-        .map_err(ManualAttachmentFailure::WorkingCopy)?;
-    application
-        .confirm_attachment_copy(id, expected, preview.binding(), digest)
-        .map_err(ManualAttachmentFailure::Report)
+    copies
+        .save(&report, pixels)
+        .map_err(ManualAttachmentFailure::WorkingCopy)
 }
 
 /// Actionable local source preparation failures without technology payloads.

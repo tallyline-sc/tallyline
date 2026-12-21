@@ -6,5 +6,9 @@
 #![forbid(unsafe_code)]
 
 pub mod api;
+mod capture_folders;
 mod capture_time;
 mod folder_environment;
+mod folder_selection;
+mod import_cutoff;
+mod watched_folder;

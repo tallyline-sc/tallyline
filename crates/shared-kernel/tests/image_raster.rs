@@ -38,3 +38,24 @@ fn raster_debug_output_does_not_disclose_capture_pixels() {
         assert!(!debug.to_lowercase().contains("ff123456"));
     }
 }
+
+#[test]
+fn a_raster_crop_requires_complete_rows_inside_the_source_and_preserves_every_channel() {
+    let source = ImageRaster::new(3, 2, vec![1, 2, 3, 4, 0x7f11_2233, 0xff44_5566]).unwrap();
+    assert_eq!(
+        source.crop([1, 1, 2, 1]).unwrap().argb(),
+        &[0x7f11_2233, 0xff44_5566]
+    );
+    assert_eq!(source.crop([1, 0, 1, 2]).unwrap().argb(), &[2, 0x7f11_2233]);
+    assert_eq!(source.crop([0, 0, 3, 2]).unwrap(), source);
+    for area in [
+        [2, 0, 2, 1],
+        [1, 2, 1, 1],
+        [0, 0, 0, 1],
+        [1, 0, 2, 0],
+        [u32::MAX, 0, 2, 1],
+        [0, 1, 2, u32::MAX],
+    ] {
+        assert!(source.crop(area).is_err(), "{area:?}");
+    }
+}

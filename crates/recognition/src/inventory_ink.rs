@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Conservative cap measurements for upright inventory headings.
+//! Isolated ink components and cap measurements for upright inventory headings.
 
 use crate::anchor_search::AnchorTile;
 use crate::panel_tone::{self, Histogram};
 use crate::text_height::GlyphSpan;
+use std::ops::Range;
 use tallyline_shared_kernel::api::model::{ImageRaster, ProjectiveMap};
 
 const DARK_PER_MILLE: u32 = 50;
@@ -25,41 +26,59 @@ pub(crate) fn measure(
 ) -> Option<CapHeight> {
     let transform = upright_map(crop, corners, tile.dimensions())?;
     let [sx, sy] = tile.source_scale();
-    let ink = classify(crop)?;
-    let width = crop.width() as usize;
-    let mut mask: Vec<bool> = crop.argb().iter().copied().map(ink).collect();
-    let mut stack = Vec::new();
-    let mut groups = 0;
     let mut shaped = 0;
-    let mut previous_end = None;
     let mut minimum = CapHeight {
         window: f64::INFINITY,
         source: f64::INFINITY,
     };
+    visit_glyphs(
+        crop.width() as usize,
+        crop.argb().iter().copied(),
+        letters,
+        |glyph| {
+            shaped += usize::from(glyph.has_background);
+            let [dx, dy] = glyph.span().projected_delta(&transform);
+            if !dx.is_finite() || !dy.is_finite() || dy == 0. && dx == 0. {
+                return None;
+            }
+            minimum.window = minimum.window.min(dx.hypot(dy));
+            minimum.source = minimum.source.min((sx * dx).hypot(sy * dy));
+            Some(())
+        },
+    )?;
+    (shaped > letters / 2).then_some(minimum)
+}
+
+/// Visits exactly one separated component per visible character in column order.
+pub(crate) fn visit_glyphs(
+    width: usize,
+    pixels: impl Iterator<Item = u32> + Clone,
+    expected: usize,
+    mut visit: impl FnMut(Extent) -> Option<()>,
+) -> Option<()> {
+    let ink = classify(pixels.clone())?;
+    let mut mask: Vec<bool> = pixels.map(ink).collect();
+    let mut stack = Vec::new();
+    let mut groups = 0;
+    let mut previous_end = None;
     for x in 0..width {
         for seed in (x..mask.len()).step_by(width) {
             if !*mask.get(seed)? {
                 continue;
             }
             groups += 1;
-            if groups > letters || previous_end.is_some_and(|end| x <= end) {
+            if groups > expected || previous_end.is_some_and(|end| x <= end) {
                 return None;
             }
             let glyph = component(&mut mask, &mut stack, seed, width)?;
-            previous_end = Some(glyph.end);
-            shaped += usize::from(glyph.has_background);
-            let [dx, dy] = glyph.span.projected_delta(&transform);
-            if !dx.is_finite() || !dy.is_finite() || dy == 0. && dx == 0. {
-                return None;
-            }
-            minimum.window = minimum.window.min(dx.hypot(dy));
-            minimum.source = minimum.source.min((sx * dx).hypot(sy * dy));
+            previous_end = Some(glyph.columns.end);
+            visit(glyph)?;
         }
     }
-    (groups == letters && shaped > groups / 2).then_some(minimum)
+    (groups == expected).then_some(())
 }
 
-fn upright_map(
+pub(crate) fn upright_map(
     crop: &ImageRaster,
     corners: [[f64; 2]; 4],
     window: [u32; 2],
@@ -70,6 +89,8 @@ fn upright_map(
     let height = distance(a, d).max(distance(b, c)).floor();
     let horizontal = |p: [f64; 2], q: [f64; 2]| (p[0] - q[0]).abs() > (p[1] - q[1]).abs();
     if width <= height
+        || a[0] >= b[0]
+        || d[0] >= c[0]
         || !horizontal(a, b)
         || !horizontal(d, c)
         || horizontal(a, d)
@@ -82,9 +103,10 @@ fn upright_map(
     ProjectiveMap::new(corners, window, [crop.width(), crop.height()]).ok()
 }
 
-fn classify(crop: &ImageRaster) -> Option<impl Fn(u32) -> bool> {
+pub(crate) fn classify(pixels: impl Iterator<Item = u32> + Clone) -> Option<impl Fn(u32) -> bool> {
+    let first = pixels.clone().next()?;
     let mut histogram = Histogram::new();
-    for &pixel in crop.argb() {
+    for pixel in pixels {
         histogram.observe(pixel);
     }
     let low = histogram.percentile(DARK_PER_MILLE)?;
@@ -94,17 +116,53 @@ fn classify(crop: &ImageRaster) -> Option<impl Fn(u32) -> bool> {
     }
     let threshold = u16::from(low) + u16::from(high);
     let side = move |pixel| (2 * u16::from(panel_tone::luma(pixel))).cmp(&threshold);
-    let background = side(*crop.argb().first()?);
+    let background = side(first);
     if background.is_eq() {
         return None;
     }
     Some(move |pixel| side(pixel) == background.reverse())
 }
 
-struct Extent {
-    span: GlyphSpan,
-    end: usize,
-    has_background: bool,
+/// Requires two unclipped, eight-connected glyphs with clear space between and after them.
+pub(crate) fn leading_pair(width: usize, ink: impl Iterator<Item = bool>) -> Option<[Extent; 2]> {
+    let mut mask: Vec<bool> = ink.collect();
+    let mut stack = Vec::new();
+    let mut column = 0;
+    let mut next = || {
+        let occupied = |&index: &usize| mask.get(index).copied().unwrap_or(false);
+        let seed = (column..width).find_map(|x| (x..mask.len()).step_by(width).find(occupied))?;
+        let glyph = component(&mut mask, &mut stack, seed, width)?;
+        let end = glyph.columns.end;
+        for x in glyph.columns.start..=end {
+            if (x..mask.len())
+                .step_by(width)
+                .any(|i| mask.get(i) == Some(&true))
+            {
+                return None;
+            }
+        }
+        column = end + 1;
+        Some(glyph)
+    };
+    Some([next()?, next()?])
+}
+
+pub(crate) struct Extent {
+    pub(crate) columns: Range<usize>,
+    pub(crate) rows: Range<usize>,
+    pub(crate) has_background: bool,
+    /// Both extreme rows have ink in more than one column.
+    pub(crate) supported_edges: bool,
+}
+
+impl Extent {
+    pub(crate) fn span(&self) -> GlyphSpan {
+        GlyphSpan {
+            x: (self.columns.start + self.columns.end - 1) as f64 / 2.,
+            top: self.rows.start as f64 - 0.5,
+            bottom: self.rows.end as f64 - 0.5,
+        }
+    }
 }
 
 /// Consumes the eight-connected component at its leftmost column, rejecting clipped ink.
@@ -119,6 +177,8 @@ fn component(
     let mut right = left;
     let mut top = seed / width;
     let mut bottom = top;
+    let mut top_pixels = 0;
+    let mut bottom_pixels = 0;
     let mut pixels = 0;
     stack.push(seed);
     *mask.get_mut(seed)? = false;
@@ -133,8 +193,16 @@ fn component(
             return None;
         }
         right = right.max(x);
-        top = top.min(y);
-        bottom = bottom.max(y);
+        if y < top {
+            top = y;
+            top_pixels = 0;
+        }
+        if y > bottom {
+            bottom = y;
+            bottom_pixels = 0;
+        }
+        top_pixels += usize::from(y == top);
+        bottom_pixels += usize::from(y == bottom);
         for centre in [index - width, index, index + width] {
             for neighbour in centre - 1..=centre + 1 {
                 if std::mem::take(mask.get_mut(neighbour)?) {
@@ -144,12 +212,9 @@ fn component(
         }
     }
     Some(Extent {
-        span: GlyphSpan {
-            x: (left + right) as f64 / 2.,
-            top: top as f64 - 0.5,
-            bottom: bottom as f64 + 0.5,
-        },
-        end: right + 1,
+        columns: left..right + 1,
+        rows: top..bottom + 1,
         has_background: pixels < (right + 1 - left) * (bottom + 1 - top),
+        supported_edges: top_pixels > 1 && bottom_pixels > 1,
     })
 }

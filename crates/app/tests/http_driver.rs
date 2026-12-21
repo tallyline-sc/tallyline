@@ -151,6 +151,12 @@ impl HttpBackend for BlockingBackend {
     }
 
     async fn fetch(&self, endpoint: Endpoint) -> Result<EndpointData, ReadError> {
+        if endpoint == Endpoint::GameVersions {
+            self.entered
+                .try_send(())
+                .map_err(|_| ReadError::Transport("test reader closed".into()))?;
+            self.release.notified().await;
+        }
         self.base.fetch(endpoint).await
     }
     async fn fetch_terminal_priors(
@@ -400,6 +406,49 @@ fn r_ui_15__dropping_a_check_releases_capacity_and_a_cancelled_queue_entry_never
     drop(second);
     driver.finish().unwrap();
     assert_eq!(next.poll_result(), Some(ConnectionResult::Unavailable));
+    assert!(matches!(
+        events.try_recv(),
+        Err(mpsc::TryRecvError::Disconnected)
+    ));
+}
+
+#[test]
+fn abandoned_version_reads_free_capacity_and_skip_the_cancelled_queue_entry() {
+    use std::task::{Context, Waker};
+
+    let ConnectionDriver {
+        driver,
+        client,
+        events,
+        ..
+    } = connection_driver().unwrap();
+    let mut context = Context::from_waker(Waker::noop());
+    let mut begin = || {
+        let mut read = Box::pin(client.fetch(Endpoint::GameVersions));
+        assert!(read.as_mut().poll(&mut context).is_pending());
+        read
+    };
+    let timeout = Duration::from_secs(5);
+    let first = begin();
+    let second = begin();
+    events.recv_timeout(timeout).unwrap();
+    events.recv_timeout(timeout).unwrap();
+    let queued = begin();
+    drop(queued);
+    drop(first);
+    let values = CredentialValues::new("dummy-key".to_owned(), None).unwrap();
+    let caller = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let account =
+        caller.block_on(async { tokio::time::timeout(timeout, client.validate(&values)).await });
+    drop(second);
+    driver.finish().unwrap();
+    assert_eq!(
+        account.unwrap().unwrap(),
+        ValidatedAccount::new("dummy-a".to_owned())
+    );
     assert!(matches!(
         events.try_recv(),
         Err(mpsc::TryRecvError::Disconnected)

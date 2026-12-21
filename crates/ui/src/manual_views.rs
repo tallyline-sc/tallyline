@@ -6,10 +6,9 @@
 use crate::api::{Catalogue, ShellState};
 use crate::catalogue::Message;
 use crate::manual_editor::ManualCommand;
-use tallyline_game::api::model::GameEnvironment;
 use tallyline_reference_data::api::model::{Endpoint, ReferenceSnapshot};
 use tallyline_reporting::api::ManualEdit;
-use tallyline_reporting::api::model::ReportKey;
+use tallyline_reporting::api::model::{Report, ReportKey};
 use tallyline_shared_kernel::api::model::TradeSide;
 
 /// Draws persistent manual Draft entry without requiring account credentials.
@@ -104,7 +103,7 @@ fn show_contents(
             let snapshot = state
                 .manual()
                 .environment
-                .and_then(|channel| references(state, channel))
+                .and_then(|channel| state.channel_snapshot(channel))
                 .cloned();
             if let Some(snapshot) = snapshot {
                 crate::staff_notice::banner(
@@ -150,6 +149,25 @@ pub(crate) fn context_label(key: ReportKey, catalogue: &Catalogue) -> String {
     )
 }
 
+pub(crate) fn draft_label(report: &Report, catalogue: &Catalogue, title: Message) -> String {
+    catalogue.draft_label(title, report.id(), &context_label(report.key(), catalogue))
+}
+
+pub(crate) fn resume_button(
+    ui: &mut egui::Ui,
+    report: &Report,
+    catalogue: &Catalogue,
+) -> egui::Response {
+    let label = draft_label(report, catalogue, Message::ManualResume);
+    let response = ui
+        .push_id((Message::ManualResume, report.id().0), |ui| {
+            ui.add(egui::Button::new(tallyline_egui::button_text(label)).wrap())
+        })
+        .inner;
+    crate::control_focus::retain(ui, &response);
+    response
+}
+
 fn drafts(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
     if state.manual().reports.is_empty() {
         return;
@@ -164,15 +182,7 @@ fn drafts(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
         }
         let mut selected = None;
         for report in &state.manual().reports {
-            let label = format!(
-                "{} {} · {}",
-                catalogue.label(Message::ManualResume),
-                report.id().0,
-                context_label(report.key(), catalogue)
-            );
-            let response = ui.add(egui::Button::new(tallyline_egui::button_text(label)).wrap());
-            crate::control_focus::reveal(ui, &response);
-            if response.clicked() {
+            if resume_button(ui, report, catalogue).clicked() {
                 selected = Some(report.id());
             }
         }
@@ -182,18 +192,13 @@ fn drafts(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
     });
 }
 
-fn references(state: &ShellState, channel: GameEnvironment) -> Option<&ReferenceSnapshot> {
-    let mapping = &state.game_witness().settings.environment_mapping;
-    state.references().snapshot(mapping.environment(channel))
-}
-
 fn context_choice<T: PartialEq>(
     ui: &mut egui::Ui,
     enabled: bool,
     selection: &mut Option<T>,
     choice: T,
     label: &str,
-) {
+) -> bool {
     let selected = selection.as_ref() == Some(&choice);
     let mut response = ui.add_enabled(enabled, egui::RadioButton::new(selected, label));
     crate::control_focus::reveal(ui, &response);
@@ -201,6 +206,7 @@ fn context_choice<T: PartialEq>(
         *selection = Some(choice);
         response.mark_changed();
     }
+    response.clicked()
 }
 
 fn context(
@@ -212,20 +218,22 @@ fn context(
     let old = state.manual().selected().map(|report| report.key());
     let can_choose = |channel| {
         old.is_none()
-            || references(state, channel)
+            || state
+                .channel_snapshot(channel)
                 .and_then(|snapshot| snapshot.fetched_at(Endpoint::Terminals))
                 .is_some()
     };
     let mut environment = state.manual().environment;
     let mut side = state.manual().side;
     let mut missing = false;
+    let mut channel_clicked = false;
     ui.label(catalogue.label(Message::ManualEnvironment));
     ui.horizontal_wrapped(|ui| {
         for channel in crate::reference_views::CHANNELS {
             let enabled = can_choose(channel);
             missing |= !enabled;
             let label = crate::reference_views::channel_name(channel, catalogue);
-            context_choice(ui, enabled, &mut environment, channel, label);
+            channel_clicked |= context_choice(ui, enabled, &mut environment, channel, label);
         }
     });
     let side_enabled = old.is_none() || environment.is_some_and(can_choose);
@@ -242,6 +250,9 @@ fn context(
         ui.label(catalogue.label(Message::ManualContextRequiresReferences));
     }
     if environment == state.manual().environment && side == state.manual().side {
+        if channel_clicked {
+            state.manual_mut().choose_channel(environment);
+        }
         return;
     }
     if let Some(old) = old {
@@ -253,7 +264,9 @@ fn context(
         };
         actions.push(ManualEdit::ChangeKey(key));
     }
-    state.manual_mut().environment = environment;
+    if channel_clicked {
+        state.manual_mut().choose_channel(environment);
+    }
     state.manual_mut().side = side;
 }
 fn terminals(

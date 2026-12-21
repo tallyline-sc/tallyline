@@ -17,6 +17,8 @@ mod repairs;
 
 #[path = "support/catalogue.rs"]
 mod catalogue;
+#[path = "support/tone.rs"]
+mod tone;
 
 mod support;
 

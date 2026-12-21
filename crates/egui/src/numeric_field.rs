@@ -20,6 +20,8 @@ pub enum NumericUnit {
     Scu,
     /// Percentage points.
     Percent,
+    /// Whole minutes.
+    Minutes,
 }
 
 impl NumericUnit {
@@ -30,6 +32,7 @@ impl NumericUnit {
             Self::AuecPerScu => "aUEC/SCU",
             Self::Scu => "SCU",
             Self::Percent => "%",
+            Self::Minutes => "min",
         }
     }
 }

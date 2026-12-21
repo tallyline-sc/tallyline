@@ -30,7 +30,16 @@ pub enum AttachmentWorkerError {
     Stopped,
 }
 
+/// Tracks whether the serial worker may start another import before restart.
+pub(crate) enum RegisterState {
+    Available,
+    ReconciliationRequired,
+}
+
+type Scan = Box<dyn FnOnce(&AtomicBool, &dyn Fn(), &mut RegisterState) + Send>;
+
 enum Task {
+    Scan(Scan),
     Prepare(
         PathBuf,
         AttachmentRegion,
@@ -56,13 +65,18 @@ impl AttachmentWorker {
     /// Calls the nonblocking repaint hook after each result, including an abandoned reply.
     ///
     /// # Errors
-    /// Returns thread creation failure; priority failure stops the worker before any image work.
+    /// Returns a thread creation or priority error before accepting any image work.
     pub fn start(wake: impl Fn() + Send + 'static) -> io::Result<Self> {
         let (incoming, tasks) = mpsc::sync_channel(1);
         let stop = Arc::new(AtomicBool::new(false));
         let stopping = Arc::clone(&stop);
+        let (ready, confirmed) = mpsc::sync_channel(1);
         let worker = crate::executor::spawn("tallyline-attachment", move || {
             tallyline_adapter_platform::api::lower_worker_priority()?;
+            if ready.send(()).is_err() {
+                return Ok(());
+            }
+            let mut state = RegisterState::Available;
             while !stopping.load(Ordering::Acquire) {
                 let task = match tasks.recv_timeout(Duration::from_millis(100)) {
                     Ok(task) => task,
@@ -70,6 +84,10 @@ impl AttachmentWorker {
                     Err(RecvTimeoutError::Disconnected) => break,
                 };
                 match task {
+                    Task::Scan(scan) => {
+                        scan(&stopping, &wake, &mut state);
+                        continue;
+                    }
                     Task::Prepare(path, region, settings, reply) => deliver(
                         reply,
                         prepare_manual_attachment_file(&path, region, &settings),
@@ -83,6 +101,12 @@ impl AttachmentWorker {
             }
             Ok(())
         })?;
+        if confirmed.recv().is_err() {
+            worker
+                .join()
+                .map_err(|_| io::Error::other("image worker startup failed"))??;
+            return Err(io::Error::other("image worker did not start"));
+        }
         Ok(Self {
             incoming,
             stop,
@@ -127,6 +151,10 @@ impl AttachmentWorker {
     pub fn finish(mut self) -> io::Result<()> {
         self.join()
     }
+    pub(crate) fn scan(&self, task: Scan) -> Result<(), AttachmentWorkerError> {
+        self.submit(Task::Scan(task))
+    }
+
     fn submit(&self, task: Task) -> Result<(), AttachmentWorkerError> {
         if self.stop.load(Ordering::Acquire) {
             return Err(AttachmentWorkerError::Stopped);

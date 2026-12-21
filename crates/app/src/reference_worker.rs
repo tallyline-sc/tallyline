@@ -3,17 +3,18 @@
 
 //! App-owned reference runtime, cache owner and cancellable public GET scheduling.
 
+use crate::import_versions::{self, ImportEvents, Request, VersionRequests};
 use std::collections::VecDeque;
 use std::io;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
-    mpsc::{Receiver, RecvTimeoutError, SyncSender, TryRecvError, TrySendError},
+    mpsc::{Receiver, RecvTimeoutError, SyncSender, TryRecvError},
 };
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 use tallyline_adapter_uex::api::ReadError;
-use tallyline_reference_data::api::model::{Endpoint, EndpointData, UexEnvironment};
+use tallyline_reference_data::api::model::{Endpoint, RefreshError, UexEnvironment};
 use tallyline_reference_data::api::{
     ReferenceApplication, ReferenceDataCache, ReferenceDataFetcher,
 };
@@ -22,6 +23,8 @@ use tallyline_shared_kernel::api::model::{TerminalId, Timestamp};
 use tallyline_ui::api::model::{
     BackgroundEvent, BackgroundFailure, ReferenceCommand, ReferenceDiagnostic,
 };
+
+use tallyline_workflows::api::model::VersionStampMaxAge;
 
 type HistoryReader = Box<
     dyn FnMut() -> io::Result<tallyline_reference_data::api::model::AcceptedPriorHistory> + Send,
@@ -32,6 +35,7 @@ const RETRY_CHECK: Duration = Duration::from_secs(60);
 
 /// Owns the reference runtime and cache until explicit shutdown or drop has joined it.
 pub struct ReferenceWorker {
+    imports: ImportEvents,
     stop: Arc<AtomicBool>,
     worker: Option<JoinHandle<io::Result<()>>>,
 }
@@ -143,6 +147,7 @@ impl ReferenceWorker {
         F: ReferenceDataFetcher<Error = ReadError>,
     {
         let (incoming, outgoing) = channels;
+        let (imports, requests) = import_versions::channel(outgoing.clone());
         let stop = Arc::new(AtomicBool::new(false));
         let stopping = Arc::clone(&stop);
         let worker = crate::executor::spawn("tallyline-reference", move || {
@@ -150,7 +155,7 @@ impl ReferenceWorker {
                 run(
                     store,
                     clock,
-                    (&incoming, &outgoing),
+                    (&incoming, &outgoing, &requests),
                     make_fetcher,
                     &wake,
                     &stopping,
@@ -172,9 +177,20 @@ impl ReferenceWorker {
             result
         })?;
         Ok(Self {
+            imports,
             stop,
             worker: Some(worker),
         })
+    }
+    /// Sets the saved limit for subsequent scans without changing a running batch.
+    pub fn set_import_version_age(&mut self, age: VersionStampMaxAge) {
+        self.imports.set_version_age(age);
+    }
+
+    /// Couples each scan to this owner's version checks and ordered desktop events.
+    #[must_use]
+    pub fn imports(&self) -> ImportEvents {
+        self.imports.clone()
     }
     /// Cancels pending read work and waits until the cache connection is closed.
     ///
@@ -224,7 +240,11 @@ impl Pending {
 fn run<S, C, F, E>(
     store: S,
     clock: C,
-    channels: (&Receiver<ReferenceCommand>, &SyncSender<BackgroundEvent>),
+    channels: (
+        &Receiver<ReferenceCommand>,
+        &SyncSender<BackgroundEvent>,
+        &VersionRequests,
+    ),
     mut make_fetcher: impl FnMut() -> Result<F, E>,
     wake: &impl Fn(),
     stop: &AtomicBool,
@@ -239,7 +259,7 @@ where
     C: Clock,
     F: ReferenceDataFetcher<Error = ReadError>,
 {
-    let (incoming, outgoing) = channels;
+    let (incoming, outgoing, requests) = channels;
     let (history, refresh) = release;
     let mut application = ReferenceApplication::load(store, BorrowedClock(&clock))
         .map_err(|error| io::Error::other(error.to_string()))?;
@@ -296,12 +316,15 @@ where
         if let Some(refresh) = refresh {
             refresh.schedule(&mut work);
         }
+        let shared_versions = work.contains(&Endpoint::GameVersions);
+        let mut import =
+            requests.schedule(&mut work, |age| application.versions_due_for_import(age));
         if let Some(endpoint) = work.pop_front() {
             if fetcher.is_none() {
                 fetcher = make_fetcher().ok();
             }
             if let Some(fetcher) = &fetcher {
-                if !deliver(
+                if !crate::worker_event::deliver(
                     BackgroundEvent::ReferenceRefreshStarted,
                     outgoing,
                     wake,
@@ -309,24 +332,60 @@ where
                 ) {
                     return Ok(());
                 }
-                let response =
-                    runtime.block_on(fetch(fetcher.fetch(endpoint), incoming, &mut pending, stop));
-                let Some(response) = response else {
-                    return Ok(());
-                };
-                match response {
-                    Ok(data) => {
-                        if application.refreshed(data).is_err() {
-                            application.refresh_failed(endpoint);
+                let exclusive = import.as_ref().filter(|_| !shared_versions);
+                let response = match runtime.block_on(fetch(
+                    || fetcher.fetch(endpoint),
+                    incoming,
+                    &mut pending,
+                    stop,
+                    exclusive,
+                )) {
+                    Attempt::Stopped => return Ok(()),
+                    Attempt::Abandoned => {
+                        if !snapshot(&application, &clock, outgoing, wake, stop, history)? {
+                            return Ok(());
                         }
+                        continue;
                     }
+                    Attempt::Completed(result) => result,
+                };
+                if endpoint == Endpoint::GameVersions {
+                    import = import.or_else(|| requests.take());
+                }
+                match response {
+                    Ok(data) => match application.refreshed(data) {
+                        Ok(event) => {
+                            if event.endpoint == Endpoint::GameVersions
+                                && !crate::worker_event::deliver(
+                                    BackgroundEvent::GameVersionsObserved(event),
+                                    outgoing,
+                                    wake,
+                                    stop,
+                                )
+                            {
+                                return Ok(());
+                            }
+                        }
+                        Err(RefreshError::Storage(_)) => application.refresh_failed(endpoint),
+                        Err(RefreshError::VersionConflict) => {
+                            application.refresh_failed(endpoint);
+                            if !crate::worker_event::deliver(
+                                BackgroundEvent::GameVersionsRejected,
+                                outgoing,
+                                wake,
+                                stop,
+                            ) {
+                                return Ok(());
+                            }
+                        }
+                    },
                     Err(error) => {
                         application.refresh_failed(endpoint);
                         if let ReadError::NotJson {
                             http_status,
                             cf_ray,
                         } = error
-                            && !deliver(
+                            && !crate::worker_event::deliver(
                                 BackgroundEvent::ReferenceDiagnostic(ReferenceDiagnostic {
                                     http_status,
                                     cf_ray,
@@ -342,6 +401,9 @@ where
                     }
                 }
             } else {
+                if endpoint == Endpoint::GameVersions || work.contains(&Endpoint::GameVersions) {
+                    import = import.or_else(|| requests.take());
+                }
                 application.refresh_failed(endpoint);
                 for endpoint in work.drain(..) {
                     application.refresh_failed(endpoint);
@@ -352,6 +414,9 @@ where
             }
             if !snapshot(&application, &clock, outgoing, wake, stop, history)? {
                 return Ok(());
+            }
+            if let Some(request) = import {
+                request.complete();
             }
             if let Some(refresh) = refresh {
                 refresh.attempted(endpoint);
@@ -379,24 +444,37 @@ where
     }
     Ok(())
 }
-async fn fetch(
-    future: impl std::future::Future<Output = Result<EndpointData, ReadError>>,
+enum Attempt<T> {
+    Stopped,
+    Abandoned,
+    Completed(T),
+}
+
+async fn fetch<T, F: Future<Output = T>>(
+    start: impl FnOnce() -> F,
     incoming: &Receiver<ReferenceCommand>,
     pending: &mut Pending,
     stop: &AtomicBool,
-) -> Option<Result<EndpointData, ReadError>> {
-    let mut future = std::pin::pin!(future);
+    exclusive: Option<&Request>,
+) -> Attempt<T> {
+    if exclusive.is_some_and(|request| !request.waiting()) {
+        return Attempt::Abandoned;
+    }
+    let mut future = std::pin::pin!(start());
     while !stop.load(Ordering::Acquire) {
+        if exclusive.is_some_and(|request| !request.waiting()) {
+            return Attempt::Abandoned;
+        }
         match tokio::time::timeout(CONTROL_POLL, future.as_mut()).await {
-            Ok(response) => return Some(response),
+            Ok(response) => return Attempt::Completed(response),
             Err(_) => match incoming.try_recv() {
                 Ok(command) => pending.receive(command),
                 Err(TryRecvError::Empty) => (),
-                Err(TryRecvError::Disconnected) => return None,
+                Err(TryRecvError::Disconnected) => return Attempt::Stopped,
             },
         }
     }
-    None
+    Attempt::Stopped
 }
 fn snapshot<S: ReferenceDataCache, C: Clock>(
     application: &ReferenceApplication<S, BorrowedClock<'_, C>>,
@@ -417,7 +495,7 @@ fn snapshot<S: ReferenceDataCache, C: Clock>(
             .with_local_priors(&history.active(UexEnvironment::Ptu))
             .map_err(|_| io::Error::other("local reference projection is invalid"))?;
     }
-    Ok(deliver(
+    Ok(crate::worker_event::deliver(
         BackgroundEvent::ReferenceUpdated {
             live,
             ptu,
@@ -427,25 +505,4 @@ fn snapshot<S: ReferenceDataCache, C: Clock>(
         wake,
         stop,
     ))
-}
-fn deliver(
-    mut event: BackgroundEvent,
-    outgoing: &SyncSender<BackgroundEvent>,
-    wake: &impl Fn(),
-    stop: &AtomicBool,
-) -> bool {
-    while !stop.load(Ordering::Acquire) {
-        match outgoing.try_send(event) {
-            Ok(()) => {
-                wake();
-                return true;
-            }
-            Err(TrySendError::Disconnected(_)) => return false,
-            Err(TrySendError::Full(returned)) => {
-                event = returned;
-                std::thread::sleep(CONTROL_POLL);
-            }
-        }
-    }
-    false
 }

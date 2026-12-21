@@ -93,6 +93,18 @@ fn rejected_limits_keep_exact_numbers_and_units_in_both_languages() {
     let german = Catalogue::german().unwrap();
     for (key, raw, en, de) in [
         (
+            "settings.version_stamp_max_age_minutes",
+            "31",
+            ("31\u{a0}min", "30\u{a0}min"),
+            ("31\u{a0}min", "30\u{a0}min"),
+        ),
+        (
+            "settings.panel_reserve_mib",
+            "1024",
+            ("1,024\u{a0}MiB", "64\u{a0}MiB"),
+            ("1.024\u{a0}MiB", "64\u{a0}MiB"),
+        ),
+        (
             "settings.ui_scale_percent",
             "101",
             ("101%", "100%"),
@@ -137,6 +149,7 @@ fn rejected_private_or_malformed_values_do_not_reach_the_notice_or_debug_output(
         ("settings.stock_percent", "123456789012345678901"),
         ("settings.ui_scale_percent", "125\nprivate-name"),
         ("settings.observation_age_ms", "123.4.5"),
+        ("settings.version_stamp_max_age_minutes", "private-name"),
     ] {
         let issue = InvalidSetting::new(key, Some(raw));
         assert_eq!(issue, InvalidSetting::new(key, None));

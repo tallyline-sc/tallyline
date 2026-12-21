@@ -9,6 +9,56 @@
 )]
 
 use tallyline_adapter_ocr::api::model::CtcDecoder;
+use tallyline_shared_kernel::api::model::ImageRaster;
+
+#[test]
+fn r_ocr_5__first_emission_uses_the_full_frame_count_and_excludes_right_padding() {
+    let crop = ImageRaster::new(71, 17, vec![0; 71 * 17]).expect("rectified line");
+    let decoder = CtcDecoder::new(vec!["9".to_owned()]).expect("digit alphabet");
+    let blank = [1., 0.];
+    let digit = [0., 1.];
+    let frames = [blank, digit, digit, blank, blank, blank, blank, blank];
+    let reading = decoder
+        .decode(frames.as_flattened(), [1, frames.len(), 2])
+        .expect("one repeated emission");
+
+    assert_eq!(reading.first_character_span(&crop), Some(14..43));
+}
+
+#[test]
+fn r_ocr_5__a_leading_space_does_not_supply_the_first_price_character() {
+    let crop = ImageRaster::new(71, 17, vec![0; 71 * 17]).expect("rectified line");
+    let decoder = CtcDecoder::new(vec!["9".to_owned(), " ".to_owned()]).expect("labels");
+    let blank = [1., 0., 0.];
+    let digit = [0., 1., 0.];
+    let space = [0., 0., 1.];
+    let frames = [space, digit, digit, blank, blank, blank, blank, blank];
+    let reading = decoder
+        .decode(frames.as_flattened(), [1, frames.len(), 3])
+        .expect("one space and a repeated digit");
+    assert_eq!(reading.text, " 9");
+    assert_eq!(reading.first_character_span(&crop), Some(14..43));
+}
+
+#[test]
+fn r_ocr_5__only_a_single_character_wholly_in_the_content_has_a_span() {
+    let crop = ImageRaster::new(60, 16, vec![0; 60 * 16]).expect("180 content columns");
+    let decoder = CtcDecoder::new(vec!["1".to_owned(), "11".to_owned()]).expect("labels");
+    let blank = [1., 0., 0.];
+    let digit = [0., 1., 0.];
+    let pair = [0., 0., 1.];
+    for frames in [
+        [blank; 4],
+        [pair, blank, blank, blank],
+        [blank, blank, digit, blank],
+        [blank, blank, blank, digit],
+    ] {
+        let reading = decoder
+            .decode(frames.as_flattened(), [1, frames.len(), 3])
+            .expect("valid frames");
+        assert_eq!(reading.first_character_span(&crop), None, "{frames:?}");
+    }
+}
 
 #[test]
 fn r_ocr_1__ctc_preserves_repeated_digits_separated_by_blank_and_the_best_frame_probability() {

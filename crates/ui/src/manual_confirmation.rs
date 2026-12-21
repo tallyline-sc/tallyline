@@ -25,6 +25,20 @@ enum DialogFocus {
     Returning(Id),
 }
 
+pub(crate) struct ValueDialog<'a> {
+    pub(crate) id: Id,
+    pub(crate) opening: bool,
+    pub(crate) subject: Message,
+    pub(crate) commodity: u32,
+    pub(crate) value: &'a str,
+}
+
+pub(crate) enum ValueOutcome {
+    Active,
+    Cancel,
+    Approve,
+}
+
 impl DialogPresenter {
     /// Opens a confirmation only after an explicit action on a current required decision.
     pub fn open_manual_confirmation(&mut self, state: &ManualReviewState, field: ReviewField) {
@@ -76,81 +90,119 @@ impl DialogPresenter {
             .iter()
             .find(|row| row.id() == field.row())?;
         let (subject, value) = exact_value(row, field, catalogue)?;
-        let frame = Frame::popup(&context.global_style());
-        let bounds = context.content_rect().shrink(DIALOG_INSET) - frame.total_margin();
-        let modal = Modal::new(Id::unique("manual-value-confirmation"))
-            .frame(frame)
-            .backdrop_color(
-                theme
-                    .palette()
-                    .color("scrim")
-                    .unwrap_or(egui::Color32::BLACK),
-            )
-            .show(context, |ui| {
-                ui.set_width(bounds.width().min(MAX_WIDTH));
-                ui.set_max_height(bounds.height());
-                ui.heading(TypeStyle::HEADING_2.text(catalogue.label(Message::ReviewConfirmTitle)));
-                ui.label(format!(
-                    "{} {}",
-                    catalogue.label(subject),
-                    row.commodity().0
-                ));
-                ui.label(TypeStyle::NUMERALS_LARGE.text(value));
-                let footer = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
-                ScrollArea::vertical()
-                    .id_salt((request.id.0, request.expected, row.id().0, subject))
-                    .min_scrolled_height(0.0)
-                    .max_height((ui.available_height() - footer).max(0.0))
-                    .auto_shrink([false, true])
-                    .animated(false)
-                    .show_viewport(ui, |ui, viewport| {
-                        ui.label(
-                            TypeStyle::BODY_STRONG
-                                .text(catalogue.label(Message::ReviewApprovalScope)),
-                        );
-                        comparison(ui, review, field, catalogue, theme);
-                        evidence(ui);
-                        page_details(ui, viewport.height());
+        let dialog = ValueDialog {
+            id: Id::unique("manual-value-confirmation"),
+            opening: matches!(focus, DialogFocus::Opening),
+            subject,
+            commodity: row.commodity().0,
+            value: &value,
+        };
+        let scroll = (request.id.0, request.expected, row.id().0, subject);
+        match draw_dialog(context, catalogue, theme, dialog, scroll, |ui| {
+            comparison(ui, review, field, catalogue, theme);
+            evidence(ui);
+        }) {
+            ValueOutcome::Cancel => {
+                if let Some(id) = origin {
+                    self.manual_confirmation = Some(Confirmation {
+                        request,
+                        focus: DialogFocus::Returning(id),
                     });
-                ui.horizontal_wrapped(|ui| {
-                    let approve = ui.button(tallyline_egui::button_text(
-                        catalogue.label(Message::ReviewApprove),
-                    ));
-                    let cancel = ui.button(tallyline_egui::button_text(
-                        catalogue.label(Message::ReviewCancel),
-                    ));
-                    if matches!(focus, DialogFocus::Opening) {
-                        cancel.request_focus();
-                    }
-                    if cancel.clicked() {
-                        ui.close();
-                    }
-                    if approve.clicked() {
-                        approve.surrender_focus();
-                        cancel.surrender_focus();
-                    }
-                    approve.clicked()
-                })
-                .inner
-            });
-        if modal.should_close() {
-            if let Some(id) = origin {
+                }
+                context.request_repaint();
+            }
+            ValueOutcome::Approve => return Some(request),
+            ValueOutcome::Active => {
                 self.manual_confirmation = Some(Confirmation {
                     request,
-                    focus: DialogFocus::Returning(id),
+                    focus: DialogFocus::Active(origin),
                 });
             }
-            context.request_repaint();
-            return None;
         }
-        if modal.inner {
-            return Some(request);
-        }
-        self.manual_confirmation = Some(Confirmation {
-            request,
-            focus: DialogFocus::Active(origin),
-        });
         None
+    }
+}
+
+pub(crate) fn exact_dialog(
+    context: &Context,
+    catalogue: &Catalogue,
+    theme: Theme,
+    dialog: ValueDialog<'_>,
+    details: impl FnOnce(&mut Ui),
+) -> ValueOutcome {
+    let scroll = (dialog.commodity, dialog.subject);
+    draw_dialog(context, catalogue, theme, dialog, scroll, details)
+}
+
+fn draw_dialog(
+    context: &Context,
+    catalogue: &Catalogue,
+    theme: Theme,
+    dialog: ValueDialog<'_>,
+    scroll: impl egui::AsIdSalt,
+    details: impl FnOnce(&mut Ui),
+) -> ValueOutcome {
+    let frame = Frame::popup(&context.global_style());
+    let bounds = context.content_rect().shrink(DIALOG_INSET) - frame.total_margin();
+    let modal = Modal::new(dialog.id)
+        .frame(frame)
+        .backdrop_color(
+            theme
+                .palette()
+                .color("scrim")
+                .unwrap_or(egui::Color32::BLACK),
+        )
+        .show(context, |ui| {
+            ui.set_width(bounds.width().min(MAX_WIDTH));
+            ui.set_max_height(bounds.height());
+            ui.heading(TypeStyle::HEADING_2.text(catalogue.label(Message::ReviewConfirmTitle)));
+            ui.label(format!(
+                "{} {}",
+                catalogue.label(dialog.subject),
+                dialog.commodity
+            ));
+            ui.label(TypeStyle::NUMERALS_LARGE.text(dialog.value));
+            let footer = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
+            ScrollArea::vertical()
+                .id_salt(scroll)
+                .min_scrolled_height(0.0)
+                .max_height((ui.available_height() - footer).max(0.0))
+                .auto_shrink([false, true])
+                .animated(false)
+                .show_viewport(ui, |ui, viewport| {
+                    ui.label(
+                        TypeStyle::BODY_STRONG.text(catalogue.label(Message::ReviewApprovalScope)),
+                    );
+                    details(ui);
+                    page_details(ui, viewport.height());
+                });
+            ui.horizontal_wrapped(|ui| {
+                let approve = ui.button(tallyline_egui::button_text(
+                    catalogue.label(Message::ReviewApprove),
+                ));
+                let cancel = ui.button(tallyline_egui::button_text(
+                    catalogue.label(Message::ReviewCancel),
+                ));
+                if dialog.opening {
+                    cancel.request_focus();
+                }
+                if cancel.clicked() {
+                    ui.close();
+                }
+                if approve.clicked() {
+                    approve.surrender_focus();
+                    cancel.surrender_focus();
+                }
+                approve.clicked()
+            })
+            .inner
+        });
+    if modal.should_close() {
+        ValueOutcome::Cancel
+    } else if modal.inner {
+        ValueOutcome::Approve
+    } else {
+        ValueOutcome::Active
     }
 }
 

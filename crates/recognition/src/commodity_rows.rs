@@ -26,6 +26,25 @@ pub enum ScanError {
     CandidateLimit,
 }
 
+pub(crate) struct CandidateBudget(usize);
+
+impl CandidateBudget {
+    pub(crate) fn new() -> Self {
+        Self(16_384)
+    }
+
+    pub(crate) fn admit(&mut self, name: &NameDecision) -> Result<(), ScanError> {
+        self.0 = self
+            .0
+            .checked_sub(name.candidates().len())
+            .ok_or(ScanError::CandidateLimit)?;
+        if name.candidates().contains(&CommodityId(0)) {
+            return Err(ScanError::InvalidCommodity);
+        }
+        Ok(())
+    }
+}
+
 /// One shop reading with global name decisions in original candidate order.
 #[derive(Debug)]
 pub struct Scan<'a> {
@@ -33,6 +52,7 @@ pub struct Scan<'a> {
     shop: &'a ShopReading,
     names: &'a [NameDecision],
     sources: Vec<(FieldSource, &'a NameDecision)>,
+    selected: Option<&'a BTreeMap<usize, NameDecision>>,
 }
 
 impl<'a> Scan<'a> {
@@ -45,20 +65,12 @@ impl<'a> Scan<'a> {
         shop: &'a ShopReading,
         names: &'a [NameDecision],
     ) -> Result<Self, ScanError> {
-        const MAX_CANDIDATES: usize = 16_384;
         if names.len() != shop.cards.len() {
             return Err(ScanError::CardCount);
         }
-        names.iter().try_fold(MAX_CANDIDATES, |remaining, name| {
-            remaining
-                .checked_sub(name.candidates().len())
-                .ok_or(ScanError::CandidateLimit)
-        })?;
-        if names
-            .iter()
-            .any(|name| name.candidates().contains(&CommodityId(0)))
-        {
-            return Err(ScanError::InvalidCommodity);
+        let mut budget = CandidateBudget::new();
+        for name in names {
+            budget.admit(name)?;
         }
         let sources = shop
             .uncontested_positions()
@@ -72,7 +84,36 @@ impl<'a> Scan<'a> {
             shop,
             names,
             sources,
+            selected: None,
         })
+    }
+
+    pub(crate) fn with_selection(
+        mut self,
+        included: &BTreeSet<usize>,
+        selected: &'a BTreeMap<usize, NameDecision>,
+    ) -> Self {
+        self.sources
+            .retain(|(source, _)| included.contains(&source.card_index()));
+        self.selected = Some(selected);
+        self
+    }
+
+    fn name(
+        &self,
+        index: usize,
+        original: &'a NameDecision,
+        coverage: &SectionCoverage,
+    ) -> &'a NameDecision {
+        if let Some(selected) = self.selected.and_then(|choices| choices.get(&index))
+            && coverage
+                .assignment(self.page.capture(), index)
+                .and_then(SectionAssignment::row_section)
+                .is_some()
+        {
+            return selected;
+        }
+        original
     }
 }
 
@@ -96,11 +137,7 @@ impl CommodityRow<'_> {
         let NameDecision::Unique(id) = self.name else {
             return Err(StitchError::UnresolvedCommodity);
         };
-        if self
-            .sources
-            .array_windows()
-            .any(|[a, b]| a.capture() == b.capture())
-        {
+        if self.has_repeated_capture() {
             return Err(StitchError::DuplicateCapture);
         }
         let fields = self
@@ -112,6 +149,14 @@ impl CommodityRow<'_> {
             })
             .collect();
         stitch_field(fields, threshold)
+    }
+
+    /// Indicates whether more than one complete card came from one capture.
+    #[must_use]
+    pub fn has_repeated_capture(&self) -> bool {
+        self.sources
+            .array_windows()
+            .any(|[a, b]| a.capture() == b.capture())
     }
 
     /// Returns the original global resolution.
@@ -150,13 +195,19 @@ impl<'a> StitchedScan<'a> {
     /// Returns whether any clipped card has no usable name line.
     #[must_use]
     pub const fn has_clipped_name(&self) -> bool {
-        self.evidence.clipped_name
+        self.evidence.uncertainty.clipped
+    }
+
+    /// Returns independent limitations on the group’s name evidence.
+    #[must_use]
+    pub const fn name_uncertainty(&self) -> NameUncertainty {
+        self.evidence.uncertainty
     }
 
     /// Includes exclusions and readable partial names, conservatively retaining unbounded candidates.
     #[must_use]
     pub fn may_contain(&self, id: CommodityId) -> bool {
-        self.evidence.unbounded || self.evidence.candidates.contains(&id)
+        self.evidence.uncertainty.unbounded || self.evidence.candidates.contains(&id)
     }
 
     /// Lists resolved goods seen only on clipped cards with a legible name.
@@ -194,6 +245,28 @@ impl StitchingService {
     /// # Errors
     /// Refuses empty groups and repeated capture identities.
     pub fn stitch<'a>(&self, scans: &[Scan<'a>]) -> Result<StitchedScan<'a>, ScrollError> {
+        self.group(scans, |assignment| {
+            !matches!(assignment, Some(SectionAssignment::Excluded(_)))
+        })
+    }
+
+    /// Groups only complete cards under local or demonstrably continuing headings.
+    ///
+    /// # Errors
+    /// Refuses empty groups and repeated capture identities.
+    pub fn stitch_preview<'a>(&self, scans: &[Scan<'a>]) -> Result<StitchedScan<'a>, ScrollError> {
+        self.group(scans, |assignment| {
+            assignment
+                .and_then(SectionAssignment::row_section)
+                .is_some()
+        })
+    }
+
+    fn group<'a>(
+        &self,
+        scans: &[Scan<'a>],
+        include: impl Fn(Option<SectionAssignment>) -> bool,
+    ) -> Result<StitchedScan<'a>, ScrollError> {
         let mut ordered: Vec<_> = scans.iter().collect();
         sort_pages(&mut ordered, |scan| scan.page)?;
         let pages: Vec<_> = ordered.iter().map(|scan| (scan.page, scan.shop)).collect();
@@ -202,9 +275,9 @@ impl StitchingService {
         let mut rows = RowBuilder::default();
         let mut agreed_side = Some(self.side);
         for scan in ordered {
-            evidence.record(scan);
+            evidence.record(scan, &coverage);
             if !coverage.side_conflict(scan.page.capture()) {
-                rows.add(scan, &coverage);
+                rows.add(scan, &coverage, &include);
             } else {
                 agreed_side = None;
             }
@@ -218,28 +291,42 @@ impl StitchingService {
     }
 }
 
+/// Independent reasons to review the names in a group.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct NameUncertainty {
+    /// A partial card has no usable name line.
+    pub clipped: bool,
+    /// A legible name requires a choice among bounded candidates.
+    pub ambiguous: bool,
+    /// A legible name could identify any commodity.
+    pub unbounded: bool,
+}
+
 #[derive(Default, Debug)]
 struct NameObservations {
     candidates: BTreeSet<CommodityId>,
-    clipped_name: bool,
-    unbounded: bool,
+    uncertainty: NameUncertainty,
     partial_only: BTreeSet<CommodityId>,
     complete: BTreeSet<CommodityId>,
 }
 
 impl NameObservations {
-    fn record(&mut self, scan: &Scan<'_>) {
-        for (layout, name) in scan.shop.cards.iter().zip(scan.names) {
+    fn record(&mut self, scan: &Scan<'_>, coverage: &SectionCoverage) {
+        let cards = scan.shop.cards.iter().zip(scan.names).enumerate();
+        for (index, (layout, original)) in cards {
             if matches!(
                 layout,
                 CardLayout::PartialCard {
                     name_for_gap: false
                 }
             ) {
-                self.clipped_name = true;
+                self.uncertainty.clipped = true;
                 continue;
             }
-            self.unbounded |= name.candidates().is_empty();
+            let name = scan.name(index, original, coverage);
+            self.uncertainty.ambiguous |=
+                matches!(name, NameDecision::Ambiguous(ids) if !ids.is_empty());
+            self.uncertainty.unbounded |= name.candidates().is_empty();
             self.candidates.extend(name.candidates().iter().copied());
             if let NameDecision::Unique(id) = name {
                 if *layout == CardLayout::Complete {
@@ -260,14 +347,17 @@ struct RowBuilder<'a> {
 }
 
 impl<'a> RowBuilder<'a> {
-    fn add(&mut self, scan: &Scan<'a>, coverage: &SectionCoverage) {
-        for &(source, name) in &scan.sources {
-            if matches!(
-                coverage.assignment(source.capture(), source.card_index()),
-                Some(SectionAssignment::Excluded(_))
-            ) {
+    fn add(
+        &mut self,
+        scan: &Scan<'a>,
+        coverage: &SectionCoverage,
+        include: impl Fn(Option<SectionAssignment>) -> bool,
+    ) {
+        for &(source, original) in &scan.sources {
+            if !include(coverage.assignment(source.capture(), source.card_index())) {
                 continue;
             }
+            let name = scan.name(source.card_index(), original, coverage);
             if let NameDecision::Unique(id) = name {
                 let index = *self.by_good.entry(*id).or_insert(self.rows.len());
                 if let Some(row) = self.rows.get_mut(index) {

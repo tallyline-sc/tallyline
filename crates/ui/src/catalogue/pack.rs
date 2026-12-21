@@ -132,11 +132,87 @@ impl Message {
     pub(super) fn dynamic(self) -> bool {
         matches!(
             self,
-            Self::ManualInvalidPrice
+            Self::FeedbackRestoreRequired
+                | Self::FeedbackNewerDatabaseWithBackup
+                | Self::HomeDraft
+                | Self::HomeOcrOpen
+                | Self::HomeOcrOrderPosition
+                | Self::HomeOcrOrderSource
+                | Self::HomeOcrSplitPosition
+                | Self::HomeOcrSplitCount
+                | Self::HomeOcrSplitLast
+                | Self::HomeOcrSplitFirst
+                | Self::HomeOcrSplitDone
+                | Self::HomeOcrCombineUse
+                | Self::HomeOcrCombineUnique
+                | Self::HomeOcrCombineSelected
+                | Self::HomeOcrCombineSummary
+                | Self::HomeOcrCombineSave
+                | Self::HomeOcrCombineDone
+                | Self::HomeOcrMergeCandidate
+                | Self::HomeOcrMergeAsk
+                | Self::HomeOcrMergePages
+                | Self::HomeOcrMergeEarliest
+                | Self::HomeOcrMergePosition
+                | Self::HomeOcrMergeSizes
+                | Self::HomeOcrMergeMissing
+                | Self::HomeOcrClose
+                | Self::HomeOcrPage
+                | Self::HomeOcrFindingPage
+                | Self::HomeOcrSaved
+                | Self::HomeOcrObserved
+                | Self::HomeOcrEarlier
+                | Self::HomeOcrAgeUntil
+                | Self::HomeOcrTarget
+                | Self::HomeOcrVersionSaved
+                | Self::HomeOcrVersionProvisional
+                | Self::HomeOcrVersionChanged
+                | Self::HomeOcrVersionUse
+                | Self::HomeOcrVersionSelected
+                | Self::HomeOcrVersionObsolete
+                | Self::HomeOcrVersionResolved
+                | Self::HomeOcrCompared
+                | Self::HomeOcrCoverage
+                | Self::HomeOcrAssortment
+                | Self::HomeOcrEmptySide
+                | Self::HomeOcrSideFinding
+                | Self::HomeOcrCommodity
+                | Self::HomeOcrSizesOmitted
+                | Self::HomeOcrSizeLimit
+                | Self::HomeOcrUsePrice
+                | Self::HomeOcrUseStock
+                | Self::HomeOcrUseSizes
+                | Self::HomeOcrOmitSizes
+                | Self::HomeOcrSelectedSizes
+                | Self::HomeOcrPriceSource
+                | Self::HomeOcrStockSource
+                | Self::HomeOcrEditPrice
+                | Self::HomeOcrEditStock
+                | Self::HomeOcrNewPrice
+                | Self::HomeOcrNewStock
+                | Self::HomeOcrSourceFailed
+                | Self::HomeOcrArea
+                | Self::HomeOcrSource
+                | Self::HomeOcrRow
+                | Self::HomeOcrSourcePosition
+                | Self::HomeOcrCardPosition
+                | Self::HomeOcrOriginalId
+                | Self::HomeOcrSelectedId
+                | Self::HomeOcrShowSource
+                | Self::HomeOcrHideSource
+                | Self::HomeOcrRetrySource
+                | Self::ManualResume
+                | Self::ManualInvalidPrice
                 | Self::ManualInvalidStock
                 | Self::ManualInvalidStatus
                 | Self::ManualStatusUnavailable
+                | Self::ManualSizesOmitted
+                | Self::ManualSizesReference
                 | Self::ManualTakeoverCommodity
+                | Self::MenuPanelSummary
+                | Self::MenuPanelOpen
+                | Self::MenuPanelPending
+                | Self::MenuPanelUnassigned
                 | Self::MenuConnectionLevels
                 | Self::MenuConnectionRejected
                 | Self::MenuConnectionInvalid
@@ -144,7 +220,34 @@ impl Message {
                 | Self::MenuConnectionTooLarge
                 | Self::MenuConnectionInterrupted
                 | Self::MenuConnectionRedirect
+                | Self::ReviewChoiceAction
+                | Self::ReviewWorkingDeviations
+                | Self::ReviewWorkingPrice
+                | Self::ReviewWorkingStock
+                | Self::ReviewCardPosition
+                | Self::ReviewCardPrice
+                | Self::ReviewCardStock
+                | Self::HomeOcrEditStatus
+                | Self::HomeOcrHideStatus
+                | Self::HomeOcrClearStatus
+                | Self::ReviewCardStatus
+                | Self::ReviewCardStatusIssue
+                | Self::ReviewStatusSaveFailed
+                | Self::ReviewCardPriceIssue
+                | Self::ReviewCardStockIssue
+                | Self::ReviewGroupBefore
+                | Self::ReviewGroupAfter
+                | Self::ReviewGroupBetween
+                | Self::ReviewGroupPartial
+                | Self::ReviewGroupRepeated
+                | Self::ReviewGroupEntered
+                | Self::ReviewGroupUnobserved
+                | Self::ReviewGroupOpposite
+                | Self::ReviewGroupUnexpected
+                | Self::ReviewGroupUnverified
                 | Self::ReviewNewPrice
+                | Self::ReviewSaveFailed
+                | Self::ReviewStockSaveFailed
                 | Self::ReviewNewStatus
                 | Self::ReviewNewStock
                 | Self::ReleaseBlockedRow
@@ -182,8 +285,86 @@ impl Message {
                 | Self::QueueCopiedRow
                 | Self::QueueCopyPartial
                 | Self::ReviewElapsed
+                | Self::QueueCaptureScanSummary
+                | Self::QueueCaptureCount
+                | Self::QueueShopRow
+                | Self::QueueShopCommodity
+                | Self::QueueShopCandidate
+                | Self::QueueShopPrice
+                | Self::QueueShopQuantity
+                | Self::QueueShopSizes
+                | Self::QueueShopRegion
+                | Self::QueueShopKept
+                | Self::QueueShopSource
+                | Self::QueueShopUnpaired
+                | Self::QueueShopContinued
+                | Self::QueueShopBefore
+                | Self::QueueShopAfter
+                | Self::QueueShopBetween
+                | Self::QueueGroupImage
+                | Self::QueueSaveReport
+                | Self::QueueJoinCompare
+                | Self::QueueJoinValue
+                | Self::QueueJoinSummary
+                | Self::QueueJoinSave
+                | Self::QueueJoinDone
+                | Self::QueueCaptureTitle
+                | Self::QueueCapturePending
+                | Self::HomeImports
+                | Self::QueueCaptureChoiceSaving
+                | Self::QueueCaptureChoiceUndelivered
+                | Self::QueueCaptureChoiceUncertain
+                | Self::QueueTimeExpired
+                | Self::QueueTimeSaving
+                | Self::QueueTimeUndelivered
+                | Self::QueueTimeUncertain
+                | Self::QueueCapturePosition
+                | Self::QueueCaptureConflict
+                | Self::QueueCaptureChoose
+                | Self::QueueCaptureReady
+                | Self::QueueCaptureCertain
+                | Self::QueueCaptureProvisional
+                | Self::QueueCaptureUncertain
+                | Self::QueueCapturePatch
+                | Self::QueueToneAnnouncement
+                | Self::QueueToneFolder
+                | Self::QueueToneHideFolder
+                | Self::SettingsFolderChannel
+                | Self::SettingsFolderDestination
+                | Self::SettingsFolderTarget
+                | Self::SettingsFolderCounts
+                | Self::SettingsFolderBound
+                | Self::SettingsFolderOldest
+                | Self::SettingsFolderUncertain
+                | Self::SettingsFolderIssues
+                | Self::SettingsFolderStatus
+                | Self::SettingsFolderCheck
+                | Self::QueueRetryObserved
+                | Self::QueueRetryAction
+                | Self::QueueRetryRunning
+                | Self::QueueRetryCancel
+                | Self::SettingsFolderImport
+                | Self::SettingsFolderCancel
+                | Self::SettingsFolderImporting
+                | Self::SettingsFolderCancelCheck
+                | Self::SettingsFolderShow
+                | Self::SettingsFolderHide
+                | Self::SettingsFolderLocation
+                | Self::SettingsFolderDeactivated
+                | Self::SettingsFolderActivated
+                | Self::SettingsFolderEditFilters
+                | Self::SettingsFolderFilters
+                | Self::SettingsFolderApplyFilters
+                | Self::SettingsFolderCancelFilters
+                | Self::SettingsFolderAppliedFilters
+                | Self::SettingsFolderEditChannel
+                | Self::SettingsFolderEntry
+                | Self::SettingsFolderEnable
+                | Self::SettingsFolderDisable
+                | Self::SettingsFolderRemove
                 | Self::SettingsInvalidValue
                 | Self::SettingsInvalidNumber
+                | Self::SettingsVersionSaved
         )
     }
 

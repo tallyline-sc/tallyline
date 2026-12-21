@@ -223,7 +223,7 @@ fn r_sub_2_r_sub_13_r_nf_11__manual_release_commits_report_job_and_outbox_atomic
         database
             .pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        19
+        28
     );
     drop(database);
     drop(reopened);

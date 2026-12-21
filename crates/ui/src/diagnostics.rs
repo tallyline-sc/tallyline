@@ -110,6 +110,14 @@ pub(crate) fn show(ui: &mut egui::Ui, shell: &mut ShellState, catalogue: &Catalo
             status(ui, &message);
         }
     });
+    ui.separator();
+    if shell.ready() {
+        shell
+            .panel_check
+            .show(ui, catalogue, shell.ocr_save.pending());
+    } else {
+        shell.panel_check.unavailable(ui, catalogue);
+    }
 }
 
 fn preview(ui: &mut egui::Ui, shell: &mut ShellState, catalogue: &Catalogue) {
@@ -179,7 +187,7 @@ fn documents(ui: &mut egui::Ui, preview: &DiagnosticPreview) {
     }
 }
 
-fn status(ui: &mut egui::Ui, message: &str) -> egui::Rect {
+pub(crate) fn status(ui: &mut egui::Ui, message: &str) -> egui::Rect {
     let response = ui.label(message);
     ui.ctx()
         .accesskit_node_builder(response.id, |node| node.set_live(Live::Polite));

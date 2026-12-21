@@ -57,3 +57,6 @@ gallery-compact = Compact
 
 # Gallery. Radio button for the larger spacing preset.
 gallery-comfortable = Comfortable
+
+# Gallery. Two supplied pages compared with the local catalogue.
+gallery-group = Compare screenshots

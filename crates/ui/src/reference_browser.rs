@@ -3,6 +3,7 @@
 
 //! User-owned browsing choices and passive reference snapshots.
 
+use std::sync::Arc;
 use tallyline_game::api::model::GameEnvironment;
 use tallyline_reference_data::api::model::{ReferenceSnapshot, UexEnvironment};
 use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp};
@@ -36,8 +37,8 @@ pub struct ReferenceBrowser {
     commodity_query: String,
     selected_terminal: Option<TerminalId>,
     selected_commodity: Option<CommodityId>,
-    live: Option<ReferenceSnapshot>,
-    ptu: Option<ReferenceSnapshot>,
+    live: Option<Arc<ReferenceSnapshot>>,
+    ptu: Option<Arc<ReferenceSnapshot>>,
     observed_at: Option<Timestamp>,
     refreshing: bool,
     diagnostic: Option<ReferenceDiagnostic>,
@@ -130,11 +131,22 @@ impl ReferenceBrowser {
 
     /// Returns the snapshot for the explicitly mapped environment.
     #[must_use]
-    pub const fn snapshot(&self, environment: UexEnvironment) -> Option<&ReferenceSnapshot> {
+    pub fn snapshot(&self, environment: UexEnvironment) -> Option<&ReferenceSnapshot> {
+        self.shared_snapshot(environment).map(AsRef::as_ref)
+    }
+
+    pub(crate) fn shared_snapshot(
+        &self,
+        environment: UexEnvironment,
+    ) -> Option<&Arc<ReferenceSnapshot>> {
         match environment {
             UexEnvironment::Live => self.live.as_ref(),
             UexEnvironment::Ptu => self.ptu.as_ref(),
         }
+    }
+
+    pub(crate) const fn observed_at(&self) -> Option<Timestamp> {
+        self.observed_at
     }
 
     /// Returns elapsed seconds since an endpoint fetch, absent for unknown or reversed time.
@@ -171,8 +183,8 @@ impl ReferenceBrowser {
         ptu: ReferenceSnapshot,
         observed_at: Timestamp,
     ) {
-        self.live = Some(live);
-        self.ptu = Some(ptu);
+        self.live = Some(Arc::new(live));
+        self.ptu = Some(Arc::new(ptu));
         self.observed_at = Some(observed_at);
         self.refreshing = false;
     }

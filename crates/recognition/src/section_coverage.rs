@@ -206,11 +206,12 @@ impl SectionCoverage {
 }
 
 fn open_after(shop: &ShopReading, incoming: SectionAssignment) -> SectionAssignment {
+    if shop.contested_bottom {
+        return SectionAssignment::Unknown;
+    }
     match shop.headers().last() {
         None => incoming,
-        Some(last) if shop.contested_bottom || last.expansion != Expansion::Expanded => {
-            SectionAssignment::Unknown
-        }
+        Some(last) if last.expansion != Expansion::Expanded => SectionAssignment::Unknown,
         Some(last) if last.supported() => SectionAssignment::Inherited(last.section),
         Some(last) => SectionAssignment::Excluded(last.section),
     }

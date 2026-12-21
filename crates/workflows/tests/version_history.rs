@@ -8,6 +8,9 @@
     reason = "Requirement tags use a double underscore separator."
 )]
 
+#[path = "version_history/capture_queue.rs"]
+mod capture_queue;
+
 use std::error::Error;
 use tallyline_adapter_storage::api::SqliteReferenceCache;
 use tallyline_game::api::GameVersionHistory;
@@ -347,4 +350,68 @@ fn r_cap_3b_q_ocr__game_versions_preserve_nonblank_uex_labels_verbatim() {
         GameVersion::new(raw).expect("published label").as_str(),
         raw
     );
+}
+
+#[test]
+fn an_offline_restart_restores_observations_without_extending_them_from_the_cache()
+-> Result<(), Box<dyn Error>> {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR"))?;
+    let path = dir.path().join("offline.sqlite");
+    for (millis, live, ptu) in [
+        (100, "4.9", Some("test")),
+        (200, "4.9", Some("test")),
+        (300, "4.9", None),
+        (400, "4.10", None),
+        (410, "4.10", None),
+    ] {
+        let cache = SqliteReferenceCache::open(&path)?;
+        let mut application =
+            ReferenceApplication::load(cache, FetchClock(Timestamp::from_millis(millis)))?;
+        application.refreshed(EndpointData::GameVersions(GameVersions {
+            live: live.to_owned(),
+            ptu: ptu.map(str::to_owned),
+        }))?;
+    }
+    let mut offline = ReferenceApplication::load(
+        SqliteReferenceCache::open(&path)?,
+        FetchClock(Timestamp::from_millis(600)),
+    )?;
+    offline.refresh_failed(Endpoint::GameVersions);
+    let mut history = GameVersionHistory::default();
+    SqliteReferenceCache::open(&path)?.restore_version_observations(|event| {
+        api::observe_game_versions(&mut history, &event)
+            .map_err(|_| std::io::Error::other("invalid run"))
+    })?;
+    let old = GameVersion::new("4.9").unwrap();
+    let next = GameVersion::new("4.10").unwrap();
+    let live = UexEnvironment::Live;
+    let ptu = UexEnvironment::Ptu;
+    assert_eq!(
+        history.at_capture(live, at(250)),
+        Some(VersionAtCapture::Certain(old))
+    );
+    assert_eq!(
+        history.at_capture(live, at(350)),
+        Some(VersionAtCapture::Uncertain {
+            version: old,
+            alternative: Some(next)
+        })
+    );
+    assert_eq!(
+        history.at_capture(live, at(405)),
+        Some(VersionAtCapture::Certain(next))
+    );
+    assert_eq!(
+        history.at_capture(live, at(500)),
+        Some(VersionAtCapture::Provisional(next))
+    );
+    assert_eq!(
+        history.at_capture(ptu, at(150)),
+        Some(VersionAtCapture::Certain(GameVersion::new("test").unwrap()))
+    );
+    assert_eq!(
+        history.at_capture(ptu, at(350)),
+        Some(VersionAtCapture::Unknown)
+    );
+    Ok(())
 }

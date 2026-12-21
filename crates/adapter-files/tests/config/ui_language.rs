@@ -35,7 +35,7 @@ fn r_l10n_1_r_nf_5__language_commands_round_trip_independently_of_game_settings(
             .expect("language save");
         let document: Value =
             serde_json::from_slice(&fs::read(&path).expect("settings file")).expect("valid JSON");
-        assert_eq!(document["schema_version"], 7);
+        assert_eq!(document["schema_version"], 9);
         assert_eq!(document["app"]["ui_language"], tag);
         assert_eq!(document["game"]["channel_directory"], "synthetic-channel");
         store = ConfigFile::new(path.clone());

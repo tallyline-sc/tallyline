@@ -4,20 +4,22 @@
 //! Reference freshness through the drawn global status.
 
 use egui_kittest::kittest::Queryable;
-use tallyline_reference_data::api::model::{CachedReference, EndpointData, UexEnvironment};
+use tallyline_reference_data::api::model::{
+    CachedReference, Endpoint, EndpointData, UexEnvironment,
+};
 use tallyline_reference_data::api::{ReferenceApplication, ReferenceDataCache};
 use tallyline_shared_kernel::api::Clock;
 use tallyline_shared_kernel::api::model::Timestamp;
 use tallyline_ui::api::model::BackgroundEvent;
 
-struct Cache(EndpointData);
+struct Cache(Vec<EndpointData>);
 impl ReferenceDataCache for Cache {
     type Error = &'static str;
     fn load(&mut self) -> Result<Vec<CachedReference>, Self::Error> {
-        Ok(vec![CachedReference::new(
-            Timestamp::from_seconds(60),
-            self.0.clone(),
-        )])
+        Ok(std::mem::take(&mut self.0)
+            .into_iter()
+            .map(|data| CachedReference::new(Timestamp::from_seconds(60), data))
+            .collect())
     }
     fn replace(&mut self, _: &CachedReference) -> Result<(), Self::Error> {
         Ok(())
@@ -32,8 +34,11 @@ impl Clock for FixedClock {
 
 #[test]
 fn reference_age_is_visible_without_expanding_details_and_clock_mismatch_is_explicit() {
-    let app = ReferenceApplication::load(Cache(EndpointData::Commodities(Vec::new())), FixedClock)
-        .unwrap();
+    let app = ReferenceApplication::load(
+        Cache(vec![EndpointData::Commodities(Vec::new())]),
+        FixedClock,
+    )
+    .unwrap();
     let mut harness = super::shell(egui::vec2(800.0, 640.0)).unwrap();
     harness
         .state_mut()
@@ -71,8 +76,26 @@ fn reference_age_is_visible_without_expanding_details_and_clock_mismatch_is_expl
 }
 
 pub(super) fn reference_event() -> Result<BackgroundEvent, String> {
-    let app = ReferenceApplication::load(Cache(EndpointData::Commodities(Vec::new())), FixedClock)
+    cached_event(EndpointData::Commodities(Vec::new()))
+}
+
+pub(super) fn cached_event(data: EndpointData) -> Result<BackgroundEvent, String> {
+    cached_references(vec![data])
+}
+
+pub(super) fn cached_references(data: Vec<EndpointData>) -> Result<BackgroundEvent, String> {
+    reference_update(data, None)
+}
+
+pub(super) fn reference_update(
+    data: Vec<EndpointData>,
+    failed: Option<Endpoint>,
+) -> Result<BackgroundEvent, String> {
+    let mut app = ReferenceApplication::load(Cache(data), FixedClock)
         .map_err(|error| format!("{error:?}"))?;
+    if let Some(endpoint) = failed {
+        app.refresh_failed(endpoint);
+    }
     Ok(BackgroundEvent::ReferenceUpdated {
         live: app.snapshot(UexEnvironment::Live),
         ptu: app.snapshot(UexEnvironment::Ptu),
@@ -102,7 +125,7 @@ pub(super) fn staff_event(live: &str, ptu: &str) -> Result<BackgroundEvent, Stri
             },
             Some(text),
         );
-        let cache = Cache(EndpointData::Parameters(parameters));
+        let cache = Cache(vec![EndpointData::Parameters(parameters)]);
         ReferenceApplication::load(cache, FixedClock)
             .map(|app| app.snapshot(environment))
             .map_err(|error| format!("{error:?}"))

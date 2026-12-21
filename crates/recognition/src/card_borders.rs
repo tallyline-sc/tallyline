@@ -4,7 +4,7 @@
 //! Border evidence from a single rectified shop panel.
 
 use crate::card_layout::{self, CaptureLayout, CardBorder, CardGeometry, ListViewport};
-use crate::frame_edge;
+use crate::frame_edge::{self, Edge};
 use crate::layout_refusal::LayoutRefusal;
 use crate::panel_geometry::{PreparedPanel, PreparedPanels};
 use crate::panel_tone::Histogram;
@@ -25,13 +25,22 @@ pub fn measure_card_borders(
     proposals: &[CardGeometry<'_>],
     radius_per_mille: u16,
 ) -> Result<CaptureLayout, LayoutRefusal> {
-    let shop = panels.shop();
+    let measured = measure_outlines(panels.shop(), viewport, proposals, radius_per_mille)?;
+    card_layout::assess_layout(panels, viewport, &measured)
+}
+
+pub(crate) fn measure_outlines<'a>(
+    shop: &PreparedPanel,
+    viewport: ListViewport,
+    proposals: &[CardGeometry<'a>],
+    radius_per_mille: u16,
+) -> Result<Vec<CardGeometry<'a>>, LayoutRefusal> {
     viewport.validate(shop.raster().height(), proposals.len())?;
     if !(1..=MAX_RADIUS_PER_MILLE).contains(&radius_per_mille) {
         return Err(LayoutRefusal::Card);
     }
     if proposals.is_empty() {
-        return card_layout::assess_layout(panels, viewport, proposals);
+        return Ok(Vec::new());
     }
     let search = BorderSearch::new(shop, viewport, proposals.len(), radius_per_mille)?;
     let mut measured = Vec::with_capacity(proposals.len());
@@ -50,11 +59,36 @@ pub fn measure_card_borders(
             price_digits: candidate.price_digits,
         });
     }
-    card_layout::assess_layout(panels, viewport, &measured)
+    Ok(measured)
 }
 
 fn intersects_band([a, b]: [f64; 2], [c, d]: [f64; 2], radius: f64) -> bool {
     !((a - c > radius && b - d > radius) || (c - a > radius && d - b > radius))
+}
+
+/// Two adjacent weak gradients can support a monotone flank, but cannot supply the peak.
+fn card_edge(first: u32, strip: &[u8], threshold: u8, span: f64) -> Option<Edge> {
+    let separation = threshold.div_ceil(2);
+    let joins = |a: u8, b: u8, c: u8| {
+        ((a < b && b < c) || (a > b && b > c))
+            && a.abs_diff(b) < separation
+            && b.abs_diff(c) < separation
+            && a.abs_diff(c) >= separation
+    };
+    let candidates =
+        (first..)
+            .zip(strip.array_windows().enumerate())
+            .filter_map(|(x, (index, &[a, b]))| {
+                let strength = a.abs_diff(b);
+                let supported = strength >= separation
+                    || index
+                        .checked_sub(1)
+                        .and_then(|i| strip.get(i))
+                        .is_some_and(|&prev| joins(prev, a, b))
+                    || strip.get(index + 2).is_some_and(|&next| joins(a, b, next));
+                supported.then_some((x, b > a, strength))
+            });
+    frame_edge::single_edge(candidates, threshold, span)
 }
 
 fn stretched(shop: &PreparedPanel) -> Result<Option<Vec<u8>>, LayoutRefusal> {
@@ -153,7 +187,7 @@ impl<'a> BorderSearch<'a> {
             return None;
         }
         let points = strips.iter().filter_map(|(x, first, strip)| {
-            let edge = frame_edge::unique_edge(*first, strip, threshold, 2. * residual)?;
+            let edge = card_edge(*first, strip, threshold, 2. * residual)?;
             edge.stroke.map(|_| (*x, edge.centre))
         });
         let line = frame_edge::fit_line(points, 0., width, probes, residual)?;
@@ -201,7 +235,7 @@ impl<'a> BorderSearch<'a> {
             let Some(first) = self.strip(column, centre, self.support_radius, &mut samples) else {
                 return false;
             };
-            let stroke = frame_edge::unique_edge(first, &samples, threshold, residual * 2.)
+            let stroke = card_edge(first, &samples, threshold, residual * 2.)
                 .filter(|edge| (edge.centre - centre).abs() <= residual + 0.5)
                 .and_then(|edge| edge.stroke);
             if let Some(current) = stroke {

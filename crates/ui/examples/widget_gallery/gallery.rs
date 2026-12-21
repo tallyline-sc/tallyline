@@ -3,10 +3,14 @@
 
 //! Native gallery presentation with session-only preferences and synthetic examples.
 
+#[path = "group.rs"]
+mod group;
 #[path = "price.rs"]
 mod price;
 #[path = "../../tests/resources/gallery_queue.rs"]
 mod queue;
+#[path = "../../../workflows/tests/cargo_review/terminal.rs"]
+pub(super) mod terminal;
 
 use price::PriceExample;
 use tallyline_egui::{Density, Motion, Theme};
@@ -15,6 +19,7 @@ use tallyline_ui::api::{self, Catalogue};
 
 enum Example {
     Price(Box<PriceExample>),
+    Group(api::GroupReviewPanel),
     Queue(Box<SubmissionQueue>),
     Preview(Box<QueueCommand>),
     Unavailable,
@@ -25,6 +30,7 @@ impl Example {
         let queue = match scene {
             GalleryScene::Major => return Ok(Self::Price(Box::new(PriceExample::major()?))),
             GalleryScene::Stale => return Ok(Self::Price(Box::new(PriceExample::stale()?))),
+            GalleryScene::Group => return Ok(Self::Group(group::example()?)),
             GalleryScene::Recovery => queue::recovery()?,
             GalleryScene::Partial => queue::partial()?,
             GalleryScene::Withdrawal => queue::withdrawal()?,
@@ -48,6 +54,7 @@ impl Example {
                     ui.ctx().request_repaint();
                 }
             }
+            Self::Group(group) => api::show_group_review(ui, catalogue, group),
             Self::Queue(queue) => {
                 if let Some(command) = api::show_submission_queue(ui, queue, catalogue, theme) {
                     *self = Self::Preview(Box::new(command));

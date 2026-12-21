@@ -23,6 +23,8 @@ pub enum GalleryScene {
     Partial,
     /// A verified editable row ready for withdrawal.
     Withdrawal,
+    /// Two supplied pages with separate coverage and catalogue findings.
+    Group,
 }
 
 impl GalleryScene {
@@ -79,6 +81,7 @@ pub fn show_gallery_controls(
             (GalleryScene::Recovery, Message::GalleryRecovery),
             (GalleryScene::Partial, Message::GalleryPartial),
             (GalleryScene::Withdrawal, Message::GalleryWithdrawal),
+            (GalleryScene::Group, Message::GalleryGroup),
         ] {
             let choice = ui.radio_value(&mut options.scene, scene, catalogue.label(label));
             crate::control_focus::reveal(ui, &choice);

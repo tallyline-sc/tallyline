@@ -48,6 +48,38 @@ fn commands_cannot_reconstitute_through_aliases_function_values_or_macros() {
     }
 }
 #[test]
+fn capture_reconstruction_is_declared_by_its_owners_and_called_only_by_storage() {
+    for (owner, model) in [
+        ("crates/capture/src/capture_time.rs", "CaptureTime"),
+        (
+            "crates/capture/src/folder_environment.rs",
+            "ImportedCapture",
+        ),
+    ] {
+        let definition = "pub fn reconstitute(stored: Stored) -> Option<Self> { build(stored) }";
+        let call = format!("{model}::reconstitute(stored);");
+        let files = [
+            source(owner, definition),
+            source("crates/adapter-storage/src/capture.rs", &call),
+        ];
+        assert!(reconstitution::violations(&files).is_empty(), "{model}");
+        for path in [
+            owner,
+            "crates/capture/src/api/model.rs",
+            "crates/ui/src/state.rs",
+        ] {
+            assert_eq!(
+                reconstitution::violations(&[source(path, &call)]).len(),
+                1,
+                "{path}"
+            );
+        }
+        let misplaced = source("crates/capture/src/api/model.rs", definition);
+        assert_eq!(reconstitution::violations(&[misplaced]).len(), 1);
+    }
+}
+
+#[test]
 fn owning_definitions_do_not_allow_command_calls_in_the_same_file() {
     for path in [
         "crates/reporting/src/report.rs",

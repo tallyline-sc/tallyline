@@ -201,27 +201,21 @@ fn run<R: ReportRepository, C: Clock>(
             Err(RecvTimeoutError::Disconnected) => break,
         };
         let command = match command {
+            ManualCommand::Inspect(request) => {
+                let event = crate::manual_attachments::inspect(request);
+                deliver(&outgoing, event, &wake, stop)?;
+                continue;
+            }
             ManualCommand::Attachment(command) => {
                 let id = command.id;
                 let expected = command.expected;
-                let result = crate::manual_attachments::execute(&mut application, command, storage);
-                match result {
-                    Ok(events) => {
-                        for event in events {
-                            deliver(&outgoing, event, &wake, stop)?;
-                        }
-                    }
-                    Err(failure) => deliver(
-                        &outgoing,
-                        BackgroundEvent::AttachmentFailed {
-                            id,
-                            expected,
-                            failure,
-                        },
-                        &wake,
-                        stop,
-                    )?,
-                }
+                let event = crate::manual_attachments::execute(&mut application, command, storage)
+                    .unwrap_or_else(|failure| BackgroundEvent::AttachmentFailed {
+                        id,
+                        expected,
+                        failure,
+                    });
+                deliver(&outgoing, event, &wake, stop)?;
                 continue;
             }
             command @ (ManualCommand::Create { .. }
@@ -250,11 +244,11 @@ fn run<R: ReportRepository, C: Clock>(
                             expected: *expected,
                             result: Err(tallyline_reporting::api::RepositoryError::Unavailable),
                         },
-                        ManualCommand::Create { .. } | ManualCommand::Attachment(_) => {
-                            BackgroundEvent::ReportFailed(
-                                tallyline_reporting::api::RepositoryError::Unavailable,
-                            )
-                        }
+                        ManualCommand::Create { .. }
+                        | ManualCommand::Inspect(_)
+                        | ManualCommand::Attachment(_) => BackgroundEvent::ReportFailed(
+                            tallyline_reporting::api::RepositoryError::Unavailable,
+                        ),
                     },
                     &wake,
                     stop,
@@ -301,7 +295,8 @@ fn run<R: ReportRepository, C: Clock>(
             continue;
         }
         let result = match command {
-            ManualCommand::Attachment(_)
+            ManualCommand::Inspect(_)
+            | ManualCommand::Attachment(_)
             | ManualCommand::Review(_)
             | ManualCommand::Edit { .. } => {
                 return Err(io::Error::other(

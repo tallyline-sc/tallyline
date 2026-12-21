@@ -8,7 +8,10 @@
     reason = "Requirement tags use a double underscore separator."
 )]
 
-use std::path::PathBuf;
+#[path = "support/directory.rs"]
+mod directory;
+
+use directory::{directory, remove_directory};
 use tallyline_adapter_files::api::{DiagnosticFileExport, DiagnosticLogFiles};
 use tallyline_workflows::api::{
     ConfirmedDiagnosticExport, DiagnosticExportApplication, DiagnosticInput, DiagnosticPrivacy,
@@ -187,35 +190,4 @@ fn r_nf_6__linked_application_logs_never_admit_game_log_content() {
         "PRIVATE GAME DATA\n"
     );
     remove_directory(directory).unwrap();
-}
-
-fn directory(label: &str) -> std::io::Result<PathBuf> {
-    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"));
-    for attempt in 0..100 {
-        let directory = root.join(format!(
-            "tallyline-support-export-{}-{label}-{attempt}",
-            std::process::id()
-        ));
-        match std::fs::create_dir(&directory) {
-            Ok(()) => return Ok(directory),
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(error) => return Err(error),
-        }
-    }
-    Err(std::io::Error::other(
-        "cannot reserve an exclusive export fixture",
-    ))
-}
-
-fn remove_directory(directory: PathBuf) -> std::io::Result<()> {
-    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).canonicalize()?;
-    let resolved = directory.canonicalize()?;
-    assert_eq!(resolved.parent(), Some(root.as_path()));
-    assert!(
-        resolved
-            .file_name()
-            .and_then(|value| value.to_str())
-            .is_some_and(|name| name.starts_with("tallyline-support-export-"))
-    );
-    std::fs::remove_dir_all(resolved)
 }

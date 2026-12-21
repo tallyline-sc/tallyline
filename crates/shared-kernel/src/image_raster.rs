@@ -32,6 +32,34 @@ impl ImageRaster {
         })
     }
 
+    /// Copies an exact source-pixel rectangle given as left, top, width and height.
+    ///
+    /// # Errors
+    /// Refuses empty, overflowing or out-of-bounds rectangles and failed allocations.
+    pub fn crop(&self, [left, top, width, height]: [u32; 4]) -> Result<Self, InvalidRaster> {
+        let right = left.checked_add(width).ok_or(InvalidRaster)?;
+        let bottom = top.checked_add(height).ok_or(InvalidRaster)?;
+        if width == 0 || height == 0 || right > self.width || bottom > self.height {
+            return Err(InvalidRaster);
+        }
+        let mut pixels = Vec::new();
+        pixels
+            .try_reserve_exact(width as usize * height as usize)
+            .map_err(|_| InvalidRaster)?;
+        for row in self
+            .argb
+            .chunks_exact(self.width as usize)
+            .skip(top as usize)
+            .take(height as usize)
+        {
+            pixels.extend_from_slice(
+                row.get(left as usize..right as usize)
+                    .ok_or(InvalidRaster)?,
+            );
+        }
+        Self::new(width, height, pixels)
+    }
+
     /// Returns the pixel width.
     #[must_use]
     pub const fn width(&self) -> u32 {

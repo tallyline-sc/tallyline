@@ -27,6 +27,22 @@ pub(crate) fn price_details(
     catalogue: &Catalogue,
     theme: Theme,
 ) {
+    price_comparison(
+        ui,
+        manual_review_text::terminal_source(review, assessment.row()),
+        assessment,
+        catalogue,
+        theme,
+    );
+}
+
+pub(crate) fn price_comparison<Id: Copy>(
+    ui: &mut Ui,
+    source: Message,
+    assessment: PriceAssessment<Id>,
+    catalogue: &Catalogue,
+    theme: Theme,
+) {
     let Some(reference) = assessment.reference() else {
         return no_reference(ui, catalogue.label(Message::ManualNoReference), theme);
     };
@@ -37,13 +53,10 @@ pub(crate) fn price_details(
             catalogue.label(Message::ReviewAverage),
             number_text::price(reference, catalogue)
         )));
-        if assessment.display_deviation() == Some(Deviation::NoReference) {
-            return no_reference(ui, catalogue.label(Message::ReviewNoTerminal), theme);
-        }
     } else {
         terminal_reference(
             ui,
-            manual_review_text::terminal_source(review, assessment.row()),
+            source,
             number_text::price(reference, catalogue),
             assessment.reference_age_millis(),
             assessment.reference_outdated(),
@@ -51,25 +64,35 @@ pub(crate) fn price_details(
             theme,
         );
     }
-    marking(ui, assessment.display_deviation(), catalogue, theme);
-    difference(
-        ui,
-        assessment.difference(),
-        catalogue.label(Message::ReviewPerScu),
-        catalogue,
-    );
+    if assessment.display_deviation() == Some(Deviation::NoReference) {
+        no_reference(ui, catalogue.label(Message::ReviewNoTerminal), theme);
+    } else {
+        marking(ui, assessment.display_deviation(), catalogue, theme);
+        difference(
+            ui,
+            assessment.difference(),
+            catalogue.label(Message::ReviewPerScu),
+            catalogue,
+        );
+    }
+    price_policy(ui, assessment.tolerance(), average, catalogue);
+}
+
+fn price_policy(
+    ui: &mut Ui,
+    tolerance: tallyline_reference_data::api::model::PriceTolerance,
+    average: bool,
+    catalogue: &Catalogue,
+) {
     ui.label(TypeStyle::NUMERALS.text(format!(
         "{}: {}",
         catalogue.label(Message::ReviewTolerance),
-        number_text::percentage(
-            &assessment.tolerance().percent().get().to_string(),
-            catalogue
-        )
+        number_text::percentage(&tolerance.percent().get().to_string(), catalogue)
     )));
     if average {
         ui.label(catalogue.label(Message::ReviewAverageBand));
     }
-    match assessment.tolerance().source() {
+    match tolerance.source() {
         PriceToleranceSource::Uex(_) => {
             ui.label(catalogue.label(Message::ReviewPolicyUex));
         }
@@ -90,12 +113,28 @@ pub(crate) fn stock_details(
     catalogue: &Catalogue,
     theme: Theme,
 ) {
+    stock_comparison(
+        ui,
+        manual_review_text::terminal_source(review, assessment.row()),
+        assessment,
+        catalogue,
+        theme,
+    );
+}
+
+pub(crate) fn stock_comparison<Id: Copy>(
+    ui: &mut Ui,
+    source: Message,
+    assessment: StockAssessment<Id>,
+    catalogue: &Catalogue,
+    theme: Theme,
+) {
     let Some(reference) = assessment.reference() else {
         return no_reference(ui, catalogue.label(Message::ManualNoReference), theme);
     };
     terminal_reference(
         ui,
-        manual_review_text::terminal_source(review, assessment.row()),
+        source,
         number_text::quantity(reference, catalogue),
         assessment.reference_age_millis(),
         assessment.reference_outdated(),
@@ -130,12 +169,28 @@ pub(crate) fn status_details(
     catalogue: &Catalogue,
     theme: Theme,
 ) {
+    status_comparison(
+        ui,
+        manual_review_text::terminal_source(review, assessment.row()),
+        assessment,
+        catalogue,
+        theme,
+    );
+}
+
+pub(crate) fn status_comparison<Id: Copy>(
+    ui: &mut Ui,
+    source: Message,
+    assessment: StatusAssessment<Id>,
+    catalogue: &Catalogue,
+    theme: Theme,
+) {
     let Some(reference) = assessment.reference() else {
         return no_reference(ui, catalogue.label(Message::ManualNoReference), theme);
     };
     terminal_reference(
         ui,
-        manual_review_text::terminal_source(review, assessment.row()),
+        source,
         reference,
         assessment.reference_age_millis(),
         assessment.reference_outdated(),
@@ -158,11 +213,15 @@ fn terminal_reference(
         source, value, millis, catalogue,
     )));
     if outdated {
-        ui.horizontal(|ui| {
-            let colour = state_icon(ui, Icon::OutdatedReference, theme, "reference-outdated-fg");
-            ui.colored_label(colour, catalogue.label(Message::ReviewOutdated));
-        });
+        outdated_reference(ui, catalogue, theme);
     }
+}
+
+pub(crate) fn outdated_reference(ui: &mut Ui, catalogue: &Catalogue, theme: Theme) {
+    ui.horizontal_top(|ui| {
+        let colour = state_icon(ui, Icon::OutdatedReference, theme, "reference-outdated-fg");
+        ui.colored_label(colour, catalogue.label(Message::ReviewOutdated));
+    });
 }
 
 fn difference(ui: &mut Ui, delta: Option<Delta>, unit: &str, catalogue: &Catalogue) {
@@ -182,7 +241,12 @@ fn state_icon(ui: &mut Ui, icon: Icon, theme: Theme, token: &str) -> Color32 {
     colour
 }
 
-fn marking(ui: &mut Ui, deviation: Option<Deviation>, catalogue: &Catalogue, theme: Theme) {
+pub(crate) fn marking(
+    ui: &mut Ui,
+    deviation: Option<Deviation>,
+    catalogue: &Catalogue,
+    theme: Theme,
+) {
     let (icon, token, label) = match deviation {
         Some(Deviation::Major) => (
             Icon::MajorDeviation,

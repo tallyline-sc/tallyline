@@ -196,17 +196,13 @@ fn r_man_5_r_sub_7__private_attachment_controls_use_the_bounded_worker_and_recov
             },
         }))
         .unwrap();
-    let BackgroundEvent::ReportsLoaded { reports, selected } =
-        events.recv_timeout(Duration::from_secs(10)).unwrap()
+    let BackgroundEvent::AttachmentPreview {
+        saved: Some(report),
+        preview,
+        ..
+    } = events.recv_timeout(Duration::from_secs(10)).unwrap()
     else {
-        panic!("no saved Report")
-    };
-    assert_eq!(selected, None);
-    let report = reports[0].clone();
-    let BackgroundEvent::AttachmentPreview { preview, .. } =
-        events.recv_timeout(Duration::from_secs(10)).unwrap()
-    else {
-        panic!("no source-scale preview")
+        panic!("Expected one saved Draft and preview")
     };
     commands
         .send(ManualCommand::Attachment(ManualAttachmentCommand {
@@ -254,6 +250,103 @@ fn r_man_5_r_sub_7__private_attachment_controls_use_the_bounded_worker_and_recov
         (preview.raster().width(), preview.raster().height()),
         (4, 3)
     );
+    let binding = preview.binding();
+    commands
+        .send(ManualCommand::Attachment(ManualAttachmentCommand {
+            id: report.id(),
+            expected: report.version(),
+            action: ManualAttachmentAction::ConfirmCrop {
+                preview,
+                region: AttachmentRegion::new(1, 1, 3, 2).unwrap(),
+            },
+        }))
+        .unwrap();
+    let BackgroundEvent::ReportsLoaded {
+        reports,
+        selected: None,
+    } = events.recv_timeout(Duration::from_secs(10)).unwrap()
+    else {
+        panic!("Expected a committed crop")
+    };
+    let changed = reports[0].attachment().unwrap();
+    assert_eq!(changed.binding().region().rectangle(), [1, 2, 3, 2]);
+    assert_eq!(changed.binding().image(), binding.image());
+    assert_eq!(changed.time(), report.attachment().unwrap().time());
+    assert!(changed.preview_confirmed());
+    assert_ne!(
+        changed.working_copy(),
+        report.attachment().unwrap().working_copy()
+    );
     worker.finish().unwrap();
+    std::fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn inspection_returns_masked_panels_without_a_draft_or_working_copy() {
+    use tallyline_app::api::ManualWorker;
+    use tallyline_ui::api::model::{InspectionTicket, PanelInspection};
+    use tallyline_workflows::api::model::ManualPanels;
+
+    let directory = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("tallyline-inspection-{}", std::process::id()));
+    std::fs::create_dir(&directory).unwrap();
+    let path = directory.join("tallyline.db");
+    let source = directory.join("private.png");
+    {
+        let mut encoder = png::Encoder::new(std::fs::File::create(&source).unwrap(), 12, 10);
+        encoder.set_color(png::ColorType::Rgb);
+        let mut writer = encoder.write_header().unwrap();
+        writer.write_image_data(&[127; 360]).unwrap();
+        writer.finish().unwrap();
+    }
+    let (commands, incoming) = mpsc::sync_channel(1);
+    let (outgoing, events) = mpsc::sync_channel(1);
+    let worker = ManualWorker::start(
+        SqliteReferenceCache::open(&path).unwrap(),
+        Fixed,
+        incoming,
+        outgoing,
+        || Err(std::io::Error::other("no mapping")),
+        || (),
+    )
+    .unwrap();
+    let timeout = Duration::from_secs(10);
+    assert!(matches!(
+        events.recv_timeout(timeout).unwrap(),
+        BackgroundEvent::ReportsLoaded { .. }
+    ));
+    let selection = ManualPanels::new(
+        [[6, 1], [10, 1], [11, 8], [5, 8]],
+        [[0, 1], [3, 1], [3, 6], [0, 6]],
+        2,
+    );
+    let command = ManualCommand::Inspect(PanelInspection::new(
+        InspectionTicket(17),
+        source.clone(),
+        selection,
+    ));
+    assert!(!format!("{command:?}").contains("private.png"));
+    commands.send(command).unwrap();
+    let event = events.recv_timeout(timeout).unwrap();
+    assert!(!format!("{event:?}").contains("private.png"));
+    let BackgroundEvent::PanelsInspected {
+        ticket: InspectionTicket(17),
+        result: Ok(pair),
+    } = event
+    else {
+        panic!("Expected two unconfirmed panels")
+    };
+    assert!(pair.requires_privacy_confirmation());
+    assert_eq!(pair.shop().raster().argb().first(), Some(&0xff00_0000));
+    assert_eq!(pair.location().raster().argb().last(), Some(&0xff7f_7f7f));
+    worker.finish().unwrap();
+    assert!(
+        SqliteReferenceCache::open(&path)
+            .unwrap()
+            .drafts()
+            .unwrap()
+            .is_empty()
+    );
+    assert!(!directory.join("manual-attachments").exists());
     std::fs::remove_dir_all(directory).unwrap();
 }

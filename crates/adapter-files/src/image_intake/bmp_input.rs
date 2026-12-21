@@ -35,27 +35,24 @@ fn check_colour_space(bytes: &[u8]) -> Result<(), SetAsideReason> {
     let Some(cs_type) = le_u32(bytes, CS_TYPE_OFFSET) else {
         return Ok(());
     };
-    let empty_calibration = bytes
-        .get(CALIBRATION_RANGE)
-        .is_some_and(|c| c.iter().all(|&b| b == 0));
+    let calibration = bytes.get(CALIBRATION_RANGE);
     match cs_type {
         LCS_SRGB | LCS_WINDOWS_COLOR_SPACE => Ok(()),
-        LCS_CALIBRATED_RGB if empty_calibration => Ok(()),
+        LCS_CALIBRATED_RGB if calibration.is_none() => Err(SetAsideReason::DecodeFailed(
+            "incomplete BMP calibration".into(),
+        )),
+        LCS_CALIBRATED_RGB if calibration.is_some_and(|c| c.iter().all(|&b| b == 0)) => Ok(()),
         other => Err(SetAsideReason::HdrOrUnsupportedEncoding(
             Encoding::BmpColourSpace(other),
         )),
     }
 }
 
-/// Reads a BMP to interleaved 8-bit sRGB.
-///
-/// # Errors
-///
-/// The [`SetAsideReason`] when the file is set aside.
-pub(crate) fn read(
-    bytes: &[u8],
-    limits: &ImageIntakeSettings,
-) -> Result<RawRaster, SetAsideReason> {
+/// Validates the BMP header and defers pixel decoding until admission.
+pub(super) fn prepare<'a>(
+    bytes: &'a [u8],
+    limits: &'a ImageIntakeSettings,
+) -> Result<impl FnOnce() -> Result<RawRaster, SetAsideReason> + 'a, SetAsideReason> {
     let header_len = le_u32(bytes, FILE_HEADER_LEN).unwrap_or(0);
     let offset = le_u32(bytes, 10).unwrap_or(0);
     if header_len as usize > super::MAX_HEADER_BYTES || offset as usize > super::MAX_HEADER_BYTES {
@@ -92,14 +89,16 @@ pub(crate) fn read(
     {
         return Err(SetAsideReason::MemoryLimit);
     }
-    let image = image::DynamicImage::from_decoder(decoder).map_err(failed)?;
-    super::box_rows::reduce(
-        RawRaster {
-            width,
-            height,
-            rgb: image.into_rgb8().into_raw(),
-            downscaled: None,
-        },
-        limits.pixel_budget,
-    )
+    Ok(move || {
+        let image = image::DynamicImage::from_decoder(decoder).map_err(failed)?;
+        super::box_rows::reduce(
+            RawRaster {
+                width,
+                height,
+                rgb: image.into_rgb8().into_raw(),
+                downscaled: None,
+            },
+            limits.pixel_budget,
+        )
+    })
 }

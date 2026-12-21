@@ -28,7 +28,9 @@ pub fn violations(files: &[SourceFile]) -> Vec<String> {
         }
         let definition = matches!(
             file.path.as_str(),
-            "crates/reporting/src/report.rs"
+            "crates/capture/src/capture_time.rs"
+                | "crates/capture/src/folder_environment.rs"
+                | "crates/reporting/src/report.rs"
                 | "crates/submission/src/job/reconstitution.rs"
                 | "crates/reference-data/src/prior_history.rs"
                 | "crates/submission/src/submission_lifecycle.rs"

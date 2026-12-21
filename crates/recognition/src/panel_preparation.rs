@@ -5,7 +5,8 @@
 
 use crate::exclusions::Exclusions;
 use crate::panel_geometry::{
-    PanelGeometry, PanelLimits, PanelRefusal, PreparedPanel, PreparedPanels, SuppliedPanels,
+    PanelGeometry, PanelLimits, PanelRefusal, PreparedPanel, PreparedPanels, SourceGeometry,
+    SuppliedPanels,
 };
 use crate::panel_tone::Histogram;
 use crate::privacy_mask::PrivacyMask;
@@ -58,7 +59,16 @@ pub(crate) fn prepare_pair<Origin: Copy>(
     ))
 }
 
-fn validate_output(dimensions: [[u32; 2]; 2], limits: PanelLimits) -> Result<(), PanelRefusal> {
+pub(crate) fn location_precedes_shop(location: [[f64; 2]; 4], shop: [[f64; 2]; 4]) -> bool {
+    location
+        .iter()
+        .all(|field| shop.iter().all(|edge| field[0] < edge[0]))
+}
+
+pub(crate) fn validate_output(
+    dimensions: [[u32; 2]; 2],
+    limits: PanelLimits,
+) -> Result<(), PanelRefusal> {
     if dimensions
         .iter()
         .flatten()
@@ -92,7 +102,19 @@ fn prepare(
     let mut histogram = Histogram::new();
     for y in 0..height {
         for x in 0..width {
-            let sample = sample(image, &transform, mask, [x, y], remaining)?;
+            let sample = sample(
+                [image.width(), image.height()],
+                &transform,
+                mask,
+                [x, y],
+                remaining,
+                |x, y| {
+                    image
+                        .argb()
+                        .get(y as usize * image.width() as usize + x as usize)
+                        .copied()
+                },
+            )?;
             if sample.masked {
                 exclusions
                     .exclude(pixels.len())
@@ -118,11 +140,12 @@ struct Sample {
 }
 
 fn sample(
-    image: &ImageRaster,
+    [width, height]: [u32; 2],
     transform: &ProjectiveMap,
     mask: &PrivacyMask,
     [x, y]: [u32; 2],
     remaining: &mut u64,
+    read: impl Fn(u32, u32) -> Option<u32>,
 ) -> Result<Sample, PanelRefusal> {
     let mut masked = false;
     let pixel = |x, y| {
@@ -130,10 +153,7 @@ fn sample(
             masked = true;
             Some(0xff00_0000)
         } else {
-            image
-                .argb()
-                .get(y as usize * image.width() as usize + x as usize)
-                .copied()
+            read(x, y)
         }
     };
     let mut footprint = [[0.; 2]; 4];
@@ -145,8 +165,8 @@ fn sample(
         *point = transform
             .to_source([f64::from(x), f64::from(y)])
             .ok_or(PanelRefusal::Geometry)?;
-        point[0] = point[0].clamp(0., f64::from(image.width()));
-        point[1] = point[1].clamp(0., f64::from(image.height()));
+        point[0] = point[0].clamp(0., f64::from(width));
+        point[1] = point[1].clamp(0., f64::from(height));
     }
     let distance = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
     let minifying = footprint
@@ -154,10 +174,12 @@ fn sample(
         .zip(footprint.iter().cycle().skip(1))
         .any(|(a, b)| distance(*a, *b) > 1. + 1e-9);
     let pixel = if minifying {
-        api::sample_area(image, footprint, remaining, pixel).map_err(|error| match error {
-            AreaSampleError::Geometry => PanelRefusal::Geometry,
-            AreaSampleError::WorkLimit => PanelRefusal::SamplingLimit,
-        })
+        api::sample_area([width, height], footprint, remaining, pixel).map_err(
+            |error| match error {
+                AreaSampleError::Geometry => PanelRefusal::Geometry,
+                AreaSampleError::WorkLimit => PanelRefusal::SamplingLimit,
+            },
+        )
     } else {
         *remaining = remaining
             .checked_sub(4)
@@ -165,8 +187,58 @@ fn sample(
         let source = transform
             .to_source([f64::from(x) + 0.5, f64::from(y) + 0.5])
             .ok_or(PanelRefusal::Geometry)?;
-        api::sample_bilinear(image, [source[0] - 0.5, source[1] - 0.5], pixel)
+        api::sample_bilinear([width, height], [source[0] - 0.5, source[1] - 0.5], pixel)
             .map_err(|_| PanelRefusal::Geometry)
     }?;
     Ok(Sample { pixel, masked })
+}
+
+impl SourceGeometry {
+    /// Measures the list position from a verified masked shop at its saved resolution.
+    ///
+    /// # Errors
+    /// Refuses mismatched dimensions, invalid mappings and excessive sampling work.
+    pub fn saved_scroll(
+        &self,
+        shop: ImageRaster,
+    ) -> Result<Option<crate::scroll_thumb::ScrollThumb>, PanelRefusal> {
+        if self.shop_dimensions() != [shop.width(), shop.height()] {
+            return Err(PanelRefusal::Geometry);
+        }
+        let source = self.dimensions();
+        let corners = self.shop().map(|point| point.map(f64::from));
+        let transform = ProjectiveMap::new(corners, source, self.shop_dimensions())
+            .map_err(|_| PanelRefusal::Geometry)?;
+        let bottom = f64::from(self.header_bottom());
+        let mask = PrivacyMask::boundary([0., bottom], [f64::from(source[0]), bottom])
+            .ok_or(PanelRefusal::Geometry)?;
+        let mut remaining = PanelLimits::default().max_sampled_pixels();
+        let mut exclusions = Exclusions::new(shop.argb().len()).ok_or(PanelRefusal::OutputLimit)?;
+        let mut histogram = Histogram::new();
+
+        let clear = corners.iter().all(|[_, y]| *y >= bottom + 2.);
+        for (index, &pixel) in shop.argb().iter().enumerate() {
+            if !clear {
+                let index32 = u32::try_from(index).map_err(|_| PanelRefusal::OutputLimit)?;
+                let position = [index32 % shop.width(), index32 / shop.width()];
+
+                if sample(
+                    source,
+                    &transform,
+                    &mask,
+                    position,
+                    &mut remaining,
+                    |_, _| Some(0),
+                )?
+                .masked
+                {
+                    exclusions.exclude(index).ok_or(PanelRefusal::OutputLimit)?;
+                    continue;
+                }
+            }
+            histogram.observe(pixel);
+        }
+        let panel = PreparedPanel::new(shop, transform, histogram.measured(), exclusions);
+        Ok(crate::scroll_track::measure(&panel))
+    }
 }

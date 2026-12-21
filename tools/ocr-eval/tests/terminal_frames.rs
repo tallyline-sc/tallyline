@@ -6,8 +6,9 @@
 use tallyline_adapter_files::api as files;
 use tallyline_adapter_files::api::model::{ImageIntake, ImageIntakeSettings};
 use tallyline_recognition::api::model::{
-    AnchorLines, AnchorReadError, AnchorSettings, EstimatedPanels, GeometryProvenance,
-    LocationProfile, PanelLimits, PreparedPanels, ShopProfile, TerminalProfile,
+    AnchorLines, AnchorReadError, AnchorSettings, CardBorder, CardGeometry, CargoBoxes,
+    EstimatedPanels, GeometryProvenance, LayoutRefusal, ListViewport, PanelLimits, PreparedPanels,
+    ShopProfile, TerminalProfile,
 };
 use tallyline_recognition::api::{self, TextDetector};
 use tallyline_shared_kernel::api::model::ImageRaster;
@@ -76,10 +77,7 @@ fn the_buy_fixture_needs_an_explicit_profile_preview_below_the_header() {
     else {
         panic!("the public JPEG must decode");
     };
-    let profile = TerminalProfile {
-        shop: ShopProfile::new([14., 10.], 140., [452., 778.], 0.1).unwrap(),
-        location: LocationProfile::new([0., 25.], 162., [404., 44.], 0.1).unwrap(),
-    };
+    let profile = TerminalProfile::pyro_gateway_preview().unwrap();
     let search = api::find_terminal_frames(
         &decoded.raster,
         AnchorSettings::default(),
@@ -110,6 +108,7 @@ fn the_buy_fixture_needs_an_explicit_profile_preview_below_the_header() {
         .prepare(header, [452, 768], [404, 44], PanelLimits::default())
         .unwrap();
     assert_eq!(panels.provenance(), GeometryProvenance::Profile);
+    check_cargo_boxes(&panels).expect("cargo outlines on complete Pyro Gateway cards");
     assert_eq!(panels.location(), masked.location());
     assert_eq!(panels.shop().transform(), masked.shop().transform());
     assert!(panels.requires_privacy_confirmation());
@@ -126,4 +125,32 @@ fn the_buy_fixture_needs_an_explicit_profile_preview_below_the_header() {
             .prepare([[0.; 2]; 4], [452, 768], [404, 44], PanelLimits::default())
             .is_err()
     );
+}
+
+fn check_cargo_boxes(panels: &PreparedPanels) -> Result<(), LayoutRefusal> {
+    let viewport = ListViewport::new(88., 730., 50)?;
+    let cards = [
+        (128., 265.),
+        (274., 411.),
+        (419., 557.),
+        (566., 704.),
+        (713., 851.),
+    ]
+    .map(|(top, bottom)| CardGeometry {
+        top: CardBorder::Detected([top; 2]),
+        bottom: CardBorder::Detected([bottom; 2]),
+        name: None,
+        price_digits: &[],
+    });
+    let layout = api::assess_layout(panels, viewport, &cards)?;
+    assert_eq!(
+        layout.cargo_boxes(panels)?,
+        [
+            (0, CargoBoxes::Count(5)),
+            (1, CargoBoxes::Count(4)),
+            (2, CargoBoxes::Count(4)),
+            (3, CargoBoxes::Count(4)),
+        ]
+    );
+    Ok(())
 }

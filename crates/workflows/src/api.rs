@@ -5,8 +5,17 @@
 
 pub mod model;
 
+pub use crate::capture_queue::CaptureQueue;
+pub use crate::cargo_review::review_cargo;
+pub use crate::ocr_draft::OcrDraftStore;
+pub use crate::panel_copies::PanelCopyStore;
+
 pub use crate::observe_game_versions::observe_game_versions;
 pub use crate::scan_versions::scan_versions;
+pub use crate::tone_notices::ToneNoticeSession;
+pub use tallyline_recognition::api::{
+    ShopDetector, TextDetector, locate_for_review, preview_shop, read_shop_preview,
+};
 
 pub use crate::diagnostics::{
     ConfirmedDiagnosticExport, DiagnosticEntry, DiagnosticExportApplication,
@@ -14,7 +23,7 @@ pub use crate::diagnostics::{
     DiagnosticPrivacy, DiagnosticSection,
 };
 
-use model::{AppSettings, Theme, UiLanguage, UiScale};
+use model::{AppSettings, PanelReserve, Theme, UiLanguage, UiScale, VersionStampMaxAge};
 
 /// Persists application preferences as one atomic update.
 pub trait AppSettingsStore {
@@ -69,6 +78,25 @@ impl<S: AppSettingsStore> SettingsApplication<S> {
     /// Returns a storage error and keeps the active preferences unchanged.
     pub fn change_ui_scale(&mut self, scale: UiScale) -> Result<(), S::Error> {
         self.save(self.settings.clone().with_ui_scale(scale))
+    }
+
+    /// Persists the version observation age limit for subsequent imports.
+    ///
+    /// # Errors
+    /// Retains the active limit if saving fails.
+    pub fn change_version_stamp_max_age(
+        &mut self,
+        age: VersionStampMaxAge,
+    ) -> Result<(), S::Error> {
+        self.save(self.settings.clone().with_version_stamp_max_age(age))
+    }
+
+    /// Persists the minimum free space for masked panels before applying it.
+    ///
+    /// # Errors
+    /// Returns a storage failure without changing the active reserve.
+    pub fn change_panel_reserve(&mut self, reserve: PanelReserve) -> Result<(), S::Error> {
+        self.save(self.settings.clone().with_panel_reserve(reserve))
     }
 
     fn save(&mut self, next: AppSettings) -> Result<(), S::Error> {
@@ -203,7 +231,9 @@ pub use crate::attachments::{
     ManualAttachmentBlock, ManualAttachmentPreview, manual_attachment_readiness,
 };
 
-pub use crate::attachments::{ManualAttachmentFailure, confirm_manual_attachment};
+pub use crate::attachments::{
+    ManualAttachmentFailure, confirm_manual_attachment, confirm_manual_crop,
+};
 
 pub use crate::attachments::ManualAttachmentInputFailure;
 

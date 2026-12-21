@@ -40,6 +40,36 @@ menu-export_saved = Saved tallyline-diagnostics.json in the selected folder. Tal
 # A failed attempt can leave a partial file. Another preview is required.
 menu-export_failed = The file could not be saved in full. Preview the diagnostics again and choose another private folder.
 
+# Heading for the local inventory of masked shop and location images.
+menu-panel_title = Masked OCR files
+
+# Explains the read-only scope of the file size check.
+menu-panel_scope = Counts and sizes of local image pairs. This check reads draft records and file details. It skips image contents. It never deletes or exports files.
+
+# Button to start one local inventory check.
+menu-panel_check = Check file sizes
+
+# Polite status while the background worker checks local files.
+menu-panel_waiting = Checking local files…
+
+# A save attempt invalidated the previous file counts.
+menu-panel_stale = Files may have changed. Check the sizes again.
+
+# Recovery advice when the inventory cannot be read.
+menu-panel_failed = File sizes unavailable. Check access to local storage and try again.
+
+# $missing counts absent draft files. $unavailable counts entries that could not be measured.
+menu-panel_summary = Missing files · { $missing }. Unmeasured entries · { $unavailable }.
+
+# $files counts distinct files for open drafts. $bytes gives their combined length in bytes.
+menu-panel_open = Open drafts · { $files } / { $bytes } bytes
+
+# $files counts pairs without a current draft. $bytes gives their combined length in bytes.
+menu-panel_unassigned = Unassigned · { $files } / { $bytes } bytes
+
+# $files counts unfinished writes. $bytes gives their combined length in bytes.
+menu-panel_pending = Temporary · { $files } / { $bytes } bytes
+
 # Heading above the public endpoint in Help → Diagnostics.
 menu-connection_title = UEX connection
 
@@ -102,3 +132,6 @@ menu-home = Home
 
 # Desktop navigation. Short sidebar label for pending and past submissions.
 menu-queue = Queue and history
+
+# Diagnostics. Published files can outlive an interrupted save.
+menu-panel_retained = Files without a draft stay on this device. A retry can reuse a complete pair only after checking its contents.

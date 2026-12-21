@@ -47,11 +47,12 @@ pub(crate) fn load_release(
 ) -> Result<Option<(SubmissionJob, Report)>, SubmissionRepositoryError> {
     let record: Option<QueueRecord> = connection
         .query_row(
-            "SELECT j.revision,j.phase,j.payload,j.report_id,j.release_report,j.release_report_version,
+            "SELECT j.revision,j.phase,j.payload,owner.id,j.release_report,j.release_report_version,
                     c.draft_report,c.source_revision,c.binding,r.id AS target
              FROM submission_jobs j
+             LEFT JOIN reports owner ON owner.id=j.report_id AND owner.kind='manual'
              LEFT JOIN submission_draft_copies c ON c.source_job=j.id
-             LEFT JOIN reports r ON r.id=c.draft_report
+             LEFT JOIN reports r ON r.id=c.draft_report AND r.kind='manual'
              WHERE j.id=?1",
             [integer(id.0)?],
             |row| Ok(QueueRecord { revision: row.get(0)?, phase: row.get(1)?, payload: row.get(2)?, report: row.get(3)?, release_report: row.get(4)?, release_version: row.get(5)?, copy: crate::draft_copy::read(row)? }),
@@ -66,7 +67,9 @@ pub(crate) fn load_release(
                 return Err(SubmissionRepositoryError::Invalid);
             }
             let report = crate::reports::decode(
-                ReportId(unsigned(record.report)?),
+                ReportId(unsigned(
+                    record.report.ok_or(SubmissionRepositoryError::Invalid)?,
+                )?),
                 unsigned(record.release_version)?,
                 &record.release_report,
             )
@@ -98,7 +101,7 @@ struct QueueRecord {
     revision: i64,
     phase: String,
     payload: String,
-    report: i64,
+    report: Option<i64>,
     release_report: String,
     release_version: i64,
     copy: Option<crate::draft_copy::Binding>,
@@ -149,7 +152,7 @@ pub(crate) fn report_document(
 ) -> Result<Option<Report>, SubmissionRepositoryError> {
     let record: Option<(i64, String, String)> = connection
         .query_row(
-            "SELECT version,phase,payload FROM reports WHERE id=?1",
+            "SELECT version,phase,payload FROM reports WHERE id=?1 AND kind='manual'",
             [integer(id.0)?],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )
@@ -179,7 +182,7 @@ pub(crate) fn save_report(
     let payload = crate::reports::encode(report).map_err(invalid)?;
     let changed = connection
         .execute(
-            "UPDATE reports SET version=?1,phase=?2,payload=?3 WHERE id=?4 AND version=?5",
+            "UPDATE reports SET version=?1,phase=?2,payload=?3 WHERE id=?4 AND version=?5 AND kind='manual'",
             (
                 integer(report.version())?,
                 crate::report_lifecycle::phase_name(report.state()),

@@ -31,7 +31,21 @@ impl Section {
             ("NO DEMAND", Self::NoDemand),
         ]
         .into_iter()
-        .find_map(|(label, section)| text_line::matches_label(text, label).then_some(section))
+        .find_map(|(label, section)| {
+            let compact = label.split(' ').count() == 2
+                && text
+                    .trim_matches(' ')
+                    .bytes()
+                    .map(|b| b.to_ascii_uppercase())
+                    .eq(label.bytes().filter(|&b| b != b' '));
+            (text_line::matches_label(text, label) || compact).then_some(section)
+        })
+    }
+
+    pub(crate) fn at_inset(corners: [[f64; 2]; 4], width: f64) -> bool {
+        const HEADING_INSET: f64 = 0.12;
+        let [a, _, _, d] = corners;
+        a[0].max(d[0]) < width * HEADING_INSET
     }
 
     pub(crate) fn supports_rows(self) -> bool {
@@ -50,11 +64,11 @@ impl Section {
 /// Visible toggle on a shop section.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Expansion {
-    /// An x marks open content.
+    /// A cross or minus marks open content.
     Expanded,
     /// A plus marks closed content.
     Collapsed,
-    /// Inline and independently located toggles disagree.
+    /// Toggles disagree or a marker could belong to more than one label.
     Conflict,
     /// No reliable toggle was read.
     Unknown,
@@ -65,7 +79,7 @@ impl Expansion {
         let text = text.trim_matches(' ');
         if let Some(label) = text.strip_suffix('+') {
             (label, Self::Collapsed)
-        } else if let Some(label) = text.strip_suffix(['x', 'X', '×']) {
+        } else if let Some(label) = text.strip_suffix(['x', 'X', '×', '-', '−']) {
             (label, Self::Expanded)
         } else {
             (text, Self::Unknown)
@@ -89,107 +103,4 @@ impl SectionHeader {
         matches!(self.expansion, Expansion::Expanded | Expansion::Unknown)
             && self.section.supports_rows()
     }
-}
-
-#[derive(Clone, Copy)]
-struct Bounds {
-    left: f64,
-    right: f64,
-    top: f64,
-    bottom: f64,
-    preceding: usize,
-}
-
-impl Bounds {
-    fn aligned(self, marker: Self) -> bool {
-        self.preceding == marker.preceding
-            && self.right < marker.left
-            && self.top < marker.bottom
-            && marker.top < self.bottom
-    }
-}
-
-#[derive(Default)]
-pub(crate) struct HeaderLines {
-    labels: Vec<(SectionHeader, Bounds)>,
-    markers: Vec<(Expansion, Bounds)>,
-}
-
-impl HeaderLines {
-    pub(crate) fn observe(&mut self, text: &str, corners: [[f64; 2]; 4], preceding: usize) {
-        let [a, b, c, d] = corners;
-        let bounds = Bounds {
-            left: a[0].min(d[0]),
-            right: b[0].max(c[0]),
-            top: a[1].min(b[1]),
-            bottom: c[1].max(d[1]),
-            preceding,
-        };
-        let (label, expansion) = Expansion::split(text);
-        if label.is_empty() && expansion != Expansion::Unknown {
-            self.markers.push((expansion, bounds));
-        } else if let Some(section) = Section::recognise(label) {
-            self.labels.push((
-                SectionHeader {
-                    section,
-                    expansion,
-                    top: bounds.top,
-                },
-                bounds,
-            ));
-        }
-    }
-
-    pub(crate) fn ordered(mut self) -> Vec<LocatedHeader> {
-        self.labels.sort_by(|(_, a), (_, b)| {
-            a.preceding
-                .cmp(&b.preceding)
-                .then_with(|| a.top.total_cmp(&b.top))
-        });
-        for (marker, bounds) in self.markers {
-            let mut candidates = self
-                .labels
-                .iter_mut()
-                .filter(|(_, label)| label.aligned(bounds));
-            if let Some((header, _)) = candidates.next()
-                && candidates.next().is_none()
-            {
-                header.expansion = match header.expansion {
-                    Expansion::Unknown => marker,
-                    known if known == marker => known,
-                    Expansion::Expanded | Expansion::Collapsed | Expansion::Conflict => {
-                        Expansion::Conflict
-                    }
-                };
-            }
-        }
-        let mut previous: Option<Bounds> = None;
-        self.labels
-            .into_iter()
-            .map(|(header, bounds)| {
-                let mut extent = bounds;
-                let mut contested = false;
-                if let Some(last) = previous
-                    && last.preceding == bounds.preceding
-                {
-                    contested = last.bottom > bounds.top;
-                    extent.bottom = last.bottom.max(bounds.bottom);
-                }
-                previous = Some(extent);
-                LocatedHeader {
-                    header,
-                    bottom: extent.bottom,
-                    preceding: bounds.preceding,
-                    contested,
-                }
-            })
-            .collect()
-    }
-}
-
-pub(crate) struct LocatedHeader {
-    pub(crate) header: SectionHeader,
-    pub(crate) bottom: f64,
-    pub(crate) preceding: usize,
-    pub(crate) contested: bool,
 }

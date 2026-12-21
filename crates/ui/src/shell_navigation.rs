@@ -43,6 +43,19 @@ pub(crate) fn show(
                     control = control.fill(selected_fill);
                 }
                 let response = ui.push_id(key, |ui| ui.add_enabled(enabled, control)).inner;
+                if view == View::Home
+                    && let Some(imports) = state.focused_imports.take()
+                    && state.view() == View::Home
+                    && state.captures.queue().entries().len() == 0
+                    && ui.memory(|memory| memory.has_focus(imports))
+                {
+                    response.request_focus();
+                }
+                crate::control_focus::reveal(ui, &response);
+                if view == View::Queue {
+                    state.captures.bind_queue_button(response.id);
+                    state.tone.bind_queue_button(response.id);
+                }
                 response.widget_info(|| {
                     egui::WidgetInfo::selected(
                         egui::Role::Button,

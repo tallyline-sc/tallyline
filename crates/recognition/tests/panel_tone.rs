@@ -6,27 +6,15 @@
 #[path = "panel_tone/tab_fill.rs"]
 mod tab_fill;
 
+#[path = "support/tone.rs"]
+mod tone;
+
 use tallyline_recognition::api;
 use tallyline_recognition::api::model::{
-    GeometryProvenance, LowContrastCapture, PanelGeometry, PanelLimits, StrokeClipping,
-    SuppliedPanels, ToneEvidence, ToneLimits, ToneProfile, ToneRegion,
+    LowContrastCapture, PanelLimits, StrokeClipping, ToneLimits, ToneProfile, ToneRegion,
 };
 use tallyline_shared_kernel::api::model::ImageRaster;
-
-fn supplied() -> SuppliedPanels {
-    SuppliedPanels {
-        shop: PanelGeometry {
-            corners: [[0., 2.], [20., 2.], [20., 22.], [0., 22.]],
-            output: [20, 20],
-        },
-        location: PanelGeometry {
-            corners: [[20., 2.], [40., 2.], [40., 22.], [20., 22.]],
-            output: [20, 20],
-        },
-        header: [[0., 0.], [40., 0.], [40., 1.], [0., 1.]],
-        provenance: GeometryProvenance::Manual,
-    }
-}
+use tone::{supplied, synthetic_limits, synthetic_reference, tone_sample};
 
 #[test]
 #[expect(
@@ -283,40 +271,9 @@ fn a_tone_measurement_requires_complete_in_bounds_rows_and_exact_stroke_coverage
     assert!(api::measure_tone(panel, &valid, &[true; 5]).is_none());
 }
 
-fn tone_sample(strokes: &[bool], body: u32, highlight: u32) -> Option<ToneEvidence> {
-    let mut pixels = vec![body; 40 * 22];
-    pixels.get_mut(80..100)?.fill(highlight);
-    let source = ImageRaster::new(40, 22, pixels).ok()?;
-    let panels = api::prepare_panels(&source, &supplied(), PanelLimits::default()).ok()?;
-    let region = ToneRegion {
-        columns: 0..20,
-        rows: 0..20,
-    };
-    api::measure_tone(panels.shop(), &region, strokes)
-}
-
-fn synthetic_reference() -> Option<(Vec<bool>, ToneEvidence)> {
-    let mut strokes = vec![false; 400];
-    strokes.get_mut(..80)?.fill(true);
-    let reference = tone_sample(&strokes, 0xff80_2020, 0xffff_ffff)?;
-    Some((strokes, reference))
-}
-
-fn synthetic_limits() -> ToneLimits {
-    ToneLimits {
-        raised_black: 65,
-        compressed_range: 100,
-        reduced_white: 180,
-        saturation_retained_per_mille: 500,
-        excess_clipping_per_mille: 150,
-        minimum_strokes: 20,
-    }
-}
-
 #[test]
 fn a_white_glyph_core_only_signals_clipping_in_excess_of_the_sdr_reference() {
-    let (mut strokes, reference) = synthetic_reference().unwrap();
-    let profile = ToneProfile::from_reference(reference, synthetic_limits()).unwrap();
+    let (mut strokes, profile, reference) = tone::reference_profile().unwrap();
     let normal = profile.assess(reference);
     assert_eq!(normal.low_contrast(), None);
     assert_eq!(normal.clipping(), StrokeClipping::WithinLimit);

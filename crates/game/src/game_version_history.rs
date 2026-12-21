@@ -126,6 +126,22 @@ impl GameVersionHistory {
         Ok(())
     }
 
+    /// Returns the latest label, or none without observations or a published version.
+    #[must_use]
+    pub fn latest(&self, environment: UexEnvironment) -> Option<GameVersion<'_>> {
+        self.latest_publication(environment).map(|(label, _)| label)
+    }
+
+    /// Returns the published label and the start of its latest uninterrupted run.
+    #[must_use]
+    pub fn latest_publication(
+        &self,
+        environment: UexEnvironment,
+    ) -> Option<(GameVersion<'_>, Timestamp)> {
+        let interval = self.intervals(environment).last()?;
+        Some((interval.label()?, interval.first))
+    }
+
     /// Returns true only if every observation of the first label precedes the second.
     #[must_use]
     pub fn observed_before(

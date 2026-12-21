@@ -9,10 +9,11 @@ use tallyline_submission::api::model::AccountState;
 use tallyline_ui::api::model::{BackgroundEvent, ManualAttachmentAction, ManualCommand};
 use tallyline_ui::api::{self, Catalogue, ShellState};
 
-fn prepared(width: u32, height: u32) -> Result<ShellState, String> {
+pub(super) fn prepared(width: u32, height: u32) -> Result<ShellState, String> {
     let pixels = (0..width * height).map(|i| 0xff00_0000 | i).collect();
     let (mut state, report, preview) = region(width, height, pixels)?;
     state.receive(BackgroundEvent::AttachmentPreview {
+        saved: None,
         id: report.id(),
         expected: report.version(),
         preview,
@@ -20,7 +21,10 @@ fn prepared(width: u32, height: u32) -> Result<ShellState, String> {
     Ok(state)
 }
 
-fn editor(state: ShellState, catalogue: &Catalogue) -> Result<Harness<'_, ShellState>, String> {
+pub(super) fn editor(
+    state: ShellState,
+    catalogue: &Catalogue,
+) -> Result<Harness<'_, ShellState>, String> {
     let mut fonts = Some(fonts::font_files().map_err(|error| format!("{error:?}"))?);
     Ok(Harness::builder()
         .with_size(egui::vec2(1000.0, 1000.0))
@@ -266,4 +270,266 @@ fn r_ui_17_q_automated_r_ui_17a_q_tree__invalid_capture_time_is_linked_until_cor
         assert!(matches!(command.action,
             ManualAttachmentAction::Edit(AttachmentEdit::ConfirmTime(time)) if time == Timestamp::from_seconds(80)));
     }
+}
+
+#[test]
+fn editing_the_source_retires_the_preview_even_if_a_previous_result_arrives_again() {
+    for catalogue in [Catalogue::english().unwrap(), Catalogue::german().unwrap()] {
+        let state = prepared(4, 2).unwrap();
+        let report = state.manual().selected().unwrap().clone();
+        let preview = state.manual().attachment_preview().unwrap().clone();
+        let mut harness = editor(state, &catalogue).unwrap();
+        harness.run();
+        let source = catalogue.text("attachment.source");
+        for input in ["another.png", ""] {
+            harness
+                .get_by_role_and_label(egui::Role::TextInput, source)
+                .set_text_value_accesskit(input);
+            harness.run();
+            assert!(harness.state().manual().attachment_preview().is_none());
+            harness
+                .state_mut()
+                .receive(BackgroundEvent::AttachmentPreview {
+                    saved: None,
+                    id: report.id(),
+                    expected: report.version(),
+                    preview: preview.clone(),
+                });
+            harness.run();
+            assert!(
+                harness
+                    .query_by_label(catalogue.text("attachment.confirm_preview"))
+                    .is_none()
+            );
+            assert!(
+                harness
+                    .query_by_label(catalogue.text("attachment.preview_alt"))
+                    .is_none()
+            );
+            assert_eq!(harness.state().manual().selected(), Some(&report));
+            assert!(harness.state_mut().manual_mut().take_command().is_none());
+        }
+    }
+}
+
+#[test]
+fn every_rectangle_edit_retires_the_displayed_image_and_its_confirmation() {
+    let catalogue = Catalogue::english().unwrap();
+    for field in [
+        "attachment.x",
+        "attachment.y",
+        "attachment.width",
+        "attachment.height",
+    ] {
+        let mut harness = editor(prepared(4, 2).unwrap(), &catalogue).unwrap();
+        harness.run();
+        harness
+            .get_by_role_and_label(egui::Role::SpinButton, catalogue.text(field))
+            .increment_accesskit();
+        harness.run();
+        assert!(
+            harness.state().manual().attachment_preview().is_none(),
+            "{field}"
+        );
+        assert!(
+            harness
+                .query_by_label(catalogue.text("attachment.confirm_preview"))
+                .is_none()
+        );
+        assert!(harness.state_mut().manual_mut().take_command().is_none());
+    }
+}
+
+#[test]
+fn draft_switch_drops_private_inputs_and_passive_refresh_preserves_them() {
+    use egui_kittest::kittest::NodeT;
+    use tallyline_reporting::api::model::{Report, ReportId};
+
+    let catalogue = Catalogue::english().unwrap();
+    let state = prepared(4, 2).unwrap();
+    let first = state.manual().selected().unwrap().clone();
+    let second = Report::manual(
+        ReportId(2),
+        first.key(),
+        first.observed_at(),
+        Some("4.10.2"),
+    )
+    .unwrap();
+    let mut harness = editor(state, &catalogue).unwrap();
+    harness.run();
+    let source = catalogue.text("attachment.source");
+    harness
+        .get_by_role_and_label(egui::Role::TextInput, source)
+        .set_text_value_accesskit("personal.png");
+    harness.run();
+    for field in ["attachment.width", "attachment.height"] {
+        harness
+            .get_by_role_and_label(egui::Role::SpinButton, catalogue.text(field))
+            .increment_accesskit();
+        harness.run();
+    }
+    for selected in [None, Some(second.id())] {
+        harness.state_mut().receive(BackgroundEvent::ReportsLoaded {
+            reports: vec![first.clone(), second.clone()],
+            selected,
+        });
+        harness.run();
+        let path = harness.get_by_role_and_label(egui::Role::TextInput, source);
+        let width = harness
+            .get_by_role_and_label(egui::Role::SpinButton, catalogue.text("attachment.width"));
+        assert_eq!(
+            path.accesskit_node().value().unwrap_or_default(),
+            if selected.is_none() {
+                "personal.png"
+            } else {
+                ""
+            }
+        );
+        assert_eq!(
+            width.accesskit_node().numeric_value().unwrap_or_default(),
+            if selected.is_none() { 5.0 } else { 0.0 }
+        );
+        assert_eq!(
+            harness
+                .get_by_label(catalogue.text("attachment.prepare"))
+                .accesskit_node()
+                .is_disabled(),
+            selected.is_some()
+        );
+    }
+}
+
+#[derive(Debug)]
+struct Dropped {
+    read: std::sync::atomic::AtomicBool,
+}
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        std::path::Path::new("dropped.png")
+    }
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        self.read.store(true, std::sync::atomic::Ordering::Relaxed);
+        Err("Only the path is available".to_owned())
+    }
+}
+
+#[test]
+fn a_drop_only_changes_an_enabled_editor_and_cannot_reuse_confirmation() {
+    use egui_kittest::kittest::NodeT;
+
+    let catalogue = Catalogue::english().unwrap();
+    let mut harness = editor(prepared(4, 2).unwrap(), &catalogue).unwrap();
+    harness.run();
+    harness
+        .get_by_label(catalogue.text("attachment.view"))
+        .click();
+    harness.run();
+    let Some(ManualCommand::Attachment(request)) = harness.state_mut().manual_mut().take_command()
+    else {
+        panic!("Expected an explicit request")
+    };
+    let source = catalogue.text("attachment.source");
+    let file = std::sync::Arc::new(Dropped {
+        read: std::sync::atomic::AtomicBool::new(false),
+    });
+    harness.input_mut().dropped_files.push(file.clone());
+    harness.run();
+    assert_eq!(
+        harness
+            .get_by_role_and_label(egui::Role::TextInput, source)
+            .accesskit_node()
+            .value()
+            .unwrap_or_default(),
+        ""
+    );
+    let preview = harness
+        .state()
+        .manual()
+        .attachment_preview()
+        .unwrap()
+        .clone();
+    harness
+        .state_mut()
+        .receive(BackgroundEvent::AttachmentPreview {
+            saved: None,
+            id: request.id,
+            expected: request.expected,
+            preview,
+        });
+    harness.run();
+    harness.input_mut().dropped_files.push(file.clone());
+    harness.run();
+    assert_eq!(
+        harness
+            .get_by_role_and_label(egui::Role::TextInput, source)
+            .accesskit_node()
+            .value()
+            .unwrap_or_default(),
+        "dropped.png"
+    );
+    assert!(!file.read.load(std::sync::atomic::Ordering::Relaxed));
+    assert!(harness.state().manual().attachment_preview().is_none());
+    assert!(harness.state_mut().manual_mut().take_command().is_none());
+}
+
+#[test]
+fn the_pan_actions_reach_the_last_pixel_and_return_to_the_first() {
+    use egui_kittest::kittest::NodeT;
+
+    let catalogue = Catalogue::english().unwrap();
+    let mut harness = editor(prepared(2049, 521).unwrap(), &catalogue).unwrap();
+    harness.run();
+    for action in [
+        "attachment.pan_right",
+        "attachment.pan_down",
+        "attachment.pan_left",
+        "attachment.pan_up",
+    ] {
+        let label = catalogue.text(action);
+        for _ in 0..5 {
+            let button = harness.get_by_label(label);
+            if button.accesskit_node().is_disabled() {
+                break;
+            }
+            button.click_accesskit();
+            harness.run();
+        }
+        assert!(
+            harness.get_by_label(label).accesskit_node().is_disabled(),
+            "{action}"
+        );
+        if action == "attachment.pan_down" {
+            let last = visible_tiles(&harness);
+            let (tile, clip) = last.last().unwrap();
+            assert!(clip.contains(tile.right_bottom()));
+        }
+    }
+    let first = visible_tiles(&harness);
+    assert!(first[0].1.contains(first[0].0.left_top()));
+    assert!(harness.state_mut().manual_mut().take_command().is_none());
+}
+
+#[test]
+fn a_smaller_renderer_limit_keeps_the_edited_preview_cancellable() {
+    let catalogue = Catalogue::english().unwrap();
+    let mut harness = editor(prepared(2050, 3).unwrap(), &catalogue).unwrap();
+    harness.run();
+    harness
+        .get_by_label(catalogue.text("attachment.trim"))
+        .click();
+    harness.run();
+    harness.input_mut().max_texture_side = Some(1024);
+    harness.step();
+    assert!(
+        harness
+            .query_by_label(catalogue.text("attachment.confirm_preview"))
+            .is_none()
+    );
+    harness
+        .get_by_label(catalogue.text("attachment.cancel_crop"))
+        .click_accesskit();
+    harness.run();
+    harness.get_by_label(catalogue.text("attachment.trim"));
+    assert!(harness.state_mut().manual_mut().take_command().is_none());
 }

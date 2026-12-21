@@ -4,6 +4,7 @@
 //! Price proposals from aligned observations and a single reference snapshot.
 
 use crate::catalogue::{NOW, cached};
+use crate::tone;
 use tallyline_recognition::api::PriceCandidateEvaluator;
 use tallyline_recognition::api::model::{
     Confidence, DecimalPrices, DigitEvidence, DigitThreshold, PriceBasis, PriceDecision,
@@ -81,14 +82,16 @@ fn kiosk() -> EndpointData {
     )])
 }
 
-fn observation<'a>(token: &'a str, digits: &'a [DigitEvidence]) -> PriceObservation<'a> {
-    PriceObservation {
+fn observation<'a>(token: &'a str, digits: &'a [DigitEvidence]) -> Option<PriceObservation<'a>> {
+    let (_, profile, reference) = tone::reference_profile()?;
+    Some(PriceObservation {
+        tone: profile.assess(reference),
         token,
         digits,
         decimals: DecimalPrices::WholeOnly,
         geometry: None,
         size: TextSize::Normal,
-    }
+    })
 }
 
 #[test]
@@ -97,7 +100,7 @@ fn r_ocr_6_q_price__a_clean_price_keeps_its_last_digit_even_when_another_is_near
         let snapshot = priced(prior).unwrap();
         let evaluator = PriceCandidateEvaluator::new(&snapshot, LIVE, KIOSK, TradeSide::Sell);
         let digits = [DigitEvidence::new(0.80).unwrap(); 4];
-        let decision = evaluator.evaluate(ORE, observation(token, &digits));
+        let decision = evaluator.evaluate(ORE, observation(token, &digits).unwrap());
         let proposal = decision.proposal().unwrap();
         assert_eq!(proposal.value(), value.parse().unwrap());
         assert_eq!(proposal.confidence(), Confidence::new(0.95).unwrap());
@@ -110,7 +113,7 @@ fn r_ocr_6_q_price__uncertain_final_zero_keeps_all_plausible_variants_for_select
     let evaluator = PriceCandidateEvaluator::new(&snapshot, LIVE, KIOSK, TradeSide::Sell);
     let mut digits = [DigitEvidence::new(1.0).unwrap(); 4];
     digits[3] = DigitEvidence::new(0.79).unwrap();
-    let decision = evaluator.evaluate(ORE, observation("2,850/SCU", &digits));
+    let decision = evaluator.evaluate(ORE, observation("2,850/SCU", &digits).unwrap());
     assert_eq!(
         decision,
         PriceDecision::Ambiguous(
@@ -130,7 +133,7 @@ fn r_ocr_6_q_price__a_unique_repair_from_the_prior_always_requires_confirmation(
         .with_price_tolerance(Percent::whole(1));
     let mut digits = [DigitEvidence::new(1.0).unwrap(); 4];
     digits[1] = DigitEvidence::new(0.79).unwrap();
-    let decision = evaluator.evaluate(ORE, observation("2,010/SCU", &digits));
+    let decision = evaluator.evaluate(ORE, observation("2,010/SCU", &digits).unwrap());
     let proposal = decision.proposal().unwrap();
     assert_eq!(proposal.value(), "2610".parse().unwrap());
     assert_eq!(proposal.confidence(), Confidence::new(0.75).unwrap());
@@ -146,7 +149,7 @@ fn r_ocr_6_q_price__weak_digits_cannot_become_clean_when_the_prior_agrees() {
     for position in [0, 1, 2] {
         let mut digits = [DigitEvidence::new(1.0).unwrap(); 4];
         digits[position] = DigitEvidence::new(0.79).unwrap();
-        let decision = evaluator.evaluate(ORE, observation("2,610/SCU", &digits));
+        let decision = evaluator.evaluate(ORE, observation("2,610/SCU", &digits).unwrap());
         let proposal = decision.proposal().unwrap();
         assert_eq!(proposal.value(), "2610".parse().unwrap());
         assert_eq!(proposal.basis(), PriceBasis::AsRead);
@@ -164,7 +167,7 @@ fn r_ocr_6_q_price__raising_the_digit_threshold_only_removes_certainty() {
         .with_digit_threshold(DigitThreshold::new(0.9).unwrap());
     let mut digits = [DigitEvidence::new(1.0).unwrap(); 4];
     digits[3] = DigitEvidence::new(0.85).unwrap();
-    let decision = evaluator.evaluate(ORE, observation("2,610/SCU", &digits));
+    let decision = evaluator.evaluate(ORE, observation("2,610/SCU", &digits).unwrap());
     assert!(matches!(decision, PriceDecision::Ambiguous(values) if values.len() == 4));
 }
 
@@ -180,7 +183,7 @@ fn r_ocr_6_q_price__without_a_reference_keep_raw_prices_and_never_repair_for_ptu
             let mut digits = [DigitEvidence::new(1.0).unwrap(); 4];
             digits[1] = DigitEvidence::new(probability).unwrap();
             let proposal = evaluator
-                .evaluate(ORE, observation("2,010/SCU", &digits))
+                .evaluate(ORE, observation("2,010/SCU", &digits).unwrap())
                 .proposal()
                 .unwrap();
             assert_eq!(proposal.value(), "2010".parse().unwrap());
@@ -201,7 +204,7 @@ fn r_ocr_6_q_price__average_uses_twice_the_band_only_without_a_terminal_price() 
         let snapshot = cached(environment, [commodity, kiosk()].into_iter().chain(listing));
         PriceCandidateEvaluator::new(&snapshot, environment, KIOSK, TradeSide::Sell)
             .with_price_tolerance(Percent::whole(percent))
-            .evaluate(ORE, observation("2,010/SCU", &digits))
+            .evaluate(ORE, observation("2,010/SCU", &digits).unwrap())
     };
     let average = assess(LIVE, None, 2).proposal().unwrap();
     assert_eq!(average.value(), "2610".parse().unwrap());
@@ -243,7 +246,7 @@ fn r_ocr_6_q_price__whole_price_boundaries_use_the_exact_distance_from_the_prior
             };
             let result = PriceCandidateEvaluator::new(&snapshot, LIVE, KIOSK, TradeSide::Sell)
                 .with_price_tolerance(Percent::whole(percent))
-                .evaluate(ORE, observation(&token, evidence));
+                .evaluate(ORE, observation(&token, evidence).unwrap());
             let price = result.proposal().unwrap();
             proptest::prop_assert_eq!(price.value().to_string(), value.to_string());
             proptest::prop_assert_eq!(

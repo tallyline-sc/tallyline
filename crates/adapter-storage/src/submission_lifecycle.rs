@@ -24,11 +24,12 @@ fn storage_error(error: StorageError) -> SubmissionRepositoryError {
     match error {
         StorageError::InvalidCache
         | StorageError::InvalidBackup
+        | StorageError::RestoreRequired(_)
         | StorageError::MigrationBackupRequired
         | StorageError::UnsupportedSchema { .. } => SubmissionRepositoryError::Invalid,
-        StorageError::Database(_) | StorageError::Filesystem(_) => {
-            SubmissionRepositoryError::Unavailable
-        }
+        StorageError::Database(_)
+        | StorageError::Filesystem(_)
+        | StorageError::RollbackFailed(_) => SubmissionRepositoryError::Unavailable,
     }
 }
 impl SubmissionLifecycleStore for SqliteReferenceCache {

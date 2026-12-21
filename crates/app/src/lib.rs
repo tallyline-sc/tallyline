@@ -7,11 +7,17 @@
 
 pub mod api;
 mod attachment_worker;
+mod capture_inspection;
+mod capture_intake;
+mod capture_register;
 mod cpu_worker;
 mod executor;
+mod folder_preview;
+mod import_versions;
 mod manual_worker;
 mod reference_worker;
 mod storage_bootstrap;
+mod worker_event;
 
 mod manual_attachments;
 

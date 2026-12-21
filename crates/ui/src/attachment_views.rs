@@ -6,13 +6,12 @@
 use crate::api::model::{ManualAttachmentAction, ManualAttachmentCommand, ManualCommand};
 use crate::api::{Catalogue, ShellState};
 use crate::catalogue::Message;
+use tallyline_reporting::api::AttachmentEdit;
 use tallyline_reporting::api::model::{AttachmentRegion, AttachmentTime};
-use tallyline_reporting::api::{AttachmentEdit, RepositoryError};
 use tallyline_shared_kernel::api::model::Timestamp;
 use tallyline_submission::api::model::{AccountState, ScreenshotPolicy};
 use tallyline_workflows::api::{
     ManualAttachmentBlock, ManualAttachmentFailure, ManualAttachmentInputFailure,
-    WorkingCopyFailure,
 };
 
 /// Draws explicit source selection, source-scale private preview, time and dated account policy.
@@ -23,6 +22,11 @@ pub fn show_manual_attachment_editor(
     catalogue: &Catalogue,
     account: &AccountState,
 ) {
+    if !state.manual().attachment.crop.active()
+        && crate::attachment_corners::show(ui, state, catalogue)
+    {
+        return;
+    }
     let Some(report) = state.manual().selected().cloned() else {
         return;
     };
@@ -54,7 +58,7 @@ pub fn show_manual_attachment_editor(
     }
     policy(ui, state, catalogue, account);
     if let Some(failure) = state.manual().attachment.failure {
-        ui.label(catalogue.label(failure_key(failure)));
+        ui.label(catalogue.label(crate::attachment_controls::failure_key(failure)));
     }
     if let Some(readiness) = state.manual().attachment.readiness {
         ui.label(catalogue.label(match readiness {
@@ -69,7 +73,9 @@ pub fn show_manual_attachment_editor(
         }));
     }
     ui.add_enabled_ui(!state.manual().busy, |ui| {
-        select(ui, state, catalogue);
+        if !state.manual().attachment.crop.active() {
+            ui.push_id(report.id().0, |ui| select(ui, state, catalogue));
+        }
         if let Some(attachment) = report.attachment() {
             ui.label(format!(
                 "{} {}",
@@ -80,6 +86,10 @@ pub fn show_manual_attachment_editor(
                 AttachmentTime::ImportedFile(_) => Message::AttachmentTimeUncertain,
                 AttachmentTime::User(_) => Message::AttachmentTimeUser,
             }));
+            if state.manual().attachment.crop.active() {
+                preview(ui, state, catalogue);
+                return;
+            }
             let mut edit = None;
             ui.horizontal_wrapped(|ui| {
                 if ui
@@ -205,7 +215,10 @@ fn policy(
             ManualAttachmentAction::RefreshPolicy(account.clone()),
         );
     }
-    if policy.is_none() && matches!(account, AccountState::Validated { .. }) && !state.manual().busy
+    if policy.is_none()
+        && state.manual().attachment.failure.is_none()
+        && matches!(account, AccountState::Validated { .. })
+        && !state.manual().busy
     {
         queue(
             state,
@@ -214,35 +227,55 @@ fn policy(
     }
 }
 fn select(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
-    for dropped in ui.input(|input| input.raw.dropped_files.clone()) {
-        state.manual_mut().attachment.source = dropped.path().to_string_lossy().into_owned();
+    let attachment = &mut state.manual_mut().attachment;
+    if ui.is_enabled()
+        && let Some(file) = ui.input(|input| input.raw.dropped_files.last().cloned())
+    {
+        attachment.source_changed();
+        match file.path().to_str() {
+            Some(path) => path.clone_into(&mut attachment.source),
+            None => {
+                attachment.source.clear();
+                attachment.failure = Some(ManualAttachmentFailure::Input(
+                    ManualAttachmentInputFailure::Unavailable,
+                ));
+            }
+        }
     }
     let label = catalogue.label(Message::AttachmentSource);
-    ui.label(label);
-    ui.add(
-        egui::TextEdit::singleline(&mut state.manual_mut().attachment.source)
-            .id_salt("attachment-source"),
-    )
-    .widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, label));
+    let caption = ui.label(label);
+    let input =
+        ui.add(egui::TextEdit::singleline(&mut attachment.source).id_salt("attachment-source"));
+    input.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, input.enabled(), label));
+    crate::control_focus::retain_labelled(ui, &input, &caption);
+    if input.changed() {
+        attachment.source_changed();
+    }
+    let before = attachment.rectangle;
     ui.horizontal_wrapped(|ui| {
-        for (index, key) in [
+        let labels = [
             Message::AttachmentX,
             Message::AttachmentY,
             Message::AttachmentWidth,
             Message::AttachmentHeight,
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            ui.label(catalogue.label(key));
-            if let Some(value) = state.manual_mut().attachment.rectangle.get_mut(index) {
-                ui.add(egui::DragValue::new(value)).widget_info(|| {
-                    egui::WidgetInfo::labeled(egui::Role::SpinButton, true, catalogue.label(key))
-                });
-            }
+        ];
+        for (value, key) in attachment.rectangle.iter_mut().zip(labels) {
+            crate::attachment_controls::pixel_input(ui, catalogue, key, value, u32::MAX);
         }
     });
-    let [x, y, width, height] = state.manual().attachment.rectangle;
+    if attachment.rectangle != before {
+        attachment.source_changed();
+    }
+    if attachment.selection_edited()
+        && ui
+            .button(tallyline_egui::button_text(
+                catalogue.label(Message::AttachmentDiscardSource),
+            ))
+            .clicked()
+    {
+        attachment.discard_selection();
+    }
+    let [x, y, width, height] = attachment.rectangle;
     let region = AttachmentRegion::new(x, y, width, height).ok();
     if ui
         .add_enabled(
@@ -279,21 +312,11 @@ fn preview(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
     }
     let Some(image) = &attachment.image else {
         ui.label(catalogue.label(Message::AttachmentPreviewUnavailable));
+        attachment.crop.cancel_control(ui, catalogue);
         return;
     };
-    ui.label(catalogue.label(Message::AttachmentFullSize));
-    egui::ScrollArea::both()
-        .id_salt("private-preview-scroll")
-        .max_height(260.0)
-        .show(ui, |ui| image.show(ui, catalogue));
-    if ui
-        .button(tallyline_egui::button_text(
-            catalogue.label(Message::AttachmentConfirmPreview),
-        ))
-        .clicked()
-        && let Some(preview) = state.manual().attachment.preview.clone()
-    {
-        queue(state, ManualAttachmentAction::ConfirmPreview(preview));
+    if let Some(action) = attachment.crop.show(ui, catalogue, image, preview) {
+        queue(state, action);
     }
 }
 fn queue(state: &mut ShellState, action: ManualAttachmentAction) {
@@ -306,47 +329,18 @@ fn queue(state: &mut ShellState, action: ManualAttachmentAction) {
         state.manual_mut().queue(ManualCommand::Attachment(command));
     }
 }
-fn failure_key(failure: ManualAttachmentFailure) -> Message {
-    match failure {
-        ManualAttachmentFailure::Report(RepositoryError::Conflict) => Message::AttachmentConflict,
-        ManualAttachmentFailure::Report(RepositoryError::Invalid) => {
-            Message::AttachmentInvalidRegion
-        }
-        ManualAttachmentFailure::Report(RepositoryError::AssessmentUnavailable) => {
-            Message::ReviewPrecisionUnavailable
-        }
-        ManualAttachmentFailure::Report(RepositoryError::Unavailable)
-        | ManualAttachmentFailure::WorkingCopy(WorkingCopyFailure::Unavailable) => {
-            Message::AttachmentStorageUnavailable
-        }
-        ManualAttachmentFailure::WorkingCopy(WorkingCopyFailure::MissingOrChanged) => {
-            Message::AttachmentMissingOrChanged
-        }
-        ManualAttachmentFailure::WorkingCopy(WorkingCopyFailure::Unconfirmed) => {
-            Message::AttachmentPreviewUnconfirmed
-        }
-        ManualAttachmentFailure::Input(ManualAttachmentInputFailure::Hdr) => Message::AttachmentHdr,
-        ManualAttachmentFailure::Input(ManualAttachmentInputFailure::Unsupported) => {
-            Message::AttachmentUnsupported
-        }
-        ManualAttachmentFailure::Input(ManualAttachmentInputFailure::InputLimit) => {
-            Message::AttachmentInputLimit
-        }
-        ManualAttachmentFailure::Input(ManualAttachmentInputFailure::SourceReduced) => {
-            Message::AttachmentReduced
-        }
-        ManualAttachmentFailure::Input(ManualAttachmentInputFailure::InvalidRegion) => {
-            Message::AttachmentInvalidRegion
-        }
-        ManualAttachmentFailure::Input(ManualAttachmentInputFailure::Unavailable) => {
-            Message::AttachmentSourceUnavailable
-        }
-        ManualAttachmentFailure::Input(ManualAttachmentInputFailure::EncodingLimit) => {
-            Message::AttachmentEncodingLimit
-        }
-    }
-}
+#[must_use]
 pub(crate) fn format_time(at: Timestamp, catalogue: &Catalogue) -> String {
+    format_utc(at, catalogue, 0)
+}
+
+#[must_use]
+pub(crate) fn format_precise_time(at: Timestamp, catalogue: &Catalogue) -> String {
+    const MILLIS_PER_SECOND: u128 = 1_000;
+    format_utc(at, catalogue, at.millis() % MILLIS_PER_SECOND)
+}
+
+fn format_utc(at: Timestamp, catalogue: &Catalogue, millis: u128) -> String {
     let seconds = u128::from(at.seconds());
     let days = seconds / 86_400 + 135_140;
     let mut year = 1600 + days / 146_097 * 400;
@@ -384,10 +378,16 @@ pub(crate) fn format_time(at: Timestamp, catalogue: &Catalogue) -> String {
     let hour = seconds % 86_400 / 3600;
     let minute = seconds % 3600 / 60;
     let second = seconds % 60;
-    if catalogue.is_german() {
-        format!("{day:02}.{month:02}.{year:04} {hour:02}:{minute:02}:{second:02} UTC")
+    let fraction = if millis == 0 {
+        String::new()
     } else {
-        format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02} UTC")
+        let separator = if catalogue.is_german() { ',' } else { '.' };
+        format!("{separator}{millis:03}")
+    };
+    if catalogue.is_german() {
+        format!("{day:02}.{month:02}.{year:04} {hour:02}:{minute:02}:{second:02}{fraction} UTC")
+    } else {
+        format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}{fraction} UTC")
     }
 }
 fn leap(year: u128) -> bool {

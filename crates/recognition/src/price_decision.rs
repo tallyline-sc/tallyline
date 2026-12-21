@@ -8,6 +8,7 @@ use crate::digit_evidence::DigitEvidence;
 use crate::numeric_reading::DecimalPrices;
 use crate::price_token::PriceGeometry;
 use crate::text_height::TextSize;
+use crate::tone_profile::ToneFindings;
 use tallyline_reference_data::api::model::PriceReferenceSource;
 use tallyline_shared_kernel::api::model::PricePerScu;
 
@@ -23,6 +24,8 @@ pub struct PriceObservation<'a> {
     pub geometry: Option<&'a PriceGeometry>,
     /// Measured source-space legibility.
     pub size: TextSize,
+    /// Measured tone of the region containing the digits.
+    pub tone: ToneFindings,
 }
 
 /// Evidence supporting one proposed price.
@@ -133,7 +136,7 @@ impl PriceProposal {
         self.value
     }
 
-    /// Returns rule-based confidence before capture-wide caps.
+    /// Returns confidence after local tone and text-size limits.
     #[must_use]
     pub const fn confidence(self) -> Confidence {
         self.confidence

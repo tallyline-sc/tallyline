@@ -3,10 +3,22 @@
 
 //! Filesystem adapter results.
 
+pub use crate::backup::BackupCandidate;
 pub use crate::config::{LoadedSettings, SettingsIssue};
+pub use crate::folder_scanner::FolderScanIssue;
+pub use crate::folder_scanner::preview::{FolderPreview, PreviewIssues};
 pub use crate::layout::{DirectoryIssue, DirectoryIssueKind};
+pub use crate::manual_panels::{PanelFileError, PanelSourceError};
+pub use crate::stable_file::batch::{BatchStatus, ImportBatch, ImportCounts};
+pub use crate::stable_file::folder::FolderIntake;
+pub use crate::stable_file::import::{CommitDecision, FolderAdmission, FolderOutcome};
+pub use crate::stable_file::model::{
+    FileFingerprint, FileIntake, FileRefusal, InvalidQuietPeriod, StableFileSettings,
+};
+pub use crate::stable_file::register::{FileReservation, FileStatus};
 pub use crate::template_sources::TemplateReadError;
 pub use crate::working_copies::CropCheck;
+pub use tallyline_capture::api::model::{FolderDepth, FolderSelection};
 
 /// The RGBA pixels of immutable bundled legal artwork.
 pub struct LogoRaster {

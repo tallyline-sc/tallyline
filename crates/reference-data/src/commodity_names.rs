@@ -14,6 +14,18 @@ use tallyline_shared_kernel::api::model::CommodityId;
 pub struct NameMatches(Matches<CommodityId>);
 
 impl NameMatches {
+    /// Returns whether the best spelling or a distinguishing alternative contains a number.
+    #[must_use]
+    pub const fn has_numbered_spelling(&self) -> bool {
+        self.0.numbered
+    }
+
+    /// Returns whether number-bearing words differ from the highest-scoring spelling.
+    #[must_use]
+    pub const fn has_number_conflict(&self) -> bool {
+        self.0.number_conflict
+    }
+
     /// Returns close scores and unresolved distinctions, sorted by identity.
     #[must_use]
     pub fn contenders(self) -> Vec<CommodityId> {

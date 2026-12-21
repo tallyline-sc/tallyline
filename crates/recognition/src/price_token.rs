@@ -9,6 +9,7 @@ use crate::numeric_reading::{self, DecimalPrices, NumericReading};
 use tallyline_shared_kernel::api::model::PricePerScu;
 
 /// Half-open horizontal spans in the same rectified text box coordinates.
+/// A span to the right of the mark must lie wholly inside the adjacent digit.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PriceGeometry {
     /// Currency glyph box identified by layout.
@@ -82,35 +83,52 @@ pub(crate) fn spellings<'a>(
     if text.len() > numeric_reading::MAX_NUMBER_BYTES {
         return None;
     }
-    let number = number_before_unit(text)?;
+    let number = skip_space(number_before_unit(text)?);
+    let glyph = |stripped: &'a str, consumed_digit| {
+        Some(Spellings::CurrencyGlyph {
+            stripped: skip_space(stripped),
+            consumed_digit,
+        })
+    };
     if let Some(stripped) = number.strip_prefix('¤') {
-        return Some(Spellings::CurrencyGlyph {
-            stripped,
-            consumed_digit: false,
-        });
+        return glyph(stripped, false);
     }
-    let Some(stripped) = number.strip_prefix(['9', '8', '0', '1']) else {
+    let alignment = geometry.filter(|g| !g.currency.is_empty() && !g.first_character.is_empty());
+    let inside = alignment.is_some_and(|g| {
+        g.first_character.start >= g.currency.start && g.first_character.end <= g.currency.end
+    });
+    if let Some(stripped) = number.strip_prefix('α') {
+        return if inside && skip_space(stripped).starts_with(|c: char| c.is_ascii_digit()) {
+            glyph(stripped, false)
+        } else {
+            None
+        };
+    }
+    let Some(stripped) = number.strip_prefix(CONFUSABLE_PREFIXES) else {
         return Some(Spellings::AsRead(number));
     };
-    if let Some(PriceGeometry {
-        currency,
-        first_character,
-    }) = geometry
-        && !currency.is_empty()
-        && !first_character.is_empty()
-    {
-        if first_character.start >= currency.end {
-            return Some(Spellings::AsRead(number));
-        }
-        if first_character.start >= currency.start && first_character.end <= currency.end {
-            return Some(Spellings::CurrencyGlyph {
-                stripped,
-                consumed_digit: true,
-            });
-        }
+    if inside {
+        return glyph(stripped, true);
     }
-    Some(Spellings::Ambiguous { number, stripped })
+    if alignment.is_some_and(|g| g.first_character.start >= g.currency.end) {
+        return Some(Spellings::AsRead(number));
+    }
+    Some(Spellings::Ambiguous {
+        number,
+        stripped: skip_space(stripped),
+    })
 }
+
+pub(crate) fn needs_alignment(text: &str) -> bool {
+    let token = skip_space(text);
+    token.starts_with(CONFUSABLE_PREFIXES) || token.starts_with('α')
+}
+
+fn skip_space(text: &str) -> &str {
+    text.strip_prefix(' ').unwrap_or(text)
+}
+
+const CONFUSABLE_PREFIXES: [char; 4] = ['9', '8', '0', '1'];
 
 pub(crate) fn number_before_unit(text: &str) -> Option<&str> {
     text.strip_suffix("/SCU")

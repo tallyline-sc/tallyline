@@ -446,6 +446,15 @@ fn r_nf_5_r_val_2_q_manual__drawn_stock_settings_reject_loose_input_and_save_exp
 -> Outcome {
     use egui_kittest::kittest::NodeT;
     let mut harness = harness()?;
+    let save = |harness: &mut Harness<'_, Fixture>| -> Outcome {
+        let label = "Save SCU tolerance";
+        harness.get_by_label(label).focus();
+        harness.run();
+        assert_focused_control_visible(harness, label)?;
+        harness.get_by_label(label).click();
+        harness.run();
+        Ok(())
+    };
     harness.state_mut().shell.show_settings();
     harness.run();
     harness
@@ -457,8 +466,7 @@ fn r_nf_5_r_val_2_q_manual__drawn_stock_settings_reject_loose_input_and_save_exp
         .type_text("5000");
     harness.run();
     assert!(harness.state().commands.is_empty());
-    harness.get_by_label("Save SCU tolerance").click();
-    harness.run();
+    save(&mut harness)?;
     assert!(harness.query_by_label("Enter a whole percentage from 0 to 20 and an exact SCU minimum from 0 to 16. Looser or invalid values are not applied.").is_some());
     assert!(harness.state().commands.is_empty());
     assert!(!harness.state().shell.busy());
@@ -468,8 +476,7 @@ fn r_nf_5_r_val_2_q_manual__drawn_stock_settings_reject_loose_input_and_save_exp
         .receive(BackgroundEvent::SettingsLoaded(AppSettings::default()));
     harness.run();
     assert!(harness.state().commands.is_empty());
-    harness.get_by_label("Save SCU tolerance").click();
-    harness.run();
+    save(&mut harness)?;
     assert_eq!(
         harness.state().commands,
         vec![SettingsCommand::ChangeStockSettings(Default::default())]

@@ -53,6 +53,11 @@ pub(crate) fn joined_letters(text: &str, reading: &str) -> Result<Option<Vec<cha
     Ok((joined != reading).then(|| joined.chars().collect()))
 }
 
+pub(crate) fn numbered_words(text: &str) -> impl Iterator<Item = &str> {
+    text.split_whitespace()
+        .filter(|word| word.chars().any(char::is_numeric))
+}
+
 pub(crate) fn continues(name: &str, prefix: &str) -> bool {
     name.strip_prefix(prefix)
         .is_some_and(|tail| tail.starts_with(' '))

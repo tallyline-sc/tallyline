@@ -10,7 +10,8 @@ use crate::manual_decision::Decision;
 use crate::{manual_age, number_text};
 use tallyline_reference_data::api::model::ReferenceSnapshot;
 use tallyline_reporting::api::model::{
-    Deviation, ManualReview, PriceReferenceSource, Report, ReviewField,
+    Deviation, ManualReview, PriceAssessment, PriceReferenceSource, Report, ReviewField,
+    StatusAssessment, StockAssessment,
 };
 use tallyline_shared_kernel::api::model::{Delta, RowId};
 
@@ -64,60 +65,93 @@ pub(crate) fn terminal_source(review: &ManualReview, row: RowId) -> Message {
 
 fn comparison(review: &ManualReview, field: ReviewField, catalogue: &Catalogue) -> Option<String> {
     let source = terminal_source(review, field.row());
-    let missing = || catalogue.label(Message::ManualNoReference).to_owned();
-    let (mut text, outdated, deviation, difference) = match field {
+    Some(match field {
         ReviewField::Price(id) => {
             let price = review.prices().iter().find(|value| value.row() == id)?;
-            let Some(value) = price.reference() else {
-                return Some(missing());
-            };
-            let value = number_text::price(value, catalogue);
-            let text = if price.reference_source() == Some(PriceReferenceSource::CommodityAverage) {
-                format!("{}: {value}", catalogue.label(Message::ReviewAverage))
-            } else {
-                terminal_text(source, value, price.reference_age_millis(), catalogue)
-            };
-            (
-                text,
-                price.reference_outdated(),
-                price.display_deviation(),
-                price
-                    .difference()
-                    .map(|delta| (delta, Message::ReviewPerScu)),
-            )
+            price_description(source, *price, catalogue)
         }
         ReviewField::Stock(id) => {
             let stock = review.stocks().iter().find(|value| value.row() == id)?;
-            let Some(value) = stock.reference() else {
-                return Some(missing());
-            };
-            let text = terminal_text(
-                source,
-                number_text::quantity(value, catalogue),
-                stock.reference_age_millis(),
-                catalogue,
-            );
-            (
-                text,
-                stock.reference_outdated(),
-                stock.display_deviation(),
-                stock.difference().map(|delta| (delta, Message::ReviewScu)),
-            )
+            stock_description(source, *stock, catalogue)
         }
         ReviewField::Status(id) => {
             let status = review.statuses().iter().find(|value| value.row() == id)?;
-            let Some(value) = status.reference() else {
-                return Some(missing());
-            };
-            let text = terminal_text(source, value, status.reference_age_millis(), catalogue);
-            (
-                text,
-                status.reference_outdated(),
-                Some(status.display_deviation()),
-                None,
-            )
+            status_description(source, *status, catalogue)
         }
+    })
+}
+
+pub(crate) fn status_description<Id: Copy>(
+    source: Message,
+    status: StatusAssessment<Id>,
+    catalogue: &Catalogue,
+) -> String {
+    let Some(value) = status.reference() else {
+        return catalogue.label(Message::ManualNoReference).to_owned();
     };
+    describe(
+        terminal_text(source, value, status.reference_age_millis(), catalogue),
+        status.reference_outdated(),
+        Some(status.display_deviation()),
+        None,
+        catalogue,
+    )
+}
+
+pub(crate) fn price_description<Id: Copy>(
+    source: Message,
+    price: PriceAssessment<Id>,
+    catalogue: &Catalogue,
+) -> String {
+    let Some(value) = price.reference() else {
+        return catalogue.label(Message::ManualNoReference).to_owned();
+    };
+    let value = number_text::price(value, catalogue);
+    let text = if price.reference_source() == Some(PriceReferenceSource::CommodityAverage) {
+        format!("{}: {value}", catalogue.label(Message::ReviewAverage))
+    } else {
+        terminal_text(source, value, price.reference_age_millis(), catalogue)
+    };
+    describe(
+        text,
+        price.reference_outdated(),
+        price.display_deviation(),
+        price
+            .difference()
+            .map(|delta| (delta, Message::ReviewPerScu)),
+        catalogue,
+    )
+}
+
+pub(crate) fn stock_description<Id: Copy>(
+    source: Message,
+    stock: StockAssessment<Id>,
+    catalogue: &Catalogue,
+) -> String {
+    let Some(value) = stock.reference() else {
+        return catalogue.label(Message::ManualNoReference).to_owned();
+    };
+    describe(
+        terminal_text(
+            source,
+            number_text::quantity(value, catalogue),
+            stock.reference_age_millis(),
+            catalogue,
+        ),
+        stock.reference_outdated(),
+        stock.display_deviation(),
+        stock.difference().map(|delta| (delta, Message::ReviewScu)),
+        catalogue,
+    )
+}
+
+fn describe(
+    mut text: String,
+    outdated: bool,
+    deviation: Option<Deviation>,
+    difference: Option<(Delta, Message)>,
+    catalogue: &Catalogue,
+) -> String {
     if outdated {
         text.push_str(" · ");
         text.push_str(catalogue.label(Message::ReviewOutdated));
@@ -139,7 +173,7 @@ fn comparison(review: &ManualReview, field: ReviewField, catalogue: &Catalogue) 
         text.push_str(" · ");
         text.push_str(&difference_text(delta, catalogue.label(unit), catalogue));
     }
-    Some(text)
+    text
 }
 
 pub(crate) fn terminal_text(

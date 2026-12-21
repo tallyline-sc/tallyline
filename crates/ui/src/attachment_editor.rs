@@ -3,11 +3,12 @@
 
 //! Explicit private attachment commands and stale-result filtering.
 
+use std::fmt;
 use tallyline_reporting::api::AttachmentEdit;
 use tallyline_reporting::api::model::{AttachmentRegion, ReportId};
 use tallyline_submission::api::model::{AccountState, ScreenshotPolicy, StorageFailure};
 use tallyline_workflows::api::{
-    ManualAttachmentBlock, ManualAttachmentFailure, ManualAttachmentPreview,
+    ManualAttachmentBlock, ManualAttachmentFailure, ManualAttachmentPreview, WorkingCopyFailure,
 };
 
 /// One explicit attachment request bound to the version visible in the editor.
@@ -20,8 +21,8 @@ pub struct ManualAttachmentCommand {
     /// Local work or explicit evidence decision.
     pub action: ManualAttachmentAction,
 }
-/// Local attachment actions; none performs a submission or automatic import.
-#[derive(Clone, Debug)]
+/// Local actions never submit data or start an automatic import.
+#[derive(Clone)]
 pub enum ManualAttachmentAction {
     /// Read one explicitly selected local source and prepare only its selected rectangle.
     Prepare {
@@ -32,6 +33,13 @@ pub enum ManualAttachmentAction {
     },
     /// Save only this reviewed private region and bind it to the current Report.
     ConfirmPreview(ManualAttachmentPreview),
+    /// Approve exactly the displayed part of a private preview.
+    ConfirmCrop {
+        /// Full parent from the current Draft.
+        preview: ManualAttachmentPreview,
+        /// Visible pixel rectangle relative to the parent.
+        region: AttachmentRegion,
+    },
     /// Persist a time decision or remove/change the current evidence.
     Edit(AttachmentEdit),
     /// Restore and view only the durable private crop.
@@ -42,8 +50,34 @@ pub enum ManualAttachmentAction {
     TryWithoutScreenshot(AccountState),
 }
 
+impl fmt::Debug for ManualAttachmentAction {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str(match self {
+            Self::Prepare { .. } => "Prepare",
+            Self::ConfirmPreview(_) => "ConfirmPreview",
+            Self::ConfirmCrop { .. } => "ConfirmCrop",
+            Self::Edit(_) => "Edit",
+            Self::View => "View",
+            Self::RefreshPolicy(_) => "RefreshPolicy",
+            Self::TryWithoutScreenshot(_) => "TryWithoutScreenshot",
+        })
+    }
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum PreviewSource {
+    #[default]
+    Initial,
+    Hidden,
+    File,
+    Saved,
+}
+
 #[derive(Default)]
 pub(crate) struct AttachmentEditor {
+    preview_source: PreviewSource,
+    edited: bool,
+    pub(crate) crop: crate::attachment_crop::CropEditor,
     pub(crate) source: String,
     pub(crate) rectangle: [u32; 4],
     pub(crate) time: String,
@@ -56,13 +90,53 @@ pub(crate) struct AttachmentEditor {
     pub(crate) failure: Option<ManualAttachmentFailure>,
 }
 impl AttachmentEditor {
-    pub(crate) fn clear_preview(&mut self) {
-        self.time.clear();
-        self.invalid_time = false;
+    pub(crate) fn selection_edited(&self) -> bool {
+        self.edited
+    }
+
+    pub(crate) fn discard_selection(&mut self) {
+        self.source.clear();
+        self.rectangle = [0; 4];
+        self.edited = false;
+        self.preview_source = PreviewSource::Hidden;
+        self.failure = None;
+    }
+
+    pub(crate) fn source_changed(&mut self) {
+        self.edited = true;
+        self.preview_source = PreviewSource::Hidden;
+        self.failure = None;
+        self.discard_pixels();
+    }
+
+    pub(crate) fn request(&mut self, action: &ManualAttachmentAction) {
+        self.preview_source = match action {
+            ManualAttachmentAction::Prepare { .. } => {
+                self.source_changed();
+                PreviewSource::File
+            }
+            ManualAttachmentAction::View => PreviewSource::Saved,
+            ManualAttachmentAction::ConfirmPreview(_)
+            | ManualAttachmentAction::ConfirmCrop { .. }
+            | ManualAttachmentAction::Edit(_)
+            | ManualAttachmentAction::RefreshPolicy(_)
+            | ManualAttachmentAction::TryWithoutScreenshot(_) => PreviewSource::Hidden,
+        };
+    }
+
+    fn discard_pixels(&mut self) {
+        self.crop = Default::default();
         self.preview = None;
         self.image = None;
         self.preview_report = None;
         self.readiness = None;
+    }
+
+    pub(crate) fn clear_preview(&mut self) {
+        self.discard_selection();
+        self.time.clear();
+        self.invalid_time = false;
+        self.discard_pixels();
     }
 }
 impl crate::manual_editor::ManualEditor {
@@ -77,7 +151,14 @@ impl crate::manual_editor::ManualEditor {
         expected: u64,
         preview: ManualAttachmentPreview,
     ) {
-        self.finish_attachment_request(id, expected);
+        if self.selected != Some(id) {
+            self.finish_attachment_request(id, expected);
+            return;
+        }
+        let source = self.attachment.preview_source;
+        if source == PreviewSource::Hidden {
+            return;
+        }
         if self.selected().is_some_and(|report| {
             report.id() == id
                 && report.version() == expected
@@ -85,11 +166,19 @@ impl crate::manual_editor::ManualEditor {
                     .attachment()
                     .is_some_and(|value| value.binding() == preview.binding())
         }) {
+            self.finish_attachment_request(id, expected);
+            if source == PreviewSource::Saved {
+                self.attachment.source.clear();
+            }
+            self.attachment.preview_source = PreviewSource::Hidden;
+            self.attachment.edited = false;
+            self.attachment.rectangle = preview.binding().region().rectangle();
             self.attachment.invalid_time = false;
             self.attachment.time = self
                 .selected()
                 .map(|report| report.observed_at().seconds().to_string())
                 .unwrap_or_default();
+            self.attachment.crop = Default::default();
             self.attachment.preview = Some(preview);
             self.attachment.preview_report = Some(id);
             self.attachment.image = None;
@@ -125,6 +214,13 @@ impl crate::manual_editor::ManualEditor {
             .selected()
             .is_some_and(|report| report.id() == id && (pending || report.version() == expected))
         {
+            self.attachment.preview_source = PreviewSource::Hidden;
+            self.attachment.readiness = None;
+            if failure == ManualAttachmentFailure::WorkingCopy(WorkingCopyFailure::MissingOrChanged)
+                && self.attachment.crop.active()
+            {
+                self.attachment.crop.repair();
+            }
             self.attachment.failure = Some(failure);
         }
     }

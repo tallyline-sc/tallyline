@@ -3,7 +3,6 @@
 
 //! Bounded area filtering over projective source footprints.
 
-use crate::image_raster::ImageRaster;
 use crate::projective_map::ProjectiveMap;
 
 /// An area sample has invalid geometry or exceeds its remaining source-pixel budget.
@@ -21,12 +20,12 @@ pub enum AreaSampleError {
 /// # Errors
 /// Refuses invalid footprints or insufficient work budget before traversing source pixels.
 pub fn sample_area(
-    image: &ImageRaster,
+    [width, height]: [u32; 2],
     footprint: [[f64; 2]; 4],
     remaining: &mut u64,
     mut pixel: impl FnMut(u32, u32) -> Option<u32>,
 ) -> Result<u32, AreaSampleError> {
-    ProjectiveMap::new(footprint, [image.width(), image.height()], [1, 1])
+    ProjectiveMap::new(footprint, [width, height], [1, 1])
         .map_err(|_| AreaSampleError::Geometry)?;
     let bounds = footprint.into_iter().fold(
         [
@@ -40,8 +39,8 @@ pub fn sample_area(
     let [x0, y0, x1, y1] = [
         bounds[0].floor() as u32,
         bounds[1].floor() as u32,
-        (bounds[2].ceil() as u32).min(image.width()),
-        (bounds[3].ceil() as u32).min(image.height()),
+        (bounds[2].ceil() as u32).min(width),
+        (bounds[3].ceil() as u32).min(height),
     ];
     let count = u64::from(x1 - x0) * u64::from(y1 - y0);
     *remaining = remaining

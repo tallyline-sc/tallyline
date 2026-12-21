@@ -3,13 +3,18 @@
 
 //! Source, attribution and certainty of a capture.
 
+pub use crate::capture_folders::{CaptureFolders, FolderChangeError};
 pub use crate::capture_time::{
     CaptureTime, CaptureTimeSettings, CaptureTimeSource, FileArrival, InvalidCaptureTimeSettings,
 };
 
+pub use crate::folder_selection::{FolderDepth, FolderSelection, InvalidExtension};
+pub use crate::import_cutoff::{ImportCutoff, ImportPreview};
+pub use crate::watched_folder::{CatchUp, ImportMode, WatchMethod, WatchedFolder};
+
 pub use crate::folder_environment::{
     CaptureOrigin, EnvironmentChoice, EnvironmentSource, FolderAssignment, FolderEvidence,
-    ImportedCapture, PendingEnvironment, PendingReason, ReadyCapture,
+    FrozenAssignment, ImportedCapture, PendingEnvironment, PendingReason, ReadyCapture,
 };
 
 use tallyline_shared_kernel::api::model::Timestamp;

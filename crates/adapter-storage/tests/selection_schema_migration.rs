@@ -7,8 +7,18 @@
 
 #[path = "support/exported_sqlite.rs"]
 mod exported_sqlite;
+#[path = "selection_schema_migration/ocr_pages.rs"]
+mod ocr_pages;
+#[path = "selection_schema_migration/price_review.rs"]
+mod price_review;
+#[path = "selection_schema_migration/processed_files.rs"]
+mod processed_files;
 #[path = "support/schema_eighteen_reader.rs"]
 mod reader;
+#[path = "support/schema_nineteen.rs"]
+mod schema_nineteen;
+#[path = "support/schema_twenty.rs"]
+mod schema_twenty;
 
 use rusqlite::{Connection, OpenFlags};
 use std::fs;
@@ -32,7 +42,7 @@ fn upgrade(
 ) -> Result<SqliteReferenceCache, StorageError> {
     SqliteReferenceCache::open_with_migration_backup(path, |cache, version| {
         assert_eq!(version, expected);
-        let saved = cache.backup_into(backup, Timestamp::from_seconds(1500), Some(7))?;
+        let saved = cache.backup_into(backup, Timestamp::from_seconds(1500), Some(8))?;
         assert_eq!(saved, version);
         Ok(())
     })
@@ -50,37 +60,16 @@ fn r_sub_4_r_sub_9_r_nf_11__eighteen_preserves_whole_set_copies_and_later_withdr
     let path = root.join("application.db");
     exported_sqlite::restore(&path, EIGHTEEN, 18).expect("restore original export");
     reader::open(&path).expect("readable by the original schema guard");
-    let before = fs::read(&path).expect("read original database");
-    assert!(matches!(
-        SqliteReferenceCache::open(&path),
-        Err(StorageError::MigrationBackupRequired)
-    ));
-    assert!(matches!(
-        SqliteReferenceCache::open_with_migration_backup(&path, |_, _| Err(
-            StorageError::InvalidBackup
-        )),
-        Err(StorageError::InvalidBackup)
-    ));
-    assert_eq!(fs::read(&path).expect("backup failed"), before);
+    assert_backup_required(&path);
     let backup = root.join("backup.db");
     drop(self::upgrade(&path, &backup, 18).expect("migrate after the backup"));
     reader::open(&backup).expect("backup retains the previous schema");
-    let db = Connection::open_with_flags(&backup, OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .expect("read the backup");
-    let metadata: (u32, u32) = db
-        .query_row(
-            "SELECT from_version,config_schema FROM backup_meta",
-            [],
-            |row| Ok((row.get(0)?, row.get(1)?)),
-        )
-        .expect("read backed-up schemas");
-    assert_eq!(metadata, (18, 7));
-    drop(db);
+    assert_backup_metadata(&backup, 18);
     let migrated = fs::read(&path).expect("read migrated bytes");
     assert!(matches!(
         reader::open(&path),
         Err(StorageError::UnsupportedSchema {
-            found: 19,
+            found: 28,
             supported: 18
         })
     ));
@@ -89,6 +78,37 @@ fn r_sub_4_r_sub_9_r_nf_11__eighteen_preserves_whole_set_copies_and_later_withdr
     fs::remove_file(backup).expect("remove the test backup");
     fs::remove_file(path).expect("remove the test database");
     fs::remove_dir(root).expect("remove the empty test directory");
+}
+
+fn assert_backup_required(path: &Path) {
+    let before = fs::read(path).expect("read original database");
+    assert!(matches!(
+        SqliteReferenceCache::open(path),
+        Err(StorageError::MigrationBackupRequired)
+    ));
+    assert_eq!(fs::read(path).expect("missing backup"), before);
+    assert!(matches!(
+        SqliteReferenceCache::open_with_migration_backup(path, |_, _| Err(
+            StorageError::InvalidBackup
+        )),
+        Err(StorageError::InvalidBackup)
+    ));
+    assert_eq!(fs::read(path).expect("backup failed"), before);
+}
+
+fn assert_backup_metadata(backup: &Path, version: u32) {
+    let db = Connection::open_with_flags(backup, OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .expect("read the backup");
+    let found: u32 = db.pragma_query_one(None, "user_version").expect("schema");
+    assert_eq!(found, version);
+    let metadata: (u32, u32) = db
+        .query_row(
+            "SELECT from_version,config_schema FROM backup_meta",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .expect("read backed-up schemas");
+    assert_eq!(metadata, (version, 8));
 }
 
 #[test]

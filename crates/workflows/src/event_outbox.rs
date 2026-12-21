@@ -10,6 +10,8 @@ pub const OUTBOX_BATCH_LIMIT: usize = 32;
 /// Closed meanings of durable aggregate-change notifications.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OutboxKind {
+    /// A new local Draft owns its capture evidence.
+    ReportDraftCreated,
     /// A Report acquired its fixed release binding.
     ReportReleased,
     /// A Report was accepted completely.
@@ -53,7 +55,8 @@ impl OutboxEvent {
             OutboxKind::UexReportStatusChanged => EventSource::SubmissionLifecycle,
             OutboxKind::RowWithdrawalChanged => EventSource::SubmissionWithdrawal,
             OutboxKind::ReportWithdrawn => EventSource::Reporting,
-            OutboxKind::ReportReleased
+            OutboxKind::ReportDraftCreated
+            | OutboxKind::ReportReleased
             | OutboxKind::ReportSubmitted
             | OutboxKind::ReportDiscarded => EventSource::Reporting,
             OutboxKind::SubmissionSucceeded

@@ -13,6 +13,8 @@ use tallyline_shared_kernel::api::model::{
 /// The source of an explicitly observed field.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FieldOrigin {
+    /// A reading selected from capture evidence, independent of confirmation.
+    Recognized,
     /// A typed value or explicit reference takeover.
     User,
 }

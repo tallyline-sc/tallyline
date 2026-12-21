@@ -3,7 +3,7 @@
 
 //! Missing decisions for the supplied evidence of a single scan group.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use crate::api::model::{ReportGroup, ReportId, ReportKey, ReportMembership};
@@ -92,17 +92,7 @@ fn check_sources(
     if stitched.has_clipped_name() {
         return Err(MissingRefusal::PossibleObservation);
     }
-    let pages = stitched.coverage().order().pages();
-    let scans: HashMap<_, _> = group
-        .scans()
-        .map(|scan| (scan.capture(), scan.instant()))
-        .collect();
-    if stitched.agreed_side() != Some(key.side())
-        || scans.len() != pages.len()
-        || pages
-            .iter()
-            .any(|page| scans.get(&page.capture()) != Some(&page.instant()))
-    {
+    if !group.matches_sources(key, stitched) {
         return Err(MissingRefusal::WrongGroup);
     }
     Ok(())

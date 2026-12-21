@@ -10,8 +10,8 @@ manual-edit_help = Tab or Enter saves a field. Use the displayed number keys for
 # Manual Report editor. Opens the setup for a fresh local Draft.
 manual-new = New Draft
 
-# Manual Report editor. Reopens an existing local Draft for editing.
-manual-resume = Resume Draft
+# Manual Report editor. $report is the local number and $context identifies the channel, side and terminal.
+manual-resume = Resume Draft { $report } · { $context }
 
 # Manual Report editor. Label above the active game channel.
 manual-environment = Game environment
@@ -70,8 +70,18 @@ manual-commodity_in_draft = All matching commodities are already in this Draft.
 # Manual Report editor. Identifies the existing UEX value beside the observation.
 manual-reference = UEX reference
 
+# Manual report. $commodity is the UEX ID of the row whose optional size field is omitted.
+manual-sizes_omitted = Container sizes for commodity { $commodity } · Not sent – manual entry
+
+# Manual report. $commodity is the UEX ID, $source identifies the reference,
+# $sizes lists container capacities and $age gives the reference age at the last update.
+manual-sizes_reference = Sizes for commodity { $commodity } · { $source } · { $sizes } SCU · { $age }
+
 # Manual Report editor. No value is available for comparison.
 manual-no_reference = No reference value
+
+# Manual report. UEX has no row for taking over price, stock or status. A local size reference may still exist.
+manual-no_uex_reference = No UEX reference
 
 # Manual Report editor. $commodity is the UEX ID of the row that receives the reference values.
 manual-takeover_commodity = Take over UEX values for commodity { $commodity }

@@ -54,7 +54,7 @@ pub(crate) fn show(
                 .char_limit(4096),
         )
         .labelled_by(channel_label.id);
-    crate::control_focus::reveal(ui, &directory);
+    crate::control_focus::retain_labelled(ui, &directory, &channel_label);
     let action = ui.add_enabled(
         enabled,
         egui::Button::new(tallyline_egui::button_text(

@@ -4,6 +4,7 @@
 //! Finite mappings validated against paired current-build captures.
 
 use std::collections::BTreeSet;
+use tallyline_game::api::model::LocalisedCommodity;
 use tallyline_shared_kernel::api::model::{CommodityId, TerminalId};
 
 pub(crate) const BUILD: &str = "4.10.197.2878";
@@ -46,17 +47,19 @@ pub(crate) fn terminal_mapping(location: Option<TerminalId>, shop: &str) -> Opti
 
 pub(crate) fn commodity_mapping(name: &str) -> Option<CommodityId> {
     match name {
-        "ResourceType.PlasmaFuel" => Some(CommodityId(104)),
-        "ResourceType.QuantumFuel" => Some(CommodityId(87)),
-        "ResourceType.RMC" => Some(CommodityId(63)),
-        "ResourceType.AltruciaToxin_unprocessed" => Some(CommodityId(66)),
+        "ResourceType.PlasmaFuel" => Some(LocalisedCommodity::HydrogenFuel.id()),
+        "ResourceType.QuantumFuel" => Some(LocalisedCommodity::QuantumFuel.id()),
+        "ResourceType.RMC" => Some(LocalisedCommodity::RecycledMaterialComposite.id()),
+        "ResourceType.AltruciaToxin_unprocessed" => {
+            Some(LocalisedCommodity::RevenantTreePollen.id())
+        }
         "ResourceType.Astatine" => Some(CommodityId(9)),
         "ResourceType.Carbon" => Some(CommodityId(102)),
         "ResourceType.Copper" => Some(CommodityId(20)),
         "ResourceType.Diamond" => Some(CommodityId(25)),
         "ResourceType.Potassium" => Some(CommodityId(116)),
         "ResourceType.Scrap" => Some(CommodityId(67)),
-        "ResourceType.Waste" => Some(CommodityId(79)),
+        "ResourceType.Waste" => Some(LocalisedCommodity::Waste.id()),
         _ => None,
     }
 }

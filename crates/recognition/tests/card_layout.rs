@@ -9,8 +9,12 @@ mod borders;
 mod catalogue;
 #[path = "card_layout/coverage.rs"]
 mod coverage;
+#[path = "card_layout/discovery.rs"]
+mod discovery;
 #[path = "card_layout/fields.rs"]
 mod fields;
+#[path = "card_layout/heading.rs"]
+mod heading;
 #[path = "card_layout/location.rs"]
 mod location;
 #[path = "support/panels.rs"]

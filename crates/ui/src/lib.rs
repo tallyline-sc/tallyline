@@ -13,17 +13,53 @@ mod catalogue;
 mod fan_kit;
 mod fonts;
 mod gallery_controls;
+mod group_evidence;
+mod group_hints;
+mod group_inputs;
+mod group_overview;
+mod group_readings;
+mod group_review;
 
 mod connection_test;
 mod control_focus;
 mod diagnostic_form;
 mod diagnostics;
+mod folder_preview;
+mod inspection_ticket;
 mod local_command;
+mod location_check;
+mod ocr_browser;
+mod ocr_combine;
+mod ocr_comparison;
+mod ocr_difference;
+mod ocr_fields;
+mod ocr_merge;
+mod ocr_navigation;
+mod ocr_order_view;
+mod ocr_originals;
+mod ocr_panels;
+mod ocr_reading;
+mod ocr_save;
+mod ocr_split;
+mod ocr_view;
+mod panel_check;
+mod panel_display;
+mod panel_reading;
+mod panel_space;
+mod pending_action;
 mod shell;
 mod shell_content;
 mod shell_metrics;
 mod shell_navigation;
 mod shell_status;
+mod shop_cards;
+mod shop_check;
+mod shop_comparison;
+mod shop_fields;
+mod shop_image;
+mod shop_options;
+mod shop_terminal;
+mod shop_zoom;
 mod staff_notice;
 mod status_line;
 
@@ -42,6 +78,7 @@ mod updates;
 mod reference_browser;
 
 mod manual_age;
+mod manual_cargo;
 mod manual_editor;
 mod manual_frame;
 mod manual_input;
@@ -49,10 +86,18 @@ mod manual_rows;
 mod manual_views;
 mod reference_views;
 
+mod attachment_crop;
 mod attachment_editor;
 mod attachment_image;
 
+mod attachment_controls;
+mod attachment_corners;
+mod attachment_viewport;
 mod attachment_views;
+mod capture_inspection;
+mod capture_recovery;
+mod outline_fields;
+mod panel_inspection;
 
 mod credentials;
 mod manual_confirmation;
@@ -64,6 +109,7 @@ mod manual_review_views;
 
 mod build_presentation;
 mod stock_settings;
+mod version_stamp_settings;
 
 mod submission_queue;
 

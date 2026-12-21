@@ -3,6 +3,43 @@
 
 //! Application preferences shared across public boundaries.
 
+pub use crate::capture_queue::{
+    CaptureChoice, CaptureTimeCheck, CaptureTimeLimit, InvalidCaptureChoice, ShopContinuity,
+    ShopSource,
+};
+pub use crate::cargo_review::{CargoContext, CargoPage, CargoProposals, CargoReviewError};
+pub use crate::draft_evidence::{DraftEvidence, DraftPage, ShopValue};
+pub use crate::group_review::GroupReview;
+pub use crate::observed_commodity::{ObservedCard, ObservedCommodity};
+pub use crate::ocr_decision::{OcrDecision, OcrEarlier, OcrReview};
+pub use crate::ocr_draft::{
+    IncomingPages, OcrCard, OcrChoices, OcrDraft, OcrDraftError, OcrField, OcrFindings, OcrPage,
+    OcrPanelKey, OcrSource, OcrVersion,
+};
+pub use crate::ocr_merge_plan::OcrMergePlan;
+pub use crate::ocr_merge_preview::{OcrDifference, OcrMergePreview, OcrSide};
+pub use crate::ocr_page_order::{OcrPageOrder, OcrPagePosition};
+pub use crate::ocr_price::{OcrApproval, OcrPrice, OcrStock};
+pub use crate::ocr_reading::{OriginalReading, ReadingArea, ReadingCheck};
+pub use crate::ocr_split::OcrPart;
+pub use crate::ocr_version_choice::{OcrVersionApproval, OcrVersionChoice, OcrVersionState};
+pub use crate::panel_copies::{PanelCopyFailure, PanelView, StagedEvidence};
+pub use crate::panel_reserve::{PanelReserve, PanelSpace};
+pub use crate::panel_usage::{PanelFootprint, PanelUsage};
+pub use crate::selected_shop::{CheckedShop, SelectedShop};
+pub use crate::shop_comparison::ShopComparison;
+pub use crate::shop_worksheet::ShopWorksheet;
+pub use crate::version_stamp_max_age::VersionStampMaxAge;
+pub use tallyline_recognition::api::model::{
+    AnchorLines, AnchorReadError, Assortment, CardNumbers, CatalogueComparison, EstimatedPanels,
+    FieldCandidate, FieldMatch, FieldSource, LayoutRefusal, LocateMiss, LocationHints,
+    ManualPanels, NameDecision, NameUncertainty, NumericReading, PanelLimits, PanelProposal,
+    PanelRefusal, PreparedPanels, PriceToken, ProfileMiss, QuantityBoundary, QuantityToken,
+    ReadingIssue, ScrollCoverage, ScrollGap, ShopChoice, ShopField, ShopLines, ShopPreview,
+    ShopPreviewRow, ShopRegion, ShopTerminalRefusal, ShopTerminals, SourceGeometry,
+    TerminalCandidate, UnlistedCommodity,
+};
+
 /// A supported Tallyline colour theme.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Theme {
@@ -117,6 +154,8 @@ pub struct AppSettings {
     theme: Theme,
     ui_language: UiLanguage,
     ui_scale: UiScale,
+    panel_reserve: PanelReserve,
+    version_stamp_max_age: VersionStampMaxAge,
     stock_settings: tallyline_reporting::api::model::StockSettings,
     submission_mode: Option<tallyline_shared_kernel::api::model::SubmissionMode>,
     observation_age: tallyline_shared_kernel::api::model::ObservationAgeSettings,
@@ -135,6 +174,8 @@ impl AppSettings {
             theme,
             ui_language: UiLanguage::System,
             ui_scale: UiScale::Percent100,
+            panel_reserve: PanelReserve::Mib64,
+            version_stamp_max_age: VersionStampMaxAge::MAX,
             stock_settings: tallyline_reporting::api::model::StockSettings::baseline(),
             submission_mode: None,
             observation_age: tallyline_shared_kernel::api::model::ObservationAgeSettings::baseline(
@@ -178,6 +219,32 @@ impl AppSettings {
     #[must_use]
     pub const fn with_ui_language(mut self, language: UiLanguage) -> Self {
         self.ui_language = language;
+        self
+    }
+
+    /// Returns the free space to leave after writing a masked panel pair.
+    #[must_use]
+    pub const fn panel_reserve(&self) -> PanelReserve {
+        self.panel_reserve
+    }
+
+    /// Selects the free-space reserve without changing other preferences.
+    #[must_use]
+    pub const fn with_panel_reserve(mut self, reserve: PanelReserve) -> Self {
+        self.panel_reserve = reserve;
+        self
+    }
+
+    /// Returns the freshness policy for new imports.
+    #[must_use]
+    pub const fn version_stamp_max_age(&self) -> VersionStampMaxAge {
+        self.version_stamp_max_age
+    }
+
+    /// Sets the version check interval independently of the report age limit.
+    #[must_use]
+    pub const fn with_version_stamp_max_age(mut self, age: VersionStampMaxAge) -> Self {
+        self.version_stamp_max_age = age;
         self
     }
 
@@ -233,7 +300,8 @@ impl AppSettings {
     }
 }
 
-pub use crate::scan_versions::{GroupVersion, ScanVersion, ScanVersions};
+pub use crate::scan_versions::{GroupVersion, ScanVersion, ScanVersions, VersionComparison};
+pub use crate::tone_notices::{QueueTone, ToneNotice, ToneSource};
 pub use tallyline_shared_kernel::api::model::ReleaseVersion;
 
 /// The passive result of a release check.

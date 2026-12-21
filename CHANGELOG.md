@@ -4,12 +4,93 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
-- Add a per-user Windows MSI with a Start menu shortcut and a user `PATH` entry (R-NF-2). Its local rollback journal may retain the user `PATH` after uninstall. The plain ZIP is unchanged.
+- Choose the current game version for an uncertain OCR draft when the capture times support it. The choice survives a restart and is checked again after a patch (R-CAP-3b).
+- Add reviewed images directly to a matching OCR draft. Compare each differing value, confirm the destination and reopen the same draft with its original and incoming pages (R-OCR-13, I7).
+- Merge two saved OCR drafts locally. Choose a draft for each differing field, check the destination and confirm once. Both drafts stay intact if the image check or the transaction fails (R-OCR-13, I7).
 
-- Update egui, eframe and the UI test harness to [0.38.1](https://github.com/emilk/egui/releases/tag/0.38.1) for wgpu screenshot fixes and more consistent rendering of monochrome bitmap glyphs (R-SEC-1).
+- Split a saved OCR draft by capture time. Preview the two boundary pages and save both drafts together. Source selections follow their images and each draft needs its own age check (R-OCR-13).
+
+- Set the maximum age of a game version check for imports in whole minutes. Settings schema 9 defaults to 30 minutes and preserves the OCR storage reserve (R-CAP-3b).
+
+- Choose an inventory status from the local list for the saved trading side. F8 visits status differences, and major differences have their own confirmation. Database schema 27 keeps the status empty on existing OCR drafts (R-VAL-3, R-VAL-7, R-UI-12).
+
+- Choose or omit container sizes from a saved OCR card and use F8 to review differences. Database schema 26 preserves existing drafts without selecting sizes (R-OCR-9, R-UI-10, R-UI-12).
+
+- Confirm major stock differences, including zero SCU, independently of prices in saved OCR drafts. Database schema 25 keeps existing evidence and requires a coordinated backup before upgrade (R-VAL-7, R-UI-12).
+
+- Add a per-user Windows MSI with a Start menu shortcut and a user `PATH` entry (R-NF-2). Its local rollback journal may retain the user `PATH` after uninstall. The plain ZIP is unchanged.
 
 - Add 33 balance-redacted Levski captures from patch 5.0.0 for OCR smoke tests. Recognise a minus sign on expanded shop sections and withhold a section when two labels share a toggle (R-QA-1, R-OCR-4).
 
+- Check the first character against the printed currency sign when reading a shop price. Keep ambiguous digits available for review when the image does not settle the choice. Treat a lone letter O before SCU as a possible zero that requires review (R-OCR-5).
+- Recognise shorter and taller shop cards when adjacent outlines agree. Read stock displaced by the Buy label only when the price and quantity are clearly separated (R-OCR-11, R-OCR-5).
+- Recognise joined section names and split In Stock or In Demand headings. Keep rows out of the local preview when the two words have no clear toggle (R-OCR-4).
+
+- Check the size of Ship Ammunition before combining shop readings. A misread digit or missing second line can no longer silently select a different size or the unsized item (R-OCR-7, R-OCR-14).
+
+- Check an interrupted SQLite write on a local copy before recovering a supported database. Keep newer databases and marked backups untouched and explain when recovery needs help (R-NF-11).
+
+- Choose a terminal before comparing queued shops, even for a single suggestion. Check which recognised goods are missing from the cached list for that trade side. Rechecking an image clears its choice (R-OCR-8, R-VAL-4).
+- Flag a commodity visible only on cut-off cards in two compared shops. Show duplicate and uncertain names before field selection. A partial card supplies no field values (R-OCR-11, R-UI-3).
+- Preview two corrected shop images together in the queue. Check each price and stock reading against its image and card. See gaps and differences from the cached assortment. Unidentified cards can be excluded and reopened. The preview leaves reports unchanged (R-OCR-11, R-VAL-4).
+- Choose a price from one image and stock from another, or type corrections in the combined preview. Focus a choice to check its highlighted original before deciding. Working values stay in the current comparison (R-OCR-11, R-UI-3).
+- Check working prices and stock against the original terminal data. See the source, age and difference beside the field. If only a LIVE commodity average is available, the price comparison uses twice the usual tolerance (R-VAL-2, R-VAL-2a, R-UI-10, R-UI-11).
+- See separate counts for minor and major differences in the combined shop preview. Use the previous and next buttons or Shift+F8 and F8 to inspect each working field and its source.
+- Compare two scrolled shops in the queue. Follow an open section across adjoining images and see where to capture a gap by image number (R-OCR-11, R-OCR-13, R-UI-3).
+- Inspect cargo sizes against their outlines in the masked shop. Compare a field across two images or review unmatched rows separately in the kept image. Keyboard focus follows the selected source at high zoom (R-OCR-9, R-OCR-11, R-UI-3).
+- Check wrapped commodity names against both lines of the masked shop. Choose a UEX ID or exclude a row for comparison. Ambiguous names stay undecided until you act. Neither action confirms a Report (R-OCR-7, R-VAL-4, R-UI-3).
+
+- Stop before import or submission when a database contains a backup marker. On a newer database, show the latest matching backup time and explain which later records a restore could lose (R-NF-11).
+- Update egui, eframe and the UI test harness to [0.38.1](https://github.com/emilk/egui/releases/tag/0.38.1) for wgpu screenshot fixes and more consistent rendering of monochrome bitmap glyphs (R-SEC-1).
+
+- Preview a screenshot folder with an optional UTC cutoff and try channel choices against the current UEX mapping. Changing the choice reuses the scan and leaves saved settings unchanged (R-CAP-1, R-CAP-3a).
+- Add a previewed folder to a temporary list shared by onboarding and Settings. Enable, disable or remove entries without changing files. The list clears on exit (R-CAP-1).
+- Edit file types, subfolder inclusion and the UTC cutoff together for a session folder. Cancel changes with Escape. An unchanged cutoff retains its exact time (R-CAP-1, R-CAP-1a).
+- Change the game channel of a session folder and review its proposed UEX destination. Images already in the queue keep their assignments (R-CAP-1, R-CAP-3a).
+- Check access to any session folder without reading images. Missing folders stay in the list. The queue separates failed and interrupted imports found at startup from the last scan (R-CAP-1c, R-CAP-1d, R-CAP-1e).
+- The import worker can retry one failed file and scan all enabled folders. It preserves the first registration for recognised copies and defers expiry after an incomplete scan. Desktop import controls and native file identity checks are still pending (R-CAP-1a, R-CAP-1d).
+- Before assigning game versions in the manual import worker, check the last confirmed observation once per batch. Duplicate-only scans make no extra request. Cancelling an import preserves committed images and leaves release checks available (R-CAP-3b).
+- SQLite schema 20 retains one original path per image hash and sets aside interrupted decodes on restart. The capture queue restores time, channel decisions and successful LIVE and PTU version observations even when offline. Upgrades require a coordinated backup (R-CAP-1d, R-CAP-3b, R-NF-11).
+- Choose 64, 128, 256 or 512 MiB of free space to retain for masked OCR files. Settings schema 8 defaults to 64 MiB and keeps the existing language and zoom. Earlier clients need the paired pre-upgrade backup (R-CAP-7, R-NF-5, R-NF-11). The folder list and queue distinguish low space from unavailable measurements and let you check again.
+- Inspect saved OCR values in screen order. Open the corresponding masked page and focus a price or stock quantity for a highlighted shop view and keyboard magnification. Typed values have no linked image detail (R-UI-3).
+- Open imported images from Home after restarting. Keyboard focus stays on a usable control when a save removes images from the queue (R-UI-8, R-UI-17).
+- Reopen a local OCR draft to see the oldest capture, the time and channel source per page, the saved game version evidence and the original cards. Compare selected prices and stock with local references and move between differences with F8 and Shift+F8. These checks leave the draft unchanged (R-CAP-3b, R-CAP-7, R-UI-3).
+- Flag conflicting game versions across saved images and earlier observation times. Show when the latest UEX observation differs. Check the age after acquiring the database write reservation. Return focus to the price if its confirmation dialog expires (partial R-CAP-3b, R-VAL-6).
+- Show saved commodity counts and side warnings in the OCR draft. Flag original cargo sizes that exceed the locally known terminal limit without changing any reading (R-UI-12, R-VAL-3, R-VAL-5).
+- Show unassessed readings, missing values and typed corrections separately from price and stock deviations. Trace possible amounts to individual image areas, including repeated values. Keep the focus outline visible alongside the recognition warning (partial R-UI-4).
+- Show the source and age of container size references on saved OCR drafts. Omitted sizes stay out of deviation counts. Moving away or pressing Escape during image loading cancels a pending price prompt (partial R-UI-10, R-UI-12).
+- Save earlier UTC observations, time-limited age confirmations and individual major price decisions in local OCR drafts. Check the masked detail for a selected price. The database upgrade to schema 24 preserves original pages, field choices and confirmations and requires a backup (R-VAL-6, R-VAL-7, R-UI-12, R-NF-11).
+- Keep an explicit expiry decision after a clock correction or restart. A failed version refresh preserves the last known version warning (R-VAL-6, R-CAP-3b).
+- Choose another price or stock source independently on a saved draft’s masked page. Type a correction or clear one value without changing the original cards. A change to the saved price clears its deviation confirmation (R-OCR-11, R-UI-3, R-VAL-7).
+- Confirm the suggested capture time of a queued file or enter an earlier UTC second. Review a warning before keeping an expired time for local use. Check the game version at that instant before grouping. The decision survives restart and keeps the selected game channel and UEX environment (R-CAP-1d, R-CAP-3b, R-CAP-5, R-OCR-13, R-VAL-6).
+- Keep unassigned OCR files and report them separately from interrupted writes in Diagnostics. A retry can reuse a complete pair only after comparing its full contents (R-CAP-7).
+- SQLite schema 21 adds local OCR Draft storage. The storage layer reopens field choices, alternative readings, review findings and references to separately masked panels. Home lists saved OCR drafts and shows the chosen price and stock with their sources. A separate request opens the masked location and shop panels for one page. Saved values remain visible if the file is missing. Save a local draft explicitly from two compared images. Review the matching report numbers before creating a separate draft. The queue keeps both images until storage confirms the save (R-CAP-7, R-OCR-13, O-152).
+- Diagnostics reports local file counts and byte totals for open OCR drafts, unassigned pairs and temporary files on request. Missing files and unmeasured entries are listed separately. The check neither deletes files nor adds details to the support export (R-CAP-7).
+- Show time sources, uncertainty and import counts in the capture queue. Confirm a channel choice only once it has been saved (R-CAP-10, R-UI-17a).
+- Jump to the next image awaiting a game channel in **Queue and history**. Check whether a confirmed channel came from the folder path, a fixed setting or a choice for that image (R-CAP-3, R-UI-17a).
+
+- Check five known commodity labels from a supplied game language file alongside English names during Draft size review. Keep ambiguous matches unresolved (R-OCR-7).
+
+- Associate located size readings with the original cards and current Draft. Keep contradictory captures for review and withhold sizes that need confirmation (R-OCR-9, R-OCR-11).
+
+- Show available container sizes, their source and their age beside each manual commodity row. Explain why manual submissions omit sizes (R-MAN-2, R-UI-10).
+
+- Count cargo boxes independently of their digits on complete cards with supplied borders. Preserve the size reading for review when the outlines are uncertain (R-OCR-9).
+
+- Check supplied SCU sizes against visible box counts and the selected terminal’s limit. Keep disputed readings for review and compare eligible sets with their own reference age (R-VAL-3, R-UI-10).
+
+- Inspect a terminal when automatic location fails. Enter both outlines and a private header boundary to view two straightened, masked regions locally. Zoom and pan each region independently without changing the report or its evidence (R-UI-6).
+
+- Check the masked location field against locally cached terminals on request. The Windows reader suggests possible matches without selecting a terminal or saving the reading. The manual previews remain available when OCR cannot run (R-OCR-8, R-UI-6).
+
+- Check a ready image in the queue. Find panel outlines locally or enter the corners after an unsuccessful search. Keep the edits if the original file is missing or has changed. Check the corrected location without changing the saved time, channel or UEX destination (R-UI-6).
+- Choose **Read shop locally** after correcting a queued image on Windows AMD64. Review possible commodities, prices and quantities. Focus a field to highlight its source and zoom in with the keyboard. Inspect competing readings separately. Uncertain fields stay labelled and the report remains unchanged.
+- Keep one masked shop in memory and switch between two compatible images to check a commodity, price or quantity. Tallyline points out conflicting readings and leaves the choice open.
+- Trim a manual screenshot in source pixels, including after the original file has been deleted. Inspect the remaining region at 100% or 200% before confirming. Failed replacements keep the old attachment blocked until the selection is resolved (R-MAN-5, R-SUB-7).
+
+- Keep the inventory prompt out of terminal and refinery matches. Distinguish a complete prompt from an unreadable location when evaluating supplied text (R-OCR-21).
+- Require confirmation of prices from regions with low contrast or clipped highlights, even if the digit shapes support a repair (R-OCR-18).
+- Announce the source of each queue hint and keep keyboard focus on a useful control when the hint list changes.
 - Compare supplied card names with the whole commodity catalogue for the selected environment. Keep ambiguous sizes, incomplete names and close alternatives open for selection (R-OCR-7, R-OCR-14).
 - Match supplied inventory labels against individual location names and terminal display names. Compare the goods on the captured side and keep uncertain matches open for selection (R-OCR-8).
 - Compare supplied readings across complete cards for a single commodity. Retain the alternatives and require selection when timing or confidence cannot establish a later proposal (R-OCR-11).
@@ -21,7 +102,16 @@ All notable changes are recorded here.
 - Flag inconsistent sides, unsupported shop sections and unlisted goods in supplied OCR results. Keep the original commodity and distinguish outdated evidence from a current price on the opposite side (R-VAL-3).
 - Check explicit missing decisions for supplied scan groups. Reassess coverage, possible observations and the current listing when the evidence changes. Editor and release integration remain open (R-VAL-5).
 - Derive a capture time and its certainty from supplied Star Citizen names, file events or clipboard events. Preserve uncertainty across daylight saving transitions. Import and editor wiring remain open (R-CAP-5).
-- Resolve a supplied folder channel or fixed setting at import. Wait for version history and require a choice for unknown folders, requested prompts or conflicting UEX targets. File watching and queue controls remain open (R-CAP-3).
+- Resolve a supplied folder channel or fixed setting at import. Wait for version history and require a choice for unknown folders, requested prompts or conflicting UEX targets. File watching and automatic delivery of images to the desktop remain open (R-CAP-3).
+- Forward saved game versions to the session queue. Keep older or conflicting observations out of the cache and show a recovery hint. For supplied images, display the capture time, reason for waiting and mapped UEX target on each channel choice (R-CAP-3b, R-UI-13, R-UI-16).
+- Check open image files for a stable size and modification time. Retry incomplete writes for up to 30 seconds and reject oversized headers before decoding pixels. The folder watcher, persistent register and queue still need integration (R-CAP-1c, R-CAP-1d).
+- Check the content hash before parsing an image and reserve it atomically before decoding. Skip completed imports and known failures across different file names. Wait for a competing decode within the same 30-second budget. These checks use a supplied register (R-CAP-1d).
+- Apply a folder's cutoff to the original capture time before reading the image or consulting the register. A later copy keeps its recognised timestamp. An explicit import of older files preserves the submission age limit (R-CAP-1, R-CAP-1a, R-CAP-5).
+- Estimate how many screenshot candidates pass a folder's time filter and report the oldest exclusion. The scanner uses names and metadata only, keeps HDR containers visible and reports skipped links or unreadable entries separately (R-CAP-1, R-CAP-8).
+- Preview a screenshot folder from setup or Settings. Choose subfolders and file extensions, cancel a scan or include older files in the estimate. The desktop uses modification times and keeps directory names out of results. No folder or image is saved (R-CAP-1).
+- Group repeated low contrast and clipped highlights by capture source. The queue can display supplied notices in English and German and hide them per source until exit. Automatic delivery from real screenshots and release calibration remain open (R-OCR-18).
+- Show up to five manual drafts with screenshots on Home. Resume a draft by keyboard, check whether its region or time still needs confirmation and keep unfinished input when returning to the editor. Without saved drafts, Home suggests refreshing the reference data until the selected environment has a usable terminal.
+- Keep the recorded empty-input acknowledgement test within its two-second deadline. Check the shorter refusal grace period independently with an unresponsive test process.
 
 - Group supplied scans in memory by terminal, side, launcher channel and recording time. Preserve version differences across a patch for review. Import and editor integration remain open (R-OCR-13, R-CAP-3b).
 

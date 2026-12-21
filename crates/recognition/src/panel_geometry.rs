@@ -174,12 +174,79 @@ impl PreparedPanel {
     }
 }
 
+/// Validated source edges and rectified dimensions, without pixels or privacy approval.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SourceGeometry {
+    dimensions: [u32; 2],
+    shop: [[u32; 2]; 4],
+    location: [[u32; 2]; 4],
+    header_bottom: u32,
+    shop_dimensions: [u32; 2],
+    location_dimensions: [u32; 2],
+}
+
+impl SourceGeometry {
+    pub(crate) const fn new(
+        dimensions: [u32; 2],
+        shop: [[u32; 2]; 4],
+        location: [[u32; 2]; 4],
+        header_bottom: u32,
+        [shop_dimensions, location_dimensions]: [[u32; 2]; 2],
+    ) -> Self {
+        Self {
+            dimensions,
+            shop,
+            location,
+            header_bottom,
+            shop_dimensions,
+            location_dimensions,
+        }
+    }
+
+    /// Returns the original image width and height in pixels.
+    #[must_use]
+    pub const fn dimensions(&self) -> [u32; 2] {
+        self.dimensions
+    }
+
+    /// Returns the clockwise shop outline starting at its upper left.
+    #[must_use]
+    pub const fn shop(&self) -> [[u32; 2]; 4] {
+        self.shop
+    }
+
+    /// Returns the clockwise location outline starting at its upper left.
+    #[must_use]
+    pub const fn location(&self) -> [[u32; 2]; 4] {
+        self.location
+    }
+
+    /// Returns the lower edge of the full-width privacy mask.
+    #[must_use]
+    pub const fn header_bottom(&self) -> u32 {
+        self.header_bottom
+    }
+
+    /// Returns the rectified shop width and height in source-scale pixels.
+    #[must_use]
+    pub const fn shop_dimensions(&self) -> [u32; 2] {
+        self.shop_dimensions
+    }
+
+    /// Returns the rectified location width and height in source-scale pixels.
+    #[must_use]
+    pub const fn location_dimensions(&self) -> [u32; 2] {
+        self.location_dimensions
+    }
+}
+
 /// A masked panel pair with its source of geometry.
 #[derive(Debug, PartialEq)]
 pub struct PreparedPanels<Origin = GeometryProvenance> {
     shop: PreparedPanel,
     location: PreparedPanel,
     provenance: Origin,
+    source: Option<SourceGeometry>,
 }
 
 impl<Origin: Copy> PreparedPanels<Origin> {
@@ -192,7 +259,14 @@ impl<Origin: Copy> PreparedPanels<Origin> {
             shop,
             location,
             provenance,
+            source: None,
         }
+    }
+
+    /// Returns the verified source scale, absent for freely sized working rasters.
+    #[must_use]
+    pub const fn source_geometry(&self) -> Option<&SourceGeometry> {
+        self.source.as_ref()
     }
 
     /// Returns the prepared shop panel.
@@ -217,5 +291,12 @@ impl<Origin: Copy> PreparedPanels<Origin> {
     #[must_use]
     pub const fn requires_privacy_confirmation(&self) -> bool {
         true
+    }
+}
+
+impl PreparedPanels {
+    pub(crate) fn at_source_scale(mut self, source: SourceGeometry) -> Self {
+        self.source = Some(source);
+        self
     }
 }

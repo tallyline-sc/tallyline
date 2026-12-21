@@ -240,7 +240,7 @@ fn changing_the_destination_revokes_consent_and_the_next_preview_forgets_undo_hi
     );
 }
 
-fn open_diagnostics(
+pub(crate) fn open_diagnostics(
     harness: &mut egui_kittest::Harness<'_, super::Fixture>,
     catalogue: &Catalogue,
 ) {
@@ -418,3 +418,5 @@ fn r_nf_6_r_doc_2__keyboard_save_consumes_the_visible_preview_once_and_reports_o
 
 #[path = "connection_test.rs"]
 mod connection_test;
+#[path = "panel_usage.rs"]
+mod panel_usage;

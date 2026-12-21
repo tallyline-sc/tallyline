@@ -537,3 +537,633 @@ queue-overview = Observed: { $time } · { $rows ->
         [one] { $attempts } attempt
        *[other] { $attempts } attempts
     }
+
+# Capture queue. Tone advice for a repeated finding in one source.
+queue-tone_low = Recent captures look washed out.
+
+# Capture queue. Tone advice for a repeated finding in one source.
+queue-tone_clipped = Recent captures have lost detail in bright areas.
+
+# Capture queue. Tone advice for a repeated finding in one source.
+queue-tone_both = Recent captures have low contrast and lost detail in bright areas.
+
+# Capture queue. Tone advice for a repeated finding in one source.
+queue-tone_causes = Possible causes include HDR or high in-game brightness or gamma.
+
+# Capture queue. Tone advice for a repeated finding in one source.
+queue-tone_clipboard = Clipboard
+
+# Capture queue. Tone advice for a repeated finding in one source.
+queue-tone_drop = Dropped images
+
+# Capture queue. $number identifies the source folder without disclosing its path.
+queue-tone_folder = Screenshot folder { $number }
+
+# Capture queue. Tone advice for a repeated finding in one source.
+queue-tone_hide_clipboard = Hide these hints for the clipboard
+
+# Capture queue. Tone advice for a repeated finding in one source.
+queue-tone_hide_drop = Hide these hints for dropped images
+
+# Capture queue. $number identifies the source folder without disclosing its path.
+queue-tone_hide_folder = Hide these hints for folder { $number }
+# Capture queue. $source is a public label, $finding is the repeated tone finding.
+queue-tone_announcement = { $source } · { $finding }
+
+# Capture queue. $number is a session-local image number.
+queue-capture_title = Image { $number }
+
+# Capture queue. $number is the current image, $total is the number of admitted images.
+queue-capture_position = Image { $number } of { $total }
+
+# Capture queue. Status or action for one admitted screenshot.
+queue-capture_waiting = Waiting for the first successful game version refresh.
+
+# Capture queue. Status or action for one admitted screenshot.
+queue-capture_settings = Waiting for game channel settings.
+
+# Capture queue. Status or action for one admitted screenshot.
+queue-capture_unknown = The folder has no known game channel. Choose one for this image.
+
+# Capture queue. Status or action for one admitted screenshot.
+queue-capture_ask = Choose the game channel for this image.
+
+# Capture queue. $folder and $observed are the configured and observed game channel names.
+queue-capture_conflict = The folder indicates { $folder }. The game was running on { $observed }. Choose the channel for this image.
+
+# Capture queue. $channel is the game channel, $environment its UEX target, $number the image number.
+queue-capture_choose = Use { $channel } for image { $number } · { $environment }
+
+# Capture queue. $channel is the game channel, $environment is the assigned UEX environment.
+queue-capture_ready = Ready for recognition · { $channel } · { $environment }
+
+# Capture queue. Explicit, one-off search for the two panels in the original file.
+queue-capture_locate = Find terminal panels locally
+
+# Capture queue and saved page. Run panel recognition again on the same image.
+queue-capture_reimport = Re-import image
+
+# Saved page. Visible reason for the disabled action.
+queue-capture_owned = This report uses the image. You cannot re-import it while the report is active.
+
+# Capture queue. A requested image is no longer available for a local search or crop.
+queue-capture_not_ready = This image is no longer ready for recognition in the queue. Check whether a report already uses it.
+
+# Capture queue. One local search is running.
+queue-capture_locating = Looking for the shop and location field…
+
+# Capture queue. A complete search found no terminal clues.
+queue-capture_wrong_screen = No terminal found. The image may show another screen, or the terminal may be too small or too far away.
+
+# Capture queue. Cargo or prices without recognised English labels.
+queue-capture_layout = The layout labels were not recognised. Check whether the game uses English.
+
+# Capture queue. A title was found without a usable pair of panels.
+queue-capture_incomplete = The terminal headings did not identify both panels. Set the corners manually.
+
+# Capture queue. Several layouts fit the same image.
+queue-capture_ambiguous = Several layouts match. Set the corners manually.
+
+# Capture queue. Both panel borders were measured.
+queue-capture_measured = Both outlines were found. Check the corners before using them.
+
+# Capture queue. Only the shop outline is projected.
+queue-capture_estimate_shop = The shop outline is an estimate. Check both panels.
+
+# Capture queue. Only the location outline is projected.
+queue-capture_estimate_field = The location field is an estimate. Check both panels.
+
+# Capture queue. Provisional layout proposals.
+queue-capture_estimate_both = Both outlines are estimates. Check all corners.
+
+# Capture queue. Open the corner controls for this image.
+queue-capture_crop = Crop manually
+
+# Capture queue. Open the unconfirmed suggestions in the editor.
+queue-capture_review_corners = Review corners
+
+# Capture queue. The source digest no longer matches.
+queue-capture_original_changed = The original file has changed. Restore it to inspect this image.
+
+# Capture queue. The original cannot be read at full size.
+queue-capture_original_missing = Cannot read the original at full size. Check the file and try again.
+
+# Capture queue. Technical failure without a screen classification.
+queue-capture_reader = Local recognition is unavailable. You can still crop manually.
+
+# Capture queue. Local worker busy or unavailable.
+queue-capture_unavailable = Inspection is unavailable. Try again when the local worker is ready.
+
+# Capture queue. Private review of the selected capture only.
+queue-capture_privacy = Local inspection only. Enter the private header boundary and check both outlines. Nothing is attached, sent or saved.
+
+# Capture queue. Voluntary reading of the masked shop area.
+queue-shop_read = Read shop locally
+
+# Capture queue. A local commodity catalogue is required for shop readings.
+queue-shop_cache = Refresh the commodity list in Reference data before reading the shop.
+
+# Capture queue. The local reader is working on the corrected shop area.
+queue-shop_waiting = Reading the shop locally…
+
+# Capture queue. Reading failed or the worker could not take the request.
+queue-shop_unavailable = Local shop reading is unavailable. Check the image manually.
+
+# Capture queue. The reader found no complete card it could use.
+queue-shop_empty = No complete cards could be read reliably. Check the shop corners and try again.
+
+# Capture queue. Returns keyboard focus from an image detail to its field.
+queue-shop_back = Back to field
+
+# Capture queue. No suggestion is applied to a report.
+queue-shop_review = Check each suggestion against the image. Your report is unchanged.
+
+# Capture queue. $name is a commodity. $price, $quantity and $sizes are localised values or uncertainty labels.
+queue-shop_row = { $name } · Price (aUEC/SCU) { $price } · Quantity (SCU) { $quantity } · Cargo sizes (SCU) { $sizes }
+
+# Capture queue. A card lacks a reliable commodity match.
+queue-shop_unknown = Uncertain commodity
+
+# Capture queue. A mandatory local decision about a card with competing identities.
+queue-shop_pick = Choose a commodity for this preview or exclude this row.
+
+# Capture queue. Navigate competing matches for the same card.
+queue-shop_previous = Previous commodity choices
+
+# Capture queue. Show more matches without choosing one.
+queue-shop_next = Next commodity choices
+
+# Capture queue. $name is the catalogue entry, $id its untranslated UEX identifier.
+queue-shop_candidate = { $name } · UEX ID { $id }
+
+# Capture queue. Leave the card visible and omit it from the comparison.
+queue-shop_exclude = Exclude from comparison
+
+# Capture queue. Row label after the user excludes this card.
+queue-shop_excluded = Excluded from comparison
+
+# Capture queue. Return an excluded or assigned card to the undecided state.
+queue-shop_reopen = Clear choice
+
+# Capture queue. A single price or quantity cannot be read reliably.
+queue-shop_uncertain = Uncertain
+
+# Capture queue. Accessible name of the masked shop image with a field outline.
+queue-shop_overview = Shop with highlighted field
+
+# Capture queue. Accessible name of the separate magnified field image.
+queue-shop_detail = Field detail
+
+# Capture queue. Action to magnify the field by another whole step.
+queue-shop_zoom_in = Enlarge detail
+
+# Capture queue. Action to reduce field magnification by one whole step.
+queue-shop_zoom_out = Reduce detail
+
+# Capture queue. Advice when no reliable digit height is available.
+queue-shop_unmeasured = Text height is unclear. Adjust the zoom to check the field.
+
+# Capture queue. Field button. $value is a catalogue name or a localised uncertainty label.
+queue-shop_commodity = Commodity · { $value }
+
+# Capture queue. Field button. $value is the localised unit price or an uncertainty label.
+queue-shop_price = Price (aUEC/SCU) · { $value }
+
+# Capture queue. Field button. $value is the localised quantity or an uncertainty label.
+queue-shop_quantity = Quantity (SCU) · { $value }
+# Capture queue. Field button. $value lists the container sizes in SCU or marks the reading as uncertain.
+queue-shop_sizes = Cargo sizes (SCU) · { $value }
+
+# Capture queue. Explains why the field has no detail view.
+queue-shop_missing = No image region is available for this field. Check the shop image below.
+
+# Capture queue. The shop below belongs only to the current source.
+queue-shop_kept_missing = This field has no image region in the kept shop.
+
+# Capture queue. Action to inspect one of several possible areas. $position is the one-based index and $count is the total.
+queue-shop_region = View area { $position } of { $count }
+
+# Capture queue. Local terminal check in progress.
+queue-terminal_waiting = Comparing cached assortments…
+
+# Capture queue. Work budget exceeded.
+queue-terminal_limit = Too many entries to compare. Check the location and read the shop again.
+
+# Capture queue. A local comparison could not be completed.
+queue-terminal_unavailable = Terminal check unavailable. Check the location or read the shop again.
+
+# Capture queue. Explicit, session-only choice among uncertain matches.
+queue-terminal_pick = Choose the terminal shown in this image. Use the UEX ID to distinguish identical names.
+
+# Capture queue. Show the previous page of candidates.
+queue-terminal_previous = Previous terminals
+
+# Capture queue. Show the next page of candidates.
+queue-terminal_next = Next terminals
+
+# Capture queue. Current terminal name and ID follow this label.
+queue-terminal_chosen = Selected terminal
+
+# Capture queue. Discard the comparison choice on this image.
+queue-terminal_clear = Clear terminal choice
+
+# Capture queue. The cached assortment contains the recognised goods.
+queue-terminal_match = All clearly recognised goods are listed on this side.
+
+# Capture queue. The assortment evidence is insufficient.
+queue-terminal_no_reference = Too little current data to compare this assortment.
+
+# Capture queue. The names of missing goods follow.
+queue-terminal_mismatch = Check the terminal. These goods are missing from the cached list for this side.
+
+# Capture queue. Action for one corrected shop in memory.
+queue-shop_pin = Keep shop for comparison
+
+# Capture queue. Drops the retained display and restores single-image review.
+queue-shop_clear = Clear comparison
+
+# Capture queue. Only one masked shop can be held at a time.
+queue-shop_review_options = Review this image alone or keep its masked shop in memory to compare a second image. Refreshing reference data clears the comparison.
+
+# Capture queue. The retained capture, with $image the numbered label, $terminal the location, $side the suggested side and $time the recording time.
+queue-shop_kept = Kept for comparison · { $image } · { $terminal } · { $side } · { $time }
+
+# Capture queue. Why the current readings cannot be compared.
+queue-shop_separate = Compare two images from the same terminal, side, channel and UEX environment. Both need reliable capture times at most ten minutes apart.
+
+# Capture queue. The local readings do not identify a source.
+queue-shop_review_needs = To preview readings, check the capture time, select a terminal and make sure the trade side is clear.
+
+# Capture queue. Two readings for the same field disagree.
+queue-shop_difference = The readings differ. Neither value is confirmed.
+
+# Capture queue. Switch displayed evidence. $image is the numbered source and $field the field label with its reading.
+queue-shop_source = { $image } · { $field }
+
+# Capture queue. Missing or ambiguous commodity match in the two shops.
+queue-shop_no_match = No unique match for this commodity in both images.
+
+# Capture queue. Additional preview rows do not establish which goods are missing.
+queue-shop_other_rows = Kept rows without a unique match. Both previews may be incomplete.
+
+# Capture queue. $image identifies the kept image, $row its original preview position and $field the localised reading.
+queue-shop_unpaired = { $image } · Row { $row } · { $field }
+
+# Capture queue. No heading applies to the leading cards of the current shop.
+queue-shop_leading = The first cards have no visible heading. Compare an adjoining image to check their section.
+
+# Capture queue. A neutral heading alone cannot establish Buy or Sell.
+queue-shop_side_unclear = The trade side is unclear. Capture the shop with an open In Stock or In Demand heading.
+
+# Capture queue. An unmeasured scrollbar prevents leading cards from inheriting a heading.
+queue-shop_missing_track = The first cards are hidden. Include the section heading and scrollbar in your capture.
+
+# Capture queue. $number identifies the queue image that inherits the heading.
+queue-shop_continued = The open section continues in image { $number }. Check the first cards against the earlier heading.
+
+# Capture queue. $number identifies the uppermost image in scroll order.
+queue-shop_before = Part of the list is missing above image { $number }.
+
+# Capture queue. $number identifies the lowest image in scroll order.
+queue-shop_after = Part of the list is missing below image { $number }.
+
+# Capture queue. $first and $second identify queue images in scroll order.
+queue-shop_between = There is a gap between images { $first } and { $second }.
+
+# Capture queue. Store the comparison on this device.
+queue-save_draft = Save local draft
+
+# Capture queue. Local storage is still processing the request.
+queue-save_waiting = Saving draft on this device…
+
+# Capture queue. The complete worksheet was saved.
+queue-save_done = Draft saved locally.
+
+# Capture queue. An explicit grouping decision is required.
+queue-save_nearby = These open drafts cover the same terminal and time window. A separate draft keeps their readings unchanged.
+
+# Capture queue. $report is the numeric ID of an open local report.
+queue-save_report = Open draft · Report { $report }
+
+# Capture queue. $report is the matching draft number for this comparison.
+queue-join_compare = Compare with draft { $report }
+
+# Capture queue. $value includes a field label and unit or a missing value notice.
+queue-join_value = Queue · { $value }
+
+# Capture queue. Use the displayed incoming field, including an explicit empty selection.
+queue-join_use = Use queue value
+
+# Capture queue. A new commodity has no competing saved row.
+queue-join_unique = Only the queue contains this commodity. Its values stay selected.
+
+# Capture queue. Selected source of the displayed difference.
+queue-join_selected = Queue value selected
+
+# Capture queue. $report is the chosen destination number in the confirmation.
+queue-join_summary = All reviewed images will move from the queue to draft { $report }. Other drafts will stay unchanged.
+
+# Capture queue. $report identifies the draft receiving the reviewed pages and field decisions.
+queue-join_save = Add images to draft { $report }
+
+# Capture queue. $report identifies the updated draft after a successful transfer.
+queue-join_done = Images added to draft { $report }. Review it on Home.
+
+# Capture queue. Checking a selected report without saving it.
+queue-join_waiting = Comparing the images with the draft locally…
+
+# Capture queue. A report or incoming source is ineligible.
+queue-join_invalid = Cannot add these images. Check the 24-hour limit, page count and saved images.
+
+# Capture queue. Keep the existing reports unchanged.
+queue-save_separate = Create a separate draft
+
+# Capture queue. The previous grouping decision is no longer valid.
+queue-save_changed = The selection or a matching draft changed. Check the images and save again.
+
+# Capture queue. A complete set of working values and sources is required.
+queue-save_invalid = Check the images and field values before saving a local draft.
+
+# Capture queue. Recheck the reserve before another save attempt.
+queue-save_space = Check the free space in the queue, then save again.
+
+# Capture queue. Storage could not confirm the result.
+queue-save_unavailable = Saving could not be confirmed. Check your local drafts before trying again.
+
+# Capture queue. Some numeric edits have not been applied.
+queue-save_pending = Apply or correct all edited values before saving.
+
+# Capture queue. Combine the two checked shop images for a read-only review.
+queue-group_preview = Preview combined readings
+
+# Capture queue. Close the combined review without clearing the kept image.
+queue-group_hide = Hide combined readings
+
+# Capture queue. Polite status while the local worker groups the two readings.
+queue-group_waiting = Comparing both images locally…
+
+# Capture queue. A name choice or exclusion applies only to the corrected image.
+queue-group_unavailable = Cannot combine these images. Resolve or exclude unclear names in both images and check the shop readings again.
+
+# Capture queue. Review one shop without pinning a comparison or writing a draft.
+queue-single_preview = Preview this image’s readings
+
+# Capture queue. Preserve the choices on the same image.
+queue-single_hide = Hide this image’s readings
+
+# Capture queue. Local assessment of one image is running.
+queue-single_waiting = Checking this image’s readings locally…
+
+# Capture queue. No usable review for the selected image.
+queue-single_unavailable = Cannot prepare this image for review. Resolve or exclude unclear names and check the shop readings again.
+
+# Capture queue. $first is the page in scroll order. $second is the original image number in the queue.
+queue-group_image = Page { $first } · Image { $second }
+
+# Capture queue. Only the scroll intervals have been checked.
+queue-shop_covered = The scrollbar shows no gap. Check the headings and cards in both images.
+
+# Capture queue. Source of the assigned game channel. Never display the path.
+queue-capture_source_path = Channel detected from the folder path
+
+# Capture queue. The folder has a fixed game channel.
+queue-capture_source_fixed = Channel set for the folder
+
+# Capture queue. The user chose the game channel for this image.
+queue-capture_source_user = Channel chosen for this image
+
+# Capture queue. Status or action for one admitted screenshot.
+queue-capture_previous = Previous image
+
+# Capture queue. Status or action for one admitted screenshot.
+queue-capture_next = Next image
+
+# Capture queue. $count selects the plural form and $number is the localised count.
+queue-capture_pending =
+    { $count ->
+        [one] { $number } image awaiting channel confirmation
+       *[other] { $number } images awaiting channel confirmation
+    }
+
+# Capture queue. Move to another unresolved image, wrapping at the end of the queue.
+queue-capture_next_pending = Next image awaiting a channel
+
+# Capture queue. Status or action for one admitted screenshot.
+queue-capture_rejected = The game version history could not be updated. Check the system clock and refresh reference data.
+
+# Capture queue. Status or action for one admitted screenshot.
+queue-capture_changed = The image has changed. Check its current status.
+
+# Capture queue. The original queue entry could not be matched before the write.
+queue-capture_rejected_choice = This choice no longer matches the queue. Nothing was saved. Restart Tallyline to reload the image.
+
+# Capture queue. $number identifies the image whose choice is awaiting local confirmation.
+queue-capture_choice_saving = Saving the game channel for image { $number }.
+
+# Capture queue. The worker did not receive the choice for image $number.
+queue-capture_choice_undelivered = Could not send the choice for image { $number }. Choose a channel again.
+
+# Capture queue. The local write for image $number may have succeeded. Do not retry it.
+queue-capture_choice_uncertain = Could not confirm the saved channel for image { $number }. Restart Tallyline to check it.
+
+# Capture queue. The worker has stopped or the session has run out of request numbers.
+queue-capture_choice_exhausted = Restart Tallyline before choosing another game channel.
+
+# Capture queue. $time is the selected UTC capture time, including fractional seconds.
+queue-time_expired = { $time } is too old for release. Keeping this time permanently blocks release of any draft containing this image.
+
+# Capture queue. Return to the suggested or entered capture time without saving.
+queue-time_review = Review the capture time
+
+# Capture queue. Accept this expired capture time after the warning.
+queue-time_keep = Keep this time for local review only
+
+# Capture queue. $number identifies the image whose timestamp is being saved.
+queue-time_saving = Saving the capture time for image { $number }.
+
+# Capture queue. No timestamp was written for image $number.
+queue-time_undelivered = Could not send the time for image { $number }. Confirm the capture time again.
+
+# Capture queue. The timestamp for image $number may have been stored.
+queue-time_uncertain = Could not confirm the saved time for image { $number }. Restart Tallyline to check it.
+
+# Capture queue. The local worker has stopped or exhausted its request numbers.
+queue-time_exhausted = Restart Tallyline before confirming another capture time.
+
+# Capture queue. Source of the displayed UTC time.
+queue-capture_file_name = Time from the file name
+
+# Capture queue. The file may be a copy.
+queue-capture_modified = Time from file modification
+
+# Capture queue. Detected during automatic monitoring.
+queue-capture_clipboard = Time of the clipboard change
+
+# Capture queue. An image arrived without a file.
+queue-capture_paste = Time of pasting or dropping the image
+
+# Capture queue. The user supplied or confirmed this time.
+queue-capture_user_time = Time confirmed by you
+
+# Capture queue. An uncertain time needs confirmation on the report.
+queue-capture_check_time = Check the capture time before releasing the report.
+
+# Capture queue. Keep the exact suggested time for this image.
+queue-capture_confirm_time = Confirm the suggested capture time
+
+# Capture queue. A replacement for the uncertain timestamp of this image.
+queue-capture_time_input = Earlier capture time (UTC)
+
+# Capture queue. The editor accepts a whole UTC second before the suggestion.
+queue-capture_time_format = Use YYYY-MM-DD HH:MM:SS. Enter a time earlier than the suggestion.
+
+# Capture queue. Announced for an invalid date, the suggestion itself or a later time.
+queue-capture_time_invalid = Enter a valid UTC time before the suggested capture time, e.g. 2026-01-31 14:30:00.
+
+# Capture queue. $version is the observed game version at capture time.
+queue-capture_certain = Game version confirmed · { $version }
+
+# Capture queue. $version is the last game version observed before the image.
+queue-capture_provisional = Provisional game version · { $version }
+
+# Capture queue. $version is the only candidate for an uncertain game version.
+queue-capture_uncertain = Check the game version · { $version }
+
+# Capture queue. $version and $alternative are the observations on either side of the image.
+queue-capture_patch = Check which game version was active · { $version } or { $alternative }
+
+# Capture queue. UEX has no version for this environment.
+queue-capture_no_version = Game version unknown. Release blocked.
+
+# Capture queue. Announce $outcome and the counts together. $imported, $skipped and
+# $older count confirmed results. $affected counts entries with problems, including links.
+queue-capture_scan_summary = { $outcome } Imported { $imported } · Skipped { $skipped } · Outside the time filter { $older } · Affected entries { $affected }
+
+# Capture queue. $reason explains the problem and $count counts the affected entries.
+queue-capture_count = { $reason } · { $count }
+
+# Capture queue. Accessible group for previously recorded failures.
+queue-capture_startup = At last startup
+
+# Capture queue. Accessible group for the most recent scan.
+queue-capture_last_scan = Last folder scan
+
+# Capture queue. Count at startup, separate from the most recent scan.
+queue-capture_at_start = Files already set aside at last startup
+
+# Capture queue. A decode was interrupted and will not restart automatically.
+queue-capture_interrupted = Image decoding interrupted. No automatic retry.
+
+# Capture queue. Outcome of the last folder scan.
+queue-capture_scan_complete = Import finished.
+
+# Capture queue. The scan finished but some entries could not be imported.
+queue-capture_scan_with_issues = Import finished with problems.
+
+# Capture queue. Outcome of the last folder scan.
+queue-capture_scan_disabled = Import skipped. This folder is disabled.
+
+# Capture queue. Outcome of the last folder scan.
+queue-capture_scan_cancelled = Import cancelled. Images already imported are kept.
+
+# Capture queue. Outcome of the last folder scan.
+queue-capture_scan_root_failure = Import stopped. Check the folder location and permissions.
+
+# Capture queue. Further imports are blocked until the saved results are verified.
+queue-capture_scan_register_error = Import blocked. Tallyline could not confirm which images were saved. Check the image list.
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_unreadable = Cannot read the file or folder. Check access permissions.
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_changed = File or folder changed
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_link = Skipped a link
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_time = Invalid capture time
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_clock = Timing interrupted
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_timeout = Time limit exceeded
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_unstable = File still changing
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_declined = Import declined
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_file_size = File too large
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_header = Image header too large
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_pixels = Too many pixels
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_profile = Colour profile too large
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_memory = Not enough memory to decode safely
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_hdr = Unsupported HDR format. Use an SDR copy.
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_colour = HDR or unsupported colour encoding. Use an SDR copy.
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_format = Unsupported format. Use PNG, JPEG or BMP.
+
+# Capture queue. Reason shown beside the number of affected files.
+queue-capture_scan_decode = Cannot read the image. Check whether it opens in an image viewer.
+
+# Capture queue. Read one entry in the local file register.
+queue-retry_review = Review files set aside
+
+# Capture queue. The read is in progress.
+queue-retry_reading = Checking the local register…
+
+# Capture queue. Continue after the current entry.
+queue-retry_next = Next file set aside
+
+# Capture queue. No eligible entry follows the current position.
+queue-retry_end = No further files to re-import.
+
+# Capture queue. The lookup could not be completed.
+queue-retry_unavailable = Could not read the register. Try again.
+
+# Capture queue. Read-only field shown only on request.
+queue-retry_original = Original file path
+
+# Capture queue. Reveal local file information.
+queue-retry_show = Show original path
+
+# Capture queue. Conceal local file information.
+queue-retry_hide = Hide original path
+
+# Capture queue. The original registration instant, $time in UTC.
+queue-retry_observed = Registered { $time }
+
+# Capture queue. No enabled session folder includes this file.
+queue-retry_folder = Enable the original folder in Settings and check its file types and subfolders.
+
+# Capture queue. Warn that the retry uses current folder settings.
+queue-retry_hint = Check the original path before retrying. The folder’s time filter still applies.
+
+# Capture queue. Retry one reviewed file through folder $number.
+queue-retry_action = Re-import file from folder { $number }
+
+# Capture queue. A single retry from folder $number is running.
+queue-retry_running = Re-importing one file from folder { $number }…
+
+# Capture queue. Cancel only this retry from folder $number.
+queue-retry_cancel = Cancel re-import from folder { $number }
+
+# Capture queue. Discard this local review without retrying.
+queue-retry_close = Close file review

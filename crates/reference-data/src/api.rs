@@ -7,8 +7,9 @@ pub mod model;
 
 use model::{
     CachedReference, Commodity, Endpoint, EndpointData, GameVersions, ReferenceDataRefreshed,
-    ReferenceSnapshot, ReferenceState, StatusLevels, Terminal, UexEnvironment,
+    ReferenceSnapshot, ReferenceState, RefreshError, StatusLevels, Terminal, UexEnvironment,
 };
+use std::time::Duration;
 use tallyline_shared_kernel::api::Clock;
 use tallyline_shared_kernel::api::model::Timestamp;
 
@@ -44,6 +45,24 @@ pub trait ReferenceDataCache {
     /// # Errors
     /// Returns a persistence error while preserving the previous response.
     fn replace(&mut self, entry: &CachedReference) -> Result<(), Self::Error>;
+
+    /// Returns the last committed version observation, independent of cache replacements.
+    /// Stores without a persistent history start with no observation.
+    ///
+    /// # Errors
+    /// Returns the storage failure if the observation cannot be read.
+    fn last_version_observation(&self) -> Result<Option<(Timestamp, GameVersions)>, Self::Error> {
+        Ok(None)
+    }
+
+    /// Commits a network observation with its replacement cache entry.
+    /// Stores that keep version history must update it in the same transaction.
+    ///
+    /// # Errors
+    /// A failed write must leave both the cache and any history unchanged.
+    fn commit_refresh(&mut self, entry: &CachedReference) -> Result<(), Self::Error> {
+        self.replace(entry)
+    }
 }
 
 /// Serves cached reference data independently of background network work.
@@ -53,6 +72,7 @@ pub struct ReferenceApplication<S, C> {
     entries: Vec<CachedReference>,
     state: ReferenceState,
     failed: Vec<Endpoint>,
+    version_observation: Option<(Timestamp, GameVersions)>,
 }
 
 impl<S: ReferenceDataCache, C: Clock> ReferenceApplication<S, C> {
@@ -62,6 +82,7 @@ impl<S: ReferenceDataCache, C: Clock> ReferenceApplication<S, C> {
     /// Returns the cache's read or migration failure.
     pub fn load(mut store: S, clock: C) -> Result<Self, S::Error> {
         let entries = store.load()?;
+        let version_observation = store.last_version_observation()?;
         let state = if entries.is_empty() {
             ReferenceState::NoReferenceData
         } else {
@@ -73,6 +94,7 @@ impl<S: ReferenceDataCache, C: Clock> ReferenceApplication<S, C> {
             entries,
             state,
             failed: Vec::new(),
+            version_observation,
         })
     }
 
@@ -181,6 +203,18 @@ impl<S: ReferenceDataCache, C: Clock> ReferenceApplication<S, C> {
         self.failed.contains(&endpoint) || self.expired(endpoint, endpoint.ttl_seconds())
     }
 
+    /// Requires a versions request when the last confirmed observation is absent, stale or in the future.
+    #[must_use]
+    pub fn versions_due_for_import(&self, max_age: Duration) -> bool {
+        self.version_observation.as_ref().is_none_or(|(at, _)| {
+            self.clock
+                .now()
+                .millis()
+                .checked_sub(at.millis())
+                .is_none_or(|age| age > max_age.as_millis())
+        })
+    }
+
     /// Returns send-gate endpoints that need a new successful observation.
     #[must_use]
     pub fn due_before_send(&self) -> Vec<Endpoint> {
@@ -202,15 +236,29 @@ impl<S: ReferenceDataCache, C: Clock> ReferenceApplication<S, C> {
     /// Publishes a successful network response only after persistence succeeds.
     ///
     /// # Errors
-    /// Returns the storage failure without replacing active data or fetch time.
-    pub fn refreshed(&mut self, data: EndpointData) -> Result<ReferenceDataRefreshed, S::Error> {
-        let entry = CachedReference::new(self.clock.now(), data);
-        self.store.replace(&entry)?;
+    /// Rejects inconsistent game version observations and failed cache writes.
+    pub fn refreshed(
+        &mut self,
+        data: EndpointData,
+    ) -> Result<ReferenceDataRefreshed, RefreshError<S::Error>> {
+        let fetched_at = self.clock.now();
+        if let EndpointData::GameVersions(pair) = &data
+            && self.version_conflicts(fetched_at, pair)
+        {
+            return Err(RefreshError::VersionConflict);
+        }
+        let entry = CachedReference::new(fetched_at, data);
+        self.store
+            .commit_refresh(&entry)
+            .map_err(RefreshError::Storage)?;
         let event = ReferenceDataRefreshed {
             endpoint: entry.endpoint(),
             fetched_at: entry.fetched_at(),
             game_versions: match entry.data() {
-                EndpointData::GameVersions(versions) => Some(versions.clone()),
+                EndpointData::GameVersions(versions) => {
+                    self.version_observation = Some((fetched_at, versions.clone()));
+                    Some(versions.clone())
+                }
                 EndpointData::Commodities(_)
                 | EndpointData::Terminals(_)
                 | EndpointData::StatusLevels(_)
@@ -229,6 +277,20 @@ impl<S: ReferenceDataCache, C: Clock> ReferenceApplication<S, C> {
         };
         Ok(event)
     }
+    fn version_conflicts(&self, at: Timestamp, pair: &GameVersions) -> bool {
+        let cached = self
+            .fetched_at(Endpoint::GameVersions)
+            .zip(self.game_versions());
+        let observed = self
+            .version_observation
+            .as_ref()
+            .map(|(time, known)| (*time, known));
+        cached
+            .into_iter()
+            .chain(observed)
+            .any(|(previous, known)| at < previous || (at == previous && pair != known))
+    }
+
     /// Retains previous data and fetch times after a failed request.
     pub fn refresh_failed(&mut self, endpoint: Endpoint) {
         if !self.failed.contains(&endpoint) {

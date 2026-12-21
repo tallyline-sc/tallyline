@@ -83,13 +83,17 @@ impl ToneFindings {
     /// Invalid scores or an incomplete assessment without a finding yield no confidence.
     #[must_use]
     pub fn cap_numeric_confidence(self, score: f64) -> Option<f64> {
-        let score = Confidence::new(score)?;
+        self.cap_numeric(Confidence::new(score)?)
+            .map(Confidence::score)
+    }
+
+    pub(crate) fn cap_numeric(self, score: Confidence) -> Option<Confidence> {
         match (self.low_contrast, self.clipping) {
             (Some(_), _) | (None, StrokeClipping::ClippedHighlights) => {
-                Some(score.lower(Confidence::CONFIRM).score())
+                Some(score.lower(Confidence::CONFIRM))
             }
             (None, StrokeClipping::Unmeasured) => None,
-            (None, StrokeClipping::WithinLimit) => Some(score.score()),
+            (None, StrokeClipping::WithinLimit) => Some(score),
         }
     }
 }

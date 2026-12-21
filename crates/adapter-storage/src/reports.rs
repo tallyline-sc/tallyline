@@ -14,6 +14,30 @@ use tallyline_shared_kernel::api::model::{
     CommodityId, TerminalId, Timestamp, TradeSide, UexEnvironment,
 };
 
+pub(crate) fn insert_recent(db: &rusqlite::Connection, id: i64) -> rusqlite::Result<()> {
+    let count = db.execute(
+        "INSERT INTO report_recents(report_id,changed_order)
+         VALUES(?1,(SELECT COALESCE(MAX(changed_order),0)+1 FROM report_recents))",
+        [id],
+    )?;
+    if count != 1 {
+        return Err(rusqlite::Error::StatementChangedRows(count));
+    }
+    Ok(())
+}
+
+pub(crate) fn touch_recent(db: &rusqlite::Connection, id: i64) -> rusqlite::Result<()> {
+    let count = db.execute(
+        "UPDATE report_recents SET changed_order=(SELECT MAX(changed_order)+1 FROM report_recents)
+         WHERE report_id=?1",
+        [id],
+    )?;
+    if count != 1 {
+        return Err(rusqlite::Error::StatementChangedRows(count));
+    }
+    Ok(())
+}
+
 impl ReportRepository for SqliteReferenceCache {
     fn create_manual(
         &mut self,
@@ -36,7 +60,7 @@ impl ReportRepository for SqliteReferenceCache {
                 (&payload, sql_integer(id)?),
             )
             .map_err(unavailable)?;
-        transaction.execute("INSERT INTO report_recents(report_id,changed_order) VALUES(?1,(SELECT COALESCE(MAX(changed_order),0)+1 FROM report_recents))", [sql_integer(id)?]).map_err(unavailable)?;
+        insert_recent(&transaction, sql_integer(id)?).map_err(unavailable)?;
         transaction.commit().map_err(unavailable)?;
         Ok(report)
     }
@@ -44,7 +68,7 @@ impl ReportRepository for SqliteReferenceCache {
         let record: Option<(i64, String)> = self
             .connection
             .query_row(
-                "SELECT version,payload FROM reports WHERE id=?1 AND phase='draft'",
+                "SELECT version,payload FROM reports WHERE id=?1 AND kind='manual' AND phase='draft'",
                 [sql_integer(id.0)?],
                 |row| Ok((row.get(0)?, row.get(1)?)),
             )
@@ -55,7 +79,7 @@ impl ReportRepository for SqliteReferenceCache {
             .transpose()
     }
     fn drafts(&mut self) -> Result<Vec<Report>, RepositoryError> {
-        let mut query = self.connection.prepare("SELECT r.id,r.version,r.payload FROM reports r JOIN report_recents o ON o.report_id=r.id WHERE r.phase='draft' ORDER BY o.changed_order DESC").map_err(unavailable)?;
+        let mut query = self.connection.prepare("SELECT r.id,r.version,r.payload FROM reports r JOIN report_recents o ON o.report_id=r.id WHERE r.kind='manual' AND r.phase='draft' ORDER BY o.changed_order DESC").map_err(unavailable)?;
         let rows = query
             .query_map([], |row| {
                 Ok((
@@ -89,7 +113,7 @@ impl ReportRepository for SqliteReferenceCache {
         let transaction = self.connection.transaction().map_err(unavailable)?;
         let changed = transaction
             .execute(
-                "UPDATE reports SET version=?1,payload=?2 WHERE id=?3 AND version=?4 AND phase='draft'",
+                "UPDATE reports SET version=?1,payload=?2 WHERE id=?3 AND version=?4 AND kind='manual' AND phase='draft'",
                 (
                     sql_integer(report.version())?,
                     payload,
@@ -101,7 +125,7 @@ impl ReportRepository for SqliteReferenceCache {
         if changed != 1 {
             return Err(RepositoryError::Conflict);
         }
-        transaction.execute("UPDATE report_recents SET changed_order=(SELECT MAX(changed_order)+1 FROM report_recents) WHERE report_id=?1", [sql_integer(report.id().0)?]).map_err(unavailable)?;
+        touch_recent(&transaction, sql_integer(report.id().0)?).map_err(unavailable)?;
         transaction.commit().map_err(unavailable)
     }
 }

@@ -16,14 +16,15 @@ use tallyline_shared_kernel::api::model::CommodityId;
 const FIELD_WIDTH: f32 = 130.0;
 
 pub(crate) struct Input {
-    id: egui::Id,
+    pub(crate) response: egui::Response,
     commit: bool,
-    focused: bool,
 }
 
 impl Input {
     pub(crate) fn accessible_id(&self, ui: &egui::Ui) -> Option<egui::Id> {
-        ui.ctx().has_accesskit_node(self.id).then_some(self.id)
+        ui.ctx()
+            .has_accesskit_node(self.response.id)
+            .then_some(self.response.id)
     }
 
     pub(crate) fn record(
@@ -33,26 +34,38 @@ impl Input {
         parsed: Result<ManualEdit, ()>,
         message: Message,
     ) -> Option<Issue> {
-        frame.editing |= self.focused;
-        let marker = self.id.with("manual-invalid");
+        crate::control_focus::retain(ui, &self.response);
+        frame.editing |= self.response.has_focus();
+        let issue = self.validate(ui, parsed, message, |edit| frame.edits.push(edit));
+        frame.invalid |= issue.is_some();
+        issue
+    }
+
+    pub(crate) fn validate<T>(
+        &self,
+        ui: &egui::Ui,
+        parsed: Result<T, ()>,
+        message: Message,
+        accept: impl FnOnce(T),
+    ) -> Option<Issue> {
+        let marker = self.response.id.with("manual-invalid");
         let flagged = ui.data(|data| data.get_temp::<bool>(marker).unwrap_or_default());
         if let Ok(edit) = parsed {
             if flagged {
                 ui.data_mut(|data| data.remove::<bool>(marker));
             }
             if self.commit {
-                frame.edits.push(edit);
+                accept(edit);
             }
             return None;
         }
         if !flagged {
-            if self.focused {
+            if self.response.has_focus() {
                 return None;
             }
             ui.data_mut(|data| data.insert_temp(marker, true));
         }
-        frame.invalid = true;
-        Some(Issue::new(self.id, message))
+        Some(Issue::new(self.response.id, message))
     }
 }
 
@@ -91,8 +104,7 @@ impl Issue {
     }
 }
 
-fn finish_input(ui: &egui::Ui, response: &egui::Response, cancel: impl FnOnce()) -> Input {
-    crate::control_focus::retain(ui, response);
+fn finish_input(ui: &egui::Ui, response: egui::Response, cancel: impl FnOnce()) -> Input {
     let leaving = ui.is_enabled()
         && response.lost_focus()
         && ui.memory(|memory| memory.allows_interaction(ui.layer_id()));
@@ -104,9 +116,8 @@ fn finish_input(ui: &egui::Ui, response: &egui::Response, cancel: impl FnOnce())
         ui.ctx().request_repaint();
     }
     Input {
-        id: response.id,
+        response,
         commit: leaving && !cancelled,
-        focused: response.has_focus(),
     }
 }
 
@@ -128,7 +139,7 @@ pub(crate) fn field<T: Display>(
                     .id_salt(id_salt),
             );
             response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, &label));
-            finish_input(ui, &response, || {
+            finish_input(ui, response, || {
                 *input = stored().map(|value| value.to_string()).unwrap_or_default();
             })
         },
@@ -146,5 +157,5 @@ pub(crate) fn numeric_field<T: Display>(
     label: String,
 ) -> Input {
     let response = input.show(ui, catalogue, id_salt, &label, unit);
-    finish_input(ui, &response, || *input = DecimalInput::new(stored()))
+    finish_input(ui, response, || *input = DecimalInput::new(stored()))
 }

@@ -21,7 +21,7 @@ pub use crate::price_band::PriceReference;
 pub use crate::priors::{InvalidPrior, PricePrior, PriorProvenance, PriorValues, TerminalPriors};
 pub use crate::snapshot::ReferenceSnapshot;
 pub use crate::terminal::{Terminal, TerminalText};
-pub use crate::terminal_names::{LocationEvidence, TerminalNames};
+pub use crate::terminal_names::{LocationEvidence, MAX_TERMINALS, TerminalNames};
 pub use tallyline_shared_kernel::api::model::UexEnvironment;
 /// A reference endpoint with an independent freshness window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -198,6 +198,33 @@ pub struct GameVersions {
     pub live: String,
     /// The current PTU version, absent while none is published.
     pub ptu: Option<String>,
+}
+
+/// A refused reference update that leaves the previous response intact.
+#[derive(Debug, PartialEq, Eq)]
+pub enum RefreshError<E> {
+    /// An older fetch or a different version pair at the same time.
+    VersionConflict,
+    /// The cache could not replace the entry.
+    Storage(E),
+}
+
+impl<E: std::fmt::Display> std::fmt::Display for RefreshError<E> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::VersionConflict => formatter.write_str("inconsistent game version observation"),
+            Self::Storage(_) => formatter.write_str("reference storage failed"),
+        }
+    }
+}
+
+impl<E: std::error::Error + 'static> std::error::Error for RefreshError<E> {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::VersionConflict => None,
+            Self::Storage(error) => Some(error),
+        }
+    }
 }
 
 /// A persisted successful network response, never produced by cache loading.

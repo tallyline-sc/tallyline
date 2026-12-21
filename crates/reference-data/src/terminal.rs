@@ -3,7 +3,7 @@
 
 //! Selectable terminal identity and source location labels.
 
-use tallyline_shared_kernel::api::model::{TerminalId, UexEnvironment};
+use tallyline_shared_kernel::api::model::{ContainerSize, TerminalId, UexEnvironment};
 
 /// Decoded terminal names and location context, none of which is a unique key.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -66,6 +66,16 @@ impl Terminal {
     #[must_use]
     pub const fn max_container_size(&self) -> Option<std::num::NonZeroU32> {
         self.max_container_size
+    }
+
+    /// Returns the positive SCU limit if any observed container exceeds it.
+    #[must_use]
+    pub fn exceeded_container_limit(
+        &self,
+        sizes: &[ContainerSize],
+    ) -> Option<std::num::NonZeroU32> {
+        self.max_container_size()
+            .filter(|limit| sizes.iter().any(|size| size.scu() > limit.get()))
     }
 
     /// Returns the numeric UEX identity.

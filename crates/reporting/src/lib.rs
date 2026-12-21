@@ -9,6 +9,8 @@ pub mod api;
 mod application;
 mod assessment;
 mod attachment;
+mod cargo_deviation;
+mod cargo_review;
 mod confirmation;
 mod deviation_assessor;
 mod price_assessment;

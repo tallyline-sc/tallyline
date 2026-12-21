@@ -1,6 +1,6 @@
 # ADR-0000: Open points register
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-13.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-16.
 
 This is the single register of open owner decisions and open verifications ([`CLAUDE.md`](../../CLAUDE.md), "Requirements, decisions and open points"). No other document keeps its own list; documents link here by ID.
 
@@ -184,6 +184,12 @@ Raised by UEX's e-mail answers of 2026-10-31 to the follow-up questions of 2026-
 | O-148 | How is the TLS provider selected? | decided 2026-12-12 (@greluc) | Bind AWS-LC and the platform verifier explicitly for each client with common checks. | [ADR-0014](0014-explicit-tls-provider.md) |
 | O-149 | Which native desktop targets are in scope? | decided 2026-12-12 (@greluc) | Windows and Linux only, each on AMD64 and ARM64. Keep individual build, security and acceptance evidence for every combination. | R-NF-1, [04](../plan/04-roadmap.md) |
 | O-150 | When may users select individual rows for a new Draft after partial acceptance? | decided 2026-12-12 (@greluc) | Integrate after row withdrawal, with a separate migration and acceptance tests. Preserve earlier whole-set copies and verify the exact selection when reopening. | O-146, [04 M1](../plan/04-roadmap.md), [submission queue](../submission-queue.md) |
+
+## OCR Draft evidence (2026-12-16)
+
+| ID | Point | Status | Outcome or default | Recorded in |
+|---|---|---|---|---|
+| O-152 | What may an explicit OCR Draft retain for reopening? | decided 2026-12-16 (@greluc) | Local SQLite and its backups may retain capture membership, values, field origins, alternatives, coordinates, assessed confidence, findings and decisions. Save only redacted shop and location panels in the app data directory. Keep open evidence and apply the default seven days after closure or discard. Show and retain unassigned files after an interruption. Only reuse complete published pairs after checking the entire contents on retry. Do not infer a retention deadline from a file timestamp. No full images, extra paths, raw OCR strings or transmission. | [R-CAP-7](../plan/01-requirements.md), [02 §9](../plan/02-architecture.md) |
 
 ## Language, toolkit and build (ADR-0005)
 

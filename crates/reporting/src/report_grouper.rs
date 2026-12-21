@@ -10,7 +10,6 @@ use crate::api::model::{
     GroupDestination, GroupingError, ReportGroup, ReportId, ReportMembership, ReportState,
     ScanForGrouping,
 };
-use tallyline_game::api::model::CaptureInstant;
 
 /// Maximum elapsed time between successive scans, ten minutes by default.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,6 +26,12 @@ impl Default for GroupingWindow {
 }
 
 impl GroupingWindow {
+    /// Returns the interval that must survive a local Draft restart.
+    #[must_use]
+    pub const fn duration(self) -> Duration {
+        self.0
+    }
+
     /// Accepts any positive duration representable in whole milliseconds.
     ///
     /// # Errors
@@ -52,6 +57,14 @@ impl ReportGrouper {
         Self { window }
     }
 
+    /// Checks two consecutive scans without building a batch or retaining source data.
+    #[must_use]
+    pub fn can_pair(&self, left: &ScanForGrouping, right: &ScanForGrouping) -> bool {
+        left.capture() != right.capture()
+            && matches!((left.automatic_key(), right.automatic_key()), (Ok(Some(a)), Ok(Some(b))) if a == b)
+            && self.within_window(left, right)
+    }
+
     /// Groups incoming scans using consecutive recording times.
     ///
     /// # Errors
@@ -68,9 +81,7 @@ impl ReportGrouper {
             if !seen.insert(scan.capture()) {
                 return Err(GroupingError::DuplicateCapture);
             }
-            if let Some(key) = scan.key()?
-                && matches!(scan.instant(), CaptureInstant::Certain(_))
-            {
+            if let Some(key) = scan.automatic_key()? {
                 if let Some(index) = latest.get(&key)
                     && let Some(group) = groups.get_mut(*index)
                     && let Some(previous) = group.last()

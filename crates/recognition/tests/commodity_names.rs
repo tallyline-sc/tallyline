@@ -14,6 +14,7 @@ mod catalogue;
 mod neighbours;
 mod support;
 
+use tallyline_game::api::model::{GameCommodityNames, LocalisedCommodity};
 use tallyline_recognition::api::CommodityResolver;
 use tallyline_recognition::api::model::{NameDecision, NameEvidence};
 use tallyline_reference_data::api::model::{
@@ -307,4 +308,32 @@ fn r_ocr_7_q_uex_names__even_a_short_prefix_with_an_unreadable_line_needs_select
         resolve(&live, "Iron\n??"),
         NameDecision::Ambiguous(vec![CommodityId(2), CommodityId(9)])
     );
+}
+
+#[test]
+fn r_ocr_7_q_localized__a_game_name_needs_the_expected_english_name_and_active_identity() {
+    let labels = GameCommodityNames::new(
+        [(LocalisedCommodity::HydrogenFuel, "Carburant hydrogène")].into_iter(),
+    )
+    .unwrap();
+    let resolve_name = |environment, id, name| {
+        let data = snapshot(environment, &[(41, "Hydrogen", true), (id, name, false)]);
+        CommodityResolver::new(&data, NameSettings::default())
+            .with_game_names(&labels)
+            .resolve(NameEvidence::Complete("Carburant hydrogène"))
+    };
+    assert_eq!(
+        resolve_name(UexEnvironment::Ptu, 104, "Hydrogen Fuel"),
+        NameDecision::Unique(CommodityId(104))
+    );
+    for (environment, id, english) in [
+        (UexEnvironment::Live, 104, "Hydrogen Fuel"),
+        (UexEnvironment::Ptu, 104, "Hydrogen Plus"),
+        (UexEnvironment::Ptu, 105, "Hydrogen Fuel"),
+    ] {
+        assert_eq!(
+            resolve_name(environment, id, english),
+            NameDecision::Unmatched
+        );
+    }
 }

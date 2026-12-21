@@ -14,6 +14,7 @@ pub(crate) fn show(
     unit: &FanKitUnit,
 ) -> Vec<SettingsCommand> {
     let mut commands = Vec::new();
+    state.folder_list.enter(state.view());
     egui::ScrollArea::vertical()
         .animated(false)
         .id_salt("shell-page-scroll")
@@ -48,11 +49,22 @@ pub(crate) fn show(
                         }
                     });
                 crate::control_focus::reveal(ui, &test.header_response);
+                ui.add_space(12.0);
+                crate::settings_page::folder_topics(ui, state, catalogue, theme);
             }
             View::Queue => {
                 state.show_submission_feedback(ui, catalogue);
                 let theme =
                     crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
+                state.show_panel_space(ui, catalogue, theme);
+                import_status::history(ui, catalogue, theme, &state.import_history);
+                if let Some(summary) = &state.last_import {
+                    summary.show(ui, catalogue, theme);
+                }
+                crate::folder_preview::retry_panel::show(ui, state, catalogue, theme);
+                state.ocr_save.status(ui, catalogue);
+                state.show_captures(ui, catalogue, theme);
+                state.tone.show(ui, catalogue, theme);
                 let command = ui
                     .add_enabled_ui(!state.submission_busy(), |ui| {
                         crate::api::show_submission_queue(
@@ -69,7 +81,7 @@ pub(crate) fn show(
             }
             View::Manual => crate::manual_views::show_manual_editor(ui, state, catalogue),
             View::Reference => crate::reference_views::show_browser_contents(ui, state, catalogue),
-            View::Home => home(ui, state, catalogue),
+            View::Home => workspace::show(ui, state, catalogue),
             View::Diagnostics => crate::diagnostics::show(ui, state, catalogue),
             View::Settings => {
                 let theme =
@@ -80,42 +92,11 @@ pub(crate) fn show(
     commands
 }
 
-fn home(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Catalogue) {
-    use tallyline_egui::TypeStyle;
-    use tallyline_reference_data::api::model::ReferenceState;
+mod captures;
+pub(crate) mod import_status;
+pub(crate) use captures::{CapturePanel, saved_source, saved_version};
 
-    ui.heading(TypeStyle::HEADING_1.text(catalogue.label(Message::HomeTitle)));
-    let has_drafts = !state.manual().reports.is_empty();
-    let needs_data = state
-        .reference_snapshot()
-        .is_none_or(|snapshot| snapshot.state() == ReferenceState::NoReferenceData);
-    let (hint, action, open): (_, _, fn(&mut ShellState)) = if has_drafts {
-        (
-            Message::HomeResumeHint,
-            Message::HomeManualAction,
-            ShellState::show_manual,
-        )
-    } else if needs_data {
-        (
-            Message::HomeReferenceHint,
-            Message::HomeReferenceAction,
-            ShellState::show_reference,
-        )
-    } else {
-        (
-            Message::HomeManualHint,
-            Message::HomeManualAction,
-            ShellState::show_manual,
-        )
-    };
-    ui.label(TypeStyle::BODY.text(catalogue.label(hint)));
-    let response = ui
-        .push_id(action, |ui| {
-            ui.button(tallyline_egui::button_text(catalogue.label(action)))
-        })
-        .inner;
-    crate::control_focus::reveal(ui, &response);
-    if response.clicked() {
-        open(state);
-    }
-}
+mod tone;
+mod workspace;
+
+pub(crate) use tone::TonePanel;

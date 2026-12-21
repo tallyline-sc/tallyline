@@ -3,7 +3,8 @@
 
 //! Scan evidence retained for grouping before stitching.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use tallyline_recognition::api::model::StitchedScan;
 
 use crate::api::model::{ReportId, ReportKey, ReportState, ScanForGrouping};
 use tallyline_game::api::model::{CaptureInstant, GameEnvironment};
@@ -81,6 +82,19 @@ impl ReportGroup {
 
     pub(crate) fn resolved_key(&self) -> Result<Option<ReportKey>, GroupingError> {
         self.first.key()
+    }
+
+    pub(crate) fn matches_sources(&self, key: ReportKey, stitched: &StitchedScan<'_>) -> bool {
+        let pages = stitched.coverage().order().pages();
+        let scans: HashMap<_, _> = self
+            .scans()
+            .map(|scan| (scan.capture(), scan.instant()))
+            .collect();
+        stitched.agreed_side() == Some(key.side())
+            && scans.len() == pages.len()
+            && pages
+                .iter()
+                .all(|page| scans.get(&page.capture()) == Some(&page.instant()))
     }
 
     pub(crate) fn automatic_key(&self) -> Result<Option<ReportKey>, GroupingError> {

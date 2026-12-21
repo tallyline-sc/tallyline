@@ -64,6 +64,7 @@ fn r_ocr_5__price_position_requires_a_supported_unit_and_keeps_substitutions_dis
 -> Result<(), Box<dyn std::error::Error>> {
     for (text, value) in [
         ("¤1.5K/5CU", "1500"),
+        ("¤ 1,000/SCU", "1000"),
         ("¤1.25M/SCU", "1250000"),
         ("¤9,007,199,254,740,993/SCU", "9007199254740993"),
     ] {
@@ -81,6 +82,29 @@ fn r_ocr_5__price_position_requires_a_supported_unit_and_keeps_substitutions_dis
         currency: 0..10,
         first_character: 1..8,
     };
+    for token in ["8 1,000/SCU", "α 1,000/SCU", "α1,000/SCU"] {
+        assert_eq!(
+            read(token, Some(&witnessed)),
+            PriceToken::CurrencyGlyph(literal("1000")?)
+        );
+    }
+    assert_eq!(read(" 1,000/SCU", None), read("1,000/SCU", None));
+    assert_eq!(
+        read(" 2,000/SCU", None),
+        PriceToken::AsRead(literal("2000")?)
+    );
+    for token in ["α1,000/SCU", "α 1,000/SCU", "α  1,000/SCU", "α 1,000/SCU "] {
+        assert_eq!(
+            read(token, None),
+            PriceToken::AsRead(NumericReading::Unreadable)
+        );
+    }
+    for token in ["$1,000/SCU", "α  1,000/SCU", "-1,000/SCU", "α-1,000/SCU"] {
+        assert_eq!(
+            read(token, Some(&witnessed)),
+            PriceToken::AsRead(NumericReading::Unreadable)
+        );
+    }
     assert_eq!(
         read("B,585/SCU", Some(&witnessed)),
         PriceToken::AsRead(NumericReading::Candidates {

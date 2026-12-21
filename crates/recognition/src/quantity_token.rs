@@ -51,10 +51,12 @@ pub fn parse_quantity_token(text: &str, layout: QuantityLayout<'_>) -> QuantityT
         };
     };
     let (number, boundary) = quantity_span(body);
-    QuantityToken {
-        reading: read_number(number),
-        boundary,
-    }
+    let reading = if layout == QuantityLayout::Isolated && matches!(text, "OSCU" | "O SCU") {
+        numeric_reading::quantity("O")
+    } else {
+        read_number(number)
+    };
+    QuantityToken { reading, boundary }
 }
 
 pub(crate) fn number_before_unit<'a>(text: &'a str, layout: QuantityLayout<'_>) -> Option<&'a str> {

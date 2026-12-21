@@ -91,6 +91,18 @@ review-revoked = Approval revoked · confirm the current value
 # Value review. Approval belongs to this exact value only.
 review-confirmed = Confirmed for this value
 
+# Saved OCR draft. $commodity is the numeric UEX identifier of the affected commodity.
+review-save_failed = Could not save the price confirmation for commodity { $commodity }. Check the latest comparison.
+
+# Saved OCR draft. $commodity identifies the commodity whose stock confirmation failed.
+review-stock_save_failed = Could not save the stock confirmation for commodity { $commodity }. Check the latest comparison.
+
+# Saved OCR draft. The worker is committing one explicit price decision.
+review-saving_price = Saving price confirmation…
+
+# Saved OCR draft. The local worker is saving the confirmed quantity in SCU.
+review-saving_stock = Saving stock confirmation…
+
 # Value review. Opens confirmation for the price of the named commodity.
 review-confirm_price = Confirm price for commodity
 
@@ -174,3 +186,156 @@ review-elapsed =
            *[other] { $count } seconds
         }
     }
+
+# Screenshot review. Heading for the group of pages from a terminal.
+review-group_title = Screenshot review
+
+# Screenshot review. Review only. No absence decision or edits are applied.
+review-group_scope = These hints leave the draft unchanged. Check the original screenshots before editing.
+
+# Screenshot review. The track and all required sections are covered.
+review-group_full = The scroll track has no gaps and the required sections are expanded.
+
+# Screenshot review. The track is covered but a section is closed or unclear.
+review-group_sections = Section coverage is unclear. Check expanded headings and the overlap between pages.
+
+# Screenshot review. At least one scrollbar could not be measured.
+review-group_unknown = The scroll position is unclear. Include the scrollbar on every page.
+
+# Screenshot review. $number is the first page in reading order.
+review-group_before = Gap before page { $number }
+
+# Screenshot review. $number identifies the page reaching furthest down the track.
+review-group_after = Gap after page { $number }
+
+# Screenshot review. $first and $second identify the pages around a scroll gap.
+review-group_between = Gap between pages { $first } and { $second }
+
+# Screenshot review. The name line was cut off at a viewport edge.
+review-group_clipped = A name is cut off. Capture the whole card to check it.
+
+# Screenshot review. A name has no bounded set of candidates.
+review-group_unbounded = A name is unclear. Tallyline cannot tell which goods are absent.
+
+# Screenshot review. No reliable catalogue is available.
+review-group_unavailable = There is no current comparison for this terminal.
+
+# Screenshot review. A valid reference has no price rows on this side.
+review-group_empty = UEX lists no goods on this side of the terminal.
+
+# Screenshot review. $name is a commodity seen only on a partial card.
+review-group_partial = Only partly visible · { $name }
+
+# Screenshot review. $name is listed but neither observed nor already in the draft.
+review-group_unobserved = Not observed · { $name }
+
+# Screenshot review. $name has a valid price only on the opposite trade side.
+review-group_opposite = Listed on the opposite side · { $name }
+
+# Screenshot review. $name is absent from both sides of the catalogue.
+review-group_unexpected = Not listed at this terminal · { $name }
+
+# Screenshot review. $name has an unreliable price on the other side.
+review-group_unverified = Check the trade side · { $name }
+
+# Screenshot review. $name is in the draft but cannot be found in the scans.
+review-group_entered = Not observed, already in the draft · { $name }
+
+# Screenshot review. Track gaps and unresolved observations can leave a report incomplete.
+review-group_incomplete = Capture may be incomplete
+
+# Screenshot review. More than one card for $name is visible on the same page.
+review-group_repeated = Multiple cards on one page · { $name }
+
+# Screenshot review. An uncertain name has a bounded set of candidates.
+review-group_ambiguous = Check the spelling of an uncertain commodity name.
+
+# Applied prices and stock in the queue. $major counts fields beyond tolerance and $minor counts differences within it.
+review-working_deviations = Working values · Major deviations { $major } · Minor deviations { $minor }
+
+# Go backwards through deviations in the queue without confirming a value.
+review-previous_deviation = Previous deviation (Shift+F8)
+
+# Go forwards through deviations in the queue without confirming a value.
+review-next_deviation = Next deviation (F8)
+
+# A local preview of one image or a comparison. No submission takes place.
+review-worksheet_help = Choose price and stock separately. Changing images, terminal or commodity choices discards unsaved edits. Saving keeps your readings and masked image regions on this device. Nothing is sent to UEX.
+
+# Literal prices disagree. No automatic choice is possible.
+review-choice_price = Prices differ. Compare the original cards before choosing.
+
+# Literal quantities disagree. No automatic choice is possible.
+review-choice_stock = Stock quantities differ. Compare the original cards before choosing.
+
+# Button for selecting one number from a card.
+review-choice_use = Choose
+
+# Button on the selected source. Only clears this one field.
+review-choice_clear = Clear selection
+
+# Accessible button name. $action is the local choice or reset, $image identifies the source, $name the commodity and $field its value with unit.
+review-choice_action = { $action } · { $image } · { $name } · { $field }
+
+# A literal stock of zero is valid, a price of zero is not.
+review-choice_zero = Choose a price greater than zero.
+
+# The price input uses an adjacent aUEC/SCU unit. $name identifies the commodity.
+review-working_price = Working price · { $name }
+
+# The stock input uses an adjacent SCU unit. $name identifies the commodity.
+review-working_stock = Working stock · { $name }
+
+# Source of an observation. $page and $card are one-based positions, $name identifies the observed commodity.
+review-card_position = Page { $page } · Card { $card } · { $name }
+
+# $value is the unconfirmed price in local number formatting.
+review-card_price = Price · { $value } aUEC/SCU
+
+# $value is the unconfirmed quantity, including a literal zero.
+review-card_stock = Stock · { $value } SCU
+
+# Working status. $value is the code and, when available, the UEX name.
+review-card_status = Status · { $value }
+
+# Working status. $reason is the localised reason for an absent code.
+review-card_status_issue = Status · { $reason }
+
+# Status confirmation failed. $commodity is the UEX commodity ID.
+review-status_save_failed = Could not save the status confirmation for commodity { $commodity }. Check the latest comparison.
+
+# Announced while the local status confirmation is being saved.
+review-saving_status = Saving status confirmation…
+
+# $reason explains why no single price is displayed.
+review-card_price_issue = Price · { $reason }
+
+# $reason explains why no single quantity is displayed.
+review-card_stock_issue = Stock · { $reason }
+
+# Heading above the readings. Neither approval nor a prediction.
+review-card_heading = Unconfirmed readings
+
+# No commodity can be identified reliably.
+review-card_unknown = Unidentified commodity
+
+# A commodity name requires a choice. There is no preselection.
+review-card_uncertain = Check the name
+
+# There is no field observation.
+review-card_missing = No reading
+
+# Several text regions compete for a single field.
+review-card_multiple = Multiple readings
+
+# The field has a unit but its value is not legible.
+review-card_unreadable = Unreadable
+
+# An uncertain symbol, digit or extra numeric group requires review.
+review-card_digits = Check the digits
+
+# A price has unexpected decimal places.
+review-card_precision = Check the decimal places
+
+# A leading digit could be the currency symbol.
+review-card_currency = Check the currency symbol

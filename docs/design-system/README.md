@@ -15,6 +15,7 @@ Run `cargo run --offline --locked -p tallyline-ui --example widget_gallery` from
 - Edit the example price and press Enter. Select **Pause local saves** before editing to inspect a pending save. Clear it to continue. Press F8 to reach the next decision and Enter to inspect it. The dialogue starts on **Cancel**. When an approval is saved, focus moves to the next open decision unless you have already moved it.
 - Compare a major change with **Outdated reference**. The second example has a small difference, a 16-day-old reference and an empty status. The age and difference remain visible.
 - Try **After restart**, **Partial acceptance** and **Withdraw a row**. Selecting a row leaves the decision open. A queue command ends in a local preview and focuses **Reset example**. The gallery has no submission worker, credential store or network client.
+- Choose **Compare screenshots** to review two synthetic pages. The example distinguishes a gap between pages, a partial card, an unobserved commodity already in the Draft and a price listed only on the opposite side. Compare the unconfirmed stock and price on each page. The second page has zero stock and competing prices. All findings are read-only.
 - **Reset example** and switching examples discard pending edits and approvals. Run `cargo test --offline --locked -p tallyline-ui --test widget_gallery` to exercise the [same views](../../crates/ui/tests/widget_gallery.rs) with the bundled fonts.
 
 ### Browser previews

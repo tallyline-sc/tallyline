@@ -8,7 +8,7 @@ use crate::api::{Catalogue, ShellState};
 use crate::catalogue::Message;
 use crate::manual_decision::Decision;
 use crate::manual_frame::ManualFrame;
-use crate::{manual_frame, manual_input, number_text};
+use crate::{manual_age, manual_cargo, manual_frame, manual_input, number_text};
 use std::collections::BTreeMap;
 use tallyline_egui::NumericUnit;
 use tallyline_reference_data::api::model::{PriorValues, ReferenceSnapshot};
@@ -99,6 +99,9 @@ pub(crate) fn show(
         issue.show(ui, catalogue, theme, None);
     }
     ui.label(catalogue.label(Message::ManualAffinityHelp));
+    let observed_at = state.references().observed_at();
+    let staleness = snapshot.effective_staleness(None);
+    let cargo = snapshot.cargo_references(terminal, side);
     let mut fields = Vec::new();
     for row in &mut state.manual_mut().rows {
         let stored = report.rows().iter().find(|saved| saved.id() == row.id);
@@ -117,7 +120,7 @@ pub(crate) fn show(
             } else {
                 crate::manual_review_details::no_reference(
                     ui,
-                    catalogue.label(Message::ManualNoReference),
+                    catalogue.label(Message::ManualNoUexReference),
                     theme,
                 );
             }
@@ -202,6 +205,22 @@ pub(crate) fn show(
             for issue in issues.into_iter().flatten() {
                 issue.show(ui, catalogue, theme, Some(row.commodity));
             }
+            manual_cargo::omitted(
+                ui,
+                row.commodity,
+                Message::ManualSizesOmitted,
+                catalogue,
+                theme,
+            );
+            manual_cargo::reference(
+                ui,
+                row.commodity,
+                cargo.get(&row.commodity).copied(),
+                observed_at,
+                staleness,
+                catalogue,
+                theme,
+            );
         });
     }
     let editing = frame.editing;
@@ -229,16 +248,7 @@ pub(crate) fn show(
 }
 
 fn prior_text(values: &PriorValues, age: Option<u128>, catalogue: &Catalogue) -> String {
-    let age = age.map_or_else(
-        || catalogue.label(Message::ReferenceAgeUnknown).to_owned(),
-        |seconds| {
-            format!(
-                "{} {}",
-                catalogue.label(Message::ReferenceAge),
-                crate::manual_age::format(seconds, catalogue)
-            )
-        },
-    );
+    let age = manual_age::reference(age, catalogue);
     let status = values.status.map_or_else(
         || catalogue.label(Message::ReviewUnavailable).to_owned(),
         |status| status.to_string(),

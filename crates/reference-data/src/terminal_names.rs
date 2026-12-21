@@ -8,7 +8,9 @@ use crate::name_tokens::NameLimit;
 use crate::snapshot::ReferenceSnapshot;
 use tallyline_shared_kernel::api::model::TerminalId;
 
-const MAX_TERMINALS: usize = 128;
+const INVENTORY_PROMPT: &str = "select location";
+/// Maximum number of distinct IDs in a complete terminal-name result.
+pub const MAX_TERMINALS: usize = 128;
 
 /// Observed text below the inventory heading.
 #[derive(Clone, Copy)]
@@ -19,10 +21,29 @@ pub enum LocationEvidence<'text> {
     Uncertain(&'text str),
 }
 
+impl LocationEvidence<'_> {
+    /// Returns whether the complete inventory selector contains the empty-selection prompt.
+    #[must_use]
+    pub fn is_inventory_prompt(self) -> bool {
+        let Self::Complete(text) = self else {
+            return false;
+        };
+        Comparison::<TerminalId>::new(text)
+            .is_ok_and(|comparison| self.prompt_matches(comparison.reading()))
+    }
+
+    fn prompt_matches(self, normalised: &str) -> bool {
+        normalised == INVENTORY_PROMPT
+            && matches!(self, Self::Complete(text) if !text.trim_start().starts_with("[!]"))
+    }
+}
+
 /// Matching labels and the authority they grant to the assortment check.
 pub enum TerminalNames {
     /// No reliable display or location candidate.
     Unknown,
+    /// The inventory selector still shows its prompt.
+    NoInventorySelected,
     /// Matches are confined to refinery labels.
     Refinery,
     /// One location spelling shared by all listed identities.
@@ -44,7 +65,10 @@ impl ReferenceSnapshot {
     ) -> Result<TerminalNames, NameLimit> {
         let (LocationEvidence::Complete(text) | LocationEvidence::Uncertain(text)) = evidence;
         let mut comparison = Comparison::new(text)?;
-        if matches!(comparison.reading(), "" | "select location") {
+        if evidence.prompt_matches(comparison.reading()) {
+            return Ok(TerminalNames::NoInventorySelected);
+        }
+        if matches!(comparison.reading(), "" | INVENTORY_PROMPT) {
             return Ok(TerminalNames::Unknown);
         }
         for name in refinery_labels {
@@ -63,6 +87,7 @@ impl ReferenceSnapshot {
                 comparison.add(Some(terminal.id()), part)?;
             }
         }
+        comparison.exclude_spelling(INVENTORY_PROMPT);
         classify(comparison.finish(settings)?, evidence)
     }
 }

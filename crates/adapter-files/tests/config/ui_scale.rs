@@ -22,7 +22,7 @@ fn r_nf_5__ui_scale_round_trips_as_whole_percentages() {
         let mut store = ConfigFile::new(path.clone());
         store.migrate().unwrap();
         let source = store.backup_source().unwrap().unwrap();
-        assert_eq!(source.schema, 7);
+        assert_eq!(source.schema, 9);
         let document: Value = serde_json::from_slice(&source.bytes).unwrap();
         assert_eq!(document["app"]["ui_scale_percent"], scale.percent());
         store.change_game_channel("synthetic-channel").unwrap();
@@ -111,7 +111,9 @@ fn r_nf_11_r_nf_5__schema_six_requires_exact_backup_and_preserves_every_existing
         previous
     );
     let mut expected: Value = serde_json::from_slice(previous).unwrap();
-    expected["schema_version"] = json!(7);
+    expected["schema_version"] = json!(9);
+    expected["app"]["version_stamp_max_age_minutes"] = json!(30);
+    expected["app"]["panel_reserve_mib"] = json!(64);
     expected["app"]["ui_scale_percent"] = json!(100);
     expected["app"]["ui_language"] = json!("system");
     let current: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();

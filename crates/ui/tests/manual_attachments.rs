@@ -3,10 +3,18 @@
 
 //! Critical drawn private-preview and current-Report contracts without a native window.
 
+#[path = "manual_attachments/corners.rs"]
+mod corners;
+#[path = "manual_attachments/crop.rs"]
+mod crop;
 #[path = "resources/fonts.rs"]
 mod fonts;
 #[path = "manual_attachments/preview.rs"]
 mod preview;
+#[path = "manual_attachments/requests.rs"]
+mod requests;
+#[path = "resources/texture_support.rs"]
+mod texture_support;
 
 use egui_kittest::{
     Harness,
@@ -90,6 +98,7 @@ fn r_man_5_r_sub_7__changed_content_geometry_and_removal_reject_delayed_preview_
     ] {
         let (mut state, mut report, preview) = selected().unwrap();
         state.receive(BackgroundEvent::AttachmentPreview {
+            saved: None,
             id: report.id(),
             expected: report.version(),
             preview: preview.clone(),
@@ -102,6 +111,7 @@ fn r_man_5_r_sub_7__changed_content_geometry_and_removal_reject_delayed_preview_
             selected: Some(report.id()),
         });
         state.receive(BackgroundEvent::AttachmentPreview {
+            saved: None,
             id: report.id(),
             expected,
             preview,
@@ -123,6 +133,7 @@ fn r_man_5_r_sub_7__dated_requirement_and_full_size_preview_have_explicit_clear_
         persistence: Persistence::Session,
     };
     state.receive(BackgroundEvent::AttachmentPreview {
+        saved: None,
         id: report.id(),
         expected: report.version(),
         preview,
@@ -306,6 +317,7 @@ fn r_man_5_r_sub_7_q_manual_r_ui_16__older_draft_result_cannot_clear_a_newer_att
         selected: Some(first.id()),
     });
     state.receive(BackgroundEvent::AttachmentPreview {
+        saved: None,
         id: first.id(),
         expected: first.version(),
         preview,
@@ -426,6 +438,7 @@ fn r_man_5_r_sub_7_q_manual__recovered_same_version_preview_retires_only_its_own
     harness
         .state_mut()
         .receive(BackgroundEvent::AttachmentPreview {
+            saved: None,
             id: report.id(),
             expected: report.version(),
             preview,

@@ -14,6 +14,8 @@ pub use crate::attachment::{
     AttachmentBinding, AttachmentBlock, AttachmentRegion, AttachmentTime, ImageHash,
     ManualAttachment, StoredAttachment,
 };
+pub use crate::cargo_deviation::CargoDeviation;
+pub use crate::cargo_review::{CargoRefusal, CargoRowReview};
 pub use crate::confirmation::StatusConfirmation;
 pub use crate::manual_review::{ManualReview, ManualReviewSummary, ReviewField};
 pub use crate::missing_review::{MissingDecisions, MissingRecheck, MissingRefusal};

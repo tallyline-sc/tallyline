@@ -4,7 +4,21 @@
 //! A wrapping status label with a matching symbol and theme colour.
 
 use crate::shell_metrics;
+use egui::accesskit::Live;
 use tallyline_egui::symbols::Symbol;
+
+pub(crate) fn announce(
+    ui: &mut egui::Ui,
+    text: &str,
+    icon: Symbol,
+    tone: &str,
+    theme: tallyline_egui::Theme,
+) -> egui::Response {
+    let response = show(ui, text, icon, tone, theme);
+    ui.ctx()
+        .accesskit_node_builder(response.id, |node| node.set_live(Live::Polite));
+    response
+}
 
 pub(crate) fn show(
     ui: &mut egui::Ui,

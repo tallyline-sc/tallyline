@@ -8,12 +8,28 @@
 pub mod api;
 mod backup;
 mod migration;
+mod ocr_cards;
+mod ocr_choices;
+mod ocr_corners;
+mod ocr_create;
+mod ocr_findings;
+mod ocr_header;
+mod ocr_numbers;
+mod ocr_page;
+mod ocr_panel_owners;
+mod ocr_read;
 mod parameter_document;
 mod prior_document;
+mod processed_files;
 mod reference_cache;
 mod reports;
+mod rollback;
+mod rollback_files;
+mod rollback_journal;
+mod snapshot_path;
 mod status_document;
 mod terminal_document;
+mod version_observations;
 
 mod screenshot_policy;
 

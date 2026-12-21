@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! JPEG intake: a marker walk for APP2 ICC segments, then `zune-jpeg` in strict mode and the ICC step.
+//! JPEG frame and profile limits before strict decoding and colour conversion.
 
 use std::io::Cursor;
+use std::ops::RangeInclusive;
 
 use zune_core::colorspace::ColorSpace;
 use zune_core::options::DecoderOptions;
@@ -13,6 +14,7 @@ use super::colour::{self, Samples};
 use super::model::{Encoding, ImageIntakeSettings, RawRaster, SetAsideReason};
 
 const ICC_SIGNATURE: &[u8] = b"ICC_PROFILE\0";
+const SUPPORTED_FRAME_MARKERS: RangeInclusive<u8> = 0xc0..=0xc2;
 const MARKER_APP2: u8 = 0xe2;
 const MARKER_SOS: u8 = 0xda;
 const MARKER_EOI: u8 = 0xd9;
@@ -20,6 +22,18 @@ const SOI_LEN: usize = 2;
 
 fn is_standalone(marker: u8) -> bool {
     matches!(marker, 0x01 | 0xd0..=0xd7)
+}
+
+fn check_frame_dimensions(frame: &[u8], max_pixels: u64) -> Result<(), SetAsideReason> {
+    let [_, h1, h2, w1, w2, ..] = frame else {
+        return Ok(());
+    };
+    let width = u16::from_be_bytes([*w1, *w2]);
+    let height = u16::from_be_bytes([*h1, *h2]);
+    if u64::from(width) * u64::from(height) > max_pixels {
+        return Err(SetAsideReason::TooManyPixels);
+    }
+    Ok(())
 }
 
 fn icc_segments_before_scan(
@@ -30,6 +44,9 @@ fn icc_segments_before_scan(
     let mut profile_bytes = 0usize;
     let mut at = SOI_LEN;
     while let Some(&0xff) = bytes.get(at) {
+        if at + 2 > super::MAX_HEADER_BYTES {
+            return Err(SetAsideReason::HeaderTooLarge);
+        }
         let Some(&marker) = bytes.get(at + 1) else {
             break;
         };
@@ -37,7 +54,7 @@ fn icc_segments_before_scan(
             at += 1;
             continue;
         }
-        if marker == MARKER_SOS || marker == MARKER_EOI {
+        if marker == MARKER_EOI {
             break;
         }
         if is_standalone(marker) {
@@ -52,39 +69,44 @@ fn icc_segments_before_scan(
         else {
             break;
         };
-        if marker == MARKER_APP2
-            && bytes
-                .get(at + 4..at + 4 + ICC_SIGNATURE.len())
-                .is_some_and(|s| s == ICC_SIGNATURE)
-        {
-            profile_bytes = profile_bytes.saturating_add(len.saturating_sub(16));
-            if profile_bytes > limits.max_profile_bytes {
-                return Err(SetAsideReason::ProfileTooLarge);
-            }
-            count += 1;
-        }
         if len < 2 {
             return Err(SetAsideReason::DecodeFailed(
                 "invalid JPEG segment length".into(),
             ));
         }
-        at += 2 + len;
-        if at > super::MAX_HEADER_BYTES {
+        let next = at + 2 + len;
+        if next > super::MAX_HEADER_BYTES {
             return Err(SetAsideReason::HeaderTooLarge);
+        }
+        let Some(body) = bytes.get(at + 4..next.min(bytes.len())) else {
+            break;
+        };
+        match marker {
+            code if SUPPORTED_FRAME_MARKERS.contains(&code) => {
+                check_frame_dimensions(body, limits.max_pixels)?
+            }
+            MARKER_APP2 if body.starts_with(ICC_SIGNATURE) => {
+                profile_bytes = profile_bytes.saturating_add(len.saturating_sub(16));
+                if profile_bytes > limits.max_profile_bytes {
+                    return Err(SetAsideReason::ProfileTooLarge);
+                }
+                count += 1;
+            }
+            _ => {}
+        }
+        at = next;
+        if marker == MARKER_SOS {
+            break;
         }
     }
     Ok(count)
 }
 
-/// Reads a JPEG to interleaved 8-bit sRGB.
-///
-/// # Errors
-///
-/// The [`SetAsideReason`] when the file is set aside.
-pub(crate) fn read(
-    bytes: &[u8],
-    limits: &ImageIntakeSettings,
-) -> Result<RawRaster, SetAsideReason> {
+/// Validates the JPEG header and defers pixel decoding until admission.
+pub(super) fn prepare<'a>(
+    bytes: &'a [u8],
+    limits: &'a ImageIntakeSettings,
+) -> Result<impl FnOnce() -> Result<RawRaster, SetAsideReason> + 'a, SetAsideReason> {
     let icc_segments = icc_segments_before_scan(bytes, limits)?;
     let failed =
         |e: zune_jpeg::errors::DecodeErrors| SetAsideReason::DecodeFailed(format!("{e:?}"));
@@ -133,19 +155,21 @@ pub(crate) fn read(
         }
         Some(colour::parse_profile(&icc).map_err(SetAsideReason::HdrOrUnsupportedEncoding)?)
     };
-    let pixels = decoder.decode().map_err(failed)?;
-    let rgb = match profile {
-        None => pixels,
-        Some(p) => colour::apply_profile(&p, Samples::Eight(pixels))
-            .map_err(SetAsideReason::HdrOrUnsupportedEncoding)?,
-    };
-    super::box_rows::reduce(
-        RawRaster {
-            width,
-            height,
-            rgb,
-            downscaled: None,
-        },
-        limits.pixel_budget,
-    )
+    Ok(move || {
+        let pixels = decoder.decode().map_err(failed)?;
+        let rgb = match profile {
+            None => pixels,
+            Some(p) => colour::apply_profile(&p, Samples::Eight(pixels))
+                .map_err(SetAsideReason::HdrOrUnsupportedEncoding)?,
+        };
+        super::box_rows::reduce(
+            RawRaster {
+                width,
+                height,
+                rgb,
+                downscaled: None,
+            },
+            limits.pixel_budget,
+        )
+    })
 }

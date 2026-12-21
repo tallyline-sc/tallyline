@@ -3,7 +3,9 @@
 
 //! Native frame rendering and bounded UI message delivery.
 
-use crate::api::model::{BackgroundEvent, BackgroundFailure, LocalCommand};
+use crate::api::model::{
+    BackgroundEvent, BackgroundFailure, FolderAccess, FolderFailure, LocalCommand, RetryResult,
+};
 use crate::api::{Catalogue, FanKitUnit, ShellState, show_shell};
 use std::sync::mpsc::{Receiver, SyncSender};
 use tallyline_egui::{Density, Motion, Theme as UiTheme, apply_theme};
@@ -117,6 +119,9 @@ impl eframe::App for DesktopShell {
                 show_shell(ui, &mut self.state, &self.catalogue, unit)
             })
             .inner;
+        if self.state.database_refusal().is_some() {
+            return;
+        }
         if let Some(command) = self.state.references_mut().take_command() {
             let sent = self
                 .reference_commands
@@ -168,6 +173,195 @@ impl eframe::App for DesktopShell {
             if !sent {
                 self.state.submission_delivery_failed();
             }
+        }
+        if let Some(
+            command @ (LocalCommand::AssignCapture { ticket, .. }
+            | LocalCommand::ConfirmCaptureTime { ticket, .. }),
+        ) = self.state.take_capture_assignment()
+            && !self.send_local(command)
+        {
+            self.state.capture_assignment_undelivered(ticket);
+        }
+        if let Some((ticket, id)) = self.state.take_ocr_request()
+            && !self.send_local(LocalCommand::OpenOcr { ticket, id })
+        {
+            self.state.ocr.unavailable(ticket);
+            crate::shell::wake_up(ui.ctx());
+        }
+        if let Some(request) = self.state.take_ocr_decision() {
+            let ticket = request.ticket;
+            if !self.send_local(LocalCommand::DecideOcr(request)) {
+                self.state.ocr.saved(
+                    ticket,
+                    None,
+                    Err(tallyline_workflows::api::model::OcrDraftError::Unavailable),
+                );
+                crate::shell::wake_up(ui.ctx());
+            }
+        }
+        if let Some(request) = self.state.take_ocr_combine() {
+            let ticket = request.ticket;
+            if !self.send_local(LocalCommand::CombineOcr(request)) {
+                self.state.receive(BackgroundEvent::OcrCombined {
+                    ticket,
+                    result: Err(tallyline_workflows::api::model::OcrDraftError::Unavailable),
+                });
+                crate::shell::wake_up(ui.ctx());
+            }
+        }
+        if let Some(request) = self.state.take_ocr_split() {
+            let ticket = request.ticket;
+            if !self.send_local(LocalCommand::SplitOcr(request)) {
+                self.state.receive(BackgroundEvent::OcrSplit {
+                    ticket,
+                    result: Err(tallyline_workflows::api::model::OcrDraftError::Unavailable),
+                });
+                crate::shell::wake_up(ui.ctx());
+            }
+        }
+        if let Some(request) = self.state.take_ocr_panel_request()
+            && !self.send_local(LocalCommand::OpenOcrPanels(request))
+        {
+            self.state.receive(BackgroundEvent::OcrPanelsOpened {
+                request,
+                result: Err(tallyline_workflows::api::model::OcrDraftError::Unavailable),
+            });
+            crate::shell::wake_up(ui.ctx());
+        }
+        if let Some(request) = self.state.take_ocr_order() {
+            let ticket = request.ticket;
+            if !self.send_local(LocalCommand::OrderOcrPages(request)) {
+                self.state.receive(BackgroundEvent::OcrPagesOrdered {
+                    ticket,
+                    result: Err(tallyline_workflows::api::model::OcrDraftError::Unavailable),
+                });
+                crate::shell::wake_up(ui.ctx());
+            }
+        }
+        if let Some(request) = self.state.take_ocr_merge() {
+            let ticket = request.ticket;
+            if !self.send_local(LocalCommand::PreviewOcrMerge(request)) {
+                self.state.receive(BackgroundEvent::OcrMergeCompared {
+                    ticket,
+                    result: Err(tallyline_workflows::api::model::OcrDraftError::Unavailable),
+                });
+                crate::shell::wake_up(ui.ctx());
+            }
+        }
+        if let Some(request) = self.state.take_ocr_comparison() {
+            let ticket = request.ticket();
+            if !self.send_local(LocalCommand::CheckOcr(request)) {
+                self.state.receive(BackgroundEvent::OcrCompared {
+                    ticket,
+                    result: None,
+                });
+                crate::shell::wake_up(ui.ctx());
+            }
+        }
+        if let Some(request) = self.state.take_capture_inspection()
+            && !self.send_local(LocalCommand::InspectCapture(request))
+        {
+            self.state.receive(BackgroundEvent::CaptureReviewed {
+                ticket: request.ticket,
+                result: Err(crate::api::model::CaptureReviewFailure::Unavailable),
+            });
+        }
+        if let Some(request) = self.state.take_location_check() {
+            let ticket = request.ticket();
+            if !self.send_local(LocalCommand::CheckLocation(request)) {
+                self.state.receive(BackgroundEvent::LocationChecked {
+                    ticket,
+                    hints: tallyline_workflows::api::model::LocationHints::Unavailable,
+                });
+            }
+        }
+        if let Some(request) = self.state.take_shop_check() {
+            let ticket = request.ticket();
+            if !self.send_local(LocalCommand::CheckShop(request)) {
+                self.state
+                    .receive(BackgroundEvent::ShopChecked { ticket, rows: None });
+            }
+        }
+        if let Some(request) = self.state.take_shop_terminal_check() {
+            let ticket = request.ticket();
+            if !self.send_local(LocalCommand::CheckShopTerminals(request)) {
+                self.state.receive(BackgroundEvent::ShopTerminalsChecked {
+                    ticket,
+                    result: Err(tallyline_workflows::api::model::ShopTerminalRefusal::Unavailable),
+                });
+            }
+            crate::shell::wake_up(ui.ctx());
+        }
+        if let Some(request) = self.state.take_shop_group_check() {
+            let ticket = request.ticket();
+            if !self.send_local(LocalCommand::CheckShopGroup(request)) {
+                self.state.receive(BackgroundEvent::ShopGroupChecked {
+                    ticket,
+                    result: None,
+                });
+            }
+            crate::shell::wake_up(ui.ctx());
+        }
+        if let Some(request) = self.state.take_ocr_save() {
+            let ticket = request.ticket();
+            if !self.send_local(LocalCommand::SaveOcr(request)) {
+                self.state.receive(BackgroundEvent::OcrSaved {
+                    ticket,
+                    result: Err(tallyline_workflows::api::model::OcrDraftError::Unavailable),
+                });
+            }
+            crate::shell::wake_up(ui.ctx());
+        }
+        if let Some(lookup) = self.state.take_retry_lookup() {
+            let ticket = lookup.ticket.clone();
+            if !self.send_local(LocalCommand::ReviewRefusal(lookup)) {
+                self.state.receive(BackgroundEvent::RefusalReviewed {
+                    ticket,
+                    result: RetryResult::Unavailable,
+                });
+                crate::shell::wake_up(ui.ctx());
+            }
+        }
+        if let Some(request) = self.state.take_folder_import()
+            && !self.send_local(LocalCommand::ImportFolders(Box::new(request)))
+        {
+            self.state.receive(BackgroundEvent::FolderImportRefused);
+            crate::shell::wake_up(ui.ctx());
+        }
+        if let Some(request) = self.state.take_folder_preview() {
+            let ticket = request.ticket.clone();
+            if !self.send_local(LocalCommand::PreviewFolder(request)) {
+                self.state
+                    .folder_preview
+                    .receive(&ticket, Err(FolderFailure::Busy));
+            }
+        }
+        if let Some(ticket) = self.state.take_folder_confirmation()
+            && !self.send_local(LocalCommand::ConfirmFolder(ticket.clone()))
+        {
+            self.state.receive(BackgroundEvent::FolderConfirmed {
+                ticket,
+                result: Err(FolderFailure::Busy),
+            });
+        }
+        if let Some(check) = self.state.take_folder_check() {
+            let ticket = check.ticket.clone();
+            if !self.send_local(LocalCommand::CheckFolder(check)) {
+                self.state.receive(BackgroundEvent::FolderChecked {
+                    ticket,
+                    access: FolderAccess::Busy,
+                });
+            }
+        }
+        if let Some(command) = self.state.take_panel_space()
+            && !self.send_local(command)
+        {
+            self.state.panel_space.unavailable();
+        }
+        if let Some(command) = self.state.take_panel_usage()
+            && !self.send_local(command)
+        {
+            self.state.panel_check.stopped();
         }
         if let Some(command) = self.state.take_connection_test()
             && !self.send_local(command)

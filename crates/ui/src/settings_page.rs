@@ -7,7 +7,7 @@ use crate::api::model::{SettingsCommand, UserAction};
 use crate::api::{Catalogue, ShellState};
 use crate::catalogue::Message;
 use tallyline_egui::TypeStyle;
-use tallyline_workflows::api::model::{Theme, UiLanguage, UiScale};
+use tallyline_workflows::api::model::{PanelReserve, Theme, UiLanguage, UiScale};
 
 type Section = fn(&mut egui::Ui, &mut ShellState, &Catalogue) -> Vec<SettingsCommand>;
 
@@ -19,10 +19,15 @@ pub(crate) fn show(
 ) -> Vec<SettingsCommand> {
     let mut commands = Vec::new();
     ui.heading(TypeStyle::HEADING_1.text(catalogue.label(Message::SettingsTitle)));
-    let sections: [(Message, Section); 8] = [
+    let sections: [(Message, Section); 10] = [
         (Message::SettingsLanguage, show_language),
         (Message::SettingsTheme, self::show_theme),
         (Message::SettingsUiScalePercent, show_scale),
+        (Message::SettingsPanelReserve, show_reserve),
+        (
+            Message::SettingsVersionTitle,
+            crate::version_stamp_settings::show,
+        ),
         (Message::SettingsStockTitle, crate::stock_settings::show),
         (
             Message::SettingsSubmission,
@@ -36,23 +41,13 @@ pub(crate) fn show(
         (Message::WitnessTitle, crate::game_witness::show),
     ];
     for (key, show) in sections {
-        ui.scope_builder(
-            egui::UiBuilder::new()
-                .id_salt(key)
-                .accessibility_role(egui::accesskit::Role::Group)
-                .accessibility_label(catalogue.label(key)),
-            |ui| {
-                ui.add(tallyline_egui::Panel {
-                    theme,
-                    content: &mut |ui| {
-                        ui.set_width(ui.available_width());
-                        commands.extend(show(ui, state, catalogue));
-                    },
-                });
-            },
-        );
+        topic(ui, catalogue, theme, key, |ui| {
+            commands.extend(show(ui, state, catalogue));
+        });
         ui.add_space(12.0);
     }
+    self::folder_topics(ui, state, catalogue, theme);
+    ui.add_space(12.0);
     let done = ui.button(tallyline_egui::button_text(
         catalogue.label(Message::ActionDone),
     ));
@@ -136,6 +131,30 @@ fn show_scale(
     commands
 }
 
+fn show_reserve(
+    ui: &mut egui::Ui,
+    state: &mut ShellState,
+    catalogue: &Catalogue,
+) -> Vec<SettingsCommand> {
+    ui.heading(TypeStyle::HEADING_2.text(catalogue.label(Message::SettingsPanelReserve)));
+    ui.label(catalogue.label(Message::SettingsReserveHint));
+    let saved = state.settings().panel_reserve();
+    let mut commands = Vec::new();
+    ui.horizontal_wrapped(|ui| {
+        for reserve in PanelReserve::ALL {
+            let choice = ui.add_enabled(
+                state.ready() && !state.busy() && !state.ocr_save.pending(),
+                egui::RadioButton::new(saved == reserve, format!("{}\u{a0}MiB", reserve.mib())),
+            );
+            crate::control_focus::reveal(ui, &choice);
+            if choice.clicked() && reserve != saved {
+                commands.extend(state.act(UserAction::ChoosePanelReserve(reserve)));
+            }
+        }
+    });
+    commands
+}
+
 fn show_theme(
     ui: &mut egui::Ui,
     state: &mut ShellState,
@@ -159,4 +178,43 @@ fn show_theme(
         }
     }
     commands
+}
+
+pub(crate) fn folder_topics(
+    ui: &mut egui::Ui,
+    state: &mut ShellState,
+    catalogue: &Catalogue,
+    theme: tallyline_egui::Theme,
+) {
+    self::topic(ui, catalogue, theme, Message::SettingsFolderTitle, |ui| {
+        crate::folder_preview::panel::show(ui, state, catalogue);
+    });
+    ui.add_space(12.0);
+    self::topic(ui, catalogue, theme, Message::SettingsFolderList, |ui| {
+        crate::folder_preview::management::show(ui, state, catalogue, theme);
+    });
+}
+
+pub(crate) fn topic(
+    ui: &mut egui::Ui,
+    catalogue: &Catalogue,
+    theme: tallyline_egui::Theme,
+    key: Message,
+    mut content: impl FnMut(&mut egui::Ui),
+) {
+    ui.scope_builder(
+        egui::UiBuilder::new()
+            .id_salt(key)
+            .accessibility_role(egui::accesskit::Role::Group)
+            .accessibility_label(catalogue.label(key)),
+        |ui| {
+            ui.add(tallyline_egui::Panel {
+                theme,
+                content: &mut |ui| {
+                    ui.set_width(ui.available_width());
+                    content(ui);
+                },
+            });
+        },
+    );
 }

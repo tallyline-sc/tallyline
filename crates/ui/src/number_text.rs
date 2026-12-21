@@ -8,7 +8,14 @@ use egui::{Response, Ui};
 use std::fmt::Display;
 use std::str::FromStr;
 use tallyline_egui::{NumericField, NumericUnit};
-use tallyline_shared_kernel::api::model::{Delta, PricePerScu, ScuQuantity};
+use tallyline_shared_kernel::api::model::{ContainerSize, Delta, PricePerScu, ScuQuantity};
+
+pub(crate) fn container_sizes(sizes: impl Iterator<Item = ContainerSize>) -> String {
+    sizes
+        .map(|size| size.scu().to_string())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
 
 /// An ungrouped decimal whose separator stays bound to an unfinished edit.
 pub(crate) struct DecimalInput {

@@ -94,7 +94,9 @@ impl ShellState {
             .as_ref()
             .is_some_and(|preview| {
                 self.manual.selected().is_some_and(|report| {
-                    self.manual.attachment.preview_report == Some(report.id())
+                    !self.manual.inspector.active()
+                        && !self.manual.attachment.crop.active()
+                        && self.manual.attachment.preview_report == Some(report.id())
                         && report.attachment().is_some_and(|attachment| {
                             attachment.preview_confirmed()
                                 && attachment.binding() == preview.binding()

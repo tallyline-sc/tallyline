@@ -40,6 +40,13 @@ pub(crate) fn walk(
         if kind == b"IDAT" {
             image_data = true;
         }
+        let next = at
+            .checked_add(CHUNK_OVERHEAD)
+            .and_then(|n| n.checked_add(len))
+            .ok_or(SetAsideReason::HeaderTooLarge)?;
+        if !image_data && next > super::MAX_HEADER_BYTES {
+            return Err(SetAsideReason::HeaderTooLarge);
+        }
         if kind == b"IHDR"
             && let Some(dims) = bytes.get(at + 8..at + 16)
         {
@@ -65,7 +72,7 @@ pub(crate) fn walk(
             }
             let body = bytes
                 .get(at + 8..at + 8 + len)
-                .ok_or_else(|| unsupported(Encoding::MalformedColourMetadata("iCCP".into())))?;
+                .ok_or_else(incomplete_chunk)?;
             let name_end = body
                 .iter()
                 .position(|&b| b == 0)
@@ -90,15 +97,6 @@ pub(crate) fn walk(
                     )));
                 }
             }
-        }
-        let Some(next) = at
-            .checked_add(CHUNK_OVERHEAD)
-            .and_then(|n| n.checked_add(len))
-        else {
-            break;
-        };
-        if !image_data && next > super::MAX_HEADER_BYTES {
-            return Err(SetAsideReason::HeaderTooLarge);
         }
         at = next;
     }
@@ -131,6 +129,10 @@ fn unsupported(encoding: Encoding) -> SetAsideReason {
     SetAsideReason::HdrOrUnsupportedEncoding(encoding)
 }
 
+fn incomplete_chunk() -> SetAsideReason {
+    SetAsideReason::DecodeFailed("incomplete PNG colour chunk".into())
+}
+
 fn check_fixed_chunk(
     kind: &[u8],
     bytes: &[u8],
@@ -153,7 +155,9 @@ fn check_fixed_chunk(
     if len != expected {
         return Err(malformed());
     }
-    let body = bytes.get(at + 8..at + 8 + len).ok_or_else(malformed)?;
+    let body = bytes
+        .get(at + 8..at + 8 + len)
+        .ok_or_else(incomplete_chunk)?;
     match kind {
         b"cICP" if !matches!(body, [_, _, 0, 0 | 1]) => Err(malformed()),
         b"sRGB" if !matches!(body, [0..=3]) => Err(malformed()),

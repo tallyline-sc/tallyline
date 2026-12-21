@@ -111,6 +111,19 @@ pub struct CaptureTime {
 }
 
 impl CaptureTime {
+    /// Restores a stored instant only if its certainty is possible for the recorded source.
+    #[must_use]
+    pub fn reconstitute(source: CaptureTimeSource, instant: CaptureInstant) -> Option<Self> {
+        let valid = match source {
+            CaptureTimeSource::FileName | CaptureTimeSource::FileMtime => true,
+            CaptureTimeSource::ClipboardEvent | CaptureTimeSource::User => {
+                matches!(instant, CaptureInstant::Certain(_))
+            }
+            CaptureTimeSource::PasteTime => matches!(instant, CaptureInstant::Uncertain(_)),
+        };
+        valid.then_some(Self { source, instant })
+    }
+
     /// Resolves a recognised local filename time, or uses modification and arrival evidence.
     #[must_use]
     pub fn from_file(
@@ -120,10 +133,26 @@ impl CaptureTime {
         zone: &impl LocalTimeZone,
         settings: CaptureTimeSettings,
     ) -> Self {
-        let Some(local) = file_name else {
+        Self::from_resolution(
+            file_name.map(|local| zone.resolve(local)),
+            modified,
+            arrival,
+            settings,
+        )
+    }
+
+    /// Combines the filename resolution with the latest stable file observation.
+    #[must_use]
+    pub fn from_resolution(
+        resolution: Option<LocalResolution>,
+        modified: Timestamp,
+        arrival: FileArrival,
+        settings: CaptureTimeSettings,
+    ) -> Self {
+        let Some(local) = resolution else {
             return Self::from_modification(modified, arrival, settings.live);
         };
-        let Some(instant) = settings.resolve_name(zone.resolve(local), modified) else {
+        let Some(instant) = settings.resolve_name(local, modified) else {
             return Self::uncertain_file(modified);
         };
         Self {
@@ -172,10 +201,16 @@ impl CaptureTime {
     /// Confirms the shown time or an earlier one. A later choice returns `None`.
     #[must_use]
     pub fn confirm(self, chosen: Timestamp) -> Option<Self> {
-        (chosen <= timestamp(self.instant)).then_some(Self {
+        (chosen <= self.timestamp()).then_some(Self {
             source: CaptureTimeSource::User,
             instant: CaptureInstant::Certain(chosen),
         })
+    }
+
+    /// Returns the instant used for import cutoffs, grouping and sessions, including uncertain times.
+    #[must_use]
+    pub fn timestamp(self) -> Timestamp {
+        timestamp(self.instant)
     }
 
     /// Returns the evidence that supplied the selected timestamp.
@@ -191,7 +226,7 @@ impl CaptureTime {
     }
 }
 
-fn timestamp(instant: CaptureInstant) -> Timestamp {
+pub(crate) fn timestamp(instant: CaptureInstant) -> Timestamp {
     let (CaptureInstant::Certain(at) | CaptureInstant::Uncertain(at)) = instant;
     at
 }

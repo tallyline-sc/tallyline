@@ -138,6 +138,12 @@ impl EffectiveStaleness {
     pub const fn days(self) -> u32 {
         self.days
     }
+    /// Returns whether an exact age lies strictly beyond the effective limit.
+    #[must_use]
+    pub fn exceeded_by_millis(self, elapsed: u128) -> bool {
+        const MILLIS_PER_DAY: u128 = 86_400_000;
+        elapsed > u128::from(self.days) * MILLIS_PER_DAY
+    }
     /// Returns the origin of the baseline before a raise-only override.
     #[must_use]
     pub const fn source(self) -> StalenessSource {

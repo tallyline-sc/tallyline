@@ -229,6 +229,7 @@ fn r_ui_11_q_manual_r_sub_7_q_manual__value_confirmation_shows_only_a_current_pr
             selected: Some(report.id()),
         });
         shell.receive(BackgroundEvent::AttachmentPreview {
+            saved: None,
             id: report.id(),
             expected: report.version(),
             preview,

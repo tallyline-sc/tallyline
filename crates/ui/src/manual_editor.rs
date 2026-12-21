@@ -27,6 +27,8 @@ fn repository_message(error: RepositoryError) -> Message {
 pub enum ManualCommand {
     /// Review, focus or explicitly approve a saved price or status.
     Review(crate::manual_review::ManualReviewCommand),
+    /// Display two local panels without editing a Report.
+    Inspect(crate::panel_inspection::PanelInspection),
     /// Explicit local attachment work, performed only by the bounded app worker.
     Attachment(crate::attachment_editor::ManualAttachmentCommand),
     /// Create an empty Draft with explicit context.
@@ -65,6 +67,7 @@ pub struct ManualEditor {
     pub(crate) reports: Vec<Report>,
     pub(crate) selected: Option<ReportId>,
     pub(crate) environment: Option<GameEnvironment>,
+    channel_chosen: bool,
     pub(crate) terminal: Option<TerminalId>,
     pub(crate) side: Option<TradeSide>,
     pub(crate) terminal_query: String,
@@ -84,6 +87,7 @@ pub struct ManualEditor {
     review_attempt: Option<(ReportId, u64, ReferenceSnapshot)>,
     pub(crate) review: crate::manual_review::ManualReviewState,
     pending_attachments: Vec<(ReportId, u64)>,
+    pub(crate) inspector: crate::panel_inspection::Inspector,
     pub(crate) attachment: crate::attachment_editor::AttachmentEditor,
 }
 impl ManualEditor {
@@ -129,7 +133,14 @@ impl ManualEditor {
     pub(crate) fn queue(&mut self, command: ManualCommand) {
         if self.ready && !self.busy && self.pending_edit.is_none() {
             let pending = match &command {
-                ManualCommand::Attachment(request) => Some((request.id, request.expected)),
+                ManualCommand::Inspect(_) => {
+                    self.command = Some(command);
+                    return;
+                }
+                ManualCommand::Attachment(request) => {
+                    self.attachment.request(&request.action);
+                    Some((request.id, request.expected))
+                }
                 ManualCommand::Review(request) => {
                     self.pending_reviews.retain(|(id, _)| *id != request.id);
                     self.pending_reviews.push((request.id, request.expected));
@@ -207,6 +218,9 @@ impl ManualEditor {
                 .selected()
                 .map(|report| (report.id(), report.version()));
         if changed {
+            if self.attachment.crop.repairing() {
+                self.attachment.clear_preview();
+            }
             if let Some(report) = self.selected() {
                 self.set_context(report.key());
             }
@@ -217,6 +231,7 @@ impl ManualEditor {
             self.notice = None;
             self.attachment.readiness = None;
             self.select(id);
+            self.refresh_busy();
         } else if changed || self.selected.is_none() {
             self.attachment.readiness = None;
             self.busy = self
@@ -230,7 +245,9 @@ impl ManualEditor {
                 .first()
                 .map(|report| report.key().environment());
         }
-        if self.attachment.preview.as_ref().is_some_and(|preview| {
+        if self.selected().is_none() {
+            self.attachment = Default::default();
+        } else if self.attachment.preview.as_ref().is_some_and(|preview| {
             self.selected().is_none_or(|report| {
                 report
                     .attachment()
@@ -251,8 +268,35 @@ impl ManualEditor {
         }
         matched
     }
+    pub(crate) fn choose_channel(&mut self, channel: Option<GameEnvironment>) {
+        if self.environment != channel {
+            self.inspector.clear_hints();
+        }
+        self.environment = channel;
+        self.channel_chosen = true;
+    }
+
+    pub(crate) fn chosen_channel(&self) -> Option<GameEnvironment> {
+        self.environment.filter(|_| self.channel_chosen)
+    }
+
+    pub(crate) fn can_open_draft(&self, key: ReportKey) -> bool {
+        self.selected.is_none()
+            && self.ready
+            && !self.busy
+            && self.notice.is_none()
+            && (!self.channel_chosen || self.environment == Some(key.environment()))
+            && self.terminal.is_none()
+            && self.side.is_none()
+            && self.terminal_query.is_empty()
+            && self.location_query.is_empty()
+            && self.commodity_query.is_empty()
+            && self.attachment.source.is_empty()
+            && self.attachment.rectangle == [0; 4]
+    }
+
     fn set_context(&mut self, key: ReportKey) {
-        self.environment = Some(key.environment());
+        self.choose_channel(Some(key.environment()));
         self.terminal = Some(key.terminal());
         self.side = Some(key.side());
     }
@@ -260,18 +304,10 @@ impl ManualEditor {
     pub(crate) fn select(&mut self, id: ReportId) {
         if let Some(report) = self.reports.iter().find(|report| report.id() == id) {
             if self.selected != Some(id) {
+                self.attachment = Default::default();
                 self.busy = self.pending_edit.is_some() || self.review_or_attachment_pending(id);
                 self.review = crate::manual_review::ManualReviewState::default();
                 self.review_attempt = None;
-            }
-            if self.selected != Some(id)
-                || self.attachment.preview.as_ref().is_some_and(|preview| {
-                    report
-                        .attachment()
-                        .is_none_or(|attachment| attachment.binding() != preview.binding())
-                })
-            {
-                self.attachment.clear_preview();
             }
             self.selected = Some(id);
             self.input_version = Some(report.version());
@@ -296,7 +332,7 @@ impl ManualEditor {
     pub(crate) fn new_draft(&mut self) {
         self.review = crate::manual_review::ManualReviewState::default();
         self.review_attempt = None;
-        self.attachment.clear_preview();
+        self.attachment = Default::default();
         self.busy = self.pending_edit.is_some();
         self.selected = None;
         self.input_version = None;

@@ -316,11 +316,29 @@ impl ShellState {
         })
     }
 
+    fn attachment_block(&self) -> Option<Message> {
+        if self.manual().inspector.active() {
+            return Some(Message::AttachmentInspectBlock);
+        }
+        let selection = &self.manual().attachment;
+        if selection.crop.repairing() {
+            return Some(Message::AttachmentMissingOrChanged);
+        }
+        if selection.crop.active() {
+            return Some(Message::AttachmentCropPending);
+        }
+        self.manual().selected()?.attachment()?;
+        selection
+            .selection_edited()
+            .then_some(Message::AttachmentSourcePending)
+    }
+
     fn can_release(&self) -> bool {
         !self.submission.busy
             && self.ready()
             && !self.manual().busy
             && self.manual().selected().is_some()
+            && self.attachment_block().is_none()
             && !self.manual().inputs_pending()
             && matches!(self.credentials().account(), AccountState::Validated { .. })
     }
@@ -336,6 +354,9 @@ pub fn show_submission_controls(ui: &mut egui::Ui, state: &mut ShellState, catal
     crate::api::show_submission_mode(ui, state.submission_mode(), catalogue, theme);
     ui.label(catalogue.label(Message::ReleaseFullGate));
     state.show_submission_feedback(ui, catalogue);
+    if let Some(block) = state.attachment_block() {
+        ui.label(catalogue.label(block));
+    }
     let Some(report) = state.manual().selected() else {
         return;
     };

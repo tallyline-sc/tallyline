@@ -182,19 +182,52 @@ fn next_snapshot(
             BackgroundEvent::ReferenceRefreshStarted | BackgroundEvent::ReferenceDiagnostic(_) => {}
             other @ (BackgroundEvent::AttachmentPreview { .. }
             | BackgroundEvent::AttachmentStatus { .. }
+            | BackgroundEvent::PanelsInspected { .. }
+            | BackgroundEvent::LocationChecked { .. }
+            | BackgroundEvent::ShopChecked { .. }
+            | BackgroundEvent::ShopTerminalsChecked { .. }
+            | BackgroundEvent::ShopGroupChecked { .. }
+            | BackgroundEvent::OcrCompared { .. }
+            | BackgroundEvent::OcrSaved { .. }
+            | BackgroundEvent::CaptureReviewed { .. }
             | BackgroundEvent::AttachmentFailed { .. }
             | BackgroundEvent::ReportReviewed { .. }
             | BackgroundEvent::ReviewFailed { .. }
+            | BackgroundEvent::PanelSpaceChecked { .. }
+            | BackgroundEvent::PanelUsageChecked(_)
+            | BackgroundEvent::OcrDraftsLoaded(_)
+            | BackgroundEvent::OcrMergeCompared { .. }
+            | BackgroundEvent::OcrPagesOrdered { .. }
+            | BackgroundEvent::OcrSplit { .. }
+            | BackgroundEvent::OcrCombined { .. }
+            | BackgroundEvent::OcrOpened { .. }
+            | BackgroundEvent::OcrDecisionSaved { .. }
+            | BackgroundEvent::OcrAgeChecked { .. }
+            | BackgroundEvent::OcrPanelsOpened { .. }
             | BackgroundEvent::ReportsLoaded { .. }
             | BackgroundEvent::ReportEditFinished { .. }
             | BackgroundEvent::ReportFailed(_)
             | BackgroundEvent::UpdateChecked(_)
             | BackgroundEvent::GameWitnessLoaded(_)
             | BackgroundEvent::Failure(_)
+            | BackgroundEvent::SettingsStopped(_)
             | BackgroundEvent::SettingsLoaded(_)
             | BackgroundEvent::LicencesLoaded(_)
             | BackgroundEvent::DiagnosticsPrepared(_)
             | BackgroundEvent::DiagnosticsSaved(_)
+            | BackgroundEvent::CaptureImported(_)
+            | BackgroundEvent::CaptureAssignment { .. }
+            | BackgroundEvent::RefusalReviewed { .. }
+            | BackgroundEvent::FolderImportAvailable
+            | BackgroundEvent::FolderImportRefused
+            | BackgroundEvent::FolderScanned(_)
+            | BackgroundEvent::ImportHistory(_)
+            | BackgroundEvent::GameVersionsRejected
+            | BackgroundEvent::GameVersionsObserved(_)
+            | BackgroundEvent::CaptureToneNotices(_)
+            | BackgroundEvent::FolderPreviewed { .. }
+            | BackgroundEvent::FolderConfirmed { .. }
+            | BackgroundEvent::FolderChecked { .. }
             | BackgroundEvent::ConnectionTested { .. }
             | BackgroundEvent::CredentialsUpdated { .. }
             | BackgroundEvent::SubmissionUpdated(_)
@@ -401,7 +434,7 @@ fn r_cap_3b_r_api_2__startup_rechecks_fresh_versions_and_terminal_open_obeys_its
     ));
     let calls = Arc::new(Mutex::new(Vec::new()));
     let observed_calls = Arc::clone(&calls);
-    let time = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let time = Arc::new(std::sync::atomic::AtomicU64::new(15));
     let store = MemoryCache {
         entries: Arc::new(Mutex::new(initial)),
         writes: Arc::new(AtomicUsize::new(0)),
@@ -438,6 +471,20 @@ fn r_cap_3b_r_api_2__startup_rechecks_fresh_versions_and_terminal_open_obeys_its
     .unwrap();
     let (cached, _, _) = next_snapshot(&events).unwrap();
     assert_eq!(cached.game_versions().unwrap().live, "4.9");
+    assert!(matches!(
+        events.recv_timeout(Duration::from_secs(5)).unwrap(),
+        BackgroundEvent::ReferenceRefreshStarted
+    ));
+    let BackgroundEvent::GameVersionsObserved(event) =
+        events.recv_timeout(Duration::from_secs(5)).unwrap()
+    else {
+        panic!("one new observation before the updated snapshot");
+    };
+    assert_eq!(event.endpoint, Endpoint::GameVersions);
+    assert_eq!(event.fetched_at, Timestamp::from_millis(15));
+    let versions = event.game_versions.unwrap();
+    assert_eq!(versions.live, "4.10.2");
+    assert_eq!(versions.ptu, None);
     let (network, _, _) = next_snapshot(&events).unwrap();
     assert_eq!(network.game_versions().unwrap().live, "4.10.2");
     assert_eq!(
@@ -583,19 +630,52 @@ fn r_api_3__non_json_metadata_uses_the_injected_observation_time_without_replaci
             }
             other @ (BackgroundEvent::AttachmentPreview { .. }
             | BackgroundEvent::AttachmentStatus { .. }
+            | BackgroundEvent::PanelsInspected { .. }
+            | BackgroundEvent::LocationChecked { .. }
+            | BackgroundEvent::ShopChecked { .. }
+            | BackgroundEvent::ShopTerminalsChecked { .. }
+            | BackgroundEvent::ShopGroupChecked { .. }
+            | BackgroundEvent::OcrCompared { .. }
+            | BackgroundEvent::OcrSaved { .. }
+            | BackgroundEvent::CaptureReviewed { .. }
             | BackgroundEvent::AttachmentFailed { .. }
             | BackgroundEvent::ReportReviewed { .. }
             | BackgroundEvent::ReviewFailed { .. }
+            | BackgroundEvent::PanelSpaceChecked { .. }
+            | BackgroundEvent::PanelUsageChecked(_)
+            | BackgroundEvent::OcrDraftsLoaded(_)
+            | BackgroundEvent::OcrMergeCompared { .. }
+            | BackgroundEvent::OcrPagesOrdered { .. }
+            | BackgroundEvent::OcrSplit { .. }
+            | BackgroundEvent::OcrCombined { .. }
+            | BackgroundEvent::OcrOpened { .. }
+            | BackgroundEvent::OcrDecisionSaved { .. }
+            | BackgroundEvent::OcrAgeChecked { .. }
+            | BackgroundEvent::OcrPanelsOpened { .. }
             | BackgroundEvent::ReportsLoaded { .. }
             | BackgroundEvent::ReportEditFinished { .. }
             | BackgroundEvent::ReportFailed(_)
             | BackgroundEvent::UpdateChecked(_)
             | BackgroundEvent::GameWitnessLoaded(_)
             | BackgroundEvent::Failure(_)
+            | BackgroundEvent::SettingsStopped(_)
             | BackgroundEvent::SettingsLoaded(_)
             | BackgroundEvent::LicencesLoaded(_)
             | BackgroundEvent::DiagnosticsPrepared(_)
             | BackgroundEvent::DiagnosticsSaved(_)
+            | BackgroundEvent::CaptureImported(_)
+            | BackgroundEvent::CaptureAssignment { .. }
+            | BackgroundEvent::RefusalReviewed { .. }
+            | BackgroundEvent::FolderImportAvailable
+            | BackgroundEvent::FolderImportRefused
+            | BackgroundEvent::FolderScanned(_)
+            | BackgroundEvent::ImportHistory(_)
+            | BackgroundEvent::GameVersionsRejected
+            | BackgroundEvent::GameVersionsObserved(_)
+            | BackgroundEvent::CaptureToneNotices(_)
+            | BackgroundEvent::FolderPreviewed { .. }
+            | BackgroundEvent::FolderConfirmed { .. }
+            | BackgroundEvent::FolderChecked { .. }
             | BackgroundEvent::ConnectionTested { .. }
             | BackgroundEvent::CredentialsUpdated { .. }
             | BackgroundEvent::SubmissionUpdated(_)
@@ -812,4 +892,65 @@ fn r_val_7_r_sub_2__release_refresh_acknowledges_all_selected_endpoint_attempts_
         "stopped owners cannot authorise cached release"
     );
     drop(commands);
+}
+
+#[test]
+fn rejected_game_version_writes_and_clock_regressions_preserve_the_cached_pair() {
+    use tallyline_reference_data::api::model::GameVersions;
+    for (millis, read_only) in [(25, true), (15, false), (20, false)] {
+        let mut initial = fresh_catalogue();
+        for entry in &mut initial {
+            if entry.endpoint() == Endpoint::GameVersions {
+                *entry = CachedReference::new(Timestamp::from_millis(20), entry.data().clone());
+            }
+        }
+        let writes = Arc::new(AtomicUsize::new(0));
+        let store = MemoryCache {
+            entries: Arc::new(Mutex::new(initial)),
+            writes: Arc::clone(&writes),
+            read_only,
+        };
+        let (commands, incoming) = mpsc::sync_channel(1);
+        let (outgoing, events) = mpsc::sync_channel(4);
+        let worker = ReferenceWorker::start(
+            store,
+            MovingClock(Arc::new(std::sync::atomic::AtomicU64::new(millis))),
+            incoming,
+            outgoing,
+            || {
+                Ok::<_, ()>(ReadyFetcher {
+                    responses: Arc::new(vec![(
+                        Endpoint::GameVersions,
+                        EndpointData::GameVersions(GameVersions {
+                            live: "5.0".to_owned(),
+                            ptu: None,
+                        }),
+                    )]),
+                    calls: Arc::new(Mutex::new(Vec::new())),
+                })
+            },
+            || {},
+        )
+        .unwrap();
+        let (cached, _, _) = next_snapshot(&events).unwrap();
+        if !read_only {
+            loop {
+                let event = events.recv_timeout(Duration::from_secs(5)).unwrap();
+                if !matches!(event, BackgroundEvent::ReferenceRefreshStarted) {
+                    assert!(matches!(event, BackgroundEvent::GameVersionsRejected));
+                    break;
+                }
+            }
+        }
+        let (offline, _, _) = next_snapshot(&events).unwrap();
+        assert_eq!(
+            offline.fetched_at(Endpoint::GameVersions),
+            Some(Timestamp::from_millis(20))
+        );
+        assert_eq!(offline.game_versions(), cached.game_versions());
+        assert_eq!(writes.load(Ordering::SeqCst), usize::from(read_only));
+        finish(worker).unwrap();
+        assert!(events.try_recv().is_err());
+        drop(commands);
+    }
 }

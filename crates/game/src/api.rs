@@ -7,7 +7,16 @@ pub mod model;
 
 pub use crate::game_version_history::GameVersionHistory;
 
-use model::{GameSettings, WitnessMode, WitnessSnapshot};
+use model::{GameCommodityNames, GameSettings, LocalisationError, WitnessMode, WitnessSnapshot};
+
+/// Reads only the commodity labels from a selected game language source.
+pub trait GameLocalizationSource {
+    /// Returns the available game spellings without exposing the source path.
+    ///
+    /// # Errors
+    /// Refuses unreadable, oversized or inconsistent input.
+    fn read(&self) -> Result<GameCommodityNames, LocalisationError>;
+}
 
 /// Supplies sanitised facts without exposing raw game data.
 pub trait GameLogSource {

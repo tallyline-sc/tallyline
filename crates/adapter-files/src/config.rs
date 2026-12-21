@@ -9,9 +9,9 @@ use std::path::PathBuf;
 use tallyline_workflows::api::AppSettingsStore;
 use tallyline_workflows::api::model::{AppSettings, Theme, UpdateChecks};
 
-const CURRENT_SCHEMA: u64 = crate::ui_config::INTRODUCED_IN;
+const CURRENT_SCHEMA: u64 = crate::version_stamp_config::INTRODUCED_IN;
 
-fn schema_version(document: &serde_json::Value) -> io::Result<u64> {
+pub(crate) fn schema_version(document: &serde_json::Value) -> io::Result<u64> {
     document
         .get("schema_version")
         .and_then(serde_json::Value::as_u64)
@@ -185,6 +185,12 @@ impl ConfigFile {
             settings: AppSettings::from_persisted(theme, onboarding)
                 .with_ui_language(language)
                 .with_ui_scale(scale)
+                .with_panel_reserve(crate::panel_config::load(&document, version, &mut errors))
+                .with_version_stamp_max_age(crate::version_stamp_config::load(
+                    &document,
+                    version,
+                    &mut errors,
+                ))
                 .with_update_state(checks, attempt)
                 .with_release_notice(available, dismissed)
                 .with_stock_settings(crate::stock_config::load(&document, version, &mut errors)?)
@@ -289,6 +295,8 @@ fn app_document(settings: &AppSettings) -> io::Result<serde_json::Value> {
         "theme": settings.theme().key(),
         "ui_language": settings.ui_language().key(),
         "ui_scale_percent": settings.ui_scale().percent(),
+        "panel_reserve_mib": settings.panel_reserve().mib(),
+        (crate::version_stamp_config::FIELD): settings.version_stamp_max_age().minutes(),
         "onboarding_complete": settings.onboarding_complete(),
         "update_checks": settings.update_checks() == UpdateChecks::Enabled,
         "last_update_attempt_ms": attempt,
@@ -320,5 +328,11 @@ fn migrate_application(document: &mut serde_json::Value, version: u64) {
     }
     if version < crate::ui_config::INTRODUCED_IN {
         crate::ui_config::migrate(document);
+    }
+    if version < crate::panel_config::INTRODUCED_IN {
+        crate::panel_config::migrate(document);
+    }
+    if version < crate::version_stamp_config::INTRODUCED_IN {
+        crate::version_stamp_config::migrate(document);
     }
 }

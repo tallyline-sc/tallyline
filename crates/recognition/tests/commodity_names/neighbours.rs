@@ -33,6 +33,25 @@ fn r_ocr_14__uncertain_distinguishing_digit_cannot_choose_even_an_exact_spelling
 }
 
 #[test]
+fn r_ocr_14__a_sparse_catalogue_cannot_replace_or_supply_a_size_digit() {
+    let name = "Ship Ammunition - Size 1";
+    let live = snapshot(UexEnvironment::Live, &[(201, name, true)]);
+    for reading in [
+        "Ship Ammunition - Size 7",
+        "Ship Ammunition - Size I",
+        "Ship Ammunition - Size",
+        "Ship Ammunition - Size 17",
+    ] {
+        assert_eq!(
+            resolve(&live, reading),
+            NameDecision::Ambiguous(vec![CommodityId(201)]),
+            "{reading}"
+        );
+    }
+    assert_eq!(resolve(&live, name), NameDecision::Unique(CommodityId(201)));
+}
+
+#[test]
 fn r_ocr_14__missing_or_substituted_tokens_cannot_be_repaired_by_the_best_edit_score() {
     for (first, second, reading) in [
         ("Size 17", "Size 1", "Size 11"),

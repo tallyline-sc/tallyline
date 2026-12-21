@@ -290,3 +290,99 @@ pub(crate) fn schema_nineteen(connection: &Connection) -> Result<(), StorageErro
     )?;
     Ok(())
 }
+
+pub(crate) fn schema_twenty(connection: &Connection) -> Result<(), StorageError> {
+    connection.execute_batch(
+        "CREATE TABLE processed_files(
+            digest BLOB PRIMARY KEY CHECK(length(digest)=32),
+            original_path BLOB NOT NULL CHECK(length(original_path)>1),
+            size INTEGER NOT NULL CHECK(size>=0),
+            modified_s INTEGER NOT NULL CHECK(modified_s>=0),
+            modified_ns INTEGER NOT NULL CHECK(modified_ns BETWEEN 0 AND 999999999),
+            observed_ms INTEGER NOT NULL CHECK(observed_ms>=0),
+            state TEXT NOT NULL CHECK(state IN ('decoding','interrupted','imported',
+                'unreadable','header','memory','hdr','colour','format','size','pixels','profile','decode')),
+            attempt BLOB,
+            CHECK(CASE WHEN state='decoding' THEN attempt IS NOT NULL AND length(attempt)=16
+                ELSE attempt IS NULL END)
+        ) STRICT, WITHOUT ROWID;
+        CREATE INDEX pending_decodes ON processed_files(state) WHERE state='decoding';
+        CREATE TABLE capture_queue(
+            position INTEGER PRIMARY KEY CHECK(position>0),
+            digest BLOB NOT NULL UNIQUE REFERENCES processed_files(digest),
+            payload TEXT NOT NULL CHECK(length(payload) BETWEEN 1 AND 1024)
+        ) STRICT;
+        CREATE TABLE capture_imports(
+            digest BLOB PRIMARY KEY REFERENCES capture_queue(digest) ON DELETE CASCADE
+        ) STRICT, WITHOUT ROWID;
+        CREATE TABLE version_observations(
+            first_ms INTEGER PRIMARY KEY CHECK(first_ms>=0),
+            last_ms INTEGER NOT NULL CHECK(last_ms>=first_ms),
+            live TEXT NOT NULL,
+            ptu TEXT
+        ) STRICT, WITHOUT ROWID;
+        PRAGMA user_version=20;",
+    )?;
+    Ok(())
+}
+
+pub(crate) const OCR_OWNERSHIP_VIEW: &str =
+    "CREATE VIEW active_ocr_captures AS SELECT capture_sha256 AS digest FROM ocr_pages";
+
+pub(crate) fn schema_twenty_one(connection: &Connection) -> Result<(), StorageError> {
+    connection.execute_batch(
+        "ALTER TABLE reports ADD COLUMN kind TEXT NOT NULL DEFAULT 'manual'
+            CHECK(kind IN ('manual','ocr'));
+        ALTER TABLE reports ADD COLUMN ocr_sha256 BLOB
+            CHECK(ocr_sha256 IS NULL OR (kind='ocr' AND typeof(ocr_sha256)='blob' AND length(ocr_sha256)=32));
+        CREATE TABLE ocr_pages(
+            report_id INTEGER NOT NULL REFERENCES reports(id),
+            ordinal INTEGER NOT NULL CHECK(ordinal>=0),
+            capture_sha256 BLOB NOT NULL CHECK(length(capture_sha256)=32),
+            pair_sha256 BLOB NOT NULL CHECK(length(pair_sha256)=32),
+            source_payload TEXT NOT NULL CHECK(octet_length(source_payload) BETWEEN 1 AND 1048576),
+            PRIMARY KEY(report_id,ordinal),
+            UNIQUE(report_id,capture_sha256)
+        ) STRICT, WITHOUT ROWID;
+        CREATE INDEX ocr_capture_reports ON ocr_pages(capture_sha256);
+        CREATE INDEX ocr_panel_owners ON ocr_pages(pair_sha256);",
+    )?;
+    connection.execute_batch(OCR_OWNERSHIP_VIEW)?;
+    connection.pragma_update(None, "user_version", 21)?;
+    Ok(())
+}
+
+pub(crate) fn schema_twenty_two(connection: &Connection) -> Result<(), StorageError> {
+    connection.pragma_update(None, "user_version", 22)?;
+    Ok(())
+}
+
+pub(crate) fn schema_twenty_three(connection: &Connection) -> Result<(), StorageError> {
+    connection.pragma_update(None, "user_version", 23)?;
+    Ok(())
+}
+
+pub(crate) fn schema_twenty_four(connection: &Connection) -> Result<(), StorageError> {
+    connection.pragma_update(None, "user_version", 24)?;
+    Ok(())
+}
+
+pub(crate) fn schema_twenty_five(connection: &Connection) -> Result<(), StorageError> {
+    connection.pragma_update(None, "user_version", 25)?;
+    Ok(())
+}
+
+pub(crate) fn schema_twenty_six(connection: &Connection) -> Result<(), StorageError> {
+    connection.pragma_update(None, "user_version", 26)?;
+    Ok(())
+}
+
+pub(crate) fn schema_twenty_seven(connection: &Connection) -> Result<(), StorageError> {
+    connection.pragma_update(None, "user_version", 27)?;
+    Ok(())
+}
+
+pub(crate) fn schema_twenty_eight(connection: &Connection) -> Result<(), StorageError> {
+    connection.pragma_update(None, "user_version", 28)?;
+    Ok(())
+}

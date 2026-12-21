@@ -5,10 +5,16 @@
 
 pub mod model;
 
-pub use crate::storage_bootstrap::initialise_storage;
+pub use crate::storage_bootstrap::{initialise_storage, storage_start_failure};
 
 pub use crate::attachment_worker::{AttachmentWorker, AttachmentWorkerError};
+pub use crate::capture_inspection::inspect_capture;
+pub use crate::capture_intake::ScanCancellation;
+pub use crate::capture_intake::review::review_refusal;
+pub use crate::capture_register::{AuthorisedFolder, CaptureFileRegister};
 pub use crate::cpu_worker::CpuWorker;
+pub use crate::folder_preview::FolderPreviewWorker;
+pub use crate::import_versions::ImportEvents;
 pub use crate::manual_worker::ManualWorker;
 pub use crate::reference_worker::ReferenceWorker;
 

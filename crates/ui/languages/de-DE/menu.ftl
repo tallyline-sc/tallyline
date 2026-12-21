@@ -12,6 +12,17 @@ menu-export_save = Diagnose lokal speichern
 menu-export_saving = Die Datei wird gespeichert…
 menu-export_saved = tallyline-diagnostics.json wurde im gewählten Ordner gespeichert. Tallyline hat die Datei nicht veröffentlicht.
 menu-export_failed = Die Datei konnte nicht vollständig gespeichert werden. Öffne die Vorschau erneut und wähle einen anderen privaten Ordner.
+menu-panel_title = Maskierte OCR-Dateien
+menu-panel_scope = Anzahl und Größe lokaler Bildpaare. Die Prüfung liest Entwurfsdaten und Dateiangaben. Bildinhalte bleiben ungelesen. Sie löscht und exportiert keine Dateien.
+menu-panel_check = Dateigrößen prüfen
+menu-panel_waiting = Lokale Dateien werden geprüft…
+menu-panel_stale = Die Dateien können sich geändert haben. Prüfe die Größen erneut.
+menu-panel_failed = Dateigrößen nicht verfügbar. Prüfe den Zugriff auf den lokalen Speicher und versuche es erneut.
+menu-panel_summary = Fehlende Dateien · { $missing }. Nicht messbare Einträge · { $unavailable }.
+menu-panel_open = Offene Entwürfe · { $files } / { $bytes } Bytes
+menu-panel_unassigned = Ohne Zuordnung · { $files } / { $bytes } Bytes
+menu-panel_pending = Temporär · { $files } / { $bytes } Bytes
+
 menu-connection_title = UEX-Verbindung
 menu-connection_disclosure = Jeder Test sendet eine Anfrage. UEX sieht deine IP-Adresse und die Tallyline-Version. Der UEX-Schlüssel und das App-Token werden nicht gesendet.
 menu-connection_policy = Tallyline nutzt die vertrauenswürdigen Zertifikate und Proxy-Einstellungen des Betriebssystems. Der tatsächliche Verbindungsweg ist unbekannt. Tallyline folgt keinen Weiterleitungen und weicht auf keinen anderen Server aus.
@@ -33,3 +44,5 @@ menu-settings = Einstellungen
 menu-about = Über Tallyline
 menu-home = Start
 menu-queue = Warteschlange und Verlauf
+
+menu-panel_retained = Dateien ohne Entwurf bleiben auf diesem Gerät. Bei einem neuen Versuch kann die App ein vollständiges Bildpaar erst nach Prüfung des Inhalts erneut verwenden.

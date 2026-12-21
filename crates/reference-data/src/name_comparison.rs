@@ -55,6 +55,8 @@ pub(crate) struct Matches<Id> {
     pub(crate) contenders: BTreeSet<Id>,
     pub(crate) neighbours: BTreeSet<Id>,
     pub(crate) shared_spelling: bool,
+    pub(crate) numbered: bool,
+    pub(crate) number_conflict: bool,
 }
 
 impl<Id> Default for Matches<Id> {
@@ -63,6 +65,8 @@ impl<Id> Default for Matches<Id> {
             contenders: BTreeSet::new(),
             neighbours: BTreeSet::new(),
             shared_spelling: false,
+            numbered: false,
+            number_conflict: false,
         }
     }
 }
@@ -129,6 +133,11 @@ impl<'text, Id: Copy + Ord> Comparison<'text, Id> {
         Ok(())
     }
 
+    pub(crate) fn exclude_spelling(&mut self, spelling: &str) {
+        self.scores
+            .retain(|candidate| candidate.spelling != spelling);
+    }
+
     pub(crate) fn finish(self, settings: NameSettings) -> Result<Matches<Id>, NameLimit> {
         let reading = self.reading;
         let scores = &self.scores;
@@ -158,6 +167,9 @@ fn contenders<Id: Copy + Ord>(
             .map(|item| item.id)
             .collect(),
         shared_spelling: true,
+        numbered: winner.spelling.chars().any(char::is_numeric),
+        number_conflict: name_tokens::numbered_words(reading)
+            .ne(name_tokens::numbered_words(&winner.spelling)),
         ..Matches::default()
     };
     for item in scores {
@@ -182,6 +194,7 @@ fn contenders<Id: Copy + Ord>(
             }
             None => continue,
         }
+        result.numbered |= item.spelling.chars().any(char::is_numeric);
     }
     result
 }

@@ -26,7 +26,8 @@ pub(crate) fn load(
 ) -> Result<Vec<SubmissionServiceFence>, SubmissionRepositoryError> {
     let mut statement = connection
         .prepare(
-            "SELECT f.cause,f.source_job,f.source_revision,j.revision,j.payload,f.token_scope,f.reset_at FROM submission_service_fences f LEFT JOIN submission_jobs j ON j.id=f.source_job ORDER BY f.cause,f.source_job",
+            "SELECT cause,source_job,source_revision,token_scope,reset_at
+             FROM submission_service_fences ORDER BY cause,source_job",
         )
         .map_err(unavailable)?;
     let rows = statement
@@ -35,17 +36,14 @@ pub(crate) fn load(
                 row.get::<_, String>(0)?,
                 row.get::<_, i64>(1)?,
                 row.get::<_, i64>(2)?,
-                row.get::<_, Option<i64>>(3)?,
+                row.get::<_, Option<Vec<u8>>>(3)?,
                 row.get::<_, Option<String>>(4)?,
-                row.get::<_, Option<Vec<u8>>>(5)?,
-                row.get::<_, Option<String>>(6)?,
             ))
         })
         .map_err(unavailable)?;
     let mut fences = rows
         .map(|row| {
-            let (cause, source, revision, current_revision, payload, scope, reset) =
-                row.map_err(unavailable)?;
+            let (cause, source, revision, scope, reset) = row.map_err(unavailable)?;
             let cause = match cause.as_str() {
                 "api_changed" => SubmissionServiceCause::ApiChanged,
                 "daily_quota" => SubmissionServiceCause::DailyQuota,
@@ -58,12 +56,8 @@ pub(crate) fn load(
                 u64::try_from(revision).map_err(invalid)?,
             )
             .ok_or(SubmissionRepositoryError::Invalid)?;
-            let source = crate::queue_document::decode(
-                fence.source(),
-                u64::try_from(current_revision.ok_or(SubmissionRepositoryError::Invalid)?)
-                    .map_err(invalid)?,
-                &payload.ok_or(SubmissionRepositoryError::Invalid)?,
-            )?;
+            let source = crate::queue::load_job(connection, fence.source())?
+                .ok_or(SubmissionRepositoryError::Invalid)?;
             if !fence.matches_source(&source) {
                 return Err(SubmissionRepositoryError::Invalid);
             }

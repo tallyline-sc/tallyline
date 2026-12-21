@@ -65,6 +65,13 @@ impl ScanForGrouping {
             .map_err(|_| GroupingError::InvalidTerminal)
     }
 
+    pub(crate) fn automatic_key(&self) -> Result<Option<ReportKey>, GroupingError> {
+        match self.instant {
+            CaptureInstant::Certain(_) => self.key(),
+            CaptureInstant::Uncertain(_) => Ok(None),
+        }
+    }
+
     pub(crate) fn time(&self) -> Timestamp {
         match self.instant {
             CaptureInstant::Certain(time) | CaptureInstant::Uncertain(time) => time,

@@ -4,6 +4,7 @@
 //! Integrity-bound private region files in the application data directory.
 
 use crate::api::model::AttachmentPreview;
+use crate::crop_directory::{Publication, check_directory, prepare_directory, publish};
 use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -15,7 +16,6 @@ use tallyline_workflows::api::{WorkingCopyFailure, WorkingCopyStore};
 const MAGIC: &[u8; 8] = b"TLCRP001";
 const HEADER_BYTES: usize = 56;
 const MAX_PIXELS: usize = 100_000_000;
-const MAX_STAGING_ATTEMPTS: u64 = 1024;
 const HASH_BUFFER_BYTES: usize = 16 * 1024;
 const STAMP_LIFETIME: Duration = Duration::from_secs(60);
 
@@ -31,23 +31,7 @@ impl ManualWorkingCopies {
     /// # Errors
     /// Refuses relative, linked, shared or inaccessible directories.
     pub fn new(directory: PathBuf) -> Result<Self, WorkingCopyFailure> {
-        if !directory.is_absolute() {
-            return Err(WorkingCopyFailure::Unavailable);
-        }
-        let builder = std::fs::DirBuilder::new();
-        #[cfg(unix)]
-        let builder = {
-            use std::os::unix::fs::DirBuilderExt;
-            let mut builder = builder;
-            builder.mode(0o700);
-            builder
-        };
-        match builder.create(&directory) {
-            Ok(()) => (),
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => (),
-            Err(_) => return Err(WorkingCopyFailure::Unavailable),
-        }
-        check_directory(&directory)?;
+        prepare_directory(&directory)?;
         Ok(Self { directory })
     }
 
@@ -112,11 +96,7 @@ impl ManualWorkingCopies {
     }
 
     fn path(&self, owner: ReportId, hash: ImageHash) -> PathBuf {
-        let digest: String = hash
-            .bytes()
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect();
+        let digest = crate::crop_directory::digest_name(hash);
         self.directory
             .join(format!("report-{}-{digest}.crop", owner.0))
     }
@@ -142,33 +122,17 @@ impl WorkingCopyStore for ManualWorkingCopies {
             bytes.extend_from_slice(&pixel.to_be_bytes());
         }
         let digest = ImageHash::new(Sha256::digest(&bytes).into());
+        if attachment
+            .working_copy()
+            .is_some_and(|known| known != digest)
+        {
+            return Err(WorkingCopyFailure::MissingOrChanged);
+        }
         let destination = self.path(report.id(), digest);
         if read_crop(&destination, attachment.binding(), digest, None).is_ok() {
             return Ok(digest);
         }
-        let mut reserved = None;
-        for attempt in 0..MAX_STAGING_ATTEMPTS {
-            let pending =
-                destination.with_extension(format!("{}-{attempt}.pending", std::process::id()));
-            match crate::api::write_private_artifact(&pending, &bytes) {
-                Ok(()) => {
-                    reserved = Some(pending);
-                    break;
-                }
-                Err(crate::api::model::PrivateArtifactError::AlreadyExists) => continue,
-                Err(
-                    crate::api::model::PrivateArtifactError::Destination
-                    | crate::api::model::PrivateArtifactError::Write,
-                ) => return Err(WorkingCopyFailure::Unavailable),
-            }
-        }
-        let pending = reserved.ok_or(WorkingCopyFailure::Unavailable)?;
-        check_directory(&self.directory)?;
-        std::fs::rename(&pending, &destination).map_err(|_| WorkingCopyFailure::Unavailable)?;
-        #[cfg(unix)]
-        std::fs::File::open(&self.directory)
-            .and_then(|file| file.sync_all())
-            .map_err(|_| WorkingCopyFailure::Unavailable)?;
+        publish(&destination, &bytes, Publication::ReplaceConfirmedCrop)?;
         Ok(digest)
     }
     fn load(&mut self, report: &Report) -> Result<ImageRaster, WorkingCopyFailure> {
@@ -213,22 +177,6 @@ struct CropStamp {
     attachment: ManualAttachment,
     modified: SystemTime,
     bytes: u64,
-}
-
-fn check_directory(directory: &Path) -> Result<(), WorkingCopyFailure> {
-    let metadata =
-        std::fs::symlink_metadata(directory).map_err(|_| WorkingCopyFailure::Unavailable)?;
-    if !metadata.is_dir() || crate::file_metadata::linked(&metadata) {
-        return Err(WorkingCopyFailure::Unavailable);
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if metadata.permissions().mode() & 0o077 != 0 {
-            return Err(WorkingCopyFailure::Unavailable);
-        }
-    }
-    Ok(())
 }
 
 fn crop_header(binding: AttachmentBinding) -> Vec<u8> {

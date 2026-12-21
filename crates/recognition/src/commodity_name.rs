@@ -5,6 +5,8 @@
 
 use crate::numeric_reading::{self, NumericReading};
 use crate::quantity_token::{self, QuantityBoundary, QuantityLayout};
+use std::borrow::Cow;
+use tallyline_game::api::model::GameCommodityNames;
 use tallyline_reference_data::api::model::{NameSettings, ReferenceSnapshot};
 use tallyline_shared_kernel::api::model::CommodityId;
 
@@ -22,6 +24,15 @@ pub enum NameDecision {
 }
 
 impl NameDecision {
+    /// Returns an identity only if the global comparison left no mandatory choice.
+    #[must_use]
+    pub const fn unique(&self) -> Option<CommodityId> {
+        match self {
+            Self::Unique(id) => Some(*id),
+            Self::Ambiguous(_) | Self::Unmatched | Self::LimitExceeded => None,
+        }
+    }
+
     pub(crate) fn candidates(&self) -> &[CommodityId] {
         match self {
             Self::Unique(id) => std::slice::from_ref(id),
@@ -55,7 +66,7 @@ pub enum NameEvidence<'text> {
 pub struct CommodityResolver<'reference> {
     snapshot: &'reference ReferenceSnapshot,
     settings: NameSettings,
-    localised: &'reference [(CommodityId, &'reference str)],
+    localised: Cow<'reference, [(CommodityId, &'reference str)]>,
 }
 
 impl<'reference> CommodityResolver<'reference> {
@@ -65,17 +76,27 @@ impl<'reference> CommodityResolver<'reference> {
         Self {
             snapshot,
             settings,
-            localised: &[],
+            localised: Cow::Borrowed(&[]),
         }
     }
 
-    /// Adds supplied spellings for identities in the same environment.
+    /// Uses only the supplied aliases for identities in the same environment.
     #[must_use]
-    pub const fn with_localised(
-        mut self,
-        names: &'reference [(CommodityId, &'reference str)],
-    ) -> Self {
-        self.localised = names;
+    pub fn with_localised(mut self, names: &'reference [(CommodityId, &'reference str)]) -> Self {
+        self.localised = Cow::Borrowed(names);
+        self
+    }
+
+    /// Uses game labels whose identity and English spelling match the current environment.
+    #[must_use]
+    pub fn with_game_names(mut self, names: &'reference GameCommodityNames) -> Self {
+        self.localised = names
+            .spellings()
+            .filter_map(|(commodity, label)| {
+                let (id, english) = commodity.identity();
+                (self.snapshot.commodity(id)?.name() == english).then_some((id, label))
+            })
+            .collect();
         self
     }
 
@@ -93,6 +114,18 @@ impl<'reference> CommodityResolver<'reference> {
                 self.read(text, Certainty::Review)
             }
         }
+    }
+
+    pub(crate) fn detected_line(&self, text: &str) -> NameDecision {
+        let decision = self.read(text, Certainty::Detected);
+        // This complete game label is also the first line of every ammunition size.
+        if let NameDecision::Unique(id) = decision
+            && let Some(item) = self.snapshot.commodity(id)
+            && crate::text_line::matches_label(item.name(), "SHIP AMMUNITION")
+        {
+            return NameDecision::Ambiguous(vec![id]);
+        }
+        decision
     }
 
     fn glued(&self, token: &str, prefix: &str, suffix: &str) -> NameDecision {
@@ -125,26 +158,32 @@ impl<'reference> CommodityResolver<'reference> {
     }
 
     fn read(&self, text: &str, certainty: Certainty) -> NameDecision {
-        let Ok(matches) = self
-            .snapshot
-            .commodity_name_matches(text, self.localised, self.settings)
+        let Ok(matches) =
+            self.snapshot
+                .commodity_name_matches(text, &self.localised, self.settings)
         else {
             return NameDecision::LimitExceeded;
         };
-        let candidates = match certainty {
-            Certainty::Complete => matches.contenders(),
-            Certainty::Review => matches.alternatives(),
+        let review = match certainty {
+            Certainty::Complete => matches.has_number_conflict(),
+            Certainty::Detected => matches.has_numbered_spelling() || matches.has_number_conflict(),
+            Certainty::Review => true,
+        };
+        let candidates = if review {
+            matches.alternatives()
+        } else {
+            matches.contenders()
         };
         match candidates.as_slice() {
             [] => NameDecision::Unmatched,
-            [only] if certainty == Certainty::Complete => NameDecision::Unique(*only),
+            [only] if !review => NameDecision::Unique(*only),
             _ => NameDecision::Ambiguous(candidates),
         }
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
 enum Certainty {
     Complete,
+    Detected,
     Review,
 }

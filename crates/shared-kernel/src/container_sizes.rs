@@ -23,19 +23,21 @@ pub enum ContainerSize {
 }
 
 impl ContainerSize {
+    /// Supported sizes in their on-screen order.
+    pub const ALL: [Self; 7] = [
+        Self::Scu1,
+        Self::Scu2,
+        Self::Scu4,
+        Self::Scu8,
+        Self::Scu16,
+        Self::Scu24,
+        Self::Scu32,
+    ];
+
     /// Returns the size for `scu`, `None` outside the documented set.
     #[must_use]
     pub fn from_scu(scu: u32) -> Option<Self> {
-        match scu {
-            1 => Some(Self::Scu1),
-            2 => Some(Self::Scu2),
-            4 => Some(Self::Scu4),
-            8 => Some(Self::Scu8),
-            16 => Some(Self::Scu16),
-            24 => Some(Self::Scu24),
-            32 => Some(Self::Scu32),
-            _ => None,
-        }
+        Self::ALL.into_iter().find(|size| size.scu() == scu)
     }
 
     /// Returns the size in SCU.

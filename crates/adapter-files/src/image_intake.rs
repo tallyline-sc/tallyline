@@ -15,47 +15,90 @@ mod png_input;
 pub(crate) const MAX_HEADER_BYTES: usize = 4 * 1024 * 1024;
 pub(crate) const MAX_CODEC_BYTES: u64 = 1024 * 1024 * 1024;
 
-use format::{Format, detect};
-use model::{ImageIntake, ImageIntakeSettings, SetAsideReason};
+use format::Format;
+pub(crate) use format::incomplete_signature;
+use model::{
+    DecodedImage, ImageFormat, ImageIntake, ImageIntakeSettings, RawRaster, SetAsideReason,
+};
+use std::convert::Infallible;
+use tallyline_shared_kernel::api::model::ImageRaster;
+
+pub(crate) enum IntakeError<E> {
+    Rejected(SetAsideReason),
+    Registration(E),
+}
+
+impl<E> From<SetAsideReason> for IntakeError<E> {
+    fn from(reason: SetAsideReason) -> Self {
+        Self::Rejected(reason)
+    }
+}
 
 /// Reads image bytes into sRGB or sets them aside with a reason.
 #[must_use]
 pub fn read_image(bytes: &[u8], settings: &ImageIntakeSettings) -> ImageIntake {
-    if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > settings.max_file_bytes {
-        return ImageIntake::SetAside(SetAsideReason::FileTooLarge);
+    match decode(bytes, settings, || Ok::<_, Infallible>(())) {
+        Ok((format, raw)) => into_image(format, raw),
+        Err(IntakeError::Rejected(reason)) => ImageIntake::SetAside(reason),
+        Err(IntakeError::Registration(never)) => match never {},
     }
-    let (format, result) = match detect(bytes) {
-        Format::Hdr(container) => {
-            return ImageIntake::SetAside(SetAsideReason::HdrFormat(container));
-        }
-        Format::Png => (model::ImageFormat::Png, png_input::read(bytes, settings)),
-        Format::Bmp => (model::ImageFormat::Bmp, bmp_input::read(bytes, settings)),
-        Format::Jpeg => (model::ImageFormat::Jpeg, jpeg_input::read(bytes, settings)),
-        Format::Unknown => return ImageIntake::SetAside(SetAsideReason::UnsupportedFormat),
-    };
-    match result {
-        Ok(raw) => {
-            let pixels = raw
-                .rgb
-                .as_chunks::<3>()
-                .0
-                .iter()
-                .map(|&[r, g, b]| u32::from_be_bytes([255, r, g, b]))
-                .collect();
-            match tallyline_shared_kernel::api::model::ImageRaster::new(
-                raw.width, raw.height, pixels,
-            ) {
-                Ok(raster) => ImageIntake::Decoded(model::DecodedImage {
-                    raster,
-                    format,
-                    downscaled: raw.downscaled,
-                }),
-                Err(_) => ImageIntake::SetAside(SetAsideReason::DecodeFailed(
-                    "invalid raster dimensions".into(),
-                )),
-            }
-        }
-        Err(reason) => ImageIntake::SetAside(reason),
+}
+
+pub(crate) fn decode<E>(
+    bytes: &[u8],
+    settings: &ImageIntakeSettings,
+    before_pixels: impl FnOnce() -> Result<(), E>,
+) -> Result<(ImageFormat, RawRaster), IntakeError<E>> {
+    if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > settings.max_file_bytes {
+        return Err(SetAsideReason::FileTooLarge.into());
+    }
+    match format::detect(bytes) {
+        Format::Hdr(container) => Err(SetAsideReason::HdrFormat(container).into()),
+        Format::Unknown => Err(SetAsideReason::UnsupportedFormat.into()),
+        Format::Png => admit(
+            ImageFormat::Png,
+            png_input::prepare(bytes, settings)?,
+            before_pixels,
+        ),
+        Format::Bmp => admit(
+            ImageFormat::Bmp,
+            bmp_input::prepare(bytes, settings)?,
+            before_pixels,
+        ),
+        Format::Jpeg => admit(
+            ImageFormat::Jpeg,
+            jpeg_input::prepare(bytes, settings)?,
+            before_pixels,
+        ),
+    }
+}
+
+fn admit<E>(
+    format: ImageFormat,
+    pixels: impl FnOnce() -> Result<RawRaster, SetAsideReason>,
+    before_pixels: impl FnOnce() -> Result<(), E>,
+) -> Result<(ImageFormat, RawRaster), IntakeError<E>> {
+    before_pixels().map_err(IntakeError::Registration)?;
+    Ok((format, pixels()?))
+}
+
+fn into_image(format: ImageFormat, raw: RawRaster) -> ImageIntake {
+    let pixels = raw
+        .rgb
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .map(|&[r, g, b]| u32::from_be_bytes([255, r, g, b]))
+        .collect();
+    match ImageRaster::new(raw.width, raw.height, pixels) {
+        Ok(raster) => ImageIntake::Decoded(DecodedImage {
+            raster,
+            format,
+            downscaled: raw.downscaled,
+        }),
+        Err(_) => ImageIntake::SetAside(SetAsideReason::DecodeFailed(
+            "invalid raster dimensions".into(),
+        )),
     }
 }
 

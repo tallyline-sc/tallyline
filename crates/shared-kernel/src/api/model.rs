@@ -7,6 +7,8 @@ pub use crate::civil_time::CivilTime;
 pub use crate::container_sizes::ContainerSize;
 pub use crate::decimal::{InvalidDecimal, PricePerScu, ScuQuantity};
 
+pub use crate::folder_location::FolderLocation;
+
 use std::time::Duration;
 
 /// Maximum entered rows accepted by one immutable UEX submission.
@@ -15,6 +17,10 @@ pub const MAX_SUBMISSION_ROWS: usize = 500;
 /// Unix time with millisecond precision and the full unsigned-second range.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Timestamp(Duration);
+
+fn whole_millis(elapsed: Duration) -> Duration {
+    Duration::new(elapsed.as_secs(), elapsed.subsec_millis() * 1_000_000)
+}
 
 impl Timestamp {
     /// Creates a timestamp from Unix seconds.
@@ -32,8 +38,21 @@ impl Timestamp {
     /// Adds elapsed whole milliseconds without narrowing the supported timestamp range.
     #[must_use]
     pub fn checked_add(self, elapsed: Duration) -> Option<Self> {
-        let elapsed = Duration::new(elapsed.as_secs(), elapsed.subsec_millis() * 1_000_000);
-        self.0.checked_add(elapsed).map(Self)
+        self.0.checked_add(whole_millis(elapsed)).map(Self)
+    }
+
+    /// Subtracts whole milliseconds, returning None for times before the Unix epoch.
+    #[must_use]
+    pub fn checked_sub(self, elapsed: Duration) -> Option<Self> {
+        self.0.checked_sub(whole_millis(elapsed)).map(Self)
+    }
+
+    /// Returns whether this instant follows or equals the previous one within the given gap.
+    #[must_use]
+    pub fn follows_within(self, previous: Self, maximum_gap: Duration) -> bool {
+        self.0
+            .checked_sub(previous.0)
+            .is_some_and(|gap| gap <= maximum_gap)
     }
 
     /// Returns whole Unix seconds.
@@ -94,6 +113,12 @@ pub use crate::image_raster::{ImageRaster, InvalidRaster};
 pub struct CaptureId([u8; 32]);
 
 impl CaptureId {
+    /// Borrows the digest for exact content lookups.
+    #[must_use]
+    pub const fn as_sha256(&self) -> &[u8; 32] {
+        &self.0
+    }
+
     /// Wraps the SHA-256 digest of the original image bytes.
     #[must_use]
     pub const fn from_sha256(digest: [u8; 32]) -> Self {
@@ -106,7 +131,7 @@ impl CaptureId {
 pub struct ReportId(pub u64);
 
 /// A stable row identity within a Report.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RowId(pub u64);
 pub use crate::delta::{Delta, Percent, PrecisionUnavailable};
 

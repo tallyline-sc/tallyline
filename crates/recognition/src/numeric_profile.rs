@@ -3,13 +3,14 @@
 
 //! Relative field bands for one rectified shop layout.
 
-use crate::card_layout::{self, CompleteCard};
+use crate::card_layout::{self, CardBorder, CompleteCard};
 use crate::numeric_reading::DecimalPrices;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Band {
     Quantity,
     Price,
+    AcrossDivider,
 }
 
 /// Right-column threshold, field boundaries and price precision for a shop layout.
@@ -44,21 +45,49 @@ impl NumericProfile {
             })
     }
 
+    pub(crate) const fn price_end(self) -> f64 {
+        self.price_end
+    }
+
     pub(crate) fn band(
         self,
         card: &CompleteCard,
         dimensions: [u32; 2],
         corners: [[f64; 2]; 4],
     ) -> Option<Band> {
+        self.in_number_column(dimensions, corners)
+            .then(|| self.row_band([card.top, card.bottom], dimensions, corners))?
+    }
+
+    pub(crate) fn in_number_column(self, dimensions: [u32; 2], corners: [[f64; 2]; 4]) -> bool {
+        let centre = corners.map(|[x, _]| x).into_iter().sum::<f64>() / 4.;
+        centre >= self.column_start * f64::from(dimensions[0])
+    }
+
+    pub(crate) fn touches_fields(
+        self,
+        [upper, lower]: [CardBorder; 2],
+        width: f64,
+        corners: [[f64; 2]; 4],
+    ) -> bool {
+        corners.iter().any(|&[x, y]| y > upper.at(x / width))
+            && corners.iter().any(|&[x, y]| {
+                let top = upper.at(x / width);
+                y < self.price_end.mul_add(lower.at(x / width) - top, top)
+            })
+    }
+
+    pub(crate) fn row_band(
+        self,
+        [upper, lower]: [CardBorder; 2],
+        dimensions: [u32; 2],
+        corners: [[f64; 2]; 4],
+    ) -> Option<Band> {
         let width = f64::from(dimensions[0]);
         let clearance = card_layout::edge_clearance(dimensions[1]);
-        let centre = corners.map(|[x, _]| x).into_iter().sum::<f64>() / 4.;
-        if centre < self.column_start * width {
-            return None;
-        }
         let classify = |[x, y]: [f64; 2]| {
-            let top = card.top.at(x / width);
-            let height = card.bottom.at(x / width) - top;
+            let top = upper.at(x / width);
+            let height = lower.at(x / width) - top;
             let separator = self.quantity_end.mul_add(height, top);
             if top + clearance < y && y < separator - clearance {
                 Some(Band::Quantity)
@@ -71,6 +100,9 @@ impl NumericProfile {
             }
         };
         let [first, b, c, d] = corners.map(classify);
+        if first == Some(Band::Quantity) && b == first && c == Some(Band::Price) && d == c {
+            return Some(Band::AcrossDivider);
+        }
         let band = first?;
         [b, c, d]
             .into_iter()

@@ -4,6 +4,7 @@
 //! Exact price deviations independent of user-entered values.
 
 use crate::api::model::Deviation;
+use crate::assessment::ReferenceAge;
 use tallyline_reference_data::api::model::{
     EffectiveStaleness, PriceReference, PriceReferenceSource, PriceTolerance,
 };
@@ -20,18 +21,17 @@ pub enum AssessmentUnavailable {
 
 /// Read-only deviation and exact difference of one entered price.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct PriceAssessment {
-    row: RowId,
+pub struct PriceAssessment<Id = RowId> {
+    row: Id,
     reference: Option<PriceReference>,
     difference: Option<Delta>,
     tolerance: PriceTolerance,
-    reference_age_millis: Option<u128>,
-    reference_outdated: bool,
+    age: ReferenceAge,
     result: Result<Deviation, AssessmentUnavailable>,
 }
-impl PriceAssessment {
+impl<Id: Copy> PriceAssessment<Id> {
     pub(crate) fn assess(
-        row: RowId,
+        row: Id,
         value: PricePerScu,
         reference: Option<PriceReference>,
         tolerance: PriceTolerance,
@@ -50,25 +50,23 @@ impl PriceAssessment {
                 ),
             },
         };
-        let reference_age_millis = reference.and_then(|reference| {
-            reference
-                .modified_at()
-                .and_then(|at| now.millis().checked_sub(at.millis()))
-        });
+        let age = ReferenceAge::new(
+            reference.and_then(|reference| reference.modified_at()),
+            now,
+            staleness,
+        );
         Self {
             row,
             reference,
             difference,
             tolerance,
             result,
-            reference_age_millis,
-            reference_outdated: reference_age_millis
-                .is_some_and(|age| age > u128::from(staleness.days()) * 86_400_000),
+            age,
         }
     }
-    /// Returns the stable row identity.
+    /// Identifies the report row or the observed commodity.
     #[must_use]
-    pub const fn row(self) -> RowId {
+    pub const fn row(self) -> Id {
         self.row
     }
     /// Returns the comparable reference price without changing the entered value.
@@ -118,31 +116,26 @@ fn classify(
         .map_err(|PrecisionUnavailable| AssessmentUnavailable::PrecisionUnavailable)
 }
 
-impl PriceAssessment {
+impl<Id: Copy> PriceAssessment<Id> {
     /// Returns terminal prior age, absent for an average, missing prior or future timestamp.
     #[must_use]
     pub const fn reference_age_millis(self) -> Option<u128> {
-        self.reference_age_millis
+        self.age.millis
     }
     /// Reports whether the terminal reference exceeds the effective staleness limit.
     #[must_use]
     pub const fn reference_outdated(self) -> bool {
-        self.reference_outdated
+        self.age.outdated
     }
     /// Returns presentation severity while preserving unlowered gate severity.
     #[must_use]
     pub fn display_deviation(self) -> Option<Deviation> {
-        self.deviation().map(|deviation| {
-            if self.reference_outdated && deviation == Deviation::Minor {
-                Deviation::Equal
-            } else {
-                deviation
-            }
-        })
+        self.deviation()
+            .map(|deviation| self.age.display(deviation))
     }
 }
 
-impl PriceAssessment {
+impl<Id: Copy> PriceAssessment<Id> {
     /// Returns the reference origin without treating an average as a terminal observation.
     #[must_use]
     pub fn reference_source(self) -> Option<PriceReferenceSource> {
@@ -150,7 +143,7 @@ impl PriceAssessment {
     }
 }
 
-impl PriceAssessment {
+impl<Id: Copy> PriceAssessment<Id> {
     /// Returns an approximate percentage for display without using it to decide deviation.
     ///
     /// # Errors

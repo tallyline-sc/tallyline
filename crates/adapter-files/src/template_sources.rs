@@ -3,10 +3,10 @@
 
 //! Bounded local reads for the message files of an exported language template.
 
+use crate::file_metadata::TextError;
 use crate::{export_directory, file_metadata};
 use std::collections::BTreeSet;
-use std::fs::{self, File};
-use std::io::Read;
+use std::fs;
 use std::path::{Path, PathBuf};
 
 const MAX_FILES: usize = 64;
@@ -46,7 +46,7 @@ impl TemplateSources {
                 .ok_or(TemplateReadError::Folder)?;
             let metadata =
                 fs::symlink_metadata(item.path()).map_err(|_| TemplateReadError::Folder)?;
-            if !regular_file(&metadata) {
+            if !file_metadata::regular_file(&metadata) {
                 return Err(TemplateReadError::Folder);
             }
             if known.ends_with(".ftl") {
@@ -68,34 +68,13 @@ impl TemplateSources {
         let area = self.areas.take(name).ok_or(TemplateReadError::Missing)?;
         let path = self.directory.join(area);
         let limit = max_bytes.min(self.remaining);
-        let metadata = fs::symlink_metadata(&path).map_err(|_| TemplateReadError::File)?;
-        if !regular_file(&metadata) {
-            return Err(TemplateReadError::File);
-        }
-        let length = metadata.len();
-        if length > limit {
-            return Err(TemplateReadError::Limit);
-        }
-        let mut source = String::new();
-        let file = File::open(path).map_err(|_| TemplateReadError::File)?;
-        let opened = file.metadata().map_err(|_| TemplateReadError::File)?;
-        if !regular_file(&opened) || opened.len() != length {
-            return Err(TemplateReadError::File);
-        }
-        let size = file
-            .take(length + 1)
-            .read_to_string(&mut source)
-            .map_err(|_| TemplateReadError::File)?;
-        if u64::try_from(size) != Ok(length) {
-            return Err(TemplateReadError::File);
-        }
-        self.remaining -= length;
+        let source = file_metadata::read_text(&path, limit).map_err(|error| match error {
+            TextError::File => TemplateReadError::File,
+            TextError::Limit => TemplateReadError::Limit,
+        })?;
+        self.remaining -= u64::try_from(source.len()).map_err(|_| TemplateReadError::Limit)?;
         Ok(source)
     }
-}
-
-fn regular_file(metadata: &fs::Metadata) -> bool {
-    metadata.is_file() && !file_metadata::linked(metadata)
 }
 
 /// A template read failed before message validation.

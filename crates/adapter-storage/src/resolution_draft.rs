@@ -117,14 +117,8 @@ impl SqliteReferenceCache {
         }
         .map_err(|_| SubmissionRepositoryError::Invalid)?;
         crate::queue::save_report(&transaction, &draft, 0)?;
-        let changed = transaction
-            .execute(
-                "INSERT INTO report_recents(report_id,changed_order)
-                 VALUES(?1,(SELECT COALESCE(MAX(changed_order),0)+1 FROM report_recents))",
-                [draft_id],
-            )
+        crate::reports::insert_recent(&transaction, draft_id)
             .map_err(|_| SubmissionRepositoryError::Unavailable)?;
-        crate::queue::require_one(changed)?;
         let action = match partial_rows {
             Some(rows) => SubmissionResolutionAction::SelectionDuplicated {
                 source_revision: expected_revision,

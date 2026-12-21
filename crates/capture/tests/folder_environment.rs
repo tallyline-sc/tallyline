@@ -11,7 +11,8 @@
 use tallyline_capture::api::LocalTimeZone;
 use tallyline_capture::api::model::{
     CaptureOrigin, CaptureTime, CaptureTimeSettings, EnvironmentChoice, EnvironmentSource,
-    FileArrival, FolderAssignment, FolderEvidence, ImportedCapture, LocalResolution, PendingReason,
+    FileArrival, FolderAssignment, FolderEvidence, FrozenAssignment, ImportedCapture,
+    LocalResolution, PendingReason,
 };
 use tallyline_game::api::GameVersionHistory;
 use tallyline_game::api::model::{
@@ -57,6 +58,46 @@ fn automatic(channel: GameEnvironment) -> FolderEvidence {
 
 fn eptu_on_live() -> EnvironmentMapping {
     EnvironmentMapping::default().with_environment(GameEnvironment::Eptu, UexEnvironment::Live)
+}
+
+#[test]
+fn r_cap_3_q_folder__stored_assignments_keep_the_original_mapping_and_require_real_conflicts() {
+    let history = patch_gap().expect("observations");
+    let imported =
+        ImportedCapture::from_folder(watched(), automatic(GameEnvironment::Eptu), &eptu_on_live());
+    let bound = FrozenAssignment::Bound {
+        channel: GameEnvironment::Eptu,
+        environment: UexEnvironment::Live,
+        source: EnvironmentSource::Path,
+    };
+    assert_eq!(imported.assignment(), bound);
+    let restored = ImportedCapture::reconstitute(imported.origin(), bound).expect("bound capture");
+    let FolderAssignment::Ready(ready) = restored.resolve(&history) else {
+        panic!("a stored binding needs no new choice");
+    };
+    assert_eq!(ready.origin(), watched());
+    assert_eq!(ready.channel(), GameEnvironment::Eptu);
+    assert_eq!(ready.environment(), UexEnvironment::Live);
+    assert_eq!(ready.source(), EnvironmentSource::Path);
+
+    let conflict = |observed| {
+        FrozenAssignment::Pending(PendingReason::Conflict {
+            folder: GameEnvironment::Ptu,
+            observed,
+        })
+    };
+    assert!(ImportedCapture::reconstitute(watched(), conflict(GameEnvironment::Ptu)).is_none());
+    let pending = with_observation(automatic(GameEnvironment::Ptu));
+    assert_eq!(pending.assignment(), conflict(GameEnvironment::Eptu));
+    let restored = ImportedCapture::reconstitute(pending.origin(), pending.assignment())
+        .expect("different channels can have different mappings");
+    let FolderAssignment::EnvironmentPending(choice) = restored.resolve(&history) else {
+        panic!("a stored conflict still needs a choice");
+    };
+    assert_eq!(
+        FrozenAssignment::Pending(choice.reason()),
+        pending.assignment()
+    );
 }
 
 #[test]
@@ -276,5 +317,30 @@ fn r_cap_3_q_folder__neither_assignment_route_confirms_an_imported_file_time() {
                 alternative: None,
             }
         );
+    }
+}
+
+#[test]
+fn preview_matches_the_import_decision_without_an_image() {
+    let path = automatic(GameEnvironment::Ptu);
+    let mapping = eptu_on_live();
+    for evidence in [
+        FolderEvidence::default(),
+        path,
+        FolderEvidence {
+            choice: EnvironmentChoice::Fixed(GameEnvironment::Eptu),
+            ..path
+        },
+        FolderEvidence {
+            choice: EnvironmentChoice::AskEveryImage,
+            ..path
+        },
+        FolderEvidence {
+            observed_at_capture: Some(GameEnvironment::Eptu),
+            ..path
+        },
+    ] {
+        let imported = ImportedCapture::from_folder(watched(), evidence, &mapping);
+        assert_eq!(evidence.preview(&mapping), imported.assignment());
     }
 }

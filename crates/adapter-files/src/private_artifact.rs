@@ -34,6 +34,13 @@ impl PrivateArtifactError {
 /// # Errors
 /// Returns closed destination, existing-file or I/O failures without logging content or paths.
 pub fn write_private_artifact(path: &Path, bytes: &[u8]) -> Result<(), PrivateArtifactError> {
+    let mut file = create(path)?;
+    file.write_all(bytes)
+        .and_then(|()| file.sync_all())
+        .map_err(|_| PrivateArtifactError::Write)
+}
+
+pub(crate) fn create(path: &Path) -> Result<std::fs::File, PrivateArtifactError> {
     if !path.is_absolute() {
         return Err(PrivateArtifactError::Destination);
     }
@@ -44,12 +51,9 @@ pub fn write_private_artifact(path: &Path, bytes: &[u8]) -> Result<(), PrivateAr
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    let mut file = options
+    options
         .open(path)
-        .map_err(PrivateArtifactError::from_creation)?;
-    file.write_all(bytes)
-        .and_then(|()| file.sync_all())
-        .map_err(|_| PrivateArtifactError::Write)
+        .map_err(PrivateArtifactError::from_creation)
 }
 
 impl std::fmt::Display for PrivateArtifactError {

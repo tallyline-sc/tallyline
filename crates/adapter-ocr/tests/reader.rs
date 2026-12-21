@@ -155,6 +155,60 @@ fn r_ocr_4__shop_port_reports_the_initialiser_refusal_without_publishing_a_side(
     });
 }
 
+#[test]
+fn r_ocr_5__probe_projects_the_first_emission_onto_the_same_rectified_price_line() {
+    use tallyline_adapter_ocr::api::model::{CtcDecoder, DetectionBox, SmallTextLine};
+
+    let mut image = vec![0xff20_2020; 160 * 32];
+    let mask = [
+        "##.............##",
+        "###...........###",
+        ".###############.",
+        "..#############..",
+        "..###.......###..",
+        ".###.........###.",
+        ".##...........##.",
+        "###...........###",
+        "###...........###",
+        "###...........###",
+        ".##...........##.",
+        ".###.........###.",
+        "..###.......###..",
+        "..#############..",
+        ".###############.",
+        "###...........###",
+        "##.............##",
+    ];
+    for (row, ink) in mask.iter().enumerate() {
+        for (x, byte) in ink.bytes().enumerate() {
+            if byte == b'#' {
+                image[(row + 6) * 160 + 6 + x] = 0xffdd_cc88;
+            }
+        }
+        image[(row + 6) * 160 + 32..(row + 6) * 160 + 40].fill(0xffdd_cc88);
+    }
+    let source = ImageRaster::new(160, 32, image).expect("native crop");
+    let decoder = CtcDecoder::new(vec!["8".to_owned(), "235/SCU".to_owned()]).expect("labels");
+    let mut frames = [[1., 0., 0.]; 40];
+    frames[3] = [0., 1., 0.];
+    frames[8] = [0., 0., 1.];
+    let line = SmallTextLine {
+        region: DetectionBox {
+            corners: [[0., 0.], [160., 0.], [160., 32.], [0., 32.]],
+            probability: 1.,
+        },
+        reading: decoder
+            .decode(frames.as_flattened(), [1, 40, 3])
+            .expect("CTC reading"),
+    };
+    let geometry = line
+        .price_geometry(&source)
+        .expect("valid region")
+        .expect("visible glyph");
+    assert_eq!(geometry.first_character, 16..22);
+    assert_eq!(geometry.currency, 6..23);
+}
+
 fn assert_initialiser_refusal(
     assets: &SmallOcrAssets,
     check: impl FnOnce(&mut SmallOcrReader<'_>),

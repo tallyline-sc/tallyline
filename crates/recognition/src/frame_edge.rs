@@ -166,19 +166,23 @@ impl Stroke {
     }
 }
 
-pub(crate) fn unique_edge(
-    first: u32,
-    strip: &[u8],
-    threshold: u8,
-    stroke_span: f64,
-) -> Option<Edge> {
+fn unique_edge(first: u32, strip: &[u8], threshold: u8, stroke_span: f64) -> Option<Edge> {
     let separation = threshold.div_ceil(2);
-    let mut candidates = (first..)
+    let candidates = (first..)
         .zip(strip.array_windows())
         .filter_map(|(x, &[a, b])| {
             let strength = a.abs_diff(b);
             (strength >= separation).then_some((x, b > a, strength))
         });
+    single_edge(candidates, threshold, stroke_span)
+}
+
+/// Fits one edge or one stroke while preserving the strongest individual gradient.
+pub(crate) fn single_edge(
+    mut candidates: impl Iterator<Item = (u32, bool, u8)>,
+    threshold: u8,
+    stroke_span: f64,
+) -> Option<Edge> {
     let (edge, rising, mut peak) = candidates.next()?;
     let mut end = edge;
     let mut reversed = false;

@@ -4,7 +4,7 @@
 //! Save-before-publish attachment decisions.
 
 use super::ReportingApplication;
-use crate::api::model::{Report, ReportId};
+use crate::api::model::{AttachmentBinding, AttachmentRegion, ImageHash, Report, ReportId};
 use crate::api::{AttachmentEdit, ReportRepository, RepositoryError};
 use tallyline_shared_kernel::api::Clock;
 
@@ -24,8 +24,34 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
         &mut self,
         id: ReportId,
         expected: u64,
-        binding: crate::api::model::AttachmentBinding,
-        digest: crate::api::model::ImageHash,
+        binding: AttachmentBinding,
+        digest: ImageHash,
+    ) -> Result<Report, RepositoryError> {
+        self.save_copy(id, expected, binding, None, digest)
+    }
+
+    /// Replaces a selected parent with its explicitly approved subregion in one save.
+    ///
+    /// # Errors
+    /// Refuses a stale parent, an invalid crop or an unsuccessful save.
+    pub fn confirm_attachment_crop(
+        &mut self,
+        id: ReportId,
+        expected: u64,
+        parent: AttachmentBinding,
+        local: AttachmentRegion,
+        digest: ImageHash,
+    ) -> Result<Report, RepositoryError> {
+        self.save_copy(id, expected, parent, Some(local), digest)
+    }
+
+    fn save_copy(
+        &mut self,
+        id: ReportId,
+        expected: u64,
+        parent: AttachmentBinding,
+        local: Option<AttachmentRegion>,
+        digest: ImageHash,
     ) -> Result<Report, RepositoryError> {
         let mut report = self
             .repository
@@ -34,6 +60,21 @@ impl<R: ReportRepository, C: Clock> ReportingApplication<R, C> {
         if report.version() != expected {
             return Err(RepositoryError::Conflict);
         }
+        let attachment = report
+            .attachment()
+            .filter(|value| value.binding() == parent)
+            .ok_or(RepositoryError::Invalid)?;
+        let binding = if let Some(local) = local {
+            let child = parent
+                .cropped(local)
+                .map_err(|_| RepositoryError::Invalid)?;
+            report
+                .edit_attachment(AttachmentEdit::Select(child, attachment.time()))
+                .map_err(|_| RepositoryError::Invalid)?;
+            child
+        } else {
+            parent
+        };
         report
             .edit_attachment(AttachmentEdit::ConfirmPreview(binding))
             .map_err(|_| RepositoryError::Invalid)?;

@@ -8,9 +8,10 @@ use std::path::Path;
 use serde_json::Value;
 use tallyline_recognition::api as recognition_api;
 use tallyline_recognition::api::model::{
-    CaptureLayout, CardBorder, CardGeometry, CardNumbers, DecimalPrices, FieldMatch,
-    GeometryProvenance, ListViewport, NumericBox, NumericProfile, NumericReading, PanelGeometry,
-    PanelLimits, PriceToken, QuantityBoundary, QuantityLayout, QuantityToken, SuppliedPanels,
+    CaptureLayout, CardBorder, CardGeometry, CardNumbers, DecimalPrices, FieldCandidate,
+    FieldMatch, GeometryProvenance, ListViewport, NumericBox, NumericProfile, NumericReading,
+    PanelGeometry, PanelLimits, PriceToken, QuantityBoundary, QuantityLayout, QuantityToken,
+    SuppliedPanels,
 };
 use tallyline_shared_kernel::api::model::{ImageRaster, PricePerScu, ScuQuantity};
 
@@ -131,17 +132,19 @@ fn check_pair(
         .map_err(|error| error.to_string())?;
     let expected = CardNumbers {
         card_index: 0,
-        price: FieldMatch::Single {
+        price: FieldMatch::Single(FieldCandidate {
             line: 0,
+            corners: lines[0].corners,
             reading: PriceToken::CurrencyGlyph(literal(price)),
-        },
-        quantity: FieldMatch::Single {
+        }),
+        quantity: FieldMatch::Single(FieldCandidate {
             line: 1,
+            corners: lines[1].corners,
             reading: QuantityToken {
                 reading: literal(quantity),
                 boundary: QuantityBoundary::Intact,
             },
-        },
+        }),
     };
     if actual != [expected] {
         return Err(format!(

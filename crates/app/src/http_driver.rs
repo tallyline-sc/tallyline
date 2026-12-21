@@ -11,8 +11,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
+use tallyline_reference_data::api::model::Endpoint;
 use tallyline_submission::api::model::TokenAdmission;
 use tokio::sync::mpsc;
+use tokio::sync::oneshot::Sender;
 use tokio::task::JoinSet;
 use tracing::instrument::WithSubscriber;
 
@@ -312,27 +314,22 @@ async fn route<B: HttpBackend + 'static>(
             }
         }
         Command::TestConnection(mut reply) => {
-            if reply.is_closed() {
-                return;
-            }
-            let mut request = std::pin::pin!(backend.test_connection());
-            let response = std::future::poll_fn(|context| {
-                if reply.poll_closed(context).is_ready() {
-                    return std::task::Poll::Ready(None);
-                }
-                request.as_mut().poll(context).map(Some)
-            })
-            .await;
-            if let Some(result) = response
+            if let Some(result) = while_requested(&mut reply, || backend.test_connection()).await
                 && reply.send(result).is_err()
             {
                 tracing::debug!("Connection test receiver closed");
             }
         }
-        Command::Fetch(endpoint, reply) => {
-            let result = backend.fetch(endpoint).await;
+        Command::Fetch(endpoint, mut reply) => {
+            let result = if endpoint == Endpoint::GameVersions {
+                while_requested(&mut reply, || backend.fetch(endpoint)).await
+            } else {
+                Some(backend.fetch(endpoint).await)
+            };
             record_quota(&*backend, &quota);
-            if reply.send(result).is_err() {
+            if let Some(result) = result
+                && reply.send(result).is_err()
+            {
                 tracing::debug!("Public HTTP reply receiver closed");
             }
         }
@@ -383,6 +380,23 @@ async fn route<B: HttpBackend + 'static>(
             }
         }
     }
+}
+
+async fn while_requested<T, F: Future<Output = T>>(
+    reply: &mut Sender<T>,
+    start: impl FnOnce() -> F,
+) -> Option<T> {
+    if reply.is_closed() {
+        return None;
+    }
+    let mut request = std::pin::pin!(start());
+    std::future::poll_fn(|context| {
+        if reply.poll_closed(context).is_ready() {
+            return std::task::Poll::Ready(None);
+        }
+        request.as_mut().poll(context).map(Some)
+    })
+    .await
 }
 
 fn record_quota(

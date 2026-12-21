@@ -19,6 +19,16 @@ pub(crate) fn summary(ui: &mut egui::Ui, state: &mut ShellState, catalogue: &Cat
             state.submission_jobs().len()
         )));
         queue_summary(ui, state, catalogue);
+        if state.panel_space.needs_attention()
+            && ui
+                .button(tallyline_egui::button_text(
+                    catalogue.label(Message::SettingsSpaceAction),
+                ))
+                .clicked()
+        {
+            state.show_submission_queue();
+            state.panel_space.reveal_retry();
+        }
         crate::reference_views::show_reference_summary(ui, state, catalogue);
         crate::reference_views::show_reference_age(ui, state, catalogue);
         if !state.ready() && state.notice().is_none() {

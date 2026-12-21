@@ -10,7 +10,20 @@ struct KeyboardTarget {
     id: egui::Id,
     pass: u64,
     offset: f32,
-    visible: bool,
+    height: f32,
+    viewport: f32,
+    track_reflow: bool,
+}
+
+pub(crate) fn reveal_detail(ui: &egui::Ui, field: &egui::Response, mut detail: egui::Rect) {
+    // At high zoom, reveal as much of the source as fits below the focused control.
+    let height = ui.clip_rect().height() - ui.spacing().item_spacing.y;
+    detail.max.y = detail.bottom().min(field.rect.top() + height);
+    if detail.is_positive() {
+        retain_with(ui, field, detail);
+    } else {
+        retain(ui, field);
+    }
 }
 
 pub(crate) fn retain(ui: &egui::Ui, response: &egui::Response) {
@@ -18,7 +31,11 @@ pub(crate) fn retain(ui: &egui::Ui, response: &egui::Response) {
 }
 
 pub(crate) fn retain_labelled(ui: &egui::Ui, response: &egui::Response, label: &egui::Response) {
-    let both = label.rect.union(response.rect);
+    retain_with(ui, response, label.rect);
+}
+
+pub(crate) fn retain_with(ui: &egui::Ui, response: &egui::Response, related: egui::Rect) {
+    let both = related.union(response.rect);
     let target = if both.height() <= ui.clip_rect().height() {
         both
     } else {
@@ -41,26 +58,39 @@ fn retain_rect(ui: &egui::Ui, response: &egui::Response, target: egui::Rect) {
     let key = area.scope_id.with("visible-keyboard-target");
     let offset = response.rect.top() - area.max_rect.top();
     let pass = ui.ctx().cumulative_pass_nr();
-    let visible = ui.clip_rect().contains_rect(response.rect);
+    let visible = ui.clip_rect().contains_rect(target);
+    // AccessKit can request focus again on a control that kept its ID through reflow.
+    let focus_requested = response.gained_focus()
+        || ui.input(|input| {
+            input.has_accesskit_action_request(response.id, egui::accesskit::Action::Focus)
+        });
     let displaced = ui.data_mut(|data| {
         let previous = data.get_temp::<KeyboardTarget>(key);
+        let height = response.rect.height();
+        let viewport = ui.clip_rect().height();
+        let shifted = previous.is_some_and(|target| {
+            target.track_reflow
+                && target.id == response.id
+                && target.pass.checked_add(1) == Some(pass)
+                && ((offset - target.offset).abs() >= MIN_LAYOUT_SHIFT
+                    || (height - target.height).abs() >= MIN_LAYOUT_SHIFT
+                    || (viewport - target.viewport).abs() >= MIN_LAYOUT_SHIFT)
+        });
         data.insert_temp(
             key,
             KeyboardTarget {
                 id: response.id,
                 pass,
                 offset,
-                visible,
+                height,
+                viewport,
+                // The previous field's detail can collapse one pass after focus moves.
+                track_reflow: visible || focus_requested || shifted,
             },
         );
-        previous.is_some_and(|target| {
-            target.visible
-                && target.id == response.id
-                && target.pass.checked_add(1) == Some(pass)
-                && (offset - target.offset).abs() >= MIN_LAYOUT_SHIFT
-        })
+        shifted
     });
-    if !visible && (displaced || response.gained_focus()) {
+    if !visible && (displaced || focus_requested) {
         self::scroll(ui, target);
     }
 }

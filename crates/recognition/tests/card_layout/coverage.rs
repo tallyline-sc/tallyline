@@ -8,6 +8,12 @@
     reason = "Requirement tags use a double underscore separator."
 )]
 
+#[path = "cargo.rs"]
+mod cargo;
+#[path = "cargo_boxes.rs"]
+mod cargo_boxes;
+#[path = "combined.rs"]
+mod combined;
 #[path = "rows.rs"]
 mod rows;
 #[path = "section_review.rs"]

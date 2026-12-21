@@ -3,7 +3,9 @@
 
 //! Model-specific CTC decoding.
 
+use crate::preprocessing::LineWidth;
 use std::ops::Range;
+use tallyline_shared_kernel::api::model::ImageRaster;
 
 /// A CTC decoder whose ordered alphabet excludes the blank class at index zero.
 #[derive(Clone, Debug)]
@@ -18,6 +20,38 @@ pub struct CtcReading {
     pub text: String,
     /// Emitted characters in frame order.
     pub characters: Vec<CtcCharacter>,
+    frame_count: usize,
+}
+
+impl CtcReading {
+    /// Projects the first emission after an optional ASCII space to whole Small crop columns.
+    /// Uses a uniform grid including blanks and rejects frames touching right padding.
+    #[must_use]
+    pub fn first_character_span(&self, crop: &ImageRaster) -> Option<Range<u32>> {
+        let (first, content) = match self.text.strip_prefix(' ') {
+            Some(content) if self.characters.first()?.symbol == " " => {
+                (self.characters.get(1)?, content)
+            }
+            Some(_) => return None,
+            None => (self.characters.first()?, self.text.as_str()),
+        };
+        if first.frames.is_empty()
+            || first.symbol.chars().count() != 1
+            || first.symbol == " "
+            || !content.starts_with(&first.symbol)
+        {
+            return None;
+        }
+        let width = LineWidth::for_crop(crop).ok()?;
+        let scale = width.padded as u128 * u128::from(crop.width());
+        let divisor = self.frame_count as u128 * width.resized as u128;
+        let start = first.frames.start as u128 * scale / divisor;
+        let end = (first.frames.end as u128 * scale).div_ceil(divisor);
+        if end > u128::from(crop.width()) {
+            return None;
+        }
+        Some(u32::try_from(start).ok()?..u32::try_from(end).ok()?)
+    }
 }
 
 /// One emitted label and its contiguous emitting frame span.
@@ -118,6 +152,10 @@ impl CtcDecoder {
             .iter()
             .map(|character| character.symbol.as_str())
             .collect();
-        Ok(CtcReading { text, characters })
+        Ok(CtcReading {
+            text,
+            characters,
+            frame_count: frames,
+        })
     }
 }

@@ -161,7 +161,7 @@ fn above(bottom: CardBorder, top: CardBorder) -> bool {
 pub struct CaptureLayout {
     cards: Vec<CardLayout>,
     complete: Vec<CompleteCard>,
-    pub(crate) partial: Vec<[CardBorder; 2]>,
+    pub(crate) partial: Vec<(usize, [CardBorder; 2])>,
     pub(crate) viewport: ListViewport,
     overlaps: bool,
     pub(crate) dimensions: [u32; 2],
@@ -235,7 +235,7 @@ pub fn assess_layout(
                 card.price_digits,
             )?;
         } else {
-            layout.partial.push([card.top, card.bottom]);
+            layout.partial.push((index, [card.top, card.bottom]));
         }
         layout.cards.push(decision);
     }
@@ -265,11 +265,21 @@ fn classify(viewport: ListViewport, card: &CardGeometry<'_>) -> Result<CardLayou
     {
         return Ok(CardLayout::Complete);
     }
-    let name_for_gap = card.name.as_ref().is_some_and(|name| {
+    let name_for_gap = card
+        .name
+        .as_ref()
+        .is_some_and(|name| viewport.clears_name([card.top, card.bottom], name.clone()));
+    Ok(CardLayout::PartialCard { name_for_gap })
+}
+
+impl ListViewport {
+    pub(crate) fn clears_name(self, [top, bottom]: [CardBorder; 2], name: Range<f64>) -> bool {
+        let [a, b] = top.ends();
+        let [c, d] = bottom.ends();
+        let margin = (c - a).max(d - b) * self.margin;
         name.start < name.end
             && name.start >= a.max(b)
             && name.end <= c.min(d)
-            && viewport.contains(name.start, name.end, margin)
-    });
-    Ok(CardLayout::PartialCard { name_for_gap })
+            && self.contains(name.start, name.end, margin)
+    }
 }

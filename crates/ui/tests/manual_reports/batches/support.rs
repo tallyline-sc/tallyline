@@ -14,7 +14,9 @@ use tallyline_reference_data::api::{ReferenceApplication, ReferenceDataCache};
 use tallyline_reporting::api::RepositoryError;
 use tallyline_reporting::api::model::{Report, ReportId, ReportKey};
 use tallyline_shared_kernel::api::Clock;
-use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp, TradeSide};
+use tallyline_shared_kernel::api::model::{
+    CommodityId, ContainerSize, TerminalId, Timestamp, TradeSide,
+};
 use tallyline_ui::api::model::{BackgroundEvent, ManualCommand};
 use tallyline_ui::api::{Catalogue, ShellState, show_manual_editor};
 
@@ -48,7 +50,15 @@ impl ReferenceDataCache for Cache {
                     price: self.0.parse()?,
                     stock: "0".parse()?,
                     status: std::num::NonZeroU8::new(3),
-                    container_sizes: vec![],
+                    container_sizes: if commodity == 42 {
+                        vec![
+                            ContainerSize::Scu24,
+                            ContainerSize::Scu8,
+                            ContainerSize::Scu16,
+                        ]
+                    } else {
+                        Vec::new()
+                    },
                 },
                 PriorProvenance {
                     game_version: "4.10.2".to_owned(),

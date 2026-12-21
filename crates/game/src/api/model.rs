@@ -7,6 +7,7 @@ pub use crate::environment_mapping::{EnvironmentMapping, GameEnvironment};
 pub use crate::game_version_history::{
     CaptureInstant, GameVersion, ObservationError, UnpublishedVersion, VersionAtCapture,
 };
+pub use crate::localisation::{GameCommodityNames, LocalisationError, LocalisedCommodity};
 
 use std::collections::BTreeSet;
 use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp};

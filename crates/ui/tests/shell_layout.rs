@@ -7,6 +7,8 @@ mod control_paint;
 mod input_frame_paint;
 mod resources;
 mod symbol_paint;
+#[path = "resources/texture_support.rs"]
+mod texture_support;
 #[path = "resources/translation.rs"]
 mod translation;
 
@@ -31,13 +33,23 @@ fn configured_shell(
     zoom: f32,
 ) -> Result<Harness<'static, Fixture>, String> {
     let catalogue = Catalogue::english().map_err(|error| error.to_string())?;
-    let mut fonts = Some(resources::font_files()?);
-    let mut unit = None;
     let mut state = ShellState::default();
     state.receive(BackgroundEvent::SettingsLoaded(
         AppSettings::from_persisted(theme, false),
     ));
     state.show_reference();
+    shell_with_state(size, theme, zoom, state, catalogue)
+}
+
+fn shell_with_state(
+    size: egui::Vec2,
+    theme: tallyline_workflows::api::model::Theme,
+    zoom: f32,
+    state: ShellState,
+    catalogue: Catalogue,
+) -> Result<Harness<'static, Fixture>, String> {
+    let mut fonts = Some(resources::font_files()?);
+    let mut unit = None;
     let ui_theme = match theme {
         tallyline_workflows::api::model::Theme::Light => tallyline_egui::Theme::Light,
         tallyline_workflows::api::model::Theme::HighContrast => tallyline_egui::Theme::HighContrast,
@@ -125,21 +137,36 @@ fn narrow_shell_retains_a_content_pane_and_every_navigation_action() {
 
 #[path = "shell_layout/age.rs"]
 mod age;
+#[path = "shell_layout/cargo.rs"]
+mod cargo;
 
 #[path = "shell_layout/home.rs"]
 mod home;
+#[path = "shell_layout/screenshot_drafts.rs"]
+mod screenshot_drafts;
 
+#[path = "shell_layout/captures.rs"]
+mod captures;
 #[path = "shell_layout/diagnostics.rs"]
 mod diagnostics;
+#[path = "shell_layout/folder_preview.rs"]
+mod folder_preview;
+
+#[path = "shell_layout/tone.rs"]
+mod tone;
 
 #[path = "shell_layout/keyboard.rs"]
 mod keyboard;
 
 #[path = "shell_layout/scale.rs"]
 mod scale;
+#[path = "shell_layout/terminal_panels.rs"]
+mod terminal_panels;
 
 #[path = "shell_layout/notices.rs"]
 mod notices;
+#[path = "shell_layout/storage_startup.rs"]
+mod storage_startup;
 
 #[path = "shell_layout/paint.rs"]
 mod paint;

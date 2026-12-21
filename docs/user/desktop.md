@@ -1,10 +1,104 @@
 # Desktop shell
 
-> **Doc type:** Living reference — M1 foundation. Last reviewed: 2026-12-13.
+> **Doc type:** Living reference — M1 foundation. Last reviewed: 2026-12-21.
 
 Choose **Continue** on the welcome screen to open the workspace. You can browse and prepare drafts locally. Expand **Set up a UEX account** to enter credentials or **Try a test submission** to prepare a test report. Opening either section sends nothing. Closing the account form masks both fields. The legal notices and logo stay together on the welcome screen.
 
-**Home** suggests **Check reference data** if the selected environment has no data. Choose a channel and refresh. Once data or saved drafts are available, **Open manual entry** leads to the editor. Neither shortcut sends a report. **Done** returns from Settings to Home or to unfinished setup. Tallyline remembers the acknowledgement and theme. Screenshot recognition remains in development.
+**Home** suggests **Check reference data** if the selected environment has no data. Choose a channel and refresh. Once data or saved manual drafts are available, **Open manual entry** leads to the editor. Neither shortcut sends a report. **Done** returns from Settings to Home or to unfinished setup. Tallyline remembers the acknowledgement and theme. Screenshot recognition remains in development.
+
+If a local OCR draft exists, **Saved OCR drafts** appears above manual entry. Choose **Inspect OCR draft** with its number to view the terminal, side, game channel and saved values. **Next commodity** and **Previous commodity** move between rows. Check the source below each value. It gives the page and card, or says **Entered manually**. **No value selected** means the field is unresolved. A stock of **0 SCU** is a value.
+
+**Oldest capture** gives the initial observation time for the whole draft. **Saved on** tells you when you created it. Check the capture time for each image before opening a preview in the queue. Each source page shows its own time and how Tallyline determined it, the game channel and UEX environment, and the game version evidence available when you saved the draft. Refreshing reference data leaves these details intact.
+
+Check the report version above the working values. Two images can have individually confirmed versions and still span a patch. An earlier time you entered also counts. If the versions disagree or a version is uncertain, check the per-page details. A separate notice shows when the latest successful UEX observation differs from the saved version. A missing published version blocks release. If **Use game version** appears, compare the named version with the capture times before choosing it. The choice applies to the whole draft. Tallyline saves it locally and keeps each original reading. A patch change, a revised time or a different set of images can require another check. Selecting a version sends nothing. If Tallyline rejects a refresh because the clock moved backwards, the previous version warning remains visible alongside the clock warning.
+
+Choose **Enter an earlier time** to correct the observation in UTC. Check the date carefully before you choose **Save earlier time**. You can only move the time earlier. The draft keeps the original evidence for each page, shows the version evidence for the earlier time and clears any previous age confirmation.
+
+When the observation exceeds your age limit, choose **Confirm observation age** only if the observation is still useful. The draft shows when the confirmation expires. A shorter limit also shortens its validity.
+
+If a correction makes the observation more than 24 hours old, review the warning before saving that time. Pressing Enter in the time field moves focus to **Save earlier time**. Activate the button separately to save the expired time. After you save it, that draft stays read-only even if the system clock moves backwards or you restart the app. You can still inspect its original readings. Older drafts without a recorded decision use the normal age check.
+
+The summary counts goods listed on this side that the screenshots did not show and goods seen outside that list. An unavailable comparison has its own message. A warning beside a commodity explains whether UEX had no listing at this terminal, listed the other side or could not verify the side. The numbers are UEX IDs. Tallyline adds current names from the local catalogue only when the environment matches the saved one.
+
+Choose **Show findings at save time** to check page gaps, uncertain names and the original catalogue comparison. **Not observed** leaves the commodity’s availability undecided. **More findings** and **Previous findings** move through longer lists.
+
+Tallyline checks selected prices, quantities and container sizes against the local references for the saved environment. A fresh reference set or a change to the comparison settings starts a new check. If the channel now points to a different UEX environment, the saved values remain visible without a comparison. The time shown is the time of the check. Press **F8** to move to the next deviation or **Shift+F8** to move back. These shortcuts leave the values unchanged and do not open an image. If the worker was unavailable, choose **Review latest saved values** to retry.
+
+Open **Choose status for commodity** to see the local UEX codes for the saved trading side. The list starts with **No value selected** until you choose a code. After a successful save, focus returns to the same commodity’s status button. A card can show **Out of stock** alongside **54 SCU**. Keep both readings. **Clear status for commodity** removes only the code. If a saved code disappears from the catalogue, refresh the reference data or choose another code after checking the card.
+
+**F8** visits status differences after stock and before container sizes. A difference of two or more levels needs its own **Confirm status for commodity** action. Check the code in the dialog before approving it. Changing or clearing the code removes that approval. Changing the quantity preserves it.
+
+Choose **Show original cards** and open the masked page. Choose **Use these container sizes** on a card with a complete size reading. The draft shows the sizes, page and card number for that commodity. Choose another card to replace the whole set or **Omit container sizes** on the selected card to remove it. Your price and stock decisions stay unchanged.
+
+A different set counts as a minor deviation when the reference is current. The terminal limit warning is separate. When the draft says **Not sent – no sizes adopted**, the sizes below are for reference only. Check their source and age before comparing them with the original card. Omitted sizes do not count as differences or add a stop to F8 navigation.
+
+The summary counts price and stock fields separately for every commodity row. **Compared** includes matches. **No comparable reference** means the available data cannot establish a deviation. **Inconclusive** means the calculation could not give an exact result. **Unset** means you have not chosen a value. A stock of 0 SCU is a value. Only compared fields contribute to the deviation counts.
+
+For a major difference, choose **Confirm price for commodity** or **Confirm stock for commodity**. Check the commodity number, exact value and comparison. When the value comes from a card, check its masked detail in the dialog. While it loads, press Escape or move focus away to cancel the request. A typed value has no linked detail.
+
+**Cancel** or **Escape** leaves the decision open. **Approve this exact value** saves a local confirmation for that field alone. If both price and stock differ greatly, review each separately. You can confirm a stock of 0 SCU. Changing or clearing an amount removes its confirmation. If the comparison changes before saving, check the latest figures. This does not release the report or send data to UEX.
+
+Choose a linked price, stock quantity or set of container sizes to open its masked page. With the keyboard, press Enter or Space. To browse pages independently, use **Previous source page** or **Next source page**, then **Show masked page**. Use the zoom and direction buttons under each panel to inspect the location and the shop separately. Changing the page or commodity hides the images.
+
+If you have more than one saved OCR draft, open **Compare saved drafts**. Use **Next draft to compare** to find another draft, then choose **Compare with OCR draft** with its number. Choose drafts with the same terminal, trading side, game channel and UEX target. The comparison shows the total number of pages, the earlier observation and any warning about game versions.
+
+Use **Next difference** and **Previous difference** to check each commodity’s price, stock, status and container sizes. Each value carries its draft number. Matching values can have different sources. The comparison leaves both drafts unchanged.
+
+Choose **Check combined page order** to check for gaps using the saved masked images. Use **Next combined page** and **Previous combined page** to see each page’s original draft and page number. Gap notices use the combined numbers. Pages without a measurable scrollbar appear last. In that case the overall coverage is unknown. Even when the scroll track has no gaps, check the section headings and the goods at the page edges separately. Choose **Hide draft comparison** to close it.
+
+## Add queued images to a saved OCR draft
+
+Choose **Save local draft** after checking one image or a pair. Tallyline lists open drafts for the same terminal, market side, game channel and UEX environment within the grouping window. Choose **Compare with draft** beside the number you want to keep. This leaves every image in the queue.
+
+For each difference, choose **Use value from draft** or **Use queue value**. A missing selection clears that field. Zero stock is an explicit value. If only one source lists a commodity, Tallyline keeps that row automatically. Check the total page count in the comparison. Choose **Review merge** to check the destination and the earlier observation time. Use **Back to differences** to revise your choices.
+
+Choose **Add images to draft** to confirm. Only the reviewed images leave the queue. Open the updated draft on **Home** to check age, versions, sections and the catalogue. Tallyline sends nothing to UEX. **Cancel** returns to the worksheet. To keep all drafts separate, choose **Create a separate draft** in the list of matches.
+
+If the worksheet or a matching draft changes, compare again. Tallyline checks all masked images and the 24-hour age limit before saving. A failed transfer leaves the draft and the queue intact.
+
+## Merge two saved OCR drafts
+
+Open the draft whose number you want to keep. Choose **Compare saved drafts** and select the other draft. For each difference, choose **Use value from draft** with the number you want. Choose the price, stock, status and container sizes independently. Selecting **No value selected** clears that field. Zero stock is a value. If only one draft lists a commodity, it keeps its values automatically.
+
+Choose **Review merge** once you have resolved every difference. Check which draft will close and the earlier observation time. **Back to differences** lets you change your choices. **Hide draft comparison** leaves both drafts unchanged and clears those choices.
+
+**Merge into draft** moves all pages into the open draft and removes the second entry. Only the chosen working values remain. You can still inspect the original cards. Tallyline checks both drafts and all masked images before saving. A failed check leaves both drafts in place. Reopen changed drafts before trying again. Neither observation can be over 24 hours old.
+
+The merged draft keeps the earliest observation, even across a gap in capture time. Check the game versions, age, sections and catalogue again. This action sends nothing to UEX.
+
+## Split a saved OCR draft
+
+Open a saved draft with at least two captures and choose **Split OCR draft**. Tallyline sorts captures by time. **Keep one more capture** and **Keep one fewer capture** move the split point. With two captures there is only one possible split. Check the original page numbers beside **Last page kept** and **First page moved**. They can differ from the order on the shop screen.
+
+Choose **Cancel split** to leave the draft unchanged. **Save as two drafts** keeps the earliest captures under the original number and assigns the later ones to a new local draft. Both changes are saved together. Nothing is sent. If the draft changed, reopen it to see the latest values. A draft past the 24-hour limit cannot be split.
+
+Open each draft to check its values. Selections from an image follow that image. If a commodity appears in both drafts, typed prices, typed stock and the chosen status stay in the original. Otherwise these entries follow the commodity. Both drafts keep any earlier observation time you entered. Check age, section headings, clipped goods and the catalogue again. Group hints about clipped goods have no page number and are cleared on splitting.
+
+## Inspect and edit a saved OCR draft
+
+Choose **Show original cards** on a source page to check the readings behind the draft, including excluded cards and values you did not select. The counter skips clipped cards. The page and card label keeps the original screen position. **Previous original card** and **Next original card** change the reading without opening any files. With the masked page open, focus the commodity, price, quantity or cargo sizes to see its source region. **Back to field** returns to the reading. Navigation leaves your choices unchanged.
+
+If the local terminal data specifies a maximum container size, a warning on the original card identifies readings above that limit. Check those sizes against the masked image. The warning can change after a reference update. It leaves the original reading and the price and stock totals unchanged.
+
+To change a working value, expand **Show original cards** and open the masked page. Once both areas are visible, choose **Use this price** or **Use this stock** for the listed commodity. Each choice saves just that field locally. You can take the price from one page and stock from another. The selected card identifies itself as the current source. Excluded cards and uncertain amounts have no selection button. A price must be positive. Stock can be zero.
+
+To type a correction, choose **Edit price** or **Edit stock** for the commodity. The field starts with your saved value. Use the decimal separator for the language in which you start typing. Leave out thousands separators. Choose **Save working value** to keep the change or press Escape to discard it. Tab moves focus without saving. Enter on a valid change moves focus to the save or clear button. Press it again to apply the change. Undo stays within the current edit. If saving fails, the input stays available for inspection.
+
+To remove a value, empty the field and choose **Clear working value**. For a known empty shelf, enter **0** as stock. An empty field leaves stock unknown. A correction never overwrites the original cards.
+
+Changing or removing a price clears its deviation confirmation. A change of stock or switching between two sources with the same price preserves that confirmation. Selecting a source does not confirm recognition quality, release a report or contact UEX. If Tallyline cannot verify the save, reopen the draft to check which value was saved.
+
+A pencil marks a value you entered. An eye with a question mark means the recognition confidence has not been assessed. Check the original even when the amount matches the reference. The edit symbol marks a field that needs a correction. A zero price needs checking, while zero stock is valid.
+
+A fork marks distinct possible readings. For example, a leading character that resembles a currency symbol can produce two different prices. Compare both amounts with the masked detail. When several areas contribute, compare the numbered areas in reading order. Two areas can show the same amount. None is automatically selected. The separate Δ badge describes the difference from a reference.
+
+The list follows the first appearance of each commodity across the source pages. With the matching page open, focus the price, stock or selected sizes to see the outline and enlarged detail. Activating a linked value moves focus to **Back to field** once the page loads, provided focus is still on the value. Press Tab to reach **Enlarge detail** or activate **Back to field** to return to the value. Use **Enlarge detail** and **Reduce detail** to change the magnification. When the digit height is unclear, check the size yourself. A typed value or a manually chosen status has no linked detail. Focusing it hides the previous field’s crop. Moving focus never opens another file.
+
+If the masked file is unavailable, you can still read the saved values. Choose **Retry masked page** to check the file again. Tallyline never opens the original screenshot as a substitute.
+
+**Close OCR draft** closes the view and keeps the saved data. Opening a draft sends nothing. If opening fails, close the entry and try again. A list error leaves the manual controls available. Choose **Save local draft** in the preview for [one image](#review-one-shop-image) or [two compatible images](#compare-two-shop-images). If a save changes the order of the list, the page follows the draft you have open.
+
+## Workspace settings
 
 Open **Settings → Language** to choose **Follow system** (default), **English (UK)** or **Deutsch**. The language changes after saving. Your game language stays the same. See [Languages and accessibility](languages-and-accessibility.md) for number entry and date formats.
 
@@ -78,6 +172,17 @@ The plain ZIP contains the application files. Extract it and run `tallyline.exe`
 The shell persists application preferences and the local game-channel selection and witness opt-in. Witness facts remain in memory; no raw game log or witness snapshot is written into application storage. The durable-data, log and cache directories are created and tested for the later workflows; no database is placed in the cache.
 
 For portable mode, place `portable.marker` next to the executable. All state then lives below that executable's `data/{config,data,logs,cache}` directory. Installed builds write no state into their installation directory. A failed read/write directory self-test stays visible, stops storage bootstrap and never falls back to the installation directory. Corrected 2026-11-02: successful read/write probes on group/world-accessible Linux directories produce a persistent warning and permit ordinary settings/data startup, as required by R-NF-5; existing permissions are never repaired silently. New Linux state directories still request mode 0700. Credential fallback permissions remain a separate strict refusal gate.
+
+## When the database cannot open
+
+Close Tallyline before changing any files. Keep the original database, settings and completed backup sets together.
+
+- **Newer database.** Use the Tallyline version that wrote the database or a later compatible version. When a matching backup passes the local checks, the screen shows its time in UTC. Restoring it could lose later history, withdrawal IDs, waiting periods, queue entries and processed-file records. The preview leaves the newer database in place.
+- **Copied backup.** Tallyline shows the original backup time and stops before importing files or sending reports. Keep the copy separate from your last working data. Use the original working data if available. Removing the backup marker could cause duplicate submissions.
+- **Unverified backup.** Keep the files and check the original backup set. An empty, inconsistent or damaged marker prevents startup.
+- **Interrupted database write.** Tallyline first tries to recover a private copy on the same drive. It needs room for twice the database size plus its journal. Each file must have exactly one name. If the check succeeds, Tallyline removes the copy and lets SQLite recover the original. If the recovery notice remains, keep the database and journal together, close any other database tools and contact support. Do not remove the journal or replace either file. If a second interruption left a `rollback-check` folder, keep it private. With Tallyline closed, move the entire folder to a separate private location on the same drive before retrying. Never use a probe file as the working database. After confirming the recovered data, remove the saved check folder.
+
+The current build cannot apply a backup or reconcile outstanding reports from it. The startup notice contains no local path or account details.
 
 ## Settings errors
 
@@ -153,6 +258,154 @@ A successful reference update clears a resolved reference-refresh delivery notic
 
 A non-JSON reference response adds a **Last non-JSON reference response** line with its HTTP status, validated `cf-ray` if available, and observation time as UTC Unix milliseconds. This is the last incident, so it remains visible after a successful refresh; the separate cache status and endpoint ages describe the current reference data. It contains no HTML response, other response headers or credentials, and it does not change the selected page or browsing choices.
 
+## Preview a screenshot folder
+
+On the welcome screen or in **Settings**, find **Screenshot folder preview**. Enter the full path of a folder you want to inspect. Choose **Include subfolders** if needed. Leave **File extensions** blank for PNG, JPG, JPEG and BMP, or enter a list such as `png, jpg`. The preview also counts known HDR containers.
+
+Leave **Only files newer than (UTC)** blank to count files modified in the last 24 hours. To set a cutoff, enter a UTC date and time such as `2026-01-31 14:30:00` or `31.01.2026 14:30:00`. A file modified at exactly that second is skipped.
+
+Choose **Preview files**. Tallyline shows the estimated counts and the oldest skipped time in UTC. The modification time of a copy can differ from its capture time. Check any unreadable entries separately. The counts come before image validation and duplicate checks.
+
+Under **Game channel for this preview**, keep **From path**, try a fixed channel or select **Ask for each image**. The path result stays visible. For example, HOTFIX normally maps to UEX LIVE. Your UEX mapping determines the preview when available. An unknown path with automatic selection would require a choice for each image. Changing the channel reuses the scan. Editing the folder path resets the choice to **From path**.
+
+**Include older files in the estimate** updates the counts without a new scan. Observations over 24 hours old cannot be sent. Starting a new preview resets this choice. **Cancel preview** or change an input to discard the current scan. This preview reads metadata only. It does not import images, start a watcher or save the folder.
+
+Choose **Add folder for this session** to keep those choices until Tallyline closes. Tallyline checks that the folder is still readable and points to the same location. A duplicate leaves the existing entry unchanged. If a folder moved or access changed, check the path and preview it again.
+
+Under **Folders for this session**, use **Show path** to identify an entry. **Hide path** or leave the page to conceal it again. Disabling an entry keeps its position and choices. Removing it leaves your files untouched.
+
+Choose **Edit filters for folder 1** or the corresponding button for another entry. Choose file extensions and whether to include subfolders. The same extension rules apply as in the preview. The list can contain up to 256 characters, including commas and spaces. To move the cutoff earlier or later, enter a UTC date and time in **New cutoff (UTC)**. Only files strictly newer than that time qualify. The current cutoff shows milliseconds when it falls between whole seconds. A blank field preserves an existing cutoff, including fractions of a second.
+
+Select **Include files of any age** to remove the cutoff. Clear it and enter a time to set a new one. The 24-hour submission limit still applies. **Apply filters** changes all three options together for this session. **Cancel filter changes** or Escape in that editor discards the draft. Neither action scans the folder or changes the queue.
+
+Expand **Game channel for folder 1** or the corresponding control for another folder. Select **From path**, a fixed channel or **Ask for each image**. The arrow keys move between options and select one. The folder shows the proposed UEX destination using your last confirmed mapping. You can change this choice even for a disabled folder. It lasts until you close Tallyline. Changing it leaves images already in the queue untouched.
+
+Choose **Check folder** to check whether Tallyline can still open the same folder. This also works for disabled entries. If access fails, check the path and permissions, then try again. A missing folder stays in the list. Cancelling a check keeps the last result visible.
+
+## Import screenshots on Windows
+
+Under **Folders for this session**, choose **Import from folder 1** for a single enabled folder or **Import from all active folders** to scan the whole list. The scan uses the applied filters, cutoff and game channel for each folder. Check the displayed UEX destination before starting. The preview alone never starts an import.
+
+Tallyline checks each file after it stops changing. It uses the file modification time for the cutoff. Check this time in the queue, especially for copied screenshots. If the time is wrong, correct it before review. Lowering the cutoff lets a later scan pick up older files. The same image under another name still counts as a duplicate.
+
+You can cancel the import with the same button. Wait for the final counts before starting another scan. Already saved images stay in the queue. The list and queue show the actual numbers imported, skipped and outside the filter, with separate reasons for problems. If the scan could not start, check your saved channel mapping and local storage before trying again.
+
+Before displaying the first new capture, Tallyline can check game versions with UEX. The request contains no image or file path. Import does not submit a report. Folder choices last only for this session. Imported records persist. Linux supports folder preview only.
+
+When you reopen Tallyline offline, the queue restores the saved capture time, the channel decision and the LIVE and PTU versions observed during successful UEX checks. If a patch falls between two checks, review the version shown for that image. Opening the app offline leaves the last successful check time unchanged.
+
+The queue shows how many files were already set aside at startup, grouped by reason. This includes interrupted image reads. Tallyline skips those files on automatic retries. The startup counts stay separate from the most recent scan and contain no file names.
+
+The local register keeps the original absolute path for each file’s SHA-256 hash. Copies with the same content add no other paths. For each imported hash, the local queue records when the screenshot was taken, where that time came from and whether it is uncertain. It also records the game channel and its UEX environment. If the channel still needs to be selected, the queue keeps the reason. When the channel from the folder disagrees with the observed game channel, it keeps both.
+
+Local database backups include these details. Keep the database and backups private because a path can include your username. The register and queue store no image data. An import notification identifies the screenshot only by its hash.
+
+### Retry a file set aside on Windows
+
+In **Queue and history**, choose **Review files set aside**. This reads the local register without opening screenshots. Check the reason and registration time. **Show original path** reveals the private path until you hide it, change files or leave the page. Use **Next file set aside** to move on. **Review files set aside** starts again with the first entry.
+
+If needed, add the original folder again in Settings and check its file types, subfolders and time filter. Restore the original contents at the recorded path. Check the proposed UEX destination, then choose **Re-import file from folder 1** or the corresponding button for another matching folder. This tries just that file. You can cancel with the same button. The scan counts show the result. The figures under **At last startup** stay unchanged.
+
+This action is for files that failed before an image entered the queue. An existing image or a file used by an active report cannot be imported again this way.
+
+## Check pending game channels
+
+The workspace shows how many imported images are still in the queue, including those restored after a restart. Choose the review button with the image count or open **Queue and history**. If saving removes the button you were using, keyboard focus moves to another image navigation button or the current page in the main menu. Once Tallyline has observed game versions, the count above the current image shows how many images still need a confirmed channel. Use **Next image awaiting a channel** to skip images with a confirmed channel. The search continues from the start after the last image. If the current image is the only one waiting, the button disappears.
+
+Check the image number, capture time and UEX destination before choosing a game channel. If the folder and the running game disagree, both channels appear. Each choice applies to one image. Moving to another image leaves the choice unchanged. A confirmed image shows whether Tallyline used the folder path, a fixed folder setting or your choice for that image.
+
+An image stays in the count while Tallyline saves your choice. If Tallyline cannot confirm the write, restart it to check the saved decision before trying again.
+
+### Check an uncertain file time
+
+Once the image is **Ready for recognition**, compare the suggested time with the original screenshot. Choose **Confirm the suggested capture time** to keep the exact time, including milliseconds. To correct it, choose **Enter an earlier time**, enter the earlier UTC date and time shown by your records and choose **Save earlier time**. Press Escape to cancel. Switching images clears an unsaved entry.
+
+If the selected time is more than 24 hours old, Tallyline pauses before saving. Choose **Review the capture time** to check it again. Choose **Keep this time for local review only** if the time is correct. A draft containing that image cannot be released.
+
+The queue replaces the uncertain suggestion with your decision. It keeps the channel and UEX environment and checks the game version at the confirmed instant. The image can then join a matching group. If the time is in the future, check your clock and try again. Confirming a capture time does not approve the age of a report.
+
+If the queue changed before the write, Tallyline rejects the choice. Restart to reload the image. If Tallyline could not confirm a write, check the saved time after restarting before making another choice.
+
+## Check a queued image
+
+Open **Queue and history** and choose an image marked **Ready for recognition**. Confirm its time, game channel and UEX destination. Choose **Find terminal panels locally** to search the registered original for the shop and location field. The search runs only on request.
+
+After a search, choose **Re-import image** to run the local panel search again. If the corner editor is open, close it first. This clears a comparison pinned to that image. The original time and destination stay with the same queue entry. The search does not create another image or save a report.
+
+When a saved OCR draft uses the image, its source page shows **Re-import image** as unavailable and explains why. Review the saved fields and masked panels there.
+
+- Choose **Review corners** to check suggested coordinates. The experimental layout can estimate one or both outlines. Check every corner against the original.
+- Choose **Crop manually** if the image shows another screen, the terminal is too small, the headings do not identify both panels, or recognition is unavailable. You can also use this action when the layout is ambiguous.
+- If the original is missing or has changed, restore the original contents at the first registered path and retry. A copy elsewhere cannot replace it. A linked parent folder can also prevent opening the original.
+
+Start at [step 2 of the corner inspector](#inspect-terminal-corners). The queue supplies the image and its original UEX destination. You must still enter the private header boundary. **Check location locally** reads the corrected field on request.
+
+On Windows AMD64, choose **Read shop locally** to check the corrected shop against the commodity list for the saved UEX destination. If that list is missing, refresh **Reference data** first. You can check the shop and location independently. While Tallyline reads either area, it keeps the preview on screen. Both reading buttons and **Preview both areas** become available again when the reading finishes.
+
+Compare each suggestion with the screenshot. The preview shows the commodity, price in aUEC per SCU, quantity and available cargo sizes in SCU. Zero is a value. An uncertain field has no suggested value.
+
+Select **Cargo sizes (SCU)** to inspect the strip of boxes on that card. Check the first and last numbers and every box between them. The preview suggests a sequence only if the numbers and box outlines agree. **Uncertain** means the sizes are still unknown. It never means the terminal offers no sizes.
+
+Use **Tab** to move through a card’s commodity, price, quantity and cargo sizes. The outline shows the selected field in the masked shop. The detail view shows that part of the image. Press **Enter** or **Space** to move into the detail controls. Choose **Back to field** to return to the same value. When several readings compete, choose **View area** for the one you want to check. This only changes the view. The full shop image below always belongs to the current queue item.
+
+Use **Enlarge detail** and **Reduce detail** to change the zoom. Move through a large detail with the direction buttons. If Tallyline cannot measure the digit height, adjust the zoom until you can read the field.
+
+The preview may show cards with only uncertain readings. The experimental layout can miss cards, especially near the ends of the list. It needs a visible English section heading and two clear borders around each card. If the list is empty, check that the outline includes the tabs and the bottom of the shop.
+
+### Check an uncertain commodity
+
+Focus **Commodity · Uncertain commodity**. If the catalogue has possible matches, check the spelling and both lines of a wrapped name against the image. Use **Next commodity choices** and **Previous commodity choices** for more than eight matches. A single suggestion can still be uncertain.
+
+Choose the UEX ID only if you can distinguish it. Otherwise leave the field undecided or choose **Exclude from comparison**. **Clear choice** restores the undecided field. Switching languages keeps your selection. Rechecking the image or successfully refreshing reference data discards the choice. If a refresh fails and the cached data stays the same, you keep your selection. No selection confirms a reading or changes a Draft.
+
+Make choices on the current image before keeping it. While viewing the kept image’s detail, switch back to the current source to edit its choice. If another undecided row could represent the same UEX ID, Tallyline waits for you to resolve or exclude it before comparing that commodity.
+
+Closing the form returns focus to the action that opened it. Changing images normally clears the preview. Neither viewing nor comparing suggestions changes a report or approves an attachment.
+
+### Review one shop image
+
+1. On the corrected image, choose **Check location locally** and **Read shop locally**. Select the terminal shown in the screenshot, even if there is only one suggestion. Check its UEX ID, the trade side and the capture time.
+2. Choose **Preview this image’s readings**. If you have a shop pinned, choose **Clear comparison** first. Changing the comparison discards unsaved edits. If a name is uncertain, check the original and choose its UEX ID or **Exclude from comparison**. Request the preview again.
+3. Check the image number and any gaps. Focus **Choose** to see a magnified detail. Use **Enter** or **Space** to select a price or stock quantity. Zero stock is a value. You can also enter a correction. **Hide this image’s readings** keeps your work for the same selection.
+4. Choose **Save local draft** to keep the readings, your corrections and both masked areas on this device. If a nearby draft appears, [compare it with the image](#add-queued-images-to-a-saved-ocr-draft) or create a separate draft. Only the saved image leaves the queue. Open the draft on **Home** to review it. Nothing is sent to UEX.
+
+### Compare two shop images
+
+1. On a corrected image, use **Check location locally** and **Read shop locally**. Check the suggested names against the image. Use the UEX ID to distinguish terminals with the same name. Choose a terminal even if only one appears. With a clear trade side and a reliable capture time, choose **Keep shop for comparison**. Check the image number, time, terminal, side and destination shown with it.
+2. Select another image and repeat both checks. Choose the same terminal ID. Use two different images from the same terminal, trade side, game channel and UEX destination, taken at most ten minutes apart. Both need reliable capture times.
+3. Focus a field for a commodity that appears exactly once in each preview. Use **Enter** or **Space**, then **Tab** to reach the numbered source buttons. Choose one to see its reading and image detail. A difference leaves both readings unconfirmed. If the kept image lacks that field, its detail is unavailable.
+4. Below the current shop, look for rows from the kept image without a unique match. Focus a field to inspect its original image and row number. To change a choice on that image, reopen it in the queue. Either preview may be incomplete.
+5. Choose **Preview combined readings**. If a name is unclear, focus the commodity and choose its UEX ID or **Exclude from comparison**. You can exclude a row even if it has no suggested ID. Use **Clear choice** to reopen it.
+   For **Ship Ammunition**, check the size on the second line of each card. Choose the matching UEX ID even when only one appears. If the size is cut off, exclude the card and capture it again. Choose the item without a size only when the complete card shows no size.
+6. Match each page to its image number. Compare both prices and stock quantities with the original cards. A gap can hide cards whose heading is on the previous page. An item missing from the preview may still be on sale. The catalogue can also be out of date. Nothing is confirmed, saved to a Draft or sent.
+7. Focus **Choose** for a price or stock quantity to see its highlighted source and a magnified detail. Press **Enter** or **Space** to use it. You can take the price from one image and stock from the other. **Clear selection** clears just that field. Repeated cards for one commodity within an image prevent selection.
+   Check the first digit against the magnified price. The currency sign can look like an extra digit. If both readings remain possible, compare the sign and the first digit before entering the working price. If the stock field reads `O SCU`, check the image before entering zero. The letter alone cannot confirm the quantity.
+8. You can also type a **Working price** above zero or a **Working stock** of zero or more. Press **Enter** or leave the field to apply a valid edit. Press **Escape** while editing to restore the previous value. The original readings stay visible.
+   Check the source, age and difference below the field. **Your accepted report** identifies a local value. A **Commodity average** has no terminal age and uses twice the price tolerance. The comparison disappears while your edit differs from the applied value. If your channel now uses a different UEX environment, check the images again.
+9. When values differ, the summary above the readings shows the number of major and minor deviations. Choose **Next deviation (F8)** or **Previous deviation (Shift+F8)**. Each jump focuses a working field and shows its original crop if you chose a reading. The last field leads back to the first. Finish an edit with Enter or cancel it with Escape before using these shortcuts. Moving the focus never confirms a value.
+10. **Hide combined readings** keeps your work for the same comparison. Changing the image, terminal or commodity choice discards unsaved edits.
+11. Choose **Save local draft** to keep both readings, your corrections and the masked shop and location panels on this device. Apply or cancel any unfinished edits first. After saving, the two images leave the queue. Open the draft on **Home** to check the saved fields and sources. Saving sends nothing to UEX.
+12. If Tallyline lists nearby drafts, check their report numbers. You can [compare both images with one draft](#add-queued-images-to-a-saved-ocr-draft) and add them to it. Choose **Create a separate draft** to keep them unchanged or **Cancel** to return to the comparison. If a matching report changes, check the list again. A cancelled save can leave masked files under **Diagnostics**. Tallyline keeps these files and checks them before reuse.
+13. Choose **Clear comparison** to forget the kept shop. Tallyline retains only one masked shop and its suggestions in memory for comparison. Reviewing the kept image’s corners again, rechecking it, successfully refreshing reference data or closing Tallyline also clears it. If the connection drops, you can still compare images and save your work locally. A change to the cached data, fetch times or local price history requires a new comparison even while offline.
+
+The list under each terminal flags goods missing from the cached assortment for this trade side. Check the location field and the commodity names. The list can be out of date. With fewer than three clearly identified goods or too little current data, Tallyline cannot check the assortment. You can still choose a terminal for review. **Clear terminal choice** removes the selection for the current image. Neither action updates a Draft or sends data.
+
+Include the whole scrollbar on the right of each shop. If a gap appears, use the image numbers to find the missing part of the list and capture it again. The numbers follow the queue, so the top of the list might be on image 2.
+
+When a section heading has scrolled out of view, compare an adjoining image that shows the open section. Check the first cards against that heading. If the scroll position is unclear, the preview keeps those cards hidden. Clearing the comparison also hides them. Even when the scrollbar shows no gap, check for closed sections and cut-off cards. If Tallyline cannot tell whether you are buying or selling, include an open **In Stock** or **In Demand** section. **No Demand** alone cannot identify the trade side.
+
+The reader can join **In** with **Stock** or **Demand** when both words line up with a single toggle on the right. If the toggle is unclear, include the full heading and its first card together in another capture.
+
+**Only partly visible** means that neither image shows a whole card with that UEX ID. Capture the full card, including both borders. A cut-off card can flag a gap even when the scrollbar looks complete. Its price, quantity and cargo sizes stay out of the comparison. If a name is uncertain or appears twice in one image, check the source cards before comparing fields. Choosing a UEX ID, clearing the choice or excluding a row updates these hints.
+
+## Game version updates
+
+**Queue and history** shows a warning if a game version update is older than the saved one or contains different values for the same instant. Tallyline keeps the last saved versions. Check the system clock and choose **Refresh reference data**. The warning clears after a successful game version update. Opening the cached catalogue alone does not count as a new observation.
+
+## Before taking a terminal screenshot
+
+Open **YOUR INVENTORIES** and select the station before taking the screenshot. If the field still reads **SELECT LOCATION**, the image does not identify the station and buy cards can lack the cargo-size row. Select the terminal manually when reviewing such a capture. Leave missing container sizes unspecified.
+
 ## Screenshot formats
 
 The shared decoder accepts SDR PNG, JPEG and BMP by their contents, even when a file extension is wrong. Sixteen-bit PNG samples retain their full precision through conversion to eight-bit sRGB. ICC colour profiles and supported PNG colour metadata are applied explicitly.
@@ -171,7 +424,9 @@ The database schema 14 upgrade used settings schema 6 and required a coordinated
 
 Open **Manual Report**. Under **Report details**, check the game environment and choose **Buy** or **Sell**. Select the terminal and choose **Create Draft**. When no terminal matches, change the name or location filter. You can correct the side and environment in the draft. Changing the game channel picks the published version for its mapped UEX environment. A missing PTU version leaves the version unknown and blocks release. Changing the side or terminal, or refreshing reference data, keeps the recorded version. Before sending, Tallyline checks the version and acceptance data separately. Each must be at most 15 minutes old. Missing data keeps the job on hold. A confirmed version change returns it to Draft for review. Check the reassessed values and confirm the channel, side and terminal ID again before release. On first use no environment or side is selected. The environment of the most recently edited manual Draft is offered on later starts. Terminal search covers names, nicknames, screen display names and location/system text, including fuzzy character sequences; the separate location filter narrows results. Previously used terminals appear first. Shared names still show each terminal and location separately; select the intended result explicitly.
 
-Known terminal commodities already loaded when the Draft is created appear immediately as empty rows. Reference data loaded later offers **Add commodity** actions for the remaining rows. The global vocabulary search adds an unexpected commodity explicitly. Added rows start with empty price, SCU and status inputs. UEX values stay beside those inputs, with their age from the server modification timestamp. Each **Take over UEX values** button names its commodity by UEX ID. Focus the button and press **Enter** to copy the values for that row. Typed and copied fields have USER origin. Tab or Enter commits a field. Escape restores the saved value of the focused field and keeps your other edits. Enter a status code listed for the current trade side. A zero SCU quantity is preserved as zero, while a traded price must be positive. Invalid input stays visible for correction. The message identifies the affected field and, for row entries, the commodity. If a reference refresh removes a saved code from the current side's list, the field shows the error and keeps the original value. A pending save disables further field edits; a failure keeps the input and shows an error. Clicking takeover, Add commodity or a context choice commits pending valid fields together with that action. Takeover deliberately replaces that row's uncommitted values; other rows keep their typed or invalid text. If any submitted edit is refused, none of that interaction is saved. Selecting another Draft while a save is pending does not transfer the request or let its result replace the newly selected Draft. If stored values changed while you were typing, reopen the Draft explicitly before editing that newer version; unfinished text is never silently rebased.
+Known terminal commodities already loaded when the Draft is created appear immediately as empty rows. Reference data loaded later offers **Add commodity** actions for the remaining rows. The global vocabulary search adds an unexpected commodity explicitly. Added rows start with empty price, SCU and status inputs. UEX values stay beside those inputs, with their age from the server modification timestamp. Each **Take over UEX values** button names its commodity by UEX ID. Focus the button and press **Enter** to copy the price, stock and status for that row. Typed and copied fields have USER origin. Tab or Enter commits a field. Escape restores the saved value of the focused field and keeps your other edits. Enter a status code listed for the current trade side. A zero SCU quantity is preserved as zero, while a traded price must be positive. Invalid input stays visible for correction. The message identifies the affected field and, for row entries, the commodity. If a reference refresh removes a saved code from the current side's list, the field shows the error and keeps the original value. A pending save disables further field edits; a failure keeps the input and shows an error. Clicking takeover, Add commodity or a context choice commits pending valid fields together with that action. Takeover deliberately replaces that row's uncommitted values; other rows keep their typed or invalid text. If any submitted edit is refused, none of that interaction is saved. Selecting another Draft while a save is pending does not transfer the request or let its result replace the newly selected Draft. If stored values changed while you were typing, reopen the Draft explicitly before editing that newer version; unfinished text is never silently rebased.
+
+**Container sizes** are for comparison only. Manual reports omit them, even after **Take over UEX values**. You can continue without confirming sizes. For example, “8, 16, 24 SCU” lists three container capacities. The quantity in stock is a separate field. If your accepted report omitted sizes, the editor can still show the last UEX sizes. Check the source and age beside the list. An outdated reference is marked separately.
 
 **Resume Draft** opens a saved Draft. Values are stored in the durable application database and available without credentials. Closing the application after a committed field preserves it for restart. Select another terminal, side or environment to change a Draft's context; user values are kept and references are selected again for that context. An environment change clears the old game-version assignment rather than silently relabelling the observation. The reviewed manual release controls below use the complete gate and durable queue; capture/OCR and older-capture version-history resolution remain in progress.
 
@@ -199,6 +454,21 @@ A developer-only headless raw-reader checkpoint is now implemented with explicit
 
 Developer-only typed Tiny/Small/Medium OCR research pairs now retain exact model/dictionary identities and private raw experiment receipts. They reuse the existing verified native runtime; production model selection, hardware evidence and complete delivery remain open (R-OCR-1, R-SEC-7; ADR-0012).
 
+## Inspect terminal corners
+
+To inspect a separate file, open **Manual Report** and choose **Inspect terminal corners**. You can inspect a file before creating a draft.
+
+1. Enter the full path of a local screenshot at its original size. Use whole pixels without separators. The upper left is (0, 0). X increases to the right and Y increases downwards.
+2. Enter a positive Y coordinate below the entire header, including the account balance. Tallyline blacks out the full width above and touching this line before straightening either area. Check the boundary yourself.
+3. Mark the location field on the left, then the shop on the right. Enter each X and Y pair clockwise from the top left. Include the shop title and tabs. Keep the two outlines apart.
+4. Choose **Preview both areas**. Check each region at source scale or 200%. Use Tab and Space to zoom and scroll. If either region is missing or private information is visible, correct the coordinates and try again.
+
+5. To see suggestions in the report editor, choose a game channel. In either view, check the displayed UEX environment. You need a cached terminal list for that environment. Choose **Check location locally**. Compare each name and UEX ID with the screenshot. Even a single result is a suggestion. The report stays unchanged.
+
+This optional step uses the packaged Windows AMD64 reader. If the reader is unavailable, you can still inspect the image and choose the terminal manually in the report editor. After repairing a missing or damaged installation, restart Tallyline before trying again. An unknown location can also mean the field shows a ship or the inventory prompt.
+
+Editing any field clears both views and suggestions. Replacing the terminal catalogue clears outdated suggestions. Changing the channel or mapping in the manual editor also clears its suggestions. A queued image keeps its saved destination. **Discard pending preview** ignores the result even if the worker has started. **Close and clear previews** clears this form and returns to the action that opened it. The inspector saves and sends nothing. A location check cannot confirm an attachment. Use the separate attachment controls and review the exact image before releasing a draft.
+
 ## Private manual attachments
 
 Scroll across and down to check every part of your selection. Even very wide or tall regions appear as a single image at source scale. If Tallyline cannot display all of it, the confirmation button stays hidden. Select a smaller region that still shows the required information and prepare it again.
@@ -206,6 +476,12 @@ Scroll across and down to check every part of your selection. Even very wide or 
 Corrected 2026-11-02: the local attachment workflow accepts an explicitly selected file and a shop-panel rectangle in source pixels. Include the side tabs and needed location information, while excluding everything above the panels, especially the balance and personal data. Only the selected region is retained for the full-size preview; decoding and hashing run on a bounded below-normal worker. HDR input needs an SDR copy, unsupported colour metadata is refused, and a source reduced by the intake budget cannot reuse source-pixel coordinates.
 
 The attachment editor component provides a local path input or file drop, **Prepare selected region**, a scrollable **100% source-scale preview**, and **Contains no balance or personal data**. Confirming this preview writes only the private crop to the application data directory, then commits its digest and privacy decision together against the current Draft version. A changed source or rectangle requires another confirmation. File modification time is uncertain: confirm the shown time or enter an earlier UTC Unix time. The display uses a readable UTC date; confirmation, replacement and removal never advance the Report observation time.
+
+To tighten a selection, choose **Reduce this region**. Enter the number of pixels to remove from each edge. Use the scroll buttons to inspect the corners and **Enlarge preview to 200%** for small text. **Review smaller region** shows what will remain. Choose **Adjust edges** to revise it, **Cancel crop** to keep the previous region, or **Contains no balance or personal data** to save the region you see. Saving retains the observation time and does not send the report.
+
+You can also reduce a saved region after deleting the original screenshot. Choose **View saved private region** first. If the private copy needs repair, check the entire original selection before restoring it. Then open the saved region again to trim it. A smaller selection cannot recover pixels outside its edges.
+
+Editing a file path or a coordinate hides the previous preview. If a replacement fails, correct the selection or choose **Discard file selection** to keep the attachment on the draft. After a failed readiness check, use **Check attachment readiness** to retry.
 
 **View saved private region** recovers the same source-scale pixels after restart, even if the original was moved or deleted. Missing or changed private files block attachment readiness and encoding. Select the source again, prepare its region and explicitly confirm the preview to repair the working copy. The original screenshot and its path are never stored in Report metadata. Removing an attachment does not delete retained Draft evidence automatically or refresh observation time.
 
@@ -224,6 +500,16 @@ Open **Help → Diagnostics**. To make one public request, choose **Test UEX con
 - A timeout or connection failure means the check received no HTTP headers. Check your connection and system proxy settings before retrying. Tallyline uses the operating system's certificate trust and cannot tell which proxy route was taken.
 
 The result stays in memory. Previewing and saving local diagnostics do not run the test or include the response.
+
+## Check the size of masked OCR files
+
+Open **Help → Diagnostics**. Under **Masked OCR files**, choose **Check file sizes**. The check runs locally on request without deleting files, exporting data or contacting UEX. The results are a snapshot. Starting a save hides earlier counts, even if the save stops before a draft is created. Once the save finishes, choose **Check file sizes** again for current totals.
+
+The results show file counts and total bytes for **Open drafts** (pairs linked to an open OCR draft), **Unassigned** (pairs with no current draft) and **Temporary** (intermediate files from saving a pair). Each pair contains the masked location and shop from one capture. Manual `.crop` attachments are excluded.
+
+If saving stops before a draft is recorded, Tallyline keeps the files. An older backup may still refer to them. On retry, Tallyline can reuse a complete pair only if every byte matches the newly prepared pair. It never uses temporary files as evidence.
+
+**Missing files** shows how many expected pairs have no matching entry. **Unmeasured entries** shows how many recognised entries Tallyline could not measure safely. Totals use filenames and plausible file lengths only. The check does not verify image contents or show free disk space.
 
 ## Preview and save local diagnostics
 
@@ -396,6 +682,10 @@ If the queue pauses, follow the message about your account, app token, Tallyline
 
 ## Settings upgrade
 
-Corrected 2026-12-12. The current desktop uses database schema 19 and settings schema 7. Earlier version notes above describe individual upgrades. Tallyline backs up the old settings and any existing database together before upgrading. An older client needs the matching pre-upgrade backup.
+The current desktop uses database schema 28 and settings schema 9. Earlier version notes above describe individual upgrades. Tallyline backs up the old settings and any existing database together before upgrading. A client limited to database schema 27 cannot open schema 28. A client limited to settings schema 8 cannot read schema 9. Keep the matching pre-upgrade backup if you need to return to the older client. The full in-app restore process is still in development.
+
+**Game version at import** in Settings lets you enter a whole number from 0 to 30 minutes. Choose **Save version limit** and check the saved value. The default is 30. A version check exactly that old still counts. With 0, only a check at the same instant counts. Saving changes the limit for future imports and leaves existing captures and the separate check before sending alone.
+
+**Free disk space reserve** in Settings lets you choose 64, 128, 256 or 512 MiB to leave free after saving masked shop and location panels. The default is 64 MiB. Wait for any draft save to finish before changing the reserve. Changing it never removes files or allocates disk space. The app checks the reserve when it starts and after you save a different value. If space is low or cannot be measured, select **Check OCR storage** in the status bar to open the queue. You can also find the warning in the folder list. Choose **Check free space again** after freeing space or restoring access. If a write stopped, the check includes the size of that file. Choose **Save local draft** again once the warning clears.
 
 Settings schema 7 saves `app.ui_language` as `system`, `en-GB` or `de-DE` and `app.ui_scale_percent` as a whole percentage. On upgrade from an earlier schema, the interface starts with **Follow system** and **100%**. Change either setting in the app.

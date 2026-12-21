@@ -773,6 +773,14 @@ fn r_sub_9_r_sub_11__received_decision_preserves_account_fence_and_repeated_chec
     SubmissionJobRepository::save(&mut store, &unknown).unwrap();
     let fences = store.service_fences().unwrap();
     assert_eq!(fences.len(), 1);
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute("UPDATE reports SET kind='ocr'", []).unwrap();
+    assert!(matches!(
+        store.service_fences(),
+        Err(tallyline_submission::api::model::SubmissionRepositoryError::Invalid)
+    ));
+    db.execute("UPDATE reports SET kind='manual'", []).unwrap();
+    drop(db);
     let unavailable = unknown
         .state()
         .apply(SubmissionCommand::ResolveAccountCheck(

@@ -3,8 +3,6 @@
 
 //! Validated projective coordinates and replicated-edge raster sampling.
 
-use crate::image_raster::ImageRaster;
-
 const GEOMETRY_EPSILON: f64 = 1e-9;
 
 /// Nonfinite, nonconvex, out-of-raster or singular projective geometry.
@@ -155,21 +153,21 @@ fn mapped(numerator: [f64; 2], denominator: f64) -> Option<[f64; 2]> {
 /// Only positive weights invoke the pixel function, which may replace prohibited pixels.
 ///
 /// # Errors
-/// Refuses nonfinite sampling coordinates.
+/// Refuses empty source dimensions or nonfinite sampling coordinates.
 pub fn sample_bilinear(
-    image: &ImageRaster,
+    [width, height]: [u32; 2],
     [x, y]: [f64; 2],
     mut pixel: impl FnMut(u32, u32) -> Option<u32>,
 ) -> Result<u32, InvalidGeometry> {
-    if !x.is_finite() || !y.is_finite() {
+    if width == 0 || height == 0 || !x.is_finite() || !y.is_finite() {
         return Err(InvalidGeometry);
     }
-    let x = x.clamp(0., f64::from(image.width() - 1));
-    let y = y.clamp(0., f64::from(image.height() - 1));
+    let x = x.clamp(0., f64::from(width - 1));
+    let y = y.clamp(0., f64::from(height - 1));
     let x0 = x.floor() as u32;
     let y0 = y.floor() as u32;
-    let x1 = (x0 + 1).min(image.width() - 1);
-    let y1 = (y0 + 1).min(image.height() - 1);
+    let x1 = (x0 + 1).min(width - 1);
+    let y1 = (y0 + 1).min(height - 1);
     let fx = x - f64::from(x0);
     let fy = y - f64::from(y0);
     let coordinates = [

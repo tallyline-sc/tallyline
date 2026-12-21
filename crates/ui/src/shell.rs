@@ -25,6 +25,23 @@ pub fn show_shell(
             + metrics::MIN_CONTENT_WIDTH
             + 2.0 * f32::from(metrics::CONTENT_PADDING);
     let theme = crate::api::resolve_theme(state.settings().theme(), ui.ctx().system_theme());
+    if let Some(refusal) = state.database_refusal() {
+        egui::CentralPanel::default().show(ui, |ui| {
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                ui.heading(TypeStyle::HEADING_2.text(catalogue.label(Message::AppName)));
+                ui.separator();
+                ui.label(TypeStyle::HEADING_3.text(catalogue.label(Message::StatusActionRequired)));
+                crate::status_line::announce(
+                    ui,
+                    &refusal.text(catalogue),
+                    tallyline_egui::symbols::FILE_ALERT,
+                    "critical-fg",
+                    theme,
+                );
+            });
+        });
+        return Vec::new();
+    }
     let palette = theme.palette();
     let frame = egui::Frame::new()
         .fill(

@@ -4,6 +4,7 @@
 //! Read-only SCU assessment with explicitly supplied tolerance bands.
 
 use crate::api::model::{AssessmentUnavailable, Deviation};
+use crate::assessment::ReferenceAge;
 use tallyline_reference_data::api::model::{EffectiveStaleness, PriorReference, ScuTolerance};
 use tallyline_shared_kernel::api::model::{
     Delta, PrecisionUnavailable, RowId, ScuQuantity, Timestamp,
@@ -11,18 +12,17 @@ use tallyline_shared_kernel::api::model::{
 
 /// A quantity comparison that never implies calibration or Report release eligibility.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct StockAssessment {
-    row: RowId,
+pub struct StockAssessment<Id = RowId> {
+    row: Id,
     reference: Option<ScuQuantity>,
     difference: Option<Delta>,
     tolerance: ScuTolerance,
-    reference_age_millis: Option<u128>,
-    reference_outdated: bool,
+    age: ReferenceAge,
     result: Result<Deviation, AssessmentUnavailable>,
 }
-impl StockAssessment {
+impl<Id: Copy> StockAssessment<Id> {
     pub(crate) fn assess(
-        row: RowId,
+        row: Id,
         value: ScuQuantity,
         prior: Option<PriorReference<'_>>,
         tolerance: ScuTolerance,
@@ -55,22 +55,19 @@ impl StockAssessment {
                 ),
             },
         };
-        let reference_age_millis =
-            prior.and_then(|prior| now.millis().checked_sub(prior.modified_at().millis()));
+        let age = ReferenceAge::new(prior.map(PriorReference::modified_at), now, staleness);
         Self {
             row,
             reference,
             difference,
             tolerance,
-            reference_age_millis,
-            reference_outdated: reference_age_millis
-                .is_some_and(|age| age > u128::from(staleness.days()) * 86_400_000),
+            age,
             result,
         }
     }
-    /// Returns the stable Report row identity.
+    /// Identifies the report row or the observed commodity.
     #[must_use]
-    pub const fn row(self) -> RowId {
+    pub const fn row(self) -> Id {
         self.row
     }
     /// Returns the matching terminal inventory, preserving a known zero.
@@ -101,23 +98,18 @@ impl StockAssessment {
     /// Returns the terminal age, absent for a missing prior or future timestamp.
     #[must_use]
     pub const fn reference_age_millis(self) -> Option<u128> {
-        self.reference_age_millis
+        self.age.millis
     }
     /// Reports whether the terminal age exceeds the effective staleness limit.
     #[must_use]
     pub const fn reference_outdated(self) -> bool {
-        self.reference_outdated
+        self.age.outdated
     }
     /// Returns presentation severity without lowering the stored comparison level.
     #[must_use]
     pub fn display_deviation(self) -> Option<Deviation> {
-        self.deviation().map(|deviation| {
-            if self.reference_outdated && deviation == Deviation::Minor {
-                Deviation::Equal
-            } else {
-                deviation
-            }
-        })
+        self.deviation()
+            .map(|deviation| self.age.display(deviation))
     }
     /// Returns a rounded display percentage, absent for a missing or zero reference.
     ///

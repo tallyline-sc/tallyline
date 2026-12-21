@@ -10,7 +10,7 @@ use tallyline_recognition::api::model::{
 };
 use tallyline_shared_kernel::api::model::ImageRaster;
 
-fn shop(
+pub(super) fn shop(
     scale: u32,
     masked: f64,
     pixel: impl Fn(u32, u32) -> u32,

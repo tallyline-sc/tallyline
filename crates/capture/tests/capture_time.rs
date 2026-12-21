@@ -8,6 +8,8 @@
     reason = "Requirement tags use a double underscore separator."
 )]
 
+#[path = "capture_time/cutoff.rs"]
+mod cutoff;
 #[path = "capture_time/transitions.rs"]
 mod transitions;
 
@@ -39,6 +41,37 @@ impl LocalTimeZone for Berlin {
         }
         assert_eq!(Some(local), ORBITUARY, "Unexpected local capture time.");
         LocalResolution::Unique(CAPTURED)
+    }
+}
+
+#[test]
+fn r_cap_5_q_policy__stored_times_preserve_only_possible_source_and_certainty_pairs() {
+    let at = Timestamp::from_millis(12_345);
+    let certain = CaptureInstant::Certain(at);
+    let uncertain = CaptureInstant::Uncertain(at);
+    for (source, instant) in [
+        (CaptureTimeSource::FileName, certain),
+        (CaptureTimeSource::FileName, uncertain),
+        (CaptureTimeSource::FileMtime, certain),
+        (CaptureTimeSource::FileMtime, uncertain),
+        (CaptureTimeSource::ClipboardEvent, certain),
+        (CaptureTimeSource::PasteTime, uncertain),
+        (CaptureTimeSource::User, certain),
+    ] {
+        let time = CaptureTime::reconstitute(source, instant).expect("valid capture time");
+        assert_eq!(time.source(), source);
+        assert_eq!(time.instant(), instant);
+    }
+    for (source, instant) in [
+        (CaptureTimeSource::ClipboardEvent, uncertain),
+        (CaptureTimeSource::PasteTime, certain),
+        (CaptureTimeSource::User, uncertain),
+    ] {
+        assert_eq!(
+            CaptureTime::reconstitute(source, instant),
+            None,
+            "{source:?}"
+        );
     }
 }
 

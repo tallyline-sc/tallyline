@@ -18,3 +18,4 @@ gallery-failed = Das Beispiel konnte nicht angezeigt werden. Setze es für einen
 gallery-density = Abstände
 gallery-compact = Kompakt
 gallery-comfortable = Großzügig
+gallery-group = Screenshots vergleichen

@@ -5,7 +5,7 @@
 
 use tallyline_reference_data::api::model::{
     CachedReference, Commodity, CommodityAverages, Endpoint, EndpointData, ReferenceState,
-    UexEnvironment,
+    RefreshError, UexEnvironment,
 };
 use tallyline_reference_data::api::{ReferenceApplication, ReferenceDataCache};
 use tallyline_shared_kernel::api::Clock;
@@ -108,7 +108,10 @@ fn r_api_1__successful_refresh_becomes_visible_only_after_atomic_persistence() {
         true,
         CommodityAverages::new(Some("120".parse().unwrap()), None),
     )]);
-    assert_eq!(application.refreshed(data), Err("read-only"));
+    assert_eq!(
+        application.refreshed(data),
+        Err(RefreshError::Storage("read-only"))
+    );
     assert!(application.commodities(UexEnvironment::Live, "").is_empty());
     assert_eq!(application.fetched_at(Endpoint::Commodities), None);
     assert_eq!(application.state(), ReferenceState::NoReferenceData);
@@ -1401,4 +1404,76 @@ fn r_sub_2_r_val_7__release_reference_comparison_refuses_changed_values_and_refr
         )]),
     );
     assert!(!snapshot.matches_cached_references(&[changed]));
+}
+
+#[test]
+fn game_version_conflicts_never_replace_a_committed_pair_or_its_fetch_time() {
+    use tallyline_reference_data::api::model::GameVersions;
+    let original = GameVersions {
+        live: "4.9".to_owned(),
+        ptu: None,
+    };
+    let mut application = ReferenceApplication::load(MemoryCache(vec![]), FixedClock).unwrap();
+    application
+        .refreshed(EndpointData::GameVersions(original.clone()))
+        .unwrap();
+    for other in [
+        GameVersions {
+            live: "5.0".to_owned(),
+            ptu: None,
+        },
+        GameVersions {
+            live: "4.9".to_owned(),
+            ptu: Some("new".to_owned()),
+        },
+    ] {
+        assert_eq!(
+            application.refreshed(EndpointData::GameVersions(other)),
+            Err(RefreshError::VersionConflict)
+        );
+        assert_eq!(application.game_versions(), Some(&original));
+        assert_eq!(
+            application.fetched_at(Endpoint::GameVersions),
+            Some(FixedClock.now())
+        );
+    }
+    assert!(
+        application
+            .refreshed(EndpointData::GameVersions(original))
+            .is_ok()
+    );
+}
+
+#[test]
+fn import_age_uses_the_last_committed_observation_and_includes_the_exact_limit() {
+    use std::cell::Cell;
+    use std::time::Duration;
+    use tallyline_reference_data::api::model::GameVersions;
+
+    struct ImportClock<'a>(&'a Cell<u64>);
+    impl Clock for ImportClock<'_> {
+        fn now(&self) -> Timestamp {
+            Timestamp::from_millis(self.0.get())
+        }
+    }
+
+    let now = Cell::new(5_000);
+    let versions = EndpointData::GameVersions(GameVersions {
+        live: "4.10.2a".to_owned(),
+        ptu: None,
+    });
+    let cached = CachedReference::new(Timestamp::from_millis(4_000), versions.clone());
+    let mut application =
+        ReferenceApplication::load(MemoryCache(vec![cached]), ImportClock(&now)).unwrap();
+    let limit = Duration::from_secs(30 * 60);
+    assert!(application.versions_due_for_import(limit));
+    application.refreshed(versions).unwrap();
+    now.set(1_805_000);
+    assert!(!application.versions_due_for_import(limit));
+    assert!(application.versions_due_for_import(Duration::from_secs(60)));
+    now.set(1_805_001);
+    assert!(application.versions_due_for_import(limit));
+    assert!(!application.due().contains(&Endpoint::GameVersions));
+    now.set(4_999);
+    assert!(application.versions_due_for_import(limit));
 }

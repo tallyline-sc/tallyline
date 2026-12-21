@@ -40,10 +40,7 @@ impl<'image> ProfilePreview<'image> {
         location: Corners,
         estimated: EstimatedPanels,
     ) -> Option<Self> {
-        if !location
-            .iter()
-            .all(|field| shop.iter().all(|edge| field[0] < edge[0]))
-        {
+        if !panel_preparation::location_precedes_shop(location, shop) {
             return None;
         }
         Some(Self {

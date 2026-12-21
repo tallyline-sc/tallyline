@@ -18,6 +18,7 @@ const MODEL: &[&str] = &[
     "EventId",
     "EventSource",
     "FactionAffinity",
+    "FolderLocation",
     "ImageRaster",
     "InvalidDecimal",
     "InvalidFactionAffinity",

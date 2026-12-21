@@ -3,6 +3,8 @@
 
 //! Drawn atomic manual edits and request-owned receipts.
 
+#[path = "batches/cargo.rs"]
+mod cargo;
 #[path = "batches/interactions.rs"]
 mod interactions;
 #[path = "batches/receipts.rs"]

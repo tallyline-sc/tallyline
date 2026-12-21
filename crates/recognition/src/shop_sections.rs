@@ -5,12 +5,22 @@
 
 use crate::card_field::CardPosition;
 use crate::card_layout::{self, CaptureLayout, CardBorder, CardLayout, CompleteCard};
+use crate::cargo_boxes;
+use crate::cargo_observation::CargoObservation;
+use crate::header_lines::HeaderLines;
 use crate::layout_refusal::LayoutRefusal;
+use crate::numeric_fields::{CardNumbers, NumericBox};
+use crate::numeric_pass::{NumericPass, RectifiedLine};
+use crate::numeric_profile::NumericProfile;
 use crate::panel_geometry::PreparedPanels;
-use crate::shop_header::{HeaderLines, SectionHeader};
+use crate::quantity_token::QuantityLayout;
+use crate::shop_cargo::{Reading, Strip};
+use crate::shop_header::{Section, SectionHeader};
+use crate::shop_names::NamePass;
 use crate::tab_fill::TabFills;
 use crate::text_line;
 use crate::tone_profile::ToneFindings;
+use tallyline_reference_data::api::model::LocationEvidence;
 use tallyline_shared_kernel::api::model::{ImageRaster, TradeSide};
 
 /// Decision before manual confirmation of the capture side.
@@ -39,6 +49,8 @@ impl SideDecision {
 pub struct ShopReading {
     pub(crate) cards: Box<[CardLayout]>,
     headers: Vec<SectionHeader>,
+    cargo: Vec<Reading>,
+    numbers: Vec<CardNumbers>,
     sections: Vec<(CardPosition, Option<usize>)>,
     leading: usize,
     pub(crate) contested: bool,
@@ -83,6 +95,31 @@ impl ShopReading {
                 };
                 (card.index, heading)
             })
+    }
+
+    /// Returns a complete card's size reading unless the Buy selector and empty strip establish absence.
+    #[must_use]
+    pub fn cargo(
+        &self,
+        index: usize,
+        side: TradeSide,
+        selector: LocationEvidence<'_>,
+    ) -> Option<CargoObservation<'_>> {
+        let position = self
+            .sections
+            .iter()
+            .position(|(card, _)| card.index == index)?;
+        self.cargo.get(position)?.observation(side, selector)
+    }
+
+    pub(crate) fn preview_fields(&self) -> impl Iterator<Item = (&CardNumbers, &Reading)> {
+        self.numbers.iter().zip(&self.cargo)
+    }
+
+    /// Returns numeric evidence in screen order when a field profile was supplied.
+    #[must_use]
+    pub fn numbers(&self) -> &[CardNumbers] {
+        &self.numbers
     }
 
     /// Returns visible headers in screen order.
@@ -133,6 +170,9 @@ pub struct ShopLines<'a> {
     remaining: usize,
     refusal: Option<LayoutRefusal>,
     quantities: Vec<bool>,
+    strips: Vec<Strip>,
+    numbers: Option<NumericPass<'a>>,
+    names: Option<NamePass<'a>>,
     headers: HeaderLines,
 }
 
@@ -142,28 +182,83 @@ impl ShopLines<'_> {
     /// # Errors
     /// Refuses invalid geometry or a line exceeding the per-raster or byte limit.
     pub fn observe(&mut self, text: &str, corners: [[f64; 2]; 4]) -> Result<(), LayoutRefusal> {
+        self.accept(text, corners, None)
+    }
+
+    /// Measures a possible currency prefix before releasing the upright line crop.
+    /// An absent or uncertain first-character span preserves the original hypotheses.
+    ///
+    /// # Errors
+    /// Invalid shop geometry or excessive input invalidates the entire pass.
+    pub fn observe_rectified(
+        &mut self,
+        text: &str,
+        corners: [[f64; 2]; 4],
+        crop: &ImageRaster,
+        first: Option<std::ops::Range<u32>>,
+    ) -> Result<(), LayoutRefusal> {
+        self.accept(
+            text,
+            corners,
+            first.map(|first| RectifiedLine { crop, first }),
+        )
+    }
+
+    fn accept(
+        &mut self,
+        text: &str,
+        corners: [[f64; 2]; 4],
+        rectified: Option<RectifiedLine<'_>>,
+    ) -> Result<(), LayoutRefusal> {
         if let Some(reason) = self.refusal {
             return Err(reason);
         }
-        let result = self.record(text, corners);
+        let result = self.record(text, corners, rectified);
         self.refusal = result.err();
         result
     }
 
-    fn record(&mut self, text: &str, corners: [[f64; 2]; 4]) -> Result<(), LayoutRefusal> {
+    fn record(
+        &mut self,
+        text: &str,
+        corners: [[f64; 2]; 4],
+        rectified: Option<RectifiedLine<'_>>,
+    ) -> Result<(), LayoutRefusal> {
         if self.remaining == 0 || text.len() > text_line::MAX_BYTES {
             return Err(LayoutRefusal::FieldLimit);
         }
+        let index = text_line::MAX_PER_RASTER - self.remaining;
         self.remaining -= 1;
         if !text_line::valid_corners(corners, self.layout.dimensions) {
             return Err(LayoutRefusal::Field);
         }
+        let width = f64::from(self.layout.dimensions[0]);
+        let mut touches_sizes = false;
+        for (card, strip) in self.complete.iter().zip(&mut self.strips) {
+            touches_sizes |= strip.observe(card, width, text, corners);
+        }
         let [a, b, c, d] = corners;
         let top = a[1].min(b[1]);
-        if !self.layout.viewport.contains(top, c[1].max(d[1]), 0.) {
+        if let Some(names) = &mut self.names {
+            names.observe(self.layout, text, corners)?;
+        }
+        if touches_sizes || !self.layout.viewport.contains(top, c[1].max(d[1]), 0.) {
             return Ok(());
         }
-        let width = f64::from(self.layout.dimensions[0]);
+        if let Some(numbers) = &mut self.numbers {
+            numbers.observe(
+                self.complete,
+                self.layout.dimensions,
+                index,
+                &NumericBox {
+                    text,
+                    corners,
+                    price_geometry: None,
+                    quantity_layout: QuantityLayout::Isolated,
+                },
+                rectified,
+            );
+        }
         let clearance = card_layout::edge_clearance(self.layout.dimensions[1]);
         let above = |edge: CardBorder| {
             corners
@@ -179,16 +274,15 @@ impl ShopLines<'_> {
             for (card, seen) in self.complete.iter().zip(&mut self.quantities) {
                 if below(card.top) && above(card.bottom) {
                     *seen = true;
-                    break;
+                    return Ok(());
                 }
             }
-            return Ok(());
         }
         if self
             .layout
             .partial
             .iter()
-            .any(|&[start, end]| !above(start) && !below(end))
+            .any(|&(_, [start, end])| !above(start) && !below(end))
         {
             return Ok(());
         }
@@ -200,23 +294,26 @@ impl ShopLines<'_> {
                 return Ok(());
             }
         }
-        self.headers.observe(text, corners, preceding);
+        let permitted = self.names.is_none() || Section::at_inset(corners, width);
+        self.headers
+            .observe(text, corners, preceding, width, permitted);
         Ok(())
     }
 
     fn finish(self) -> ShopReading {
-        let headers = self.headers.ordered();
-        let mut visible = headers.iter().enumerate().peekable();
+        let disputed_footer = self.names.is_some_and(|pass| pass.disputed_footer);
+        let headers = self.headers.ordered(f64::from(self.layout.dimensions[0]));
+        let mut visible = headers.iter().peekable();
+        let mut index = 0;
         let mut current = None;
         let sections = self
             .complete
             .iter()
             .enumerate()
             .map(|(position, card)| {
-                while let Some((index, located)) =
-                    visible.next_if(|(_, located)| located.preceding <= position)
-                {
+                while let Some(located) = visible.next_if(|located| located.preceding <= position) {
                     current = (!located.contested).then_some(index);
+                    index += usize::from(located.header.is_some());
                 }
                 (self.layout.position(card), current)
             })
@@ -228,20 +325,24 @@ impl ShopLines<'_> {
         };
         let side = headers
             .iter()
-            .filter_map(|located| located.header.section.witness())
+            .filter_map(|located| located.header?.section.witness())
             .fold(labels, SideDecision::combine);
         ShopReading {
             cards: self.layout.cards().into(),
+            cargo: self.strips.into_iter().map(Strip::finish).collect(),
+            numbers: self.numbers.map(NumericPass::finish).unwrap_or_default(),
             leading: headers
                 .first()
                 .map_or(self.complete.len(), |first| first.preceding),
-            contested: headers.iter().any(|header| header.contested),
+            contested: disputed_footer || headers.iter().any(|header| header.contested),
             last_header: headers.last().map(|last| {
-                self.layout.viewport.fraction(last.header.top)
-                    ..self.layout.viewport.fraction(last.bottom)
+                self.layout.viewport.fraction(last.top)..self.layout.viewport.fraction(last.bottom)
             }),
-            contested_bottom: headers.last().is_some_and(|last| last.contested),
-            headers: headers.into_iter().map(|located| located.header).collect(),
+            contested_bottom: disputed_footer || headers.last().is_some_and(|last| last.contested),
+            headers: headers
+                .into_iter()
+                .filter_map(|located| located.header)
+                .collect(),
             sections,
             side,
         }
@@ -279,12 +380,49 @@ impl CaptureLayout {
         panels: &PreparedPanels<impl Copy>,
         detector: &mut dyn ShopDetector,
     ) -> Result<ShopReading, LayoutRefusal> {
+        self.read_lines(panels, detector, Vec::new(), None, None)
+    }
+
+    /// Reads headings, optional sizes and isolated numeric fields in a single shop pass.
+    ///
+    /// # Errors
+    /// Refuses overlapping numeric and cargo bands, inconsistent layout, invalid lines or a failed reader.
+    pub fn read_shop_fields(
+        &self,
+        panels: &PreparedPanels<impl Copy>,
+        detector: &mut dyn ShopDetector,
+        profile: NumericProfile,
+    ) -> Result<ShopReading, LayoutRefusal> {
+        if profile.price_end() > cargo_boxes::STRIP_START {
+            return Err(LayoutRefusal::Field);
+        }
+        let numbers = NumericPass::new(profile, self.separated_cards()?);
+        self.read_lines(
+            panels,
+            detector,
+            Strip::prepare(self, panels)?,
+            Some(numbers),
+            None,
+        )
+    }
+
+    pub(crate) fn read_lines<'a>(
+        &'a self,
+        panels: &PreparedPanels<impl Copy>,
+        detector: &mut dyn ShopDetector,
+        strips: Vec<Strip>,
+        numbers: Option<NumericPass<'a>>,
+        names: Option<NamePass<'a>>,
+    ) -> Result<ShopReading, LayoutRefusal> {
         let shop = panels.shop().raster();
         if self.dimensions != [shop.width(), shop.height()] {
             return Err(LayoutRefusal::Viewport);
         }
         let mut lines = ShopLines {
             layout: self,
+            strips,
+            numbers,
+            names,
             complete: self.separated_cards()?,
             remaining: text_line::MAX_PER_RASTER,
             refusal: None,

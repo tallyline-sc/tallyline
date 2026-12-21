@@ -85,7 +85,8 @@ impl CooldownSplitStore for SqliteReferenceCache {
             };
             crate::queue::save_report(&transaction, part.report(), expected)?;
         }
-        transaction.execute("INSERT INTO report_recents(report_id,changed_order) VALUES(?1,(SELECT COALESCE(MAX(changed_order),0)+1 FROM report_recents))", [integer(ready_report.0)?]).map_err(unavailable)?;
+        crate::reports::insert_recent(&transaction, integer(ready_report.0)?)
+            .map_err(unavailable)?;
         let event = split
             .cancellation()
             .event()

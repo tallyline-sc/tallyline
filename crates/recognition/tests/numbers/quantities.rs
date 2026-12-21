@@ -122,6 +122,37 @@ fn r_ocr_5__name_letters_do_not_become_quantity_digits() {
     }
 }
 
+#[test]
+fn r_ocr_5__isolated_letter_o_offers_zero_only_for_review() {
+    for text in ["O SCU", "OSCU"] {
+        assert_eq!(
+            read(text),
+            QuantityToken {
+                reading: NumericReading::Candidates {
+                    raw: None,
+                    substituted: Some(ScuQuantity::whole(0)),
+                    confusable_positions: vec![0],
+                },
+                boundary: QuantityBoundary::Intact,
+            },
+            "{text}"
+        );
+    }
+    for text in [
+        "O  SCU", "O5CU", "O SCLI", "O cSCU", "O/SCU", "O", "D SCU", "o SCU",
+    ] {
+        assert_eq!(read(text).reading, NumericReading::Unreadable, "{text}");
+    }
+    let glued = QuantityLayout::Glued {
+        name_prefix: "Iron",
+        name_suffix: "",
+    };
+    assert_eq!(
+        recognition_api::parse_quantity_token("IronO SCU", glued).reading,
+        NumericReading::Unreadable
+    );
+}
+
 fn ambiguous_one() -> NumericReading<ScuQuantity> {
     NumericReading::Candidates {
         raw: Some(ScuQuantity::whole(0)),

@@ -46,7 +46,7 @@ impl DetectionBox {
                     .to_source([px as f64 / width as f64, py as f64 / height as f64])
                     .ok_or(DbError::Geometry)?;
                 pixels.push(
-                    api::sample_bilinear(image, source, |x, y| {
+                    api::sample_bilinear([image.width(), image.height()], source, |x, y| {
                         image
                             .argb()
                             .get(y as usize * image.width() as usize + x as usize)

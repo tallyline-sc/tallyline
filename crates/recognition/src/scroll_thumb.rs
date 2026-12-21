@@ -16,6 +16,12 @@ pub struct ScrollThumb {
 }
 
 impl ScrollThumb {
+    /// Returns the start, exclusive end and track length in a common unit.
+    #[must_use]
+    pub const fn interval(self) -> [u32; 3] {
+        [self.top, self.bottom, self.track]
+    }
+
     /// Accepts a nonempty interval of edge coordinates relative to the track start.
     #[must_use]
     pub const fn new(top: u32, bottom: u32, track: u32) -> Option<Self> {

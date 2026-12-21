@@ -45,7 +45,7 @@ impl Outline {
     }
 }
 
-fn comparable(a: f64, b: f64) -> bool {
+pub(crate) fn comparable(a: f64, b: f64) -> bool {
     const MAX_RATIO: f64 = 1.5;
     a.max(b) <= a.min(b) * MAX_RATIO
 }

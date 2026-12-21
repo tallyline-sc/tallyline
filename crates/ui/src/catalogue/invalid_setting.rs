@@ -8,7 +8,7 @@ use crate::number_text;
 use fluent_bundle::FluentArgs;
 use tallyline_reporting::api::model::StockSettings;
 use tallyline_shared_kernel::api::model::ObservationAgeSettings;
-use tallyline_workflows::api::model::UiScale;
+use tallyline_workflows::api::model::{PanelReserve, UiScale, VersionStampMaxAge};
 
 /// A rejected preference with a display-safe field name and optional numeric evidence.
 #[derive(Debug, PartialEq, Eq)]
@@ -22,6 +22,8 @@ pub struct InvalidSetting {
 enum Fallback {
     Label(Message),
     Scale,
+    Reserve,
+    VersionAge,
     StockPercent,
     StockMinimum,
     ObservationAge,
@@ -36,6 +38,10 @@ impl InvalidSetting {
         let (name, fallback) = match key {
             "settings.language" => (M::SettingsLanguage, Label(M::SettingsLanguageSystem)),
             "settings.theme" => (M::SettingsTheme, Label(M::SettingsSystem)),
+            "settings.panel_reserve_mib" => (M::SettingsPanelReserve, Fallback::Reserve),
+            "settings.version_stamp_max_age_minutes" => {
+                (M::SettingsVersionTitle, Fallback::VersionAge)
+            }
             "settings.ui_scale_percent" => (M::SettingsUiScalePercent, Fallback::Scale),
             "settings.stock_percent" => (M::SettingsStockPercent, Fallback::StockPercent),
             "settings.stock_minimum" => (M::SettingsStockMinimum, Fallback::StockMinimum),
@@ -69,7 +75,12 @@ impl Fallback {
             Self::StockMinimum if raw.starts_with('"') => {
                 raw.strip_prefix('"')?.strip_suffix('"')?
             }
-            Self::StockMinimum | Self::StockPercent | Self::Scale | Self::ObservationAge => raw,
+            Self::StockMinimum
+            | Self::StockPercent
+            | Self::Scale
+            | Self::Reserve
+            | Self::VersionAge
+            | Self::ObservationAge => raw,
         };
         if value.len() > MAX_DECIMAL_BYTES {
             return None;
@@ -87,6 +98,8 @@ impl Fallback {
     fn formatted(&self, value: &str, catalogue: &Catalogue) -> String {
         match self {
             Self::Label(label) => catalogue.label(*label).to_owned(),
+            Self::Reserve => format!("{}\u{a0}MiB", number_text::grouped(value, catalogue)),
+            Self::VersionAge => format!("{}\u{a0}min", number_text::grouped(value, catalogue)),
             Self::Scale | Self::StockPercent => number_text::percentage(value, catalogue),
             Self::StockMinimum => format!("{}\u{a0}SCU", number_text::grouped(value, catalogue)),
             Self::ObservationAge => format!("{}\u{a0}ms", number_text::grouped(value, catalogue)),
@@ -96,6 +109,8 @@ impl Fallback {
     fn value(&self, catalogue: &Catalogue) -> String {
         let numeric = match self {
             Self::Label(label) => return catalogue.label(*label).to_owned(),
+            Self::Reserve => PanelReserve::default().mib().to_string(),
+            Self::VersionAge => VersionStampMaxAge::default().minutes().to_string(),
             Self::Scale => UiScale::default().percent().to_string(),
             Self::StockPercent => StockSettings::baseline()
                 .tolerance()

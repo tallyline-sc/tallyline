@@ -122,10 +122,7 @@ impl VersionReviewSession {
     /// Records each consecutive capture, resetting the lift after a longer gap or reversed time.
     #[must_use]
     pub fn observe_capture(self, captured_at: Timestamp) -> Self {
-        let continuous = captured_at
-            .millis()
-            .checked_sub(self.last_capture.millis())
-            .is_some_and(|gap| gap <= self.maximum_gap.as_millis());
+        let continuous = captured_at.follows_within(self.last_capture, self.maximum_gap);
         Self {
             last_capture: captured_at,
             warning_acknowledged: self.warning_acknowledged && continuous,

@@ -91,10 +91,13 @@ impl<'a> PriceCandidateEvaluator<'a> {
         } else {
             search
         };
+        let Some(confidence) = reading.tone.cap_numeric(candidate.confidence) else {
+            return PriceDecision::Unreadable;
+        };
         PriceDecision::Proposed(PriceProposal::new(
             value,
             candidate.basis,
-            candidate.confidence,
+            confidence,
             comparison,
             search,
             prior.map(PriceReference::source),

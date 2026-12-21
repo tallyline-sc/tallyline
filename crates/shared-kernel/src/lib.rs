@@ -12,6 +12,7 @@ mod container_sizes;
 mod decimal;
 mod delta;
 mod faction_affinity;
+mod folder_location;
 mod image_raster;
 mod observation_age;
 mod projective_map;

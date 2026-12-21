@@ -66,7 +66,7 @@ fn r_sub_4_r_nf_11__seventeen_requires_backup_and_preserves_editable_evidence() 
     assert!(matches!(
         reader::open(&path),
         Err(StorageError::UnsupportedSchema {
-            found: 19,
+            found: 28,
             supported: 17
         })
     ));

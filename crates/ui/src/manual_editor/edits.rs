@@ -36,9 +36,18 @@ impl ManualEditor {
             ManualCommand::Review(request) => {
                 self.review_failed(request.id, request.expected, RepositoryError::Unavailable)
             }
-            ManualCommand::Create { .. } | ManualCommand::Attachment(_) => {
-                self.failed(RepositoryError::Unavailable)
-            }
+            ManualCommand::Inspect(request) => self.inspector.receive(
+                request.ticket,
+                Err(crate::panel_inspection::InspectionFailure::Unavailable),
+            ),
+            ManualCommand::Attachment(request) => self.attachment_failed(
+                request.id,
+                request.expected,
+                tallyline_workflows::api::ManualAttachmentFailure::Report(
+                    RepositoryError::Unavailable,
+                ),
+            ),
+            ManualCommand::Create { .. } => self.failed(RepositoryError::Unavailable),
         }
     }
     pub(crate) fn queue_edits(&mut self, edits: Vec<ManualEdit>, snapshot: ReferenceSnapshot) {

@@ -4,6 +4,7 @@
 //! Elapsed time in manual entry and review, relative to the stored observation.
 
 use crate::api::Catalogue;
+use crate::catalogue::Message;
 
 const MINUTE: u128 = 60;
 const HOUR: u128 = 60 * MINUTE;
@@ -23,6 +24,19 @@ pub(crate) fn format(seconds: u128, catalogue: &Catalogue) -> String {
 
 pub(crate) fn seconds(amount: u128, catalogue: &Catalogue) -> String {
     catalogue.elapsed(amount, "second")
+}
+
+pub(crate) fn reference(age: Option<u128>, catalogue: &Catalogue) -> String {
+    age.map_or_else(
+        || catalogue.label(Message::ReferenceAgeUnknown).to_owned(),
+        |seconds| {
+            format!(
+                "{} {}",
+                catalogue.label(Message::ReferenceAge),
+                format(seconds, catalogue)
+            )
+        },
+    )
 }
 
 #[cfg(test)]

@@ -3,6 +3,9 @@
 
 //! Explicit headless native load acceptance probe; never starts the desktop shell.
 
+#[path = "../src/location_wiring/ocr_host.rs"]
+mod ocr_host;
+
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
 use tallyline_adapter_ocr::api::model::{
@@ -12,7 +15,6 @@ use tallyline_adapter_ocr::api::model::{
 use tallyline_adapter_platform::api::model::{
     CrtModuleVersion, OcrChildExit, OcrNativeError, OcrProcessStartup,
 };
-use tallyline_adapter_platform::api::{restrict_ocr_dll_search, verify_ocr_native_modules};
 
 fn main() -> Result<ExitCode, Box<dyn std::error::Error + Send + Sync>> {
     match tallyline_adapter_platform::api::prepare_ocr_process()? {
@@ -69,42 +71,18 @@ fn run_worker(
     }
     let versions = Arc::new(Mutex::new(Vec::<CrtModuleVersion>::new()));
     let failure = Arc::new(Mutex::new(None::<OcrNativeError>));
-    let before_failure = Arc::clone(&failure);
-    let after_failure = Arc::clone(&failure);
+    let host_failure = Arc::clone(&failure);
     let after_versions = Arc::clone(&versions);
-    let checks = RuntimeHostChecks::new(
-        move |_| {
-            restrict_ocr_dll_search().map_err(|error| {
-                if let Ok(mut last) = before_failure.lock() {
-                    *last = Some(error);
-                }
-                RuntimeHostError::SearchPolicy
-            })
+    let checks = ocr_host::checks(
+        move |observed| {
+            *after_versions
+                .lock()
+                .map_err(|_| RuntimeHostError::MappedLibrary)? = observed;
+            Ok(())
         },
-        move |path| match verify_ocr_native_modules(path) {
-            Ok(observed) => {
-                *after_versions
-                    .lock()
-                    .map_err(|_| RuntimeHostError::MappedLibrary)? = observed;
-                Ok(())
-            }
-            Err(error) => {
-                if let Ok(mut last) = after_failure.lock() {
-                    *last = Some(error);
-                }
-                Err(match error {
-                    OcrNativeError::CrtTooOld { .. }
-                    | OcrNativeError::InvalidVersion(_)
-                    | OcrNativeError::MissingModule(_) => RuntimeHostError::CrtPrerequisite,
-                    OcrNativeError::UnsupportedTarget
-                    | OcrNativeError::InvalidPath
-                    | OcrNativeError::SearchRestriction
-                    | OcrNativeError::AlreadyMapped
-                    | OcrNativeError::ModuleQuery(_)
-                    | OcrNativeError::ModulePath(_)
-                    | OcrNativeError::MappedFileMismatch
-                    | OcrNativeError::InvalidModule => RuntimeHostError::MappedLibrary,
-                })
+        move |error| {
+            if let Ok(mut last) = host_failure.lock() {
+                *last = Some(error);
             }
         },
     );
@@ -308,14 +286,8 @@ fn run_reader(
             let raw = if raw_output.is_some() {
                 readings
                     .iter()
-                    .map(|line| {
-                        raw_line(
-                            line.region.corners,
-                            Some(line.region.probability),
-                            &line.reading,
-                        )
-                    })
-                    .collect()
+                    .map(|line| raw_image_line(line, &image.raster))
+                    .collect::<Result<Vec<_>, _>>()?
             } else {
                 Vec::new()
             };
@@ -366,6 +338,33 @@ fn run_reader(
     }
     serde_json::to_writer_pretty(std::io::stdout().lock(), &output)?;
     Ok(ExitCode::SUCCESS)
+}
+
+fn raw_image_line(
+    line: &tallyline_adapter_ocr::api::model::SmallTextLine,
+    image: &tallyline_shared_kernel::api::model::ImageRaster,
+) -> Result<serde_json::Value, Box<dyn std::error::Error + Send + Sync>> {
+    let mut raw = raw_line(
+        line.region.corners,
+        Some(line.region.probability),
+        &line.reading,
+    );
+    if line.reading.text.ends_with("/SCU")
+        && let Some(spans) = line
+            .price_geometry(image)
+            .map_err(tallyline_adapter_ocr::api::model::SmallReaderError::Detection)?
+    {
+        let fields = raw
+            .as_object_mut()
+            .ok_or_else(|| std::io::Error::other("raw line must be an object"))?;
+        for (key, span) in [
+            ("currency_columns", spans.currency),
+            ("first_columns", spans.first_character),
+        ] {
+            fields.insert(key.to_owned(), serde_json::json!([span.start, span.end]));
+        }
+    }
+    Ok(raw)
 }
 
 fn raw_line(

@@ -51,7 +51,7 @@ impl From<ModeDocument> for SubmissionMode {
         }
     }
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum SideDocument {
     Buy,
@@ -73,7 +73,7 @@ impl From<SideDocument> for TradeSide {
         }
     }
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum EnvironmentDocument {
     Live,

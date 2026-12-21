@@ -9,6 +9,8 @@ mod fonts;
 mod gallery;
 #[path = "resources/paint.rs"]
 mod paint;
+#[path = "resources/translation.rs"]
+mod translation;
 
 use egui_kittest::kittest::{NodeT, Queryable};
 use gallery::Gallery;
@@ -274,5 +276,189 @@ fn explicit_approval_is_local_and_does_not_survive_reset() -> TestResult {
     assert!(confirmed(&harness));
     activate(&mut harness, catalogue.text("gallery.reset"));
     assert!(!confirmed(&harness));
+    Ok(())
+}
+
+#[test]
+fn the_group_review_separates_gaps_partial_names_and_side_conflicts_in_both_languages() -> TestResult
+{
+    let mut harness = gallery()?;
+    harness.run();
+    let english = Catalogue::english()?;
+    activate(&mut harness, english.text("gallery.group"));
+    let german = |id, args: &[(&str, &str)]| {
+        translation::german(include_str!("../languages/de-DE/review.ftl"), id, args)
+            .ok_or("Missing German hint")
+    };
+    let expected = [
+        [
+            "Gap between pages 1 and 2",
+            "Only partly visible · Argon (29)",
+            "Not observed · Aluminum (28)",
+            "Not observed, already in the draft · Hephaestanite (27)",
+            "Listed on the opposite side · Iron (25)",
+        ]
+        .map(str::to_owned),
+        [
+            german("review-group_between", &[("first", "1"), ("second", "2")])?,
+            german("review-group_partial", &[("name", "Argon (29)")])?,
+            german("review-group_unobserved", &[("name", "Aluminum (28)")])?,
+            german("review-group_entered", &[("name", "Hephaestanite (27)")])?,
+            german("review-group_opposite", &[("name", "Iron (25)")])?,
+        ],
+    ];
+    for (catalogue, hints) in [english, Catalogue::german()?].into_iter().zip(expected) {
+        harness.get_by_label(catalogue.text("review.group_title"));
+        harness.get_by_label(catalogue.text("review.group_incomplete"));
+        for hint in hints {
+            harness.get_by_label(&hint);
+        }
+        assert!(harness.query_by_role(egui::Role::TextInput).is_none());
+        assert!(
+            harness
+                .query_by_label(catalogue.text("gallery.hold"))
+                .is_none()
+        );
+        activate(&mut harness, catalogue.text("settings.language_german"));
+    }
+    Ok(())
+}
+
+#[test]
+fn page_and_card_labels_keep_literal_numbers_and_competition_separate() -> TestResult {
+    let mut harness = gallery()?;
+    harness.run();
+    let english = Catalogue::english()?;
+    activate(&mut harness, english.text("gallery.group"));
+    let source = include_str!("../languages/de-DE/review.ftl");
+    let de = |id, args: &[(&str, &str)]| {
+        translation::german(source, id, args).ok_or("Missing German observation label")
+    };
+    let expected = [
+        [
+            "Page 1 · Card 1 · Gold (42)",
+            "Price · 4,800 aUEC/SCU",
+            "Stock · 657 SCU",
+            "Page 2 · Card 1 · Iron (25)",
+            "Price · Multiple readings",
+            "Stock · 0 SCU",
+        ]
+        .map(str::to_owned),
+        [
+            de(
+                "review-card_position",
+                &[("page", "1"), ("card", "1"), ("name", "Gold (42)")],
+            )?,
+            de("review-card_price", &[("value", "4.800")])?,
+            de("review-card_stock", &[("value", "657")])?,
+            de(
+                "review-card_position",
+                &[("page", "2"), ("card", "1"), ("name", "Iron (25)")],
+            )?,
+            de(
+                "review-card_price_issue",
+                &[("reason", &de("review-card_multiple", &[])?)],
+            )?,
+            de("review-card_stock", &[("value", "0")])?,
+        ],
+    ];
+    for (catalogue, labels) in [english, Catalogue::german()?].into_iter().zip(expected) {
+        for label in labels {
+            harness.get_by_label(&label);
+        }
+        assert!(harness.query_by_role(egui::Role::TextInput).is_none());
+        activate(&mut harness, catalogue.text("settings.language_german"));
+    }
+    Ok(())
+}
+
+#[test]
+fn continuous_track_and_partial_cards_are_announced_independently() -> TestResult {
+    use gallery::terminal;
+    use tallyline_game::api::model::CaptureInstant;
+    use tallyline_recognition::api::model::{
+        LocationEvidence, NameEvidence, ScrollPage, ScrollThumb,
+    };
+    use tallyline_ui::api::{GroupReviewPanel, show_group_review};
+    let draft = terminal::draft()?;
+    let group = terminal::group(&[1, 2]).unwrap();
+    let snapshot = terminal::snapshot_with(None)?;
+    let context = terminal::context(&draft, &group, &snapshot).unwrap();
+    let first = terminal::page(
+        ScrollPage::new(
+            terminal::capture(2),
+            CaptureInstant::Certain(terminal::NOW),
+            ScrollThumb::new(0, 50, 100),
+        ),
+        vec![
+            (terminal::card(30.), NameEvidence::Complete("Gold")),
+            (terminal::card(95.), NameEvidence::Complete("Gold")),
+            (terminal::card(160.), NameEvidence::Uncertain("Iron")),
+        ],
+        &[
+            ("6O5 SCU", 121., 36.),
+            ("96705/SCU", 121., 52.),
+            ("¤3.50/SCU", 121., 117.),
+            ("?/SCU", 121., 181.),
+        ],
+        LocationEvidence::Complete("Depot"),
+        terminal::pixel,
+        "IN STOCK x",
+    )
+    .unwrap();
+    let pages = [
+        first,
+        terminal::observed(1, 50, 100, "OUT OF STOCK x", "Iron").unwrap(),
+    ];
+    let review = tallyline_workflows::api::review_cargo(&context, &pages).unwrap();
+    let panel = GroupReviewPanel::new(&review, &context).unwrap();
+    let source = include_str!("../languages/de-DE/review.ftl");
+    let de = |field, reason| {
+        let issue = translation::german(source, reason, &[])?;
+        translation::german(source, field, &[("reason", &issue)])
+    };
+    let german = [
+        translation::german(source, "review-group_repeated", &[("name", "Gold (42)")]),
+        de("review-card_price_issue", "review-card_currency"),
+        de("review-card_stock_issue", "review-card_digits"),
+        de("review-card_price_issue", "review-card_precision"),
+        de("review-card_stock_issue", "review-card_missing"),
+    ];
+    let english = [
+        "Multiple cards on one page · Gold (42)",
+        "Price · Check the currency symbol",
+        "Stock · Check the digits",
+        "Price · Check the decimal places",
+        "Stock · No reading",
+    ];
+    for (catalogue, labels) in [
+        (Catalogue::english()?, english.map(Some)),
+        (
+            Catalogue::german()?,
+            german.each_ref().map(Option::as_deref),
+        ),
+    ] {
+        let mut files = Some(fonts::font_files()?);
+        let mut harness = egui_kittest::Harness::builder()
+            .with_size(egui::vec2(600., 900.))
+            .build_ui(|ui| {
+                if let Some(fonts) = files.take() {
+                    tallyline_ui::api::configure_fonts(ui.ctx(), fonts);
+                }
+                show_group_review(ui, &catalogue, &panel);
+            });
+        harness.run();
+        for key in [
+            "review.group_full",
+            "review.group_incomplete",
+            "review.group_ambiguous",
+            "review.group_unavailable",
+        ] {
+            harness.get_by_label(catalogue.text(key));
+        }
+        for label in labels {
+            harness.get_by_label(label.ok_or("Missing card finding")?);
+        }
+    }
     Ok(())
 }

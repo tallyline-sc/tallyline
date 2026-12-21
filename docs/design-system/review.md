@@ -1,6 +1,6 @@
 # Tallyline interaction review
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-13.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-21.
 
 A player should be able to start locally, enter an observation, spot what needs checking and know what will happen on release. The main risks are confusing a UEX price with an observation, approving the wrong value and mistaking a queued report for an accepted one.
 
@@ -41,6 +41,22 @@ The field outline and reading symbol describe recognition. The separate comparis
 | Correct | Enter a value | Enter and compare again | Enter and reassess before confirmation | Enter and check source |
 
 Do not compute a change for an unreadable value. Reassess after input. For a missing terminal price show a separately labelled commodity average if available. Beyond twice the effective tolerance the average itself can trigger a major warning. Suppress stale minor emphasis, retain stale major confirmation and show **Reference outdated**. A zero denominator has no percentage. A confirmation clears its decision for that value only. A changed value, worse comparison or conflicting later capture requires review under [I2, I6 and I7](../plan/11-ddd-and-tdd.md). Never silently replace a user's correction. Bulk acceptance, where supported, must skip every required decision.
+
+### Saved OCR values on Home
+
+The [OCR panel](../../crates/ui/src/ocr_view.rs) keeps the manual editor separate. Up to five draft numbers appear at a time. Open one to read one commodity at a time with the price and stock stacked above their respective sources. Working values use the active language's numeric punctuation. A text label distinguishes manual input from a selected card. An unset field and zero have different text. Closing the panel leaves stored evidence unchanged. Local time, price, stock and status decisions do not submit the draft.
+
+The [status disclosure](../../crates/ui/src/ocr_status.rs) lists only codes for the saved trading side. Each option shows its code and catalogue name. Mark the choice as user-entered and keep the SCU value independent. Preserve a missing code with a warning and a clear action. F8 visits status differences after stock, even when both numeric fields are empty.
+
+Give each major deviation its own [confirmation action](../../crates/ui/src/ocr_confirmation.rs) beside its value. Show the exact value with its unit and the corresponding comparison. For a linked reading, wait for the masked price or quantity region. A typed reading carries its origin label. Focus **Cancel** when the dialog opens. On cancellation return focus to the trigger. On approval reveal the field and announce the save status. A conflict names the field and commodity and requests a fresh comparison.
+
+Above the findings disclosure, show saved counts or an explicit unavailable state. Keep the saved side warning beside the selected commodity and include it in the price and stock descriptions. Names can come from the matching local UEX environment. Keep the numeric ID visible even if the name changes.
+
+[Source inspection](../../crates/ui/src/ocr_panels.rs) starts with the page number, followed by a single button to show, hide or retry the selected page. Page navigation alone does not read a file. The location and shop each have a named group, an image description and independent zoom and pan controls. A missing pair leaves the text available. Changing the commodity or page hides the pair. Focus a linked field to highlight its source and show the enlarged detail. Keep a terminal size warning next to the original sizes even when the image is closed. Offer the size action on the verified original card. Show the selected sizes with their page and card, and use the minor deviation badge for a difference against a current reference. F8 visits the set after stock and status. Omitted sizes stay outside the deviation count.
+
+### Masked OCR files in Diagnostics
+
+The [local size check](../../crates/ui/src/panel_check.rs) has its own named region and action below the UEX connection test. Opening Diagnostics leaves the check idle. Keep missing and unmeasured entries in the summary above the three focusable totals. A zero count, an unavailable measurement and a failed check need distinct wording. The results describe file sizes only and stay outside the support export.
 
 ## Coverage and remaining work
 

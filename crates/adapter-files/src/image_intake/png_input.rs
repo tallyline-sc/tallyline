@@ -7,9 +7,10 @@ use std::io::Cursor;
 
 use png::{BitDepth, ColorType, Transformations};
 
+use super::box_rows::BoxRows;
 use super::colour::{self, Samples};
 use super::model::{Encoding, ImageIntakeSettings, RawRaster, SetAsideReason};
-use super::png_header::{check_parsed, walk};
+use super::png_header::{self, ChunkWalk};
 
 const BT709_CHROMATICITIES: [(f32, f32); 4] =
     [(0.3127, 0.3290), (0.64, 0.33), (0.30, 0.60), (0.15, 0.06)];
@@ -25,6 +26,17 @@ enum Plan {
     NarrowRangeSrgb,
     Profile(Box<colour::ProfileConversion>),
     FileGamma(f64),
+}
+
+impl Plan {
+    fn apply(&self, samples: Samples) -> Result<Vec<u8>, SetAsideReason> {
+        match self {
+            Self::AsSrgb => Ok(colour::as_srgb(samples)),
+            Self::NarrowRangeSrgb => Ok(colour::expand_narrow_range(samples)),
+            Self::Profile(profile) => profile.apply(samples).map_err(unsupported),
+            Self::FileGamma(gamma) => Ok(colour::apply_file_gamma(*gamma, samples)),
+        }
+    }
 }
 
 fn chromaticities_are_bt709(c: &png::SourceChromaticities) -> bool {
@@ -138,26 +150,11 @@ fn to_rgb(buf: &[u8], color: ColorType, depth: BitDepth) -> Result<Samples, SetA
     }
 }
 
-/// Reads a PNG to interleaved 8-bit sRGB.
-///
-/// # Errors
-///
-/// The [`SetAsideReason`] when the file is set aside.
-pub(crate) fn read(
+fn check_workspace(
     bytes: &[u8],
+    walk: &ChunkWalk,
     limits: &ImageIntakeSettings,
-) -> Result<RawRaster, SetAsideReason> {
-    let walk = walk(bytes, limits)?;
-    if u64::from(walk.width) * u64::from(walk.height) > limits.max_pixels {
-        return Err(SetAsideReason::TooManyPixels);
-    }
-    if walk
-        .colour_chunks
-        .iter()
-        .any(|(kind, len)| kind == b"iCCP" && *len > limits.max_profile_bytes)
-    {
-        return Err(SetAsideReason::ProfileTooLarge);
-    }
+) -> Result<(), SetAsideReason> {
     let pixels = u64::from(walk.width) * u64::from(walk.height);
     let retained = pixels.min(limits.pixel_budget).saturating_mul(7);
     let interlaced = bytes.get(28) == Some(&1);
@@ -173,6 +170,20 @@ pub(crate) fn read(
     {
         return Err(SetAsideReason::MemoryLimit);
     }
+    Ok(())
+}
+
+fn failed(error: png::DecodingError) -> SetAsideReason {
+    SetAsideReason::DecodeFailed(error.to_string())
+}
+
+/// Validates the PNG header and defers pixel decoding until admission.
+pub(super) fn prepare<'a>(
+    bytes: &'a [u8],
+    limits: &'a ImageIntakeSettings,
+) -> Result<impl FnOnce() -> Result<RawRaster, SetAsideReason> + 'a, SetAsideReason> {
+    let walk = png_header::walk(bytes, limits)?;
+    check_workspace(bytes, &walk, limits)?;
     let decoder_limits = png::Limits {
         bytes: usize::try_from(limits.max_pixels.saturating_mul(8))
             .unwrap_or(usize::MAX)
@@ -181,48 +192,56 @@ pub(crate) fn read(
     let mut decoder = png::Decoder::new_with_limits(Cursor::new(bytes), decoder_limits);
     decoder.set_transformations(Transformations::EXPAND);
     decoder.set_ignore_text_chunk(true);
-    let failed = |e: png::DecodingError| SetAsideReason::DecodeFailed(e.to_string());
-    let mut reader = decoder.read_info().map_err(failed)?;
-    check_parsed(&walk, reader.info())?;
+    let reader = decoder.read_info().map_err(failed)?;
+    png_header::check_parsed(&walk, reader.info())?;
     let plan = plan(reader.info(), limits)?;
-    if !reader.info().interlaced {
-        let (color, depth) = reader.output_color_type();
-        let mut boxes =
-            super::box_rows::BoxRows::new(walk.width, walk.height, limits.pixel_budget)?;
-        while let Some(row) = reader.next_row().map_err(failed)? {
-            let samples = to_rgb(row.data(), color, depth)?;
-            let rgb = match &plan {
-                Plan::AsSrgb => colour::as_srgb(samples),
-                Plan::NarrowRangeSrgb => colour::expand_narrow_range(samples),
-                Plan::Profile(profile) => profile.apply(samples).map_err(unsupported)?,
-                Plan::FileGamma(gamma) => colour::apply_file_gamma(*gamma, samples),
-            };
-            boxes.push(&rgb)?;
+    Ok(move || {
+        if reader.info().interlaced {
+            read_frame(reader, &plan, limits.pixel_budget)
+        } else {
+            read_rows(reader, &plan, limits.pixel_budget)
         }
-        reader.finish().map_err(failed)?;
-        return boxes.finish();
+    })
+}
+
+fn read_rows(
+    mut reader: png::Reader<Cursor<&[u8]>>,
+    plan: &Plan,
+    budget: u64,
+) -> Result<RawRaster, SetAsideReason> {
+    let (color, depth) = reader.output_color_type();
+    let (width, height) = reader.info().size();
+    let mut boxes = BoxRows::new(width, height, budget)?;
+    while let Some(row) = reader.next_row().map_err(failed)? {
+        let samples = to_rgb(row.data(), color, depth)?;
+        boxes.push(&plan.apply(samples)?)?;
     }
+    reader.finish().map_err(failed)?;
+    boxes.finish()
+}
+
+fn read_frame(
+    mut reader: png::Reader<Cursor<&[u8]>>,
+    plan: &Plan,
+    budget: u64,
+) -> Result<RawRaster, SetAsideReason> {
     let size = reader
         .output_buffer_size()
         .ok_or_else(|| SetAsideReason::DecodeFailed("output size overflows".into()))?;
     let mut buf = vec![0u8; size];
     let frame = reader.next_frame(&mut buf).map_err(failed)?;
     reader.finish().map_err(failed)?;
-    let used = buf.get(..frame.buffer_size()).unwrap_or_default();
+    let used = buf
+        .get(..frame.buffer_size())
+        .ok_or_else(|| SetAsideReason::DecodeFailed("invalid frame size".into()))?;
     let samples = to_rgb(used, frame.color_type, frame.bit_depth)?;
-    let rgb = match plan {
-        Plan::AsSrgb => colour::as_srgb(samples),
-        Plan::NarrowRangeSrgb => colour::expand_narrow_range(samples),
-        Plan::Profile(profile) => profile.apply(samples).map_err(unsupported)?,
-        Plan::FileGamma(gamma) => colour::apply_file_gamma(gamma, samples),
-    };
     super::box_rows::reduce(
         RawRaster {
             width: frame.width,
             height: frame.height,
-            rgb,
+            rgb: plan.apply(samples)?,
             downscaled: None,
         },
-        limits.pixel_budget,
+        budget,
     )
 }

@@ -74,6 +74,12 @@ impl Default for ObservationAgeSettings {
     }
 }
 impl ObservationAgeSettings {
+    /// Returns the earliest sendable timestamp, or None if the bound predates the Unix epoch.
+    #[must_use]
+    pub fn hard_cutoff(now: Timestamp) -> Option<Timestamp> {
+        now.checked_sub(HARD_LIMIT)
+    }
+
     /// Returns the fixed sixty-minute baseline without loosening the hard limit.
     #[must_use]
     pub const fn baseline() -> Self {
@@ -99,6 +105,34 @@ impl ObservationAgeSettings {
     pub const fn maximum(self) -> Duration {
         self.maximum
     }
+    /// Returns the next representable instant when this assessment will change.
+    #[must_use]
+    pub fn next_change(
+        self,
+        observed: Timestamp,
+        confirmation: Option<AgeConfirmation>,
+        now: Timestamp,
+    ) -> Option<Timestamp> {
+        let current = self.assess(observed, confirmation, now);
+        let after = |start: Timestamp, limit| {
+            start
+                .checked_add(limit)?
+                .checked_add(Duration::from_millis(1))
+        };
+        let confirmed = confirmation.map(AgeConfirmation::confirmed_at);
+        [
+            Some(observed),
+            after(observed, self.maximum),
+            confirmed,
+            confirmed.and_then(|time| after(time, self.maximum)),
+            after(observed, HARD_LIMIT),
+        ]
+        .into_iter()
+        .flatten()
+        .filter(|&time| time > now && self.assess(observed, confirmation, time) != current)
+        .min()
+    }
+
     /// Evaluates exact millisecond age without extending or rebinding a confirmation.
     #[must_use]
     pub fn assess(

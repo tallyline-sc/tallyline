@@ -8,6 +8,14 @@
     reason = "Requirement tags use a double underscore separator."
 )]
 
+#[path = "support/directory.rs"]
+mod directory;
+#[path = "screenshot_folder/preview.rs"]
+mod preview;
+#[path = "screenshot_folder/scanner.rs"]
+mod scanner;
+
+use std::io;
 use std::path::Path;
 use tallyline_adapter_files::api;
 use tallyline_game::api::model::GameEnvironment;
@@ -75,4 +83,31 @@ fn r_cap_3_q_folder__directory_spelling_respects_the_host_platform() {
         api::screenshot_folder_channel(&native),
         cfg!(windows).then_some(GameEnvironment::Ptu)
     );
+}
+
+#[cfg(unix)]
+fn link_directory(area: &Path, target: &str, name: &str) -> io::Result<()> {
+    use std::os::unix::fs;
+    fs::symlink(area.join(target), area.join(name))
+}
+
+#[cfg(windows)]
+fn link_directory(area: &Path, target: &str, name: &str) -> io::Result<()> {
+    use std::process::Command;
+
+    let output = Command::new("pwsh.exe")
+        .current_dir(area)
+        .env("FIXTURE_LINK", area.join(name))
+        .env("FIXTURE_TARGET", area.join(target))
+        .args(["-NoProfile", "-NonInteractive", "-Command",
+            "New-Item -ItemType Junction -Path $env:FIXTURE_LINK -Target $env:FIXTURE_TARGET -ErrorAction Stop"])
+        .output()?;
+    if !output.status.success() {
+        return Err(io::Error::other(format!(
+            "creating a test junction failed ({}) {}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr)
+        )));
+    }
+    Ok(())
 }

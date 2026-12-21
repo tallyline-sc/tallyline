@@ -4,6 +4,7 @@
 //! Bounded private-region preparation and confirmation-gated PNG encoding.
 
 use crate::api::model::{ImageIntake, ImageIntakeSettings, SetAsideReason};
+use crate::file_metadata;
 use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::path::Path;
@@ -142,30 +143,51 @@ pub fn prepare_manual_attachment_file(
     region: AttachmentRegion,
     settings: &ImageIntakeSettings,
 ) -> Result<AttachmentPreview, AttachmentImageError> {
+    let (bytes, at) = read_source(path, settings)?;
+    let hash = ImageHash::new(Sha256::digest(&bytes).into());
+    let raster = decode_source(&bytes, settings)?
+        .crop(region.rectangle())
+        .map_err(|_| AttachmentImageError::InvalidRegion)?;
+    Ok(AttachmentPreview {
+        binding: AttachmentBinding::new(hash, region),
+        time: AttachmentTime::ImportedFile(at),
+        raster,
+    })
+}
+
+pub(crate) fn read_source(
+    path: &Path,
+    settings: &ImageIntakeSettings,
+) -> Result<(Vec<u8>, Timestamp), AttachmentImageError> {
     let file = std::fs::File::open(path).map_err(|_| AttachmentImageError::FileUnavailable)?;
     let metadata = file
         .metadata()
         .map_err(|_| AttachmentImageError::FileUnavailable)?;
-    if metadata.len() > settings.max_file_bytes {
+    if !file_metadata::regular_file(&metadata) || metadata.len() > settings.max_file_bytes {
         return Err(AttachmentImageError::FileUnavailable);
     }
     let modified = metadata
         .modified()
-        .map_err(|_| AttachmentImageError::FileUnavailable)?
-        .duration_since(std::time::UNIX_EPOCH)
         .map_err(|_| AttachmentImageError::FileUnavailable)?;
-    let at = Timestamp::from_millis(
-        u64::try_from(modified.as_millis()).map_err(|_| AttachmentImageError::FileUnavailable)?,
-    );
+    let at = file_metadata::timestamp(modified).ok_or(AttachmentImageError::FileUnavailable)?;
     let mut bytes = Vec::new();
-    file.take(settings.max_file_bytes + 1)
+    (&file)
+        .take(metadata.len().saturating_add(1))
         .read_to_end(&mut bytes)
         .map_err(|_| AttachmentImageError::FileUnavailable)?;
-    if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > settings.max_file_bytes {
+    if u64::try_from(bytes.len()) != Ok(metadata.len())
+        || file.metadata().and_then(|current| current.modified()).ok() != Some(modified)
+    {
         return Err(AttachmentImageError::FileUnavailable);
     }
-    let hash = ImageHash::new(Sha256::digest(&bytes).into());
-    let image = match crate::image_intake::read_image(&bytes, settings) {
+    Ok((bytes, at))
+}
+
+pub(crate) fn decode_source(
+    bytes: &[u8],
+    settings: &ImageIntakeSettings,
+) -> Result<ImageRaster, AttachmentImageError> {
+    let image = match crate::image_intake::read_image(bytes, settings) {
         ImageIntake::Decoded(image) => image,
         ImageIntake::SetAside(reason) => {
             return Err(AttachmentImageError::UnsupportedImage(reason));
@@ -174,27 +196,7 @@ pub fn prepare_manual_attachment_file(
     if image.downscaled.is_some() {
         return Err(AttachmentImageError::ReducedSource);
     }
-    let [x, y, width, height] = region.rectangle();
-    if x + width > image.raster.width() || y + height > image.raster.height() {
-        return Err(AttachmentImageError::InvalidRegion);
-    }
-    let stride =
-        usize::try_from(image.raster.width()).map_err(|_| AttachmentImageError::InvalidRegion)?;
-    let pixels = image
-        .raster
-        .argb()
-        .chunks_exact(stride)
-        .skip(y as usize)
-        .take(height as usize)
-        .flat_map(|row| row.iter().skip(x as usize).take(width as usize).copied())
-        .collect();
-    let raster =
-        ImageRaster::new(width, height, pixels).map_err(|_| AttachmentImageError::InvalidRegion)?;
-    Ok(AttachmentPreview {
-        binding: AttachmentBinding::new(hash, region),
-        time: AttachmentTime::ImportedFile(at),
-        raster,
-    })
+    Ok(image.raster)
 }
 
 /// Encodes only a Report-confirmed region within 1920×1080 and the Base64 byte bound.

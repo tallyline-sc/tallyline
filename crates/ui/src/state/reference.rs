@@ -5,6 +5,10 @@
 
 use super::{ShellState, View};
 use crate::background_failure::BackgroundFailure;
+use std::sync::Arc;
+use tallyline_game::api::model::GameEnvironment;
+use tallyline_reference_data::api::model::{ReferenceSnapshot, ReferenceState, UexEnvironment};
+use tallyline_shared_kernel::api::model::Timestamp;
 
 impl ShellState {
     /// Returns user-owned reference browsing state.
@@ -20,19 +24,84 @@ impl ShellState {
 
     /// Returns the snapshot selected through the durable game-channel mapping.
     #[must_use]
-    pub fn reference_snapshot(
+    pub fn reference_snapshot(&self) -> Option<&ReferenceSnapshot> {
+        self.channel_snapshot(self.references.channel())
+            .map(AsRef::as_ref)
+    }
+
+    pub(crate) fn channel_snapshot(
         &self,
-    ) -> Option<&tallyline_reference_data::api::model::ReferenceSnapshot> {
-        self.references.snapshot(
-            self.game_witness
-                .settings
-                .environment_mapping
-                .environment(self.references.channel()),
-        )
+        channel: GameEnvironment,
+    ) -> Option<&Arc<ReferenceSnapshot>> {
+        let mapping = &self.game_witness.settings.environment_mapping;
+        self.references
+            .shared_snapshot(mapping.environment(channel))
+    }
+
+    pub(super) fn update_references(
+        &mut self,
+        live: ReferenceSnapshot,
+        ptu: ReferenceSnapshot,
+        observed_at: Timestamp,
+    ) {
+        let snapshot = |environment| match environment {
+            UexEnvironment::Live => &live,
+            UexEnvironment::Ptu => &ptu,
+        };
+        self.refresh_capture_reviews(snapshot);
+        let mapping = &self.game_witness.settings.environment_mapping;
+        let incoming = |channel| snapshot(mapping.environment(channel));
+        if let Some(report) = self.manual.selected() {
+            self.manual
+                .review_reference_changed(incoming(report.key().environment()));
+        }
+        if self.manual.inspector.active()
+            && let Some(channel) = self.manual.chosen_channel()
+            && self
+                .channel_snapshot(channel)
+                .is_none_or(|current| !current.same_terminal_catalogue(incoming(channel)))
+        {
+            self.manual.inspector.clear_hints();
+        }
+        self.references.updated(live, ptu, observed_at);
+        self.reference_notice = None;
+    }
+
+    fn refresh_capture_reviews<'a>(
+        &mut self,
+        incoming: impl Fn(UexEnvironment) -> &'a ReferenceSnapshot,
+    ) {
+        let unchanged = |current: &ReferenceSnapshot| {
+            let next = incoming(current.environment());
+            next.state() == ReferenceState::Offline && current.same_review_data(next)
+        };
+        if self
+            .comparison
+            .catalogue()
+            .is_some_and(|data| !unchanged(data))
+        {
+            self.comparison = Default::default();
+        }
+        let Some(target) = self.captures.selected() else {
+            return;
+        };
+        let Some(form) = &mut self.recovery.form else {
+            return;
+        };
+        let current = self.references.snapshot(target.environment);
+        if current.is_some_and(unchanged) {
+            return;
+        }
+        form.readings.shop = Default::default();
+        form.readings.terminals = Default::default();
+        if current.is_none_or(|data| !data.same_terminal_catalogue(incoming(target.environment))) {
+            form.readings.location = Default::default();
+        }
     }
 
     /// Opens the reference browser in direct response to a user action.
     pub fn show_reference(&mut self) {
+        self.ocr.hide_panels();
         self.view = View::Reference;
     }
 

@@ -13,8 +13,8 @@ use tallyline_reference_data::api::model::{
 };
 use tallyline_shared_kernel::api::model::{CommodityId, PricePerScu, Timestamp, TradeSide};
 
-const SCHEMA_VERSION: u32 = 19;
-const SQLITE_BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
+pub(crate) const SCHEMA_VERSION: u32 = 28;
+pub(crate) const SQLITE_BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
 
 const MIGRATION:&str="CREATE TABLE ref_cache(endpoint TEXT PRIMARY KEY, fetched_at TEXT NOT NULL, payload TEXT NOT NULL);
 CREATE TABLE ref_commodities(id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL, available_live INTEGER NOT NULL);
@@ -36,6 +36,31 @@ impl SqliteReferenceCache {
         Self::open_with_migration_backup(path, |_, _| Err(StorageError::MigrationBackupRequired))
     }
 
+    /// Reopens the current working schema for a worker after coordinated startup.
+    ///
+    /// # Errors
+    /// Refuses missing files, pending restores, schema mismatches and invalid history.
+    pub fn reopen(path: &Path) -> Result<Self, StorageError> {
+        Self::check_existing(path)?;
+        let connection = existing_writer(path)?;
+        if crate::backup::working_version(&connection)? != SCHEMA_VERSION {
+            return Err(StorageError::InvalidCache);
+        }
+        crate::draft_copy::verify_history(&connection)?;
+        Ok(Self { connection })
+    }
+
+    /// Checks an existing working database without creating or migrating it.
+    ///
+    /// # Errors
+    /// Returns an inaccessible file, unsupported schema or a pending or invalid backup.
+    pub fn check_existing(path: &Path) -> Result<(), StorageError> {
+        if path.try_exists().map_err(StorageError::Filesystem)? {
+            crate::backup::working_version(&read_only(path)?)?;
+        }
+        Ok(())
+    }
+
     /// Opens a cache, backing up existing old schemas before the forward transaction.
     ///
     /// The application coordinator must commit a verified backup set before returning success.
@@ -47,65 +72,18 @@ impl SqliteReferenceCache {
         backup: impl FnOnce(&mut Self, u32) -> Result<(), StorageError>,
     ) -> Result<Self, StorageError> {
         let path = path.as_ref();
-        if path.try_exists().map_err(StorageError::Filesystem)? {
-            let readonly = Connection::open_with_flags(
-                path,
-                OpenFlags::SQLITE_OPEN_READ_ONLY
-                    | OpenFlags::SQLITE_OPEN_NO_MUTEX
-                    | OpenFlags::SQLITE_OPEN_NOFOLLOW,
-            )?;
-            let found: u32 = readonly.pragma_query_one(None, "user_version")?;
-            if found > SCHEMA_VERSION {
-                return Err(StorageError::UnsupportedSchema {
-                    found,
-                    supported: SCHEMA_VERSION,
-                });
-            }
-        }
-        let connection = Connection::open_with_flags(
-            path,
-            OpenFlags::SQLITE_OPEN_READ_WRITE
-                | OpenFlags::SQLITE_OPEN_CREATE
-                | OpenFlags::SQLITE_OPEN_NO_MUTEX
-                | OpenFlags::SQLITE_OPEN_NOFOLLOW,
-        )?;
-        connection.busy_timeout(SQLITE_BUSY_TIMEOUT)?;
+        Self::check_existing(path)?;
+        let connection = writer(path, WRITE_FLAGS | OpenFlags::SQLITE_OPEN_CREATE)?;
         let mut cache = Self { connection };
-        let version: u32 = cache.connection.pragma_query_one(None, "user_version")?;
-        if version > SCHEMA_VERSION {
-            return Err(StorageError::UnsupportedSchema {
-                found: version,
-                supported: SCHEMA_VERSION,
-            });
-        }
+        let version = crate::backup::working_version(&cache.connection)?;
         if version < SCHEMA_VERSION {
             if version != 0 {
                 backup(&mut cache, version)?;
             }
             let transaction = cache.connection.transaction()?;
-            for next in version + 1..=SCHEMA_VERSION {
-                match next {
-                    1 => transaction.execute_batch(MIGRATION)?,
-                    2 => crate::migration::schema_two(&transaction)?,
-                    3 => crate::migration::schema_three(&transaction)?,
-                    4 => crate::migration::schema_four(&transaction)?,
-                    5 => crate::migration::schema_five(&transaction)?,
-                    6 => crate::migration::schema_six(&transaction)?,
-                    7 => crate::migration::schema_seven(&transaction)?,
-                    8 => crate::migration::schema_eight(&transaction)?,
-                    9 => crate::migration::schema_nine(&transaction)?,
-                    10 => crate::migration::schema_ten(&transaction)?,
-                    11 => crate::migration::schema_eleven(&transaction)?,
-                    12 => crate::migration::schema_twelve(&transaction)?,
-                    13 => crate::migration::schema_thirteen(&transaction)?,
-                    14 => crate::migration::schema_fourteen(&transaction)?,
-                    15 => crate::migration::schema_fifteen(&transaction)?,
-                    16 => crate::migration::schema_sixteen(&transaction)?,
-                    17 => crate::migration::schema_seventeen(&transaction)?,
-                    18 => crate::migration::schema_eighteen(&transaction)?,
-                    19 => crate::migration::schema_nineteen(&transaction)?,
-                    _ => return Err(StorageError::InvalidCache),
-                }
+            apply_migrations(&transaction, version, SCHEMA_VERSION)?;
+            if !crate::ocr_read::ownership_valid(&transaction)? {
+                return Err(StorageError::InvalidCache);
             }
             crate::draft_copy::verify_history(&transaction)?;
             transaction.commit()?;
@@ -114,6 +92,93 @@ impl SqliteReferenceCache {
         }
         Ok(cache)
     }
+}
+
+pub(crate) fn apply_migrations(
+    connection: &Connection,
+    version: u32,
+    target: u32,
+) -> Result<(), StorageError> {
+    for next in version + 1..=target {
+        match next {
+            1 => connection.execute_batch(MIGRATION)?,
+            2 => crate::migration::schema_two(connection)?,
+            3 => crate::migration::schema_three(connection)?,
+            4 => crate::migration::schema_four(connection)?,
+            5 => crate::migration::schema_five(connection)?,
+            6 => crate::migration::schema_six(connection)?,
+            7 => crate::migration::schema_seven(connection)?,
+            8 => crate::migration::schema_eight(connection)?,
+            9 => crate::migration::schema_nine(connection)?,
+            10 => crate::migration::schema_ten(connection)?,
+            11 => crate::migration::schema_eleven(connection)?,
+            12 => crate::migration::schema_twelve(connection)?,
+            13 => crate::migration::schema_thirteen(connection)?,
+            14 => crate::migration::schema_fourteen(connection)?,
+            15 => crate::migration::schema_fifteen(connection)?,
+            16 => crate::migration::schema_sixteen(connection)?,
+            17 => crate::migration::schema_seventeen(connection)?,
+            18 => crate::migration::schema_eighteen(connection)?,
+            19 => crate::migration::schema_nineteen(connection)?,
+            20 => crate::migration::schema_twenty(connection)?,
+            21 => crate::migration::schema_twenty_one(connection)?,
+            22 => crate::migration::schema_twenty_two(connection)?,
+            23 => crate::migration::schema_twenty_three(connection)?,
+            24 => crate::migration::schema_twenty_four(connection)?,
+            25 => crate::migration::schema_twenty_five(connection)?,
+            26 => crate::migration::schema_twenty_six(connection)?,
+            27 => crate::migration::schema_twenty_seven(connection)?,
+            28 => crate::migration::schema_twenty_eight(connection)?,
+            _ => return Err(StorageError::InvalidCache),
+        }
+    }
+    Ok(())
+}
+
+const WRITE_FLAGS: OpenFlags = OpenFlags::SQLITE_OPEN_READ_WRITE
+    .union(OpenFlags::SQLITE_OPEN_NO_MUTEX)
+    .union(OpenFlags::SQLITE_OPEN_NOFOLLOW);
+
+pub(crate) fn existing_writer(path: &Path) -> Result<Connection, StorageError> {
+    writer(path, WRITE_FLAGS)
+}
+
+fn writer(path: &Path, flags: OpenFlags) -> Result<Connection, StorageError> {
+    let connection = Connection::open_with_flags(path, flags)?;
+    connection.busy_timeout(SQLITE_BUSY_TIMEOUT)?;
+    Ok(connection)
+}
+
+const READ_FLAGS: OpenFlags = OpenFlags::SQLITE_OPEN_READ_ONLY
+    .union(OpenFlags::SQLITE_OPEN_NO_MUTEX)
+    .union(OpenFlags::SQLITE_OPEN_NOFOLLOW);
+
+pub(crate) fn live_reader(path: &Path) -> Result<Connection, StorageError> {
+    let connection = Connection::open_with_flags(path, READ_FLAGS)?;
+    connection.busy_timeout(SQLITE_BUSY_TIMEOUT)?;
+    Ok(connection)
+}
+
+pub(crate) fn read_only(path: &Path) -> Result<Connection, StorageError> {
+    let flags = READ_FLAGS;
+    let connection =
+        match crate::snapshot_path::standalone_uri(path).map_err(StorageError::Filesystem)? {
+            Some(uri) => Connection::open_with_flags(uri, flags | OpenFlags::SQLITE_OPEN_URI)?,
+            None => Connection::open_with_flags(path, flags)?,
+        };
+    connection.busy_timeout(SQLITE_BUSY_TIMEOUT)?;
+    Ok(connection)
+}
+
+pub(crate) fn supported_version(connection: &Connection) -> Result<u32, StorageError> {
+    let found = connection.pragma_query_one(None, "user_version")?;
+    if found > SCHEMA_VERSION {
+        return Err(StorageError::UnsupportedSchema {
+            found,
+            supported: SCHEMA_VERSION,
+        });
+    }
+    Ok(found)
 }
 
 #[derive(Serialize, Deserialize)]
@@ -253,6 +318,44 @@ impl ReferenceDataCache for SqliteReferenceCache {
     }
 
     fn replace(&mut self, entry: &CachedReference) -> Result<(), Self::Error> {
+        self.persist(entry, |_, _| Ok(()))
+    }
+
+    fn last_version_observation(&self) -> Result<Option<(Timestamp, GameVersions)>, Self::Error> {
+        let last = self
+            .connection
+            .query_row(
+                "SELECT last_ms,live,ptu FROM version_observations ORDER BY first_ms DESC LIMIT 1",
+                [],
+                |row| {
+                    Ok((
+                        row.get::<_, i64>(0)?,
+                        GameVersions {
+                            live: row.get(1)?,
+                            ptu: row.get(2)?,
+                        },
+                    ))
+                },
+            )
+            .optional()?;
+        last.map(|(millis, pair)| {
+            let at = u64::try_from(millis).map_err(|_| StorageError::InvalidCache)?;
+            Ok((Timestamp::from_millis(at), pair))
+        })
+        .transpose()
+    }
+
+    fn commit_refresh(&mut self, entry: &CachedReference) -> Result<(), Self::Error> {
+        self.persist(entry, crate::version_observations::record)
+    }
+}
+
+impl SqliteReferenceCache {
+    fn persist(
+        &mut self,
+        entry: &CachedReference,
+        observe: impl FnOnce(&rusqlite::Transaction<'_>, &CachedReference) -> Result<(), StorageError>,
+    ) -> Result<(), StorageError> {
         let (endpoint, payload) = encode(entry.data())?;
         let transaction = self.connection.transaction()?;
         transaction.execute("INSERT INTO ref_cache(endpoint,fetched_at,payload) VALUES(?1,?2,?3) ON CONFLICT(endpoint) DO UPDATE SET fetched_at=excluded.fetched_at,payload=excluded.payload",(endpoint,entry.fetched_at().millis().to_string(),payload))?;
@@ -272,6 +375,7 @@ impl ReferenceDataCache for SqliteReferenceCache {
             | EndpointData::Parameters(_)
             | EndpointData::TerminalPriors(_) => {}
         }
+        observe(&transaction, entry)?;
         crate::accepted_priors::refreshed(&transaction, entry.data())?;
         transaction.commit()?;
         Ok(())

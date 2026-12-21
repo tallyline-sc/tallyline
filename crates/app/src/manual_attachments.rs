@@ -10,15 +10,19 @@ use tallyline_adapter_files::api::model::{
 use tallyline_adapter_files::api::{
     ManualWorkingCopies, prepare_manual_attachment_file, restore_manual_attachment,
 };
+use tallyline_reporting::api::model::Report;
 use tallyline_reporting::api::{
     AttachmentEdit, ReportRepository, ReportingApplication, RepositoryError,
 };
 use tallyline_shared_kernel::api::Clock;
 use tallyline_submission::api::ScreenshotPolicyApplication;
-use tallyline_ui::api::model::{BackgroundEvent, ManualAttachmentAction, ManualAttachmentCommand};
+use tallyline_ui::api::model::{
+    BackgroundEvent, InspectionFailure, ManualAttachmentAction, ManualAttachmentCommand,
+    PanelInspection,
+};
 use tallyline_workflows::api::{
-    ManualAttachmentFailure, ManualAttachmentInputFailure, ManualAttachmentPreview,
-    WorkingCopyFailure, confirm_manual_attachment, manual_attachment_readiness,
+    self, ManualAttachmentFailure, ManualAttachmentInputFailure, ManualAttachmentPreview,
+    WorkingCopyFailure, manual_attachment_readiness,
 };
 
 /// Local application data location for confirmed private crops and account policy.
@@ -36,7 +40,7 @@ pub(crate) fn execute<R: ReportRepository, C: Clock>(
     application: &mut ReportingApplication<R, C>,
     command: ManualAttachmentCommand,
     storage: Option<&ManualAttachmentStorage>,
-) -> Result<Vec<BackgroundEvent>, ManualAttachmentFailure> {
+) -> Result<BackgroundEvent, ManualAttachmentFailure> {
     let storage = storage.filter(|storage| storage.data.is_absolute()).ok_or(
         ManualAttachmentFailure::WorkingCopy(WorkingCopyFailure::Unavailable),
     )?;
@@ -47,87 +51,63 @@ pub(crate) fn execute<R: ReportRepository, C: Clock>(
     if report.version() != command.expected {
         return Err(ManualAttachmentFailure::Report(RepositoryError::Conflict));
     }
-    let mut events = Vec::new();
+    let copies = || {
+        ManualWorkingCopies::new(storage.data.join("manual-attachments"))
+            .map_err(ManualAttachmentFailure::WorkingCopy)
+    };
+    let id = report.id();
+    let expected = report.version();
+    let clear = matches!(
+        command.action,
+        ManualAttachmentAction::TryWithoutScreenshot(_)
+    );
     match command.action {
         ManualAttachmentAction::Prepare { source, region } => {
-            let preview = prepare_manual_attachment_file(
+            let input = prepare_manual_attachment_file(
                 std::path::Path::new(&source),
                 region,
                 &ImageIntakeSettings::default(),
             )
             .map_err(input_failure)?;
+            let preview = review_preview(input)?;
             let report = application
                 .edit_attachment(
-                    command.id,
-                    command.expected,
+                    id,
+                    expected,
                     AttachmentEdit::Select(preview.binding(), preview.time()),
                 )
                 .map_err(ManualAttachmentFailure::Report)?;
-            let preview = review_preview(preview)?;
-            events.push(BackgroundEvent::ReportsLoaded {
-                reports: application
-                    .drafts()
-                    .map_err(ManualAttachmentFailure::Report)?,
-                selected: None,
-            });
-            events.push(BackgroundEvent::AttachmentPreview {
-                id: report.id(),
-                expected: report.version(),
+            Ok(BackgroundEvent::AttachmentPreview {
+                id,
+                expected,
+                saved: (report.version() != expected).then(|| Box::new(report)),
                 preview,
-            });
+            })
+        }
+        ManualAttachmentAction::ConfirmCrop { preview, region } => {
+            api::confirm_manual_crop(application, &mut copies()?, id, expected, &preview, region)
+                .map(saved_draft)
         }
         ManualAttachmentAction::ConfirmPreview(preview) => {
-            let mut copies = ManualWorkingCopies::new(storage.data.join("manual-attachments"))
-                .map_err(ManualAttachmentFailure::WorkingCopy)?;
-            confirm_manual_attachment(
-                application,
-                &mut copies,
-                command.id,
-                command.expected,
-                &preview,
-            )?;
-            events.push(BackgroundEvent::ReportsLoaded {
-                reports: application
-                    .drafts()
-                    .map_err(ManualAttachmentFailure::Report)?,
-                selected: None,
-            });
+            api::confirm_manual_attachment(application, &mut copies()?, id, expected, &preview)
+                .map(saved_draft)
         }
-        ManualAttachmentAction::Edit(edit) => {
-            application
-                .edit_attachment(command.id, command.expected, edit)
-                .map_err(ManualAttachmentFailure::Report)?;
-            events.push(BackgroundEvent::ReportsLoaded {
-                reports: application
-                    .drafts()
-                    .map_err(ManualAttachmentFailure::Report)?,
-                selected: None,
-            });
-        }
+        ManualAttachmentAction::Edit(edit) => application
+            .edit_attachment(id, expected, edit)
+            .map(saved_draft)
+            .map_err(ManualAttachmentFailure::Report),
         ManualAttachmentAction::View => {
-            let mut copies = ManualWorkingCopies::new(storage.data.join("manual-attachments"))
+            let input = restore_manual_attachment(&report, &mut copies()?)
                 .map_err(ManualAttachmentFailure::WorkingCopy)?;
-            let preview = restore_manual_attachment(&report, &mut copies)
-                .map_err(ManualAttachmentFailure::WorkingCopy)?;
-            let preview = review_preview(preview)?;
-            events.push(BackgroundEvent::AttachmentPreview {
-                id: report.id(),
-                expected: report.version(),
-                preview,
-            });
+            Ok(BackgroundEvent::AttachmentPreview {
+                id,
+                expected,
+                saved: None,
+                preview: review_preview(input)?,
+            })
         }
-        action @ (ManualAttachmentAction::RefreshPolicy(_)
-        | ManualAttachmentAction::TryWithoutScreenshot(_)) => {
-            let (account, clear) = match action {
-                ManualAttachmentAction::RefreshPolicy(account) => (account, false),
-                ManualAttachmentAction::TryWithoutScreenshot(account) => (account, true),
-                ManualAttachmentAction::Prepare { .. }
-                | ManualAttachmentAction::ConfirmPreview(_)
-                | ManualAttachmentAction::Edit(_)
-                | ManualAttachmentAction::View => {
-                    return Err(ManualAttachmentFailure::Report(RepositoryError::Invalid));
-                }
-            };
+        ManualAttachmentAction::RefreshPolicy(account)
+        | ManualAttachmentAction::TryWithoutScreenshot(account) => {
             let policy = tallyline_adapter_storage::api::SqliteReferenceCache::open(
                 storage.data.join("tallyline.db"),
             )
@@ -141,24 +121,42 @@ pub(crate) fn execute<R: ReportRepository, C: Clock>(
             .unwrap_or(Err(
                 tallyline_submission::api::model::StorageFailure::Unavailable,
             ));
-            let readiness = match ManualWorkingCopies::new(storage.data.join("manual-attachments"))
-            {
+            let readiness = match copies() {
                 Ok(mut copies) => manual_attachment_readiness(&report, policy, &mut copies),
                 Err(_) => Err(
                     tallyline_workflows::api::ManualAttachmentBlock::WorkingCopyMissingOrChanged,
                 ),
             };
-            events.push(BackgroundEvent::AttachmentStatus {
-                id: report.id(),
-                expected: report.version(),
+            Ok(BackgroundEvent::AttachmentStatus {
+                id,
+                expected,
                 account,
                 policy,
                 readiness,
-            });
+            })
         }
     }
-    Ok(events)
 }
+
+pub(crate) fn inspect(request: PanelInspection) -> BackgroundEvent {
+    use tallyline_adapter_files::api::model::PanelFileError;
+    let (ticket, path, selection) = request.into_parts();
+    let result = tallyline_adapter_files::api::prepare_manual_panel_file(&path, selection)
+        .map(Box::new)
+        .map_err(|error| match error {
+            PanelFileError::Input(error) => InspectionFailure::Source(input_failure(error)),
+            PanelFileError::Selection(reason) => InspectionFailure::Selection(reason),
+        });
+    BackgroundEvent::PanelsInspected { ticket, result }
+}
+
+fn saved_draft(report: Report) -> BackgroundEvent {
+    BackgroundEvent::ReportsLoaded {
+        reports: vec![report],
+        selected: None,
+    }
+}
+
 fn review_preview(
     preview: AttachmentPreview,
 ) -> Result<ManualAttachmentPreview, ManualAttachmentFailure> {

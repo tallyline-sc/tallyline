@@ -72,7 +72,7 @@ fn r_sub_11_r_nf_11__genuine_fifteen_requires_backup_and_old_reader_refuses_eigh
     assert!(matches!(
         reader::open(&path),
         Err(StorageError::UnsupportedSchema {
-            found: 19,
+            found: 28,
             supported: 15
         })
     ));

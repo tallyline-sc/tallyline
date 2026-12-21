@@ -5,9 +5,10 @@
 
 use crate::api::model::{
     CachedReference, Commodity, CommodityAverages, Endpoint, EndpointData, GameVersions,
-    ReferenceState, StatusLevels, Terminal, UexEnvironment,
+    PriorReference, ReferenceState, StatusLevels, Terminal, UexEnvironment,
 };
-use tallyline_shared_kernel::api::model::{Timestamp, TradeSide};
+use std::collections::BTreeMap;
+use tallyline_shared_kernel::api::model::{CommodityId, TerminalId, Timestamp, TradeSide};
 
 /// Immutable reference data for one mapped UEX environment and one decision.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -89,10 +90,7 @@ impl ReferenceSnapshot {
 
     /// Returns one commodity from this environment's immutable vocabulary.
     #[must_use]
-    pub fn commodity(
-        &self,
-        id: tallyline_shared_kernel::api::model::CommodityId,
-    ) -> Option<&Commodity> {
+    pub fn commodity(&self, id: CommodityId) -> Option<&Commodity> {
         self.commodity_entries().find(|item| item.id() == id)
     }
 
@@ -120,13 +118,32 @@ impl ReferenceSnapshot {
         })
     }
 
+    /// Compares the mapped records, fetch times and local priors independently of connectivity.
+    #[must_use]
+    pub fn same_review_data(&self, other: &Self) -> bool {
+        self.environment == other.environment
+            && self.entries == other.entries
+            && self.local_priors == other.local_priors
+    }
+
+    /// Compares the mapped terminal identities, labels and fetch generation.
+    #[must_use]
+    pub fn same_terminal_catalogue(&self, other: &Self) -> bool {
+        self.environment == other.environment
+            && self.fetched_at(Endpoint::Terminals) == other.fetched_at(Endpoint::Terminals)
+            && self.terminal_entries().eq(other.terminal_entries())
+    }
+
     /// Returns a selectable terminal in this snapshot's environment.
     #[must_use]
-    pub fn terminal(
-        &self,
-        id: tallyline_shared_kernel::api::model::TerminalId,
-    ) -> Option<&Terminal> {
+    pub fn terminal(&self, id: TerminalId) -> Option<&Terminal> {
         self.terminal_entries().find(|item| item.id() == id)
+    }
+
+    /// Returns whether this environment has a terminal available for manual entry.
+    #[must_use]
+    pub fn has_selectable_terminal(&self) -> bool {
+        self.terminal_entries().next().is_some()
     }
 
     /// Searches selectable terminal labels and location context for this environment.
@@ -215,7 +232,7 @@ impl ReferenceSnapshot {
     #[must_use]
     pub fn terminal_priors(
         &self,
-        terminal: tallyline_shared_kernel::api::model::TerminalId,
+        terminal: TerminalId,
     ) -> Option<&crate::api::model::TerminalPriors> {
         self.entries.iter().find_map(|entry| match entry.data() {
             EndpointData::TerminalPriors(priors) if priors.terminal() == terminal => Some(priors),
@@ -325,28 +342,69 @@ impl ReferenceSnapshot {
     #[must_use]
     pub fn prior_reference(
         &self,
-        terminal: tallyline_shared_kernel::api::model::TerminalId,
-        commodity: tallyline_shared_kernel::api::model::CommodityId,
+        terminal: TerminalId,
+        commodity: CommodityId,
         side: TradeSide,
-    ) -> Option<crate::api::model::PriorReference<'_>> {
-        use crate::api::model::PriorReference;
-        if self.environment == UexEnvironment::Ptu {
-            return None;
+    ) -> Option<PriorReference<'_>> {
+        self.prior_candidates(terminal, side)
+            .find_map(|(id, prior)| (id == commodity).then_some(prior))
+    }
+
+    /// Selects the last known non-empty set when a local acceptance omitted sizes.
+    #[must_use]
+    pub fn cargo_reference(
+        &self,
+        terminal: TerminalId,
+        commodity: CommodityId,
+        side: TradeSide,
+    ) -> Option<PriorReference<'_>> {
+        self.cargo_candidates(terminal, side)
+            .find_map(|(id, prior)| (id == commodity).then_some(prior))
+    }
+
+    /// Indexes non-empty size references for an entire terminal side in one pass.
+    #[must_use]
+    pub fn cargo_references(
+        &self,
+        terminal: TerminalId,
+        side: TradeSide,
+    ) -> BTreeMap<CommodityId, PriorReference<'_>> {
+        let mut references = BTreeMap::new();
+        for (commodity, prior) in self.cargo_candidates(terminal, side) {
+            references.entry(commodity).or_insert(prior);
         }
-        self.local_priors
-            .iter()
-            .find(|record| {
-                record.context().terminal == terminal
-                    && record.context().side == side
-                    && record.commodity() == commodity
+        references
+    }
+
+    fn cargo_candidates(
+        &self,
+        terminal: TerminalId,
+        side: TradeSide,
+    ) -> impl Iterator<Item = (CommodityId, PriorReference<'_>)> {
+        self.prior_candidates(terminal, side)
+            .filter(|(_, prior)| !prior.values().container_sizes.is_empty())
+    }
+
+    /// Yields local candidates first so each field can fall back to UEX independently.
+    fn prior_candidates(
+        &self,
+        terminal: TerminalId,
+        side: TradeSide,
+    ) -> impl Iterator<Item = (CommodityId, PriorReference<'_>)> {
+        let live = (self.environment == UexEnvironment::Live).then_some(self);
+        let local = live
+            .into_iter()
+            .flat_map(|data| &data.local_priors)
+            .filter(move |record| {
+                record.context().terminal == terminal && record.context().side == side
             })
-            .map(PriorReference::AcceptedLocal)
-            .or_else(|| {
-                self.terminal_priors(terminal)?
-                    .rows()
-                    .iter()
-                    .find(|row| row.commodity() == commodity && row.side() == side)
-                    .map(PriorReference::Uex)
-            })
+            .map(|record| (record.commodity(), PriorReference::AcceptedLocal(record)));
+        let remote = live
+            .into_iter()
+            .filter_map(move |data| data.terminal_priors(terminal))
+            .flat_map(|priors| priors.rows())
+            .filter(move |row| row.side() == side)
+            .map(|row| (row.commodity(), PriorReference::Uex(row)));
+        local.chain(remote)
     }
 }

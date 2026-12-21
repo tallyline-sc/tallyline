@@ -121,7 +121,9 @@ impl PriceExample {
                     result,
                 })
             }
-            ManualCommand::Create { .. } | ManualCommand::Attachment(_) => {
+            ManualCommand::Create { .. }
+            | ManualCommand::Inspect(_)
+            | ManualCommand::Attachment(_) => {
                 Err("Unexpected command outside the fixed draft".into())
             }
         }

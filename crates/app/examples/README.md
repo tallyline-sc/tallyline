@@ -1,5 +1,7 @@
 # Headless OCR native diagnostic
 
+For a detected line ending in `/SCU`, the private raw image result can include `currency_columns` and `first_columns` together. Both pairs are half-open horizontal pixel ranges in the original rectified line crop, before recognition resize and padding. A missing pair means that the reader could not establish the alignment or did not evaluate it. A match alone supplies no card boundary, field role or permission to accept a price. Raw text-line mode has no detected region and emits neither range.
+
 `ocr_runtime_probe.rs` is an explicit developer composition-root example. It prepares telemetry before one named, joined below-normal CPU worker and owns one non-clone native load token. It opens no desktop shell, elects no instance and reads no user application storage. It uses only the exact accepted library and explicitly selected hash-bound OCR data.
 
 Build with `cargo build --locked -p tallyline-app --example ocr_runtime_probe`. Stage the executable in an owned installation directory with the matching regular library beside it (`onnxruntime.dll` on Windows, or the versioned Linux file after host verification is implemented). Put the three unchanged `crates/adapter-ocr/assets/small/` files in `models/small/`. Preserve the complete runtime/model legal texts. Runtime paths selected from the environment, shared extraction, extra providers and shipped CRT files are excluded by the existing boundary.
