@@ -29,6 +29,9 @@ tallyline-ui = { path = "../ui" }
 [lints]
 workspace = true
 
+[dependencies.tallyline-capture]
+path = "../capture"
+
 [dependencies.tallyline-game]
 path = "../game"
 

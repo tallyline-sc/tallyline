@@ -5,10 +5,17 @@
 
 use super::desktop::escape;
 use super::manifest::{Role, Verified};
+use super::msi_layout::{file_id, msi_package_authoring};
 use std::collections::BTreeSet;
 use std::fs;
 use std::io;
 use std::path::Path;
+
+mod ice;
+mod tables;
+
+#[cfg(all(test, windows))]
+mod native;
 
 pub(super) fn build(
     stage: &Path,
@@ -30,7 +37,7 @@ pub(super) fn build(
             "<Merge",
             "<MergeRef",
             "<Bundle",
-            "<CustomAction",
+            "<Environment",
             "<UI",
             "<Extension",
         ]
@@ -41,7 +48,7 @@ pub(super) fn build(
             "MSI authoring differs from the fixed Package profile",
         ));
     }
-    let package = output.join("tallyline-windows.msi");
+    let package = work.join("linked.msi");
     command(
         stage,
         &work,
@@ -58,17 +65,21 @@ pub(super) fn build(
             package.as_os_str().to_owned(),
         ],
     )?;
-    inspect(stage, description, fixture, &package, &work)
+    super::path_stamp::stamp(&package)?;
+    inspect(stage, description, fixture, &package, &work)?;
+    fs::rename(package, output.join("tallyline-windows.msi"))
 }
 
-pub(super) fn inspect(
+fn inspect(
     stage: &Path,
     description: &Verified,
     fixture: &Path,
     package: &Path,
     work: &Path,
 ) -> io::Result<()> {
+    super::path_stamp::verify(package)?;
     let files = payload_paths(description)?;
+    tables::verify(package, &description.version, &files)?;
     command(
         stage,
         work,
@@ -98,7 +109,8 @@ pub(super) fn inspect(
     )?;
     let expected = files
         .iter()
-        .map(|file| Path::new("File").join(id("F", file)))
+        .map(|file| Path::new("File").join(file_id(file)))
+        .chain(["Binary/PathGuardHelper", "Icon/TallylineIcon.exe"].map(Into::into))
         .collect::<BTreeSet<_>>();
     let mut actual = BTreeSet::new();
     extracted_files(&extracted, &extracted, &mut actual)?;
@@ -107,8 +119,22 @@ pub(super) fn inspect(
             "MSI contains missing or unapproved embedded files",
         ));
     }
+    let helper = description
+        .files
+        .iter()
+        .find(|entry| entry.role == Role::Installer && entry.path == super::path_helper::PATH)
+        .ok_or_else(|| io::Error::other("missing sealed MSI helper"))?;
+    if fs::read(extracted.join("Binary/PathGuardHelper"))?
+        != super::path_helper::read_sealed(stage, &helper.sha256)?
+        || fs::read(extracted.join("Icon/TallylineIcon.exe"))?
+            != fs::read(stage.join("payload/assets/branding/tallyline.ico"))?
+    {
+        return Err(io::Error::other(
+            "MSI helper or icon differs from the sealed input",
+        ));
+    }
     for file in &files {
-        let unpacked = extracted.join("File").join(id("F", file));
+        let unpacked = extracted.join("File").join(file_id(file));
         let expected = if file == "tallyline-app-token" {
             fixture.to_owned()
         } else {
@@ -123,7 +149,7 @@ pub(super) fn inspect(
     super::scan_command(
         &extracted,
         fixture,
-        Some(&Path::new("File").join(id("F", "tallyline-app-token"))),
+        Some(&Path::new("File").join(file_id("tallyline-app-token"))),
     )?;
     for name in [
         "build.stdout",
@@ -162,55 +188,6 @@ fn payload_paths(description: &Verified) -> io::Result<Vec<String>> {
     files.push("tallyline-app-token".into());
     files.sort();
     Ok(files)
-}
-
-fn directory(
-    payload: &Path,
-    parent: &str,
-    files: &[String],
-    authoring: &mut String,
-    components: &mut Vec<String>,
-) -> io::Result<()> {
-    let mut children = BTreeSet::new();
-    for path in files {
-        let Some(relative) = path.strip_prefix(parent) else {
-            continue;
-        };
-        if let Some((child, _)) = relative.split_once('/') {
-            children.insert(child);
-            continue;
-        }
-        let component = id("C", path);
-        let file = id("F", path);
-        let source = payload.join(path);
-        let source = source
-            .to_str()
-            .ok_or_else(|| io::Error::other("MSI source path is not UTF-8"))?;
-        authoring.push_str(&format!("<Component Id=\"{component}\" Guid=\"*\" Bitness=\"always64\"><File Id=\"{file}\" Name=\"{}\" Source=\"{}\" KeyPath=\"yes\">", escape(relative), escape(source)));
-        if path == "tallyline.exe" {
-            authoring.push_str(super::desktop::msi_shortcut_authoring());
-        }
-        authoring.push_str("</File></Component>");
-        components.push(component);
-    }
-    for child in children {
-        let relative = format!("{parent}{child}/");
-        authoring.push_str(&format!(
-            "<Directory Id=\"{}\" Name=\"{}\">",
-            id("D", &relative),
-            escape(child)
-        ));
-        directory(payload, &relative, files, authoring, components)?;
-        authoring.push_str("</Directory>");
-    }
-    Ok(())
-}
-
-fn id(prefix: &str, path: &str) -> String {
-    format!(
-        "{prefix}{}",
-        super::super::hashlist::sha256_hex(path.as_bytes())
-    )
 }
 
 fn command(
@@ -304,6 +281,17 @@ fn invoke(
             file.sync_all()?;
         }
     }
+    if name == "validate" {
+        let path = arguments
+            .get(2)
+            .ok_or_else(|| io::Error::other("missing MSI path"))?;
+        return ice::check(
+            Path::new(path),
+            result.status.code(),
+            &result.stdout,
+            &result.stderr,
+        );
+    }
     if !result.status.success() {
         return Err(io::Error::other(format!(
             "sealed MSI tool failed during {name}; inspect captured output"
@@ -343,7 +331,7 @@ pub(super) fn probe(tools: &Path, output: &Path) -> io::Result<()> {
         .ok_or_else(|| io::Error::other("MSI probe path must be UTF-8"))?;
     let marker = marker.strip_prefix(r"\\?\").unwrap_or(marker);
     let authoring = format!(
-        "<Wix xmlns=\"http://wixtoolset.org/schemas/v4/wxs\"><Package Name=\"Tallyline prerequisite probe\" Manufacturer=\"Tallyline Project\" Version=\"1.0.0\" Language=\"1033\" Scope=\"perMachine\" UpgradeCode=\"6A4B6AF5-C25E-4804-9E88-3464C3A1816F\"><MediaTemplate EmbedCab=\"yes\"/>{}<StandardDirectory Id=\"ProgramFiles64Folder\"><Directory Id=\"INSTALLFOLDER\" Name=\"Tallyline prerequisite probe\"><Component Id=\"Probe\" Guid=\"*\" Bitness=\"always64\"><File Id=\"ProbeData\" Name=\"probe.txt\" Source=\"{}\" KeyPath=\"yes\"/></Component></Directory></StandardDirectory><Feature Id=\"ProbeFeature\" Title=\"Probe\" Level=\"1\"><ComponentRef Id=\"Probe\"/></Feature></Package></Wix>",
+        "<Wix xmlns=\"http://wixtoolset.org/schemas/v4/wxs\"><Package Name=\"Tallyline prerequisite probe\" Manufacturer=\"Tallyline Project\" Version=\"1.0.0\" Language=\"1033\" Scope=\"perUser\" UpgradeCode=\"6A4B6AF5-C25E-4804-9E88-3464C3A1816F\"><MediaTemplate EmbedCab=\"yes\"/>{}<StandardDirectory Id=\"LocalAppDataFolder\"><Directory Id=\"ProbeFolder\" Name=\"Tallyline prerequisite probe\"><Component Id=\"Probe\" Guid=\"BA0FB932-D094-4F37-8089-76CC14569C50\" Bitness=\"always64\"><File Id=\"ProbeData\" Name=\"probe.txt\" Source=\"{}\"/><RegistryValue Root=\"HKCU\" Key=\"Software\\Tallyline-Installer\\Probe\" Name=\"Probe\" Type=\"integer\" Value=\"1\" KeyPath=\"yes\"/><RemoveFolder Id=\"RemoveProbe\" On=\"uninstall\"/></Component></Directory></StandardDirectory><Feature Id=\"ProbeFeature\" Title=\"Probe\" Level=\"1\"><ComponentRef Id=\"Probe\"/></Feature></Package></Wix>",
         super::msi_prerequisite_authoring()?,
         escape(marker)
     );
@@ -392,32 +380,4 @@ pub(super) fn probe(tools: &Path, output: &Path) -> io::Result<()> {
             output.join("decompiled.wxs").into_os_string(),
         ],
     )
-}
-
-/// Authors the complete Windows package without invoking installer tools.
-///
-/// The caller supplies a verified payload and its exact relative file inventory.
-///
-/// # Errors
-/// Returns an invalid release version or a non-UTF-8 source path.
-pub fn msi_package_authoring(
-    payload: &Path,
-    version: &str,
-    files: &[String],
-) -> io::Result<String> {
-    super::release_version(&format!("v{version}"))?;
-    let mut authoring = format!(
-        "<Wix xmlns=\"http://wixtoolset.org/schemas/v4/wxs\"><Package Name=\"Tallyline\" Manufacturer=\"Tallyline Project\" Version=\"{}\" Language=\"1033\" Scope=\"perMachine\" UpgradeCode=\"B8E64389-A01F-4C23-9F28-E77312875B38\"><MajorUpgrade DowngradeErrorMessage=\"A newer Tallyline version is already installed.\"/><MediaTemplate EmbedCab=\"yes\"/>{}{}<StandardDirectory Id=\"ProgramFiles64Folder\"><Directory Id=\"INSTALLFOLDER\" Name=\"Tallyline\">",
-        version,
-        super::msi_prerequisite_authoring()?,
-        super::desktop::msi_icon_authoring(payload)?
-    );
-    let mut components = Vec::new();
-    directory(payload, "", files, &mut authoring, &mut components)?;
-    authoring.push_str("</Directory></StandardDirectory><StandardDirectory Id=\"ProgramMenuFolder\"/><Feature Id=\"Application\" Title=\"Tallyline\" Level=\"1\">");
-    for component in components {
-        authoring.push_str(&format!("<ComponentRef Id=\"{component}\"/>"));
-    }
-    authoring.push_str("</Feature></Package></Wix>");
-    Ok(authoring)
 }

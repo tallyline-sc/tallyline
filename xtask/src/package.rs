@@ -15,6 +15,9 @@ mod legal;
 mod manifest;
 mod msi;
 mod msi_crt;
+mod msi_layout;
+mod path_helper;
+mod path_stamp;
 mod payload;
 mod protected;
 mod scan;
@@ -459,4 +462,4 @@ pub fn prepare_with_identity(
 }
 
 pub use desktop::debian_desktop_entry;
-pub use msi::msi_package_authoring;
+pub use msi_layout::msi_package_authoring;

@@ -1,8 +1,38 @@
 # Offline prebuilt packaging spike
 
-> **Doc type:** Living reference — in progress. Last reviewed: 2026-12-13.
+> **Doc type:** Living reference — in progress. Last reviewed: 2026-12-21.
 
-Issue #97 covers R-NF-2:installers, R-DOC-3, R-DOC-4, R-SEC-8 and R-NF-4. This new branch starts from the public M1–M5 integration, preserves Rust 1.99.0 and imports no held toolchain/dependency/native records. The owner-selected MSI direction is [ADR-0011](adr/0011-source-compiled-wix-packaging.md). Earlier Rust 1.99.1 packaging experiments are historical research; their outputs are not current package evidence.
+Issue #97 covers R-NF-2:installers, R-DOC-3, R-DOC-4, R-SEC-8 and R-NF-4. The owner-selected MSI direction is [ADR-0011](adr/0011-source-compiled-wix-packaging.md). Earlier Rust 1.99.1 packaging experiments are historical research; their outputs are not current package evidence.
+
+## Windows installer profile
+
+[ADR-0018](adr/0018-windows-installer.md) governs the current Windows MSI. The [build instructions](../xtask/README.md#windows-msi-inputs) describe the separate helper input. The [verification record](prebuilt-package-verification.md) describes earlier packages with different tables. Their counts, hashes and absence of custom actions do not describe the current installer.
+
+Following [P4KX #1228](https://github.com/p4kx-org/p4kx/pull/1228), the [private adapter](../crates/msi-path/src/main.rs) binds the shared [msi-path-guard protocol](https://github.com/greluc/msi-path-guard/blob/v0.1.0/docs/msi-protocol.md) to a fixed product identity. Its Windows test compares the invocation key returned by the library with the [WiX registry search](../supply-chain/wix/path-guard.xml). This check reads no installer state.
+
+Preparation checks a bounded AMD64 GUI executable with system DLL imports and no delay imports. The build job must independently establish its provenance. A PE header and import list alone cannot identify the implementation. The manifest seals the helper under the Windows-only `installer` role. The protected copy checks it again and compares the extracted `Binary/PathGuardHelper` with that seal. The icon is also an independent stream. Only the application payload enters the ZIP.
+
+After linking, the tool replaces one `UNSTAMPED` property with the actual non-zero package GUID and reads it back before signing. It verifies the cabinet, icon and helper stream set, the x64 platform and the absence of an Environment table. It also checks the product and parent folders, their creation and uninstall bindings, the absence of predefined cleanup properties and the absence of an `ALLUSERS` default.
+
+The [upgrade check](../xtask/src/package/msi/tables/upgrade.rs) compares the product version with the sealed version, checks the fixed UpgradeCode and language 1033 and requires exactly two [Upgrade rows](https://learn.microsoft.com/en-us/windows/win32/msi/upgrade-table). The PATH helper requires one non-zero [ProductCode](https://learn.microsoft.com/en-us/windows/win32/msi/productcode) in uppercase MSI GUID format. The migration row includes the current version. The detection-only row starts strictly above it. Neither row names a feature subset to remove. Both action properties must be listed in `SecureCustomProperties` and neither may have a preset value. The PATH transaction takes its predecessor from `WIX_UPGRADE_DETECTED`.
+
+The [component check](../xtask/src/package/msi/tables/markers.rs) derives the expected application, Start menu and directory components from the sealed file list. Each [64-bit component](https://learn.microsoft.com/en-us/windows/win32/msi/component-table) must use its own [Registry row](https://learn.microsoft.com/en-us/windows/win32/msi/registry-table) as its key path. The row must name that component and write DWORD 1 under `HKCU\Software\Tallyline-Installer\Components`. Missing or additional rows, a different directory or a `RemoveRegistry` table stop assembly. This leaves user PATH changes to the embedded helper.
+
+The [table fingerprints](../xtask/src/package/msi/tables.rs) cover all six action sequences, the 20 PATH actions, two cleanup setters, seven Registry searches and their bindings, the shortcut and 363 launch conditions. The latter comprise 361 CRT predicates, the downgrade guard and the per-user condition. To reproduce a fingerprint independently, open the unsigned MSI database read-only. For each fixed table, select all columns in schema order and read each field as text. Use empty strings for nulls, decimal integers and U+001F between fields. Reject control characters in values. Sort the UTF-8 rows by byte value. Join with LF without a final separator and calculate SHA-256. Review changed rows before updating a fingerprint.
+
+All ICEs run. The two private properties `CleanupApplication` and `CleanupPrograms` receive their folder paths only on ordinary removal. ICE64 cannot resolve those assignments. The [diagnostic check](../xtask/src/package/msi/ice.rs) accepts exit 204 only with exactly one WIX0204 ICE64 message for each of `ApplicationFolder` and `UserPrograms`, naming the actual package. Exit zero requires neither error. Only WIX1076 warnings for ICE60, ICE61 and ICE91 are recognised. Unexpected output, stderr, any other error or a failed table check blocks assembly. Keep the diagnostics for review.
+
+### Local Windows evidence, 2026-12-21
+
+The [native round trip](../xtask/src/package/msi/native.rs) rebuilt the development package with the static helper and a synthetic token. Independent read-only queries confirmed the two expected rows for `0.0.0`. Independent Windows Installer queries matched 251 component markers to 251 components. The table check refused seven copies with changed upgrade actions, product version, a zero ProductCode, removal paths, a marker redirected to `HKCU\Environment\pAtH`, sequence conditions or custom commands. Independent ZIP readback matched all 466 payload files and the extracted application returned `0.0.0` for `--build-info`. No package was installed. The [clean-system lifecycle checks](release-process.md#windows-installer-acceptance) remain open.
+
+### Local Windows evidence, 2026-12-20
+
+The AMD64 development round trip used the source-built WiX profile, the static release helper, the development app, the pinned runtime and assets, 235 catalogue entries and a synthetic token. Decompilation matched all 466 application files, the icon and the private helper. Independent ZIP readback matched the same 466 files. The unpacked app reported development version `0.0.0` via `--build-info`. Modified copies with changed removal paths, sequence conditions or custom commands failed verification.
+
+Independent read-only Windows Installer queries on two `0.0.0` packages found distinct product and package codes, one common UpgradeCode, identical upgrade rules and 251 stable component GUIDs. Both `PathGuardPackageCode` values matched their respective SummaryInformation revision numbers. Neither package defined `ALLUSERS`.
+
+The validation log contained the two expected ICE64 diagnostics, five ICE60 language warnings, one ICE61 same-version warning and 466 ICE91 per-user warnings. WiX also reported the intentional removal of three UI actions. Search and launch conditions run in the execute sequence. The separate CRT marker probe passed. These checks cover packaging with a synthetic fixture. The protected release handoff and [installed behaviour](release-process.md#windows-installer-acceptance) remain open.
 
 ## Implemented foundation
 

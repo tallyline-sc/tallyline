@@ -7,7 +7,7 @@ use rustix::fs::{AtFlags, Mode, OFlags};
 use std::fs::File;
 use std::io::{Read, Write};
 use std::os::unix::fs::MetadataExt;
-use std::path::{Component, Path};
+use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use tallyline_submission::api::SecretStore;
 use tallyline_submission::api::model::{Persistence, SavedCredentials, StorageFailure, TokenScope};
@@ -45,29 +45,8 @@ impl LinuxFallbackStore {
     /// # Errors
     /// Returns unavailable for unsupported filesystems, paths, ownership or permissions.
     pub fn open(path: &Path) -> Result<Self, StorageFailure> {
-        if !path.is_absolute() {
-            return Err(StorageFailure::Unavailable);
-        }
-        let mut directory = File::open("/").map_err(|_| StorageFailure::Unavailable)?;
-        for component in path.components() {
-            match component {
-                Component::RootDir => (),
-                Component::Normal(name) => {
-                    directory = File::from(
-                        rustix::fs::openat(
-                            &directory,
-                            name,
-                            OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
-                            Mode::empty(),
-                        )
-                        .map_err(|_| StorageFailure::Unavailable)?,
-                    );
-                }
-                Component::CurDir | Component::ParentDir | Component::Prefix(_) => {
-                    return Err(StorageFailure::Unavailable);
-                }
-            }
-        }
+        let directory =
+            crate::linux_directory::open_unlinked(path).ok_or(StorageFailure::Unavailable)?;
         let metadata = directory
             .metadata()
             .map_err(|_| StorageFailure::Unavailable)?;
@@ -78,12 +57,7 @@ impl LinuxFallbackStore {
         {
             return Err(StorageFailure::Unavailable);
         }
-        let filesystem =
-            rustix::fs::fstatfs(&directory).map_err(|_| StorageFailure::Unavailable)?;
-        if !matches!(
-            filesystem.f_type,
-            0xef53 | 0x5846_5342 | 0x9123_683e | 0x0102_1994 | 0x794c_7630
-        ) {
+        if !crate::linux_directory::known_filesystem(&directory) {
             return Err(StorageFailure::Unavailable);
         }
         let store = Self { directory };

@@ -125,3 +125,11 @@ declared = "MIT"
 elected = "MIT"
 source = "NOTICE section15; docs/plan/09-engineering-principles.md section3b; exact bounded credential native owner approval"
 reason = "The exact reviewed credential source permits MIT; every original legal text and notice remains preserved. Source, feature and target limits are independently enforced."
+
+[[election]]
+crate = "winapi-util"
+version = "0.1.11"
+declared = "Unlicense OR MIT"
+elected = "MIT"
+source = "NOTICE Local database recovery on Windows AMD64 and docs/plan/09-engineering-principles.md section 3b"
+reason = "The Windows recovery adapter uses the MIT option for the open file link count. The package includes the original notices."

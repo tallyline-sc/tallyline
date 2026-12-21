@@ -20,6 +20,7 @@ fluent-syntax = "=0.12.0"
 unic-langid = "=0.9.6"
 
 [dev-dependencies]
+tallyline-recognition.workspace = true
 sha2.workspace = true
 egui-wgpu.workspace = true
 png.workspace = true
@@ -28,6 +29,9 @@ egui_kittest.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies.tallyline-capture]
+path = "../capture"
 
 [dependencies.tallyline-game]
 path = "../game"

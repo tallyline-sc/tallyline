@@ -54,6 +54,18 @@ Run `cargo build --locked -p tallyline-app`, followed by `target/debug/tallyline
 
 For a local image with its complete offline licence catalogue, run `cargo xtask notices` (network access is required by this explicit CI workflow, O-135), then copy `target/notices/<target>/legal/` beside the executable. The supported target names are `x86_64-pc-windows-msvc` and `x86_64-unknown-linux-gnu`.
 
+## Windows installer and ZIP
+
+The Windows MSI is in development. Release and clean-system checks are still pending. Both the MSI and the ZIP require the [Visual C++ Redistributable for x64, version 14.44 or later](../adr/0009-visual-cpp-runtime-as-prerequisite.md) for OCR.
+
+The MSI installs `tallyline.exe` in `%LOCALAPPDATA%\Programs\Tallyline` for your account and creates a **Tallyline** shortcut in the Start menu. Setup adds the folder to the start of your user `PATH` if the exact entry is missing. This lets you run `tallyline` from a terminal. The system `PATH` stays unchanged. If an open terminal still uses the old `PATH`, close the terminal application and open it again.
+
+- **Install, repair or upgrade.** The installer reuses a single existing match. It compares the full path, including capitalisation and the final backslash. The same folder written with `%LOCALAPPDATA%` or without the final backslash counts as a different entry. Duplicate exact matches stop the operation.
+- **Uninstall.** The installer removes the shortcut and leaves any pre-existing `PATH` entry alone. If it added an entry and nothing else changed, it restores the original user `PATH`. If you edited the value, it removes only the entry it added when it can identify that entry uniquely. Your [application data](#state-locations) stays in place.
+- **Rollback and privacy.** The installer keeps a local recovery record under `HKCU\Software\Tallyline-Installer\PathOwnership` in the Windows Registry. It can contain your full user `PATH`, including your user name and private folder names, even after uninstall. Keep it private. If setup is interrupted, leave the record in place so the installer can identify the interrupted operation.
+
+The plain ZIP contains the application files. Extract it and run `tallyline.exe` directly. The ZIP leaves the Start menu and both `PATH` values unchanged and writes no installer journal. For portable storage, follow the marker instructions below.
+
 ## State locations
 
 | State | Windows installed | Linux installed |

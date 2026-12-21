@@ -81,13 +81,32 @@ The `english` step flags a line of a tracked UTF-8 file when it holds a German u
 
 The configuration is `deny.toml` at the repository root. It checks licences, sources and bans (wildcards and duplicate versions); its `[advisories]` section is checked by CI (`.github/workflows/advisories.yml`), not by `check`, because it fetches the RustSec database. A `skip`, `skip-tree`, `ignore`, licence `exceptions` or `clarify` entry needs a `reason` where the key has one and a row in the suppression register (`docs/plan/09-engineering-principles.md` §3a) that names `deny.toml` and the entry in backticks and ends with a revisit date; `check` fails otherwise.
 
+## Windows MSI inputs
+
+The [per-user installer](../docs/adr/0018-windows-installer.md) uses a separate Windows AMD64 MSVC build. Build the [adapter](../crates/msi-path/src/main.rs) in an isolated source job before the protected handoff. Give that job its own Cargo target directory. Set `RUSTFLAGS` to `-Ctarget-feature=+crt-static` only in that process and run the locked command below.
+
+```text
+cargo build --offline --locked --release --target x86_64-pc-windows-msvc -p tallyline-msi-path
+```
+
+Copy `x86_64-pc-windows-msvc/release/tallyline-msi-path.exe` from that target directory to `installer/tallyline-msi-path.exe` under the Windows preparation input. Keep the application, runtime, legal material and assets at their usual paths. Keep the approved WiX directory separate. Verify the helper provenance and imports, retain its digest and supply the complete input to `package prepare-admitted`. The stage separates `installer/`, `tools/` and `payload/`. Use only `payload/` as an application archive source. Source archives retain their separate rules.
+
+For a native development check, set `TALLYLINE_MSI_TEST_DIR` to an absolute, isolated directory containing the complete secret-free application input in `input/` and the approved WiX tree in `tools/`. Leave `result/` absent. Run the test with the same external build-output controls as the other workspace checks.
+
+```text
+cargo test --offline --locked -p xtask --lib package::msi::native::native_msi_round_trip -- --ignored
+```
+
+The test seals the inputs, supplies a fixed synthetic value, builds an unsigned development MSI and ZIP and checks altered copies. The [linked upgrade rules](src/package/msi/tables/upgrade.rs) must agree with the sealed product version and the two action properties used by the PATH transaction. The [component check](src/package/msi/tables/markers.rs) requires one per-user Registry marker per component and rejects a direct PATH write. The test never runs the installer. Remove the test workspace afterwards. Use the [release checklist](../docs/release-process.md#windows-installer-acceptance) for the protected handoff and clean-system checks.
+
 ## Dependencies
 
-[`xtask/Cargo.toml`](Cargo.toml) and the [workspace lockfile](../Cargo.lock) define the five direct dependencies below. `xtask` runs as build tooling. The native inventory and assembly controls apply independently to the resolved sources.
+[`xtask/Cargo.toml`](Cargo.toml) and the [workspace lockfile](../Cargo.lock) define the six direct dependencies below. `xtask` runs as build tooling. The native inventory and assembly controls apply independently to the resolved sources.
 
 | Crate | Version | Purpose | Licence (SPDX) | Source | Build script | Procedural macro |
 |---|---|---|---|---|---|---|
 | `flate2` | 1.1.11 | Reads and writes package archives with the Rust backend | `MIT OR Apache-2.0` | crates.io, `github.com/rust-lang/flate2-rs` | no | no |
+| `msi` | 0.11.1 | Binds the linked MSI package code and inspects installer tables and streams | `MIT` | crates.io, `github.com/mdsteele/rust-msi` | no | no |
 | `serde_json` | 1.0.157 | Reads the JSON that `osv-scanner` and `cargo metadata` print (the OSV gate, 10 S-19) | `MIT OR Apache-2.0` | crates.io, `github.com/serde-rs/json` | yes (probes the target's pointer width) | no |
 | `sha2` | 0.11.3 | SHA-256 of the vendored files | `MIT OR Apache-2.0` | crates.io, `github.com/RustCrypto/hashes` | no | no |
 | `syn` | 3.0.10 | Parses Rust modules and use trees for the architecture check with `full` and `parsing` only | `MIT OR Apache-2.0` | crates.io, `github.com/dtolnay/syn` | no | no |
@@ -127,7 +146,7 @@ The `native scope` step also checks the property-testing dependency boundary bef
 
 The public seam is `property_scope::violations(metadata, lock, review, target, source_trees)`. The adopted record binds exact package versions, crates.io archive checksums, complete resolved source-tree hashes, feature sets, expiry and both supported x64 targets. Source collection reuses the vendor tree hash algorithm and the build-code link/reparse-point rejection. Cargo extraction markers count as source-tree inputs; `.cargo-checksum.json` does not. Switching from cached source to vendor source therefore requires reconciled source-tree evidence. First-party test files are not approval-hash-pinned.
 
-The sole external introduction is one unrenamed `tallyline-recognition` dev edge to proptest. Normal/build, conditional, renamed and other-root introductions fail. Internal normal edges and the existing getrandom 0.4.3 to rand_core edge are allowed under exact reviewed identities/features. The latter is a metadata-union exception, not evidence that rand_core ships. Unrelated older rand/rand_core versions are not banned. Separate full test-tree projection checks exact activation/features, and normal/build-tree projection rejects the testing packages. Both trees are collected by the check; a supplied unfiltered metadata union alone never proves release exclusion.
+Only `tallyline-recognition` may introduce `proptest` through one unrenamed development dependency. Internal normal edges and the `getrandom` 0.4.3 edge to `rand_core` require their reviewed identities and features. The normal/build workspace tree permits `core_detect` 1.0.0 only on the exact packaging path `xtask` → `msi` 0.11.1 → `encoding_rs` 0.8.44. The checker verifies each parent, version, dependency name, source, kind and target predicate. It rejects a second path from the application or installer helper. Both the full test tree and the normal/build tree are checked independently of the unfiltered metadata.
 
 `cargo xtask property-scope <metadata.json> <Cargo.lock> <target> [<approved.json>]` inspects supplied evidence without fetching, compiling or executing its dependencies. It checks conservative scope only; its success is not target-tree, release or runtime acceptance. Use an already built xtask from its approved baseline graph when inspecting a proposed dependency graph. The automatic `check` path additionally collects target trees before build/test steps.
 

@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
   "source_inputs": {
-    "Cargo.lock": "9f3714fceb95f28c14c8c449704174de9b98f93e9408663258279b8949963a84",
-    "NOTICE": "56b1da23bbcd9055a6cc80a12d3616eb3f05aff844f8df6eaa043ac94fe0a436",
+    "Cargo.lock": "a9afc8ae7d947578d9c922256c607ae7c5120054ccdade895449f0829987e189",
+    "NOTICE": "6839bd630482a1a8857295d7f54cbc766e3331af2fea26d1fce56221a8d22d8f",
     "supply-chain/notices.toml": "587a49f688550bc49238d632066f8123ec7e1d1c87cd40bc00de13dbf4d47f3c",
-    "Cargo.toml": "ed7e96d43ee549c7adab9ffc1324d40a1145aa99d57f36ca783d013adb8cbba3",
-    "crates/adapter-files/Cargo.toml": "a1b47d81c64d797149d68d9b9a6f8fc359144cc317fbdc435d0c32e0071a4aa8",
+    "Cargo.toml": "358229fef3040b5ba542b893932b2ec0e0144f43b08f3fc8ed74595935fdd154",
+    "crates/adapter-files/Cargo.toml": "77ca78b69bdfce908aca8f9bae21ef0a6f2c701426d7c22574c5cd3c839798b3",
     "crates/adapter-ocr/Cargo.toml": "46a2b8cd1a0d2c00c3ebdd2874d3f131152d7b7f490ed9ce85913c2d3eae5423",
-    "crates/adapter-platform/Cargo.toml": "2b87c2c92ae408efe5da273937a66d5d728408638705cd9faa2575aae7ecec08",
-    "crates/adapter-storage/Cargo.toml": "7d9955872d65e94cd9d2fc3780e0244f630309591cab747e4fac33630442c5de",
+    "crates/adapter-platform/Cargo.toml": "110c32e862e898e3cf78159f372aa9fcdbe04bafeb941495ae3d0f0d0b355cdc",
+    "crates/adapter-storage/Cargo.toml": "7569901acab71d345c39ca2f4540fd54f4d95a5c087d0cdecaffe4a0117fe04a",
     "crates/adapter-uex/Cargo.toml": "cb0c60e031d9fe851ad219c7ab599bb07c30007b311d305f99eb895ab8374420",
-    "crates/app/Cargo.toml": "9acd48f443df3bf034ac36fdd40bb442f0ad853b2f3c3a3a7dd30ba527f50ca6",
+    "crates/app/Cargo.toml": "7502f135f717500093149f2fc80f729a7b2bad4f986500755581940b1e499f08",
     "crates/capture/Cargo.toml": "6e956e5c434990d5751bdbbc67af2a63352b2594b0265084ee865b63309cbaf7",
     "crates/egui/Cargo.toml": "f5cfb73594ef406d5736716b72b64ab6f87533403286dba0b1112d6342bd4547",
     "crates/egui/assets/gamepad-off.svg": "8e35f73570c428058ec2a174feeddaa51ea62ffca8639c852003b56e67c69fb0",
@@ -21,22 +21,23 @@
     "crates/reporting/Cargo.toml": "731c50685a2d1f02cf769bbe1e23ba011731d0f3def4a0c06ad87d708f36cc44",
     "crates/shared-kernel/Cargo.toml": "191aed52719cb99e10366c9f8a497be0b56c6aeec823b01cf09ef5e38ce6596d",
     "crates/submission/Cargo.toml": "8a04bf0e4db0354f3707ac97be94c1f21f9deec6ad507c0ec1a3d6e6831905e0",
-    "crates/ui/Cargo.toml": "3cda8056a5a9df182efe6518a3c818824a9a50244f127d67768f917bb18a69e1",
-    "crates/workflows/Cargo.toml": "2565b345089af156f8594cd0d589a802b500638934781e88cd5f4a41118faf41",
+    "crates/ui/Cargo.toml": "60ffdd2bfef15b8ace6b636c4b8cc0dbfb24c659f8d9ad8215b4d919fea8b0b3",
+    "crates/workflows/Cargo.toml": "ea4a5ef7b8ed08bc50c03850d8ae0d5b194a864a285ef2f9999a589665a66c0b",
     "tools/ocr-eval/Cargo.toml": "f150e29f8c12c6c31c262253095cca031a2f84fa9aac7d775ee311b53128b2ca",
-    "xtask/Cargo.toml": "a53eaf41a73f400d14a6d10e23abbf2ef1a5ece5fe2da6ffd4b96a4b6d255b46",
+    "xtask/Cargo.toml": "7f6bef0697a372e7f79b17b4d19ecefb225173e6e05f7f8f056c3981753e8e6d",
     "crates/recognition/Cargo.toml": "335968b420084c144f4bdfb0b051e69be34c210785f07225f204fa6bedc81d88",
-    "crates/adapter-vlm/Cargo.toml": "3344d8bc0bac0d7bedc8291c5f25ce198cb09915b53d5c458ca45198539fa8ba"
+    "crates/adapter-vlm/Cargo.toml": "3344d8bc0bac0d7bedc8291c5f25ce198cb09915b53d5c458ca45198539fa8ba",
+    "crates/msi-path/Cargo.toml": "8770bced3fb84f3e93d4cab4e978c21123cda1033b5a50ace577590242527afe"
   },
   "targets": {
     "windows": {
       "target": "x86_64-pc-windows-msvc",
-      "catalogue_sha256": "ff780adfecb03828418345c9c6ba0621342dec96ae3e334dbf9b494dfcc672da",
-      "components": 231
+      "catalogue_sha256": "2a777c4ff61b05cca359048a4648bff64610857bd7b109ef09e7b1f2247b5067",
+      "components": 235
     },
     "linux": {
       "target": "x86_64-unknown-linux-gnu",
-      "catalogue_sha256": "5b23d52134878a471d5e0bcf384cfba2720c0721570c371e11677c8335858d80",
+      "catalogue_sha256": "21c9f87848e681205910595a53e090ea0b14c865be7e354a7fc507ec4d08d90d",
       "components": 269
     }
   }

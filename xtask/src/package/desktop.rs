@@ -27,12 +27,6 @@ pub(super) fn msi_icon_authoring(payload: &Path) -> io::Result<String> {
     ))
 }
 
-/// Authors the advertised Windows Start menu shortcut with its product icon.
-#[must_use]
-pub(super) fn msi_shortcut_authoring() -> &'static str {
-    "<Shortcut Id=\"StartMenuShortcut\" Directory=\"ProgramMenuFolder\" Name=\"Tallyline\" Advertise=\"yes\" WorkingDirectory=\"INSTALLFOLDER\" Icon=\"TallylineIcon.exe\" IconIndex=\"0\"/>"
-}
-
 pub(super) fn escape(value: &str) -> String {
     value
         .replace('&', "&amp;")

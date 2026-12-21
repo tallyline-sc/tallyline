@@ -38,7 +38,7 @@ fn r_ui_9__desktop_metadata_selects_the_own_line_artwork() {
     assert!(icon.contains("<Icon Id=\"TallylineIcon.exe\" SourceFile=\""));
     let shortcut = &icon;
     assert!(shortcut.contains("Icon=\"TallylineIcon.exe\" IconIndex=\"0\""));
-    assert!(shortcut.contains("Advertise=\"yes\""));
+    assert!(shortcut.contains("Target=\"[ApplicationFolder]tallyline.exe\""));
 }
 
 #[test]

@@ -10,6 +10,8 @@
 
 use std::process::Command;
 
+mod path_helper;
+
 #[test]
 fn r_nf_2_q_installers__release_tags_have_one_canonical_msi_compatible_identity() {
     for (tag, expected) in [("v0.1.0", "0.1.0"), ("v255.255.65535", "255.255.65535")] {
@@ -1091,4 +1093,29 @@ fn r_nf_11__development_admission_is_explicit_and_cannot_claim_a_release_tag() {
         serde_json::from_slice(&std::fs::read(receipt).unwrap()).unwrap();
     assert_eq!(value["purpose"], "development");
     assert!(value["build_info"]["release_tag"].is_null());
+}
+
+#[test]
+fn r_nf_2_q_installers__application_archives_reject_the_private_msi_helper() {
+    use crate::package;
+    use crate::scratch::Scratch;
+
+    for helper in [
+        "input/installer/tallyline-msi-path.exe",
+        "input/bin/TALLYLINE-MSI-PATH.EXE",
+    ] {
+        let directory = Scratch::new();
+        directory.write(helper, "Private MSI helper fixture");
+        let input = directory.path().join("input");
+        for format in ["zip", "tar.gz"] {
+            let output = directory.path().join(format!("application.{format}"));
+            let error = package::write_archive(format, &input, &output)
+                .expect_err("the MSI helper must stay out of application archives");
+            assert!(
+                error.to_string().contains("MSI helper"),
+                "{format}: {error}"
+            );
+            assert!(!output.exists(), "left a partial {format} archive");
+        }
+    }
 }

@@ -43,28 +43,29 @@ impl Write for HashWriter {
     }
 }
 
+#[derive(Clone, Copy)]
+enum TarFiles {
+    Source,
+    Application(fn(&Path, &fs::Metadata) -> u32),
+}
+
 fn tar_stream(source: &Path, writer: impl Write, source_files: bool) -> io::Result<()> {
     let mut gzip = flate2::GzBuilder::new()
         .mtime(0)
         .operating_system(3)
         .write(writer, flate2::Compression::default());
-    let mode: fn(&Path, &fs::Metadata) -> u32 = if source_files {
-        |_, _: &fs::Metadata| 0o644
+    let files = if source_files {
+        TarFiles::Source
     } else {
-        file_mode
+        TarFiles::Application(file_mode)
     };
-    append(&mut gzip, source, "tallyline", mode)?;
+    append(&mut gzip, source, "tallyline", files)?;
     gzip.write_all(&[0; TAR_BLOCK * 2])?;
     gzip.finish()?;
     Ok(())
 }
 
-fn append(
-    writer: &mut impl Write,
-    source: &Path,
-    name: &str,
-    mode: fn(&Path, &fs::Metadata) -> u32,
-) -> io::Result<()> {
+fn append(writer: &mut impl Write, source: &Path, name: &str, files: TarFiles) -> io::Result<()> {
     let metadata = fs::symlink_metadata(source)?;
     if metadata.file_type().is_symlink() {
         return Err(io::Error::other(
@@ -74,15 +75,17 @@ fn append(
     if metadata.is_dir() {
         writer.write_all(&header(&format!("{name}/"), DIRECTORY_MODE, 0, b'5')?)?;
         for (child, filename) in children(source)? {
-            append(writer, &child.path(), &format!("{name}/{filename}"), mode)?;
+            append(writer, &child.path(), &format!("{name}/{filename}"), files)?;
         }
     } else if metadata.is_file() {
-        writer.write_all(&header(
-            name,
-            mode(source, &metadata),
-            metadata.len(),
-            b'0',
-        )?)?;
+        let mode = match files {
+            TarFiles::Source => 0o644,
+            TarFiles::Application(mode) => {
+                reject_msi_helper(source)?;
+                mode(source, &metadata)
+            }
+        };
+        writer.write_all(&header(name, mode, metadata.len(), b'0')?)?;
         io::copy(&mut File::open(source)?, writer)?;
         let padding = (TAR_BLOCK as u64 - metadata.len() % TAR_BLOCK as u64) % TAR_BLOCK as u64;
         writer.write_all(&vec![
@@ -92,6 +95,20 @@ fn append(
     } else {
         return Err(io::Error::other(
             "application archive input is not a regular file",
+        ));
+    }
+    Ok(())
+}
+
+fn reject_msi_helper(source: &Path) -> io::Result<()> {
+    let helper = Path::new(super::path_helper::PATH);
+    if source
+        .file_name()
+        .zip(helper.file_name())
+        .is_some_and(|(name, reserved)| name.eq_ignore_ascii_case(reserved))
+    {
+        return Err(io::Error::other(
+            "application archives reject the private MSI helper",
         ));
     }
     Ok(())
@@ -218,6 +235,7 @@ fn zip_append(
     let (name, contents, mode) = if metadata.is_dir() {
         (format!("{name}/"), Vec::new(), 0o040_000 | DIRECTORY_MODE)
     } else if metadata.is_file() {
+        reject_msi_helper(source)?;
         (
             name.to_owned(),
             fs::read(source)?,
@@ -339,7 +357,7 @@ pub(super) fn tree_gzip(
         .operating_system(3)
         .write(file, flate2::Compression::default());
     for (child, name) in children(source)? {
-        append(&mut gzip, &child.path(), &name, mode)?;
+        append(&mut gzip, &child.path(), &name, TarFiles::Application(mode))?;
     }
     if let Some((name, target)) = link {
         if source.join(name).try_exists()? {

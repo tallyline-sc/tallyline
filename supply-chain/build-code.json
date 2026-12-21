@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "reviewed": "2026-12-12",
-  "reviewer": "Codex GPT-6 (AI agent, Serde and rustls delta). Remaining records retain their named review in the source history.",
+  "reviewed": "2026-12-20",
+  "reviewer": "Codex GPT-6 (AI agent, encoding_rs and multiversion_no_op for xtask). Remaining records retain their named review in the source history.",
   "scope": "S-12 inventory for build scripts and procedural macros. Checks cover archive and entrypoint identity. Individual behaviour notes describe the recorded inspection scope. Native capabilities are governed by the platform registers.",
   "entries": [
     {
@@ -299,6 +299,21 @@
         {
           "path": "lib.rs",
           "sha256": "4b137510dcedb04a4c630fbb3ecd98f8cf5695ae22b17b6d52c6cc2d8028538c"
+        }
+      ]
+    },
+    {
+      "name": "encoding_rs",
+      "version": "0.8.44",
+      "kind": "custom-build",
+      "archive_sha256": "89253175e704ab869b04f9db224d38630e0211a53841a79181deae0889e169f5",
+      "source_sha256": "10340f257415e3adf390f894347b8bf7e0a992098200450b8e3ecd818e6550de",
+      "behaviour": "Declares slow_mm_packus_epi16 as a recognised configuration and enables it for Rust 1.96 through 1.98.",
+      "review_scope": "Read the complete build script for the xtask MSI dependency. It only emits Cargo compiler configuration.",
+      "sources_read_or_inspected": [
+        {
+          "path": "build.rs",
+          "sha256": "10340f257415e3adf390f894347b8bf7e0a992098200450b8e3ecd818e6550de"
         }
       ]
     },
@@ -669,6 +684,21 @@
         {
           "path": "build.rs",
           "sha256": "769b31370a41aa722e1d5a530012432c985bb142eab34d095481ffd1a3436e1b"
+        }
+      ]
+    },
+    {
+      "name": "multiversion_no_op",
+      "version": "1.0.0",
+      "kind": "proc-macro",
+      "archive_sha256": "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d",
+      "source_sha256": "86e7ee192be576d746a1e830d01526bb1e0a74757705964a1a8591d184c0b0ea",
+      "behaviour": "The multiversion attribute returns the annotated item unchanged.",
+      "review_scope": "Read the complete procedural macro for encoding_rs in the xtask MSI dependency graph.",
+      "sources_read_or_inspected": [
+        {
+          "path": "src/lib.rs",
+          "sha256": "86e7ee192be576d746a1e830d01526bb1e0a74757705964a1a8591d184c0b0ea"
         }
       ]
     },

@@ -1,6 +1,6 @@
 # Dependency pins
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-13.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-20.
 
 This file maps GitHub Action commits to tags and records the versions and checksums of external tools and native libraries. Cargo packages are pinned in the manifests, `Cargo.lock` and the [vendor hashes](../supply-chain/vendor-hashes.txt). See [ADR-0015](adr/0015-dependency-updates.md) for the update policy.
 
@@ -95,11 +95,13 @@ Updated 2026-12-12. [IBM Plex Sans 1.3.6](https://github.com/IBM/plex/releases/t
 
 ## Desktop dependency selection
 
-The December update pins egui, eframe, egui-wgpu and egui_kittest to 0.38.0. The renderer uses wgpu 30.0.2 within the supported major line. The selected reqwest release requires tower-http 0.6. The image decoder still needs moxcms 0.8 alongside the direct 0.9 dependency. See [Cargo.lock](../Cargo.lock) for the selected versions and [deny.toml](../deny.toml) for the exact duplicate allowances. Fluent-bundle 0.16.0 requires fluent-langneg 0.13, which excludes the 0.14 line.
+On 15 December 2026 the owner requested [egui 0.38.1](https://github.com/emilk/egui/releases/tag/0.38.1) on its release day. This one-off exception to the S-7 waiting period covers only ecolor, eframe, egui, egui-wgpu, egui-winit, egui_glow, egui_kittest, emath and epaint at 0.38.1. The workspace pins egui, eframe, egui-wgpu and egui_kittest exactly. The other five move with them. The nine non-yanked registry archives match their [locked checksums](../Cargo.lock) and identify the [tagged commit](https://github.com/emilk/egui/commit/4c9460b644b27168d16fdadf646f4390aab2250f). The MIT and Apache-2.0 texts match [NOTICE](../NOTICE). Features and dependency edges are unchanged. The ordinary waiting period applies to future updates.
+
+The renderer uses wgpu 30.0.2 within the supported major line. The selected reqwest release requires tower-http 0.6. The image decoder still needs moxcms 0.8 alongside the direct 0.9 dependency. See [Cargo.lock](../Cargo.lock) for the selected versions and [deny.toml](../deny.toml) for the exact duplicate allowances. Fluent-bundle 0.16.0 requires fluent-langneg 0.13, which excludes the 0.14 line.
 
 The ahash 0.8.16 update removes getrandom 0.3.4. The getrandom 0.4.3 metadata union includes `wasm_js` for wasm32 only. The AMD64 release graphs allow at most `std`. The Windows build of jobserver requires it. Unix builds can omit it. Their test graphs require exactly `std,sys_rng`.
 
-The platform adapter on Windows AMD64 uses windows-sys and windows-link 0.101.0. The Windows dependencies of polling 3.12.0 remain inactive. The os_pipe 1.2.4 range, mio 1.2.6 and socket2 0.6.7 resolve to windows-sys 0.61.2 with windows-link 0.2.1. The two profiles have 14 and 30 resolved features respectively, with 33 distinct features in total. Neither pair may appear on Linux. Validate both target trees and the [Windows declaration register](../supply-chain/owned-process-windows.json) before changing any of these constraints.
+Corrected 2026-12-20: the platform adapter on Windows AMD64 uses windows-sys and windows-link 0.101.0. The Windows dependencies of polling 3.12.0 remain inactive. The os_pipe 1.2.4 range, mio 1.2.6 and socket2 0.6.7 resolve to windows-sys 0.61.2 with windows-link 0.2.1. Including `winapi-util` 0.1.11 for recovery and `winreg` 0.56.0 for the MSI helper, the two profiles have 14 and 36 resolved features respectively, with 39 distinct features in total. Neither pair may appear on Linux. Validate both target trees and the [Windows declaration register](../supply-chain/owned-process-windows.json) before changing any of these constraints.
 
 ## Registry security review
 
@@ -153,6 +155,17 @@ The [research catalogue](../crates/adapter-ocr/assets/research/provenance.json) 
 
 Verified 2026-11-02: the unchanged `cargo-mutants` 27.1.0 Windows binary lists zero-based `--shard k/n` selections and supports explicit `--sharding=round-robin`; randomisation occurs after partitioning. The official [v27.1.0 sharding source](https://github.com/sourcefrog/cargo-mutants/blob/v27.1.0/src/shard.rs) defines round-robin selection by enumeration modulo the shard count. The workflow uses all eight indices with distinct retained reports and a stable aggregate check; this changes execution structure, not a tool/action pin or mutation floor.
 
+
+## Windows Installer dependencies
+
+On 20 December 2026 the owner waived the [S-7 waiting period](plan/10-supply-chain-security.md#22-updates-t2) once for [`msi-path-guard` 0.1.0](https://github.com/greluc/msi-path-guard/releases/tag/v0.1.0). [ADR-0018](adr/0018-windows-installer.md) limits its use to the MSI helper. [Cargo.lock](../Cargo.lock) pins the crates.io archives.
+
+| Consumer | Exact dependency and archive SHA-256 | Scope |
+|---|---|---|
+| [`tallyline-msi-path`](../crates/msi-path/Cargo.toml) | `msi-path-guard` 0.1.0 (MIT OR Apache-2.0), `3e3357ca2348284f65b3f2f2c963c34ff80c9edf7ce44beb2feeaafd4d913b84` | Windows AMD64 MSVC only, default features off, no native fixtures. The per-user PATH transaction uses `winreg` 0.56.0 with `transactions`, `getrandom` 0.4.3 and `windows-sys` 0.61.2. |
+| [`xtask`](../xtask/Cargo.toml) | `msi` 0.11.1 (MIT), `d152e3015f63c656d51617047e0516ffa055874fc11e7bdbda83b7a96cb84354` | Default features off. Copies the linked installer’s `PackageCode` to `PathGuardPackageCode` and reads it back before signing. |
+
+The MSI database reader uses `cfb` 0.16.0 and `encoding_rs` 0.8.44. The [build-code inventory](../supply-chain/build-code.json) covers the latter’s build script and the `multiversion_no_op` 1.0.0 procedural macro. The [native register](plan/09-engineering-principles.md#3b-native-code-exception-register) limits the compiler barrier to `xtask` on both AMD64 targets.
 
 ## Approved packaging identities — 2026-11-02
 

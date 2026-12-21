@@ -1,6 +1,6 @@
 # Supply Chain Security
 
-> **Doc type:** Living spec — binding. Last reviewed: 2026-12-12.
+> **Doc type:** Living spec — binding. Last reviewed: 2026-12-20.
 
 Goal: Neither a compromised dependency, a tampered build tool or CI action, nor a subverted release artifact should bring code onto users' machines unnoticed. The client handles a UEX secret key and runs alongside the game – a compromised build would be a direct attack on the users.
 
@@ -77,6 +77,10 @@ The native and build-code guards run before workspace builds and tests. The deci
 | S-7 | **Latest eligible stable after seven days.** Corrected 2026-11-01: the owner restored the seven-day release-age cooldown for further version decisions. Select the newest non-yanked stable dependency, library, action and build tool published at least seven days earlier at its official upstream; major upgrades and their required migrations remain authorised. Security updates remain exempt. Verify before adoption and release, update pins and provenance together, and apply S-4, S-5, S-8, S-9, S-12, S-19, the licence checks and the native capability limits. Document unavoidable upstream transitive constraints and resolve them through parent upgrades; an older constrained version is never described as latest. Existing individually accepted pre-release exceptions remain explicit. | `.github/dependabot.yml`: weekly checks for `cargo` and `github-actions`, `allow: dependency-type: all`, explicit `cooldown: default-days: 7`, all semantic version levels included. Filters that hide versions or major updates fail the local guard. Tools outside those ecosystems follow the same release-age rule under S-36. |
 | S-8 | Update dependencies individually or in small related groups. Follow S-5 for the lockfile and the separate vendor hash commit. No automatic merging. | The normal pull request checks apply to both manual and Dependabot updates. |
 | S-9 | Check changed dependencies and transitive edges against the source, build-time code, target, feature, licence and advisory controls. Resolve failed checks before merging. | The lockfile and inventory diffs show what changed. The automated checks enforce S-4, S-12, S-19 and S-34 within their documented scope. |
+
+**One-off S-7 exception, 2026-12-20.** The owner waived only the seven-day wait for [`msi-path-guard` 0.1.0](../dependency-pins.md#windows-installer-dependencies) in the private Windows AMD64 MSVC helper. The exception excludes its dependencies, the packaging tools and all future versions. Keep the exact pin, locked checksum, source, build-code, licence, advisory and [native capability checks](09-engineering-principles.md#3b-native-code-exception-register). The standard Dependabot cooldown stays in force.
+
+**egui patch selection, 2026-12-15.** The owner requested [egui 0.38.1](../dependency-pins.md#desktop-dependency-selection) on publication. Only the nine listed packages at this version bypass the S-7 age limit. All integrity, licence, feature, native scope and advisory checks still apply.
 
 **Transition decided 2026-11-01.** Exact version selections explicitly approved before restoration of S-7 remain valid with their approved hashes, features, targets and other limits, including the SQLite, AWS-LC and rustix approvals. This preserves those approvals only; an outstanding proposal or a later version decision receives no release-age exception. No approved update is downgraded solely because this rule was restored.
 
@@ -254,7 +258,13 @@ The [Tesseract research controller](../tesseract-linux-research-controller.md) r
 
 ### Approved numeric property-testing profile (2026-11-03)
 
-The [exact record](../../supply-chain/property-testing.json) binds the owner's actual chat approval to the reviewed proposal, seven testing archives and the existing getrandom 0.4.3 feature extension. The normal/build tree must exclude all seven testing packages. Source changes, features, targets, expiry, renamed or normal/build introductions fail closed before workspace compilation. Source-tree identity includes genuine Cargo extraction markers, requiring explicit vendor reconciliation. Matching-host Linux execution, release/SBOM and native desktop acceptance remain separate gates; no new C/assembler/FFI exception is introduced.
+The [exact record](../../supply-chain/property-testing.json) binds the owner's actual chat approval to the reviewed proposal, seven testing archives and the existing getrandom 0.4.3 feature extension. The app and installer helper must exclude all seven testing packages. The workspace normal/build graph permits `core_detect` 1.0.0 with its default feature only through `xtask` → `msi` 0.11.1 → `encoding_rs` 0.8.44 under [ADR-0018](../adr/0018-windows-installer.md). Source changes, features, targets, expiry, renamed or normal/build introductions fail closed before workspace compilation. Source-tree identity includes genuine Cargo extraction markers, requiring explicit vendor reconciliation. Matching-host Linux execution, release/SBOM and native desktop acceptance remain separate gates; no new C/assembler/FFI exception is introduced.
+
+## Windows Installer inputs — 2026-12-20
+
+Under [ADR-0018](../adr/0018-windows-installer.md), build the private helper with the static CRT before protected packaging. Seal `installer/tallyline-msi-path.exe` separately from the installed files. [Validate the executable](../../xtask/src/package/path_helper.rs) and compare its SHA-256 with the seal before reading token data. Reject links, a different architecture or subsystem, delay imports and imports outside the approved Windows system libraries. Embed the helper only in the MSI `Binary` table. Linux packages exclude it.
+
+The prebuilt `xtask` uses `msi` 0.11.1 to [stamp and verify](../../xtask/src/package/path_stamp.rs) the linked package’s actual `PackageCode` before signing. [S-12](../../supply-chain/build-code.json) covers the `encoding_rs` build script and `multiversion_no_op` procedural macro. The [assembly inventory](../../supply-chain/native-assembly.json) records the compiler barrier approved only for this tooling. The Windows legal catalogue must include the embedded helper’s dependencies. Verify both catalogues against the [source inputs](../../supply-chain/package-legal-profiles.json) whenever the graph changes.
 
 ## Owned-process Windows source boundary — 2026-11-07
 

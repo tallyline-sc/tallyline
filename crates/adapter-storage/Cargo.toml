@@ -19,6 +19,9 @@ workspace = true
 [dependencies.tallyline-reporting]
 workspace = true
 
+[dependencies.tallyline-capture]
+path = "../capture"
+
 [dependencies.tallyline-game]
 path = "../game"
 

@@ -3,7 +3,7 @@
 
 //! Secret-free staging and seals for immutable packaging inputs.
 
-use super::Target;
+use super::{Target, path_helper};
 use serde_json::{Value, json};
 use std::fs;
 use std::io;
@@ -21,6 +21,10 @@ pub(super) fn prepare(
     build_identity: Option<Value>,
 ) -> io::Result<String> {
     super::release_version(&format!("v{version}"))?;
+    let installer = match target {
+        Target::Windows => Some(path_helper::read(input)?),
+        Target::Linux => None,
+    };
     let input = input.canonicalize()?;
     let tools = tools.canonicalize()?;
     let parent = stage
@@ -63,6 +67,15 @@ pub(super) fn prepare(
     };
     fs::create_dir(stage)?;
     let mut files = Vec::new();
+    if let Some(bytes) = installer {
+        files.push(write_input(
+            stage,
+            path_helper::PATH,
+            Role::Installer,
+            target,
+            &bytes,
+        )?);
+    }
     for name in [
         target.executable(),
         target.runtime(),
@@ -76,17 +89,15 @@ pub(super) fn prepare(
             &input.join(name),
             stage,
             &format!("payload/{name}"),
-            "payload",
             target,
             &mut files,
         )?;
     }
-    copy(&tools, stage, "tools", "tool", target, &mut files)?;
+    copy(&tools, stage, "tools", target, &mut files)?;
     copy(
         &std::env::current_exe()?,
         stage,
         target.helper(),
-        "helper",
         target,
         &mut files,
     )?;
@@ -164,7 +175,6 @@ fn copy(
     source: &Path,
     stage: &Path,
     relative: &str,
-    role: &str,
     target: Target,
     files: &mut Vec<Value>,
 ) -> io::Result<()> {
@@ -174,50 +184,67 @@ fn copy(
             "package preparation rejects symbolic links",
         ));
     }
-    let output = stage.join(relative);
     if kind.is_dir() {
         for (child, filename) in super::archive::children(source)? {
             copy(
                 &child.path(),
                 stage,
                 &format!("{relative}/{filename}"),
-                role,
                 target,
                 files,
             )?;
         }
     } else if kind.is_file() {
-        if role == "payload" && super::payload::forbidden_runtime(source) {
+        let role = Role::for_path(relative, target)?;
+        if role == Role::Payload && super::payload::forbidden_runtime(source) {
             return Err(io::Error::other(
                 "application payload must not bundle Microsoft runtime files",
             ));
         }
         let bytes = fs::read(source)?;
-        let mode = if role == "helper"
-            || relative == format!("payload/{}", target.executable())
-            || relative == format!("tools/{}", target.tool())
-            || source
-                .extension()
-                .is_some_and(|extension| extension == "exe")
-        {
-            0o755
-        } else {
-            0o644
-        };
-        if let Some(parent) = output.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::write(&output, &bytes)?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            fs::set_permissions(&output, fs::Permissions::from_mode(mode))?;
-        }
-        files.push(json!({"path":relative,"sha256":crate::hashlist::sha256_hex(&bytes),"mode":mode,"role":role}));
+        files.push(write_input(stage, relative, role, target, &bytes)?);
     } else {
         return Err(io::Error::other("package input is not a regular file"));
     }
     Ok(())
+}
+
+fn write_input(
+    stage: &Path,
+    relative: &str,
+    role: Role,
+    target: Target,
+    bytes: &[u8],
+) -> io::Result<Value> {
+    use std::io::Write;
+
+    let output = stage.join(relative);
+    let mode = if matches!(role, Role::Helper | Role::Installer)
+        || relative == format!("payload/{}", target.executable())
+        || relative == format!("tools/{}", target.tool())
+        || output
+            .extension()
+            .is_some_and(|extension| extension == "exe")
+    {
+        0o755
+    } else {
+        0o644
+    };
+    if let Some(parent) = output.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::File::create_new(&output)?.write_all(bytes)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&output, fs::Permissions::from_mode(mode))?;
+    }
+    Ok(json!({
+        "path": relative,
+        "sha256": crate::hashlist::sha256_hex(bytes),
+        "mode": mode,
+        "role": role.name(),
+    }))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -225,6 +252,32 @@ pub(super) enum Role {
     Payload,
     Tool,
     Helper,
+    Installer,
+}
+
+impl Role {
+    pub(super) fn for_path(path: &str, target: Target) -> io::Result<Self> {
+        if path.starts_with("payload/") {
+            Ok(Self::Payload)
+        } else if path.starts_with("tools/") {
+            Ok(Self::Tool)
+        } else if path == target.helper() {
+            Ok(Self::Helper)
+        } else if target == Target::Windows && path == path_helper::PATH {
+            Ok(Self::Installer)
+        } else {
+            Err(io::Error::other("invalid sealed file role"))
+        }
+    }
+
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            Self::Payload => "payload",
+            Self::Tool => "tool",
+            Self::Helper => "helper",
+            Self::Installer => "installer",
+        }
+    }
 }
 
 pub(super) struct Entry {

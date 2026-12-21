@@ -4,6 +4,10 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Add a per-user Windows MSI with a Start menu shortcut and a user `PATH` entry (R-NF-2). Its local rollback journal may retain the user `PATH` after uninstall. The plain ZIP is unchanged.
+
+- Update egui, eframe and the UI test harness to [0.38.1](https://github.com/emilk/egui/releases/tag/0.38.1) for wgpu screenshot fixes and more consistent rendering of monochrome bitmap glyphs (R-SEC-1).
+
 - Add 33 balance-redacted Levski captures from patch 5.0.0 for OCR smoke tests. Recognise a minus sign on expanded shop sections and withhold a section when two labels share a toggle (R-QA-1, R-OCR-4).
 
 - Compare supplied card names with the whole commodity catalogue for the selected environment. Keep ambiguous sizes, incomplete names and close alternatives open for selection (R-OCR-7, R-OCR-14).

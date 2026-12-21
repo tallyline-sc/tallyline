@@ -43,6 +43,7 @@
 | [ADR-0015](adr/0015-dependency-updates.md) | Dependency updates, lockfile controls and native scope. |
 | [ADR-0016](adr/0016-language-and-accessibility.md) | Language packs and accessible desktop workflows. |
 | [ADR-0017](adr/0017-tabler-outline-icons.md) | Shared Tabler outlines, the Tallyline gamepad symbol and the boundary between the desktop and offline comparison. |
+| [ADR-0018](adr/0018-windows-installer.md) | Windows per-user installation, PATH ownership, recovery and package verification. |
 | [Plan review](plan-reference-review.md) | Source comparison with p4kx and Spurwerk, decisions and limits of the evidence. |
 | [Issue alignment](plan-issue-alignment.md) | Differences between open tracker acceptance criteria, revised requirements and implementation evidence. |
 | [`cla-signatures.md`](cla-signatures.md) | The public roster of CLA signatures |

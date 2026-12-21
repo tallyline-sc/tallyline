@@ -3,8 +3,8 @@
 
 //! Strict source-independent verification of sealed packaging inputs.
 
-use super::Target;
 use super::manifest::{Entry, MANIFEST, Role, Verified};
+use super::{Target, path_helper};
 use serde_json::Value;
 use std::fs;
 use std::io;
@@ -77,12 +77,10 @@ fn inventory(stage: &Path, seal: &str, injected: bool) -> io::Result<Verified> {
         {
             return Err(io::Error::other("unsafe or duplicate sealed path"));
         }
-        let role = match text(item, "role")? {
-            "payload" if path.starts_with("payload/") => Role::Payload,
-            "tool" if path.starts_with("tools/") => Role::Tool,
-            "helper" if path == target.helper() => Role::Helper,
-            _ => return Err(io::Error::other("invalid sealed file role")),
-        };
+        let role = Role::for_path(&path, target)?;
+        if text(item, "role")? != role.name() {
+            return Err(io::Error::other("invalid sealed file role"));
+        }
         let mode = item["mode"]
             .as_u64()
             .and_then(|mode| u32::try_from(mode).ok())
@@ -115,6 +113,14 @@ fn inventory(stage: &Path, seal: &str, injected: bool) -> io::Result<Verified> {
         build_identity,
     };
     super::release_version(&format!("v{}", description.version))?;
+    if target == Target::Windows {
+        let installer = description
+            .files
+            .iter()
+            .find(|file| file.role == Role::Installer && file.mode == 0o755)
+            .ok_or_else(|| io::Error::other("missing executable MSI path helper"))?;
+        path_helper::read_sealed(stage, &installer.sha256)?;
+    }
     super::tools::verify(description.target.name(), &stage.join("tools"))?;
     let mut expected = BTreeMap::new();
     let mut directories = BTreeSet::new();
@@ -149,7 +155,9 @@ fn inventory(stage: &Path, seal: &str, injected: bool) -> io::Result<Verified> {
     check_tree(stage, stage, &expected, &directories)?;
     for file in &description.files {
         let path = stage.join(&file.path);
-        if crate::hashlist::sha256_hex(&fs::read(&path)?) != file.sha256 {
+        if file.role != Role::Installer
+            && crate::hashlist::sha256_hex(&fs::read(&path)?) != file.sha256
+        {
             return Err(io::Error::other("sealed packaging file has changed"));
         }
         #[cfg(unix)]

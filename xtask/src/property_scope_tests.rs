@@ -356,3 +356,47 @@ fn shared_getrandom_sys_rng_cannot_escape_the_exact_profile_record() {
             .any(|finding| finding.contains("getrandom") && finding.contains("unreviewed"))
     );
 }
+
+#[test]
+fn shared_cpu_detection_is_limited_to_the_msi_tool_chain() {
+    let source = crate::lockfile::CRATES_IO;
+    let input = json!({
+        "packages":[
+            {"id":"tool","name":"xtask","version":"0.0.0","source":null},
+            {"id":"app","name":"tallyline-app","version":"0.1.0","source":null},
+            {"id":"msi","name":"msi","version":"0.11.1","source":source},
+            {"id":"codec","name":"encoding_rs","version":"0.8.44","source":source},
+            {"id":"cpu","name":"core_detect","version":"1.0.0","source":source}
+        ],
+        "workspace_members":["tool","app"],
+        "resolve":{"nodes":[
+            {"id":"tool","features":[],"deps":[{"name":"msi","pkg":"msi","dep_kinds":[{"kind":null,"target":null}]}]},
+            {"id":"app","features":[],"deps":[]},
+            {"id":"msi","features":[],"deps":[{"name":"encoding_rs","pkg":"codec","dep_kinds":[{"kind":null,"target":null}]}]},
+            {"id":"codec","features":[],"deps":[{"name":"core_detect","pkg":"cpu","dep_kinds":[{"kind":null,"target":"cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))"}]}]},
+            {"id":"cpu","features":["default"],"deps":[]}
+        ]}
+    });
+    let tree = "0xtask v0.0.0|\n1msi v0.11.1|\n2encoding_rs v0.8.44|\n3core_detect v1.0.0|default\n0tallyline-app v0.1.0|\n";
+    let accepted = |graph: &Value, tree: &str| {
+        property_scope::release_violations(&graph.to_string(), tree, TARGET)
+            .expect("fixture graph")
+            .is_empty()
+    };
+    assert!(accepted(&input, tree));
+    for (index, dependency) in [
+        (0, "msi v0.11.1"),
+        (2, "encoding_rs v0.8.44"),
+        (3, "core_detect v1.0.0"),
+    ] {
+        let mut changed = input.clone();
+        let nodes = &mut changed["resolve"]["nodes"];
+        nodes[1]["deps"] = nodes[index]["deps"].clone();
+        assert!(!accepted(&changed, &format!("{tree}1{dependency}|\n")));
+    }
+    for (field, value) in [("kind", json!("build")), ("target", Value::Null)] {
+        let mut changed = input.clone();
+        changed["resolve"]["nodes"][3]["deps"][0]["dep_kinds"][0][field] = value;
+        assert!(!accepted(&changed, tree));
+    }
+}

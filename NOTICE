@@ -405,7 +405,7 @@ Source code
                 own.
 
 2.17 egui and eframe
-  Version       egui and eframe 0.38.0 with the wgpu backend (ADR-0005 D3)
+  Version       egui and eframe 0.38.1 with the wgpu backend (ADR-0005 D3)
                 [crate licences and notices are collected from their
                 manifests and vendored sources]
   Text          legal/crates/, with the other crates
@@ -422,8 +422,8 @@ Source code
       23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3
     legal/ecolor/, legal/egui/, legal/emath/, legal/epaint/,
     legal/eframe/, legal/egui-wgpu/ and legal/egui-winit/
-      emilk/egui tag 0.38.0, commit
-      41b4e10d14ab9f0ca6cf19c0074a9c1f13813f9e
+      emilk/egui tag 0.38.1, commit
+      4c9460b644b27168d16fdadf646f4390aab2250f
       LICENSE-APACHE SHA-256
       8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90
       LICENSE-MIT SHA-256
@@ -435,10 +435,9 @@ Source code
       LICENSE-MIT SHA-256
       e64891b51361725890d69bafa508ad013bc92aeef99054caecb6f5ce5f7dfd51
 
-  The nine published egui 0.38.0 packages identify revision
-  21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67. The MIT and Apache-2.0
-  texts at that revision and at the release tag above match the retained
-  copies byte for byte. Verified 2026-12-12.
+  All nine locked egui 0.38.1 packages identify the release commit
+  above. Its MIT and Apache-2.0 texts match the retained copies byte
+  for byte. Verified 2026-12-15.
 
 2.18 keyring
   Version       keyring 4.2.0, the OS credential store access for the UEX
@@ -559,11 +558,26 @@ Source code
                 legal/cldr-layout/Unicode-DFS-2016.txt
                 80b381b2f157c31e7f3222bdb932bda9fbd7b335e888beec56820fb2993363de
 
+2.22 Windows MSI PATH helper
+  File          tallyline-msi-path.exe 0.1.0, embedded in the x64 MSI
+                Binary table to manage the current user's PATH
+  Source        crates/msi-path in this repository (section 2.15)
+  Library       msi-path-guard 0.1.0
+  Source        https://github.com/greluc/msi-path-guard/tree/v0.1.0
+  Copyright     Copyright (c) 2026 the P4KX contributors
+  Licence       MIT OR Apache-2.0. Tallyline uses the MIT option for the
+                library and the WiX fragment in section 5.
+  Text          legal/crates/msi-path-guard-0.1.0/LICENSE-MIT
+
 3. Content in this repository that is not under the project licence
 -------------------------------------------------------------------
 
 LICENSE and LICENSES/
   Licence texts; see section 1.
+
+supply-chain/wix/path-guard.xml
+  The WiX fragment retains its upstream licence (MIT OR Apache-2.0).
+  See sections 2.22 and 5 and LICENSES/MIT.txt.
 
 supply-chain/notices/<component>/
   Licence and notice files of shipped components that no shipped artefact
@@ -703,9 +717,14 @@ From basetool-sc-extractor (licensed under GPL-3.0-or-later):
   .gitignore
     Patterns from .gitignore.
 
-Code adapted from other projects: none yet. Each future entry names the path
-in this repository, the upstream repository, path and commit, the upstream
-licence and copyright line, and the date and nature of the modification.
+supply-chain/wix/path-guard.xml
+  Adapted from https://github.com/greluc/msi-path-guard, wix/path-guard.wxi,
+  commit 6fe786c42f8e3f9e173818fcc4a48033054589a3a355dc6c4732d72580e6550d.
+  Copyright (c) 2026 the P4KX contributors (MIT OR Apache-2.0).
+  Modified 2026-12-20 by Lucas Greuloch. The fragment expands the WiX
+  definitions for Tallyline's installer ID, component and directory, takes
+  the helper path from xtask and runs LaunchConditions in the execute
+  sequence after the binding search.
 
 
 6. Credits that the bundled licences require
@@ -831,6 +850,21 @@ SHA-256 values are respectively
 5a93d5831e1297ab10fe643e1a631e83be392896da14ee2951285a79012df69d,
 and b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5.
 The complete original AccessKit and Chromium notices remain unchanged.
+
+Local working-copy capacity on AMD64
+
+Windows uses the windows-sys 0.101.0 bindings (MIT OR Apache-2.0) for
+GetDriveTypeW and GetDiskFreeSpaceExW in the system Kernel32 library.
+Linux uses rustix 1.1.6 under MIT for descriptor-based directory checks
+and fstatvfs. The operating system supplies the filesystem services.
+The bindings and rustix retain the licence texts in the package catalogue.
+
+Local database recovery on Windows AMD64
+
+Tallyline uses winapi-util 0.1.11 under the MIT option of Unlicense OR MIT.
+The Windows file information service in Kernel32 supplies the hard link
+count for an open database or journal. The package catalogue retains the
+original copyright and licence texts.
 
 Native update verification 2026-11-01: the exact approved rustix 1.1.6
 archive preserves all 15 previously reviewed assembly-indicator hashes.

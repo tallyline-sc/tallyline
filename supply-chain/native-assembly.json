@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "status": "approved",
-  "reviewed_on": "2026-12-12",
+  "reviewed_on": "2026-12-20",
   "revisit_by": "2027-04-13",
   "targets": [
     "x86_64-pc-windows-msvc",
@@ -40,6 +40,25 @@
       },
       "licence": "MIT OR Apache-2.0",
       "scope": "LoongArch CPUCFG instruction in loongarch64.rs; cfg(target_arch = loongarch64), inactive on both x86_64 targets."
+    },
+    {
+      "name": "encoding_rs",
+      "version": "0.8.44",
+      "archive_sha256": "89253175e704ab869b04f9db224d38630e0211a53841a79181deae0889e169f5",
+      "full_features": ["alloc", "default"],
+      "targets": {
+        "x86_64-pc-windows-msvc": ["alloc", "default"],
+        "x86_64-unknown-linux-gnu": ["alloc", "default"]
+      },
+      "resolved_targets": {
+        "x86_64-pc-windows-msvc": ["alloc", "default"],
+        "x86_64-unknown-linux-gnu": ["alloc", "default"]
+      },
+      "files": {
+        "src/lib.rs": "b35a1fc8258216abeebff4f56e384363440afdbb4ac5853e30d861b6971a91d6"
+      },
+      "licence": "(Apache-2.0 OR MIT) AND BSD-3-Clause",
+      "scope": "Owner-approved compiler barrier in pointer_escapes for xtask via msi 0.11.1 on both AMD64 targets. The alloc implementation passes the buffer pointer to a comment-only inline assembly template. It emits no machine instruction. No runtime application or PATH helper use."
     },
     {
       "name": "getrandom",

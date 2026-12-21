@@ -1,7 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Lucas Greuloch
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Per-user writer election and fixed-token activation.
+//! Host integration for application workers and local activation.
+
+pub use crate::disk_space::available_local_bytes;
+pub use crate::file_links::file_link_count;
 pub use crate::instance::{
     ActivationListener, ActivationOutcome, Election, InstancePaths, PrimaryInstance, WriterLease,
     elect,

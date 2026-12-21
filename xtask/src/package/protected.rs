@@ -3,7 +3,7 @@
 
 //! Protected assembly from a verified prebuilt handoff only.
 
-use super::{Target, manifest};
+use super::{Target, manifest, path_helper};
 use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -65,7 +65,12 @@ fn clone_sealed(source: &Path, output: &Path, description: &manifest::Verified) 
             .write(true)
             .create_new(true)
             .open(&destination)?;
-        io::copy(&mut File::open(source.join(&entry.path))?, &mut file)?;
+        if entry.role == manifest::Role::Installer {
+            use std::io::Write;
+            file.write_all(&path_helper::read_sealed(source, &entry.sha256)?)?;
+        } else {
+            io::copy(&mut File::open(source.join(&entry.path))?, &mut file)?;
+        }
         file.sync_all()?;
         #[cfg(unix)]
         {

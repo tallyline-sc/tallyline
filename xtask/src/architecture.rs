@@ -194,7 +194,7 @@ fn test_edge_allowed(owner: &str, dependency: &str, local: bool) -> bool {
 
 fn allowed_edges(name: &str) -> Option<&'static [&'static str]> {
     let allowed: &[&str] = match name {
-        "xtask" => &[],
+        "xtask" | "tallyline-msi-path" => &[],
         "tallyline-shared-kernel" => &[],
         "tallyline-game" | "tallyline-reference-data" => &["tallyline-shared-kernel"],
         "tallyline-capture" => &["tallyline-game", "tallyline-shared-kernel"],

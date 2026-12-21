@@ -144,11 +144,18 @@ The owner approved the testing profile and the `getrandom` 0.4.3 feature change 
 
 The original selection elected six MIT grants. `unarray` uses Apache-2.0 because its MIT text has unfilled placeholders. The upstream README explains the dual licensing of `core_detect`. Keep every original licence file unchanged. Cargo authors alone cannot establish copyright attribution.
 
-ChaCha/core_detect remain compiled test dependencies even though the properties use literal-seeded XorShift. No new C, C++, literal assembly, own unsafe or FFI is introduced. Existing getrandom backend selection and assembly/build-script hashes remain unchanged. Full and target test graphs are conservative evidence; independently collected normal/build trees exclude the seven testing packages. Matching-host Linux compilation/runtime and final release/SBOM acceptance remain CI/release work.
+The test graph compiles ChaCha and `core_detect` even though the properties use literal-seeded XorShift. Both product graphs exclude the seven testing packages. The workspace normal/build graph also contains the [MSI packaging tool](../docs/adr/0018-windows-installer.md). Only its exact `msi` 0.11.1 → `encoding_rs` 0.8.44 edge may introduce `core_detect` 1.0.0 with the default feature on the two reviewed x64 targets. The checker rejects other roots, changed conditions, renamed dependencies and build edges. Matching-host Linux compilation, runtime and final release evidence remain separate checks.
 
 The three public numeric properties each require 256 cases, no persistence, a literal sixteen-byte XorShift seed and explicit effective runner fields. A separate process contract compares neutral and hostile PROPTEST settings, checks effective bounds and observes actual case execution. Config's default construction can read the environment; all effective fields are overridden. Shrinking is bounded to 1,024 iterations and 1,000 ms, so time-limited counterexample minimisation is not claimed deterministic.
 
 The [source record](property-testing-sources.json) and [vendor reconciliation](property-testing-vendor-reconciliation.json) document the original profile with `rand` 0.10.3. Registry extraction added `.cargo-ok` and Cargo omitted only the recorded `.gitignore` files from the vendor tree. The active [property inventory](property-testing.json) now pins `rand` 0.10.4 under [ADR-0015](../docs/adr/0015-dependency-updates.md). Its `alloc`, `std` and `sys_rng` features, dependency edges and test-only scope stay unchanged. Verify the current vendor hashes independently under S-4.
+
+## Windows Installer inventories (2026-12-20)
+
+The [one-off S-7 approval](../docs/plan/10-supply-chain-security.md#22-updates-t2) covers only `msi-path-guard` 0.1.0. Keep the two [dependency paths](../docs/dependency-pins.md#windows-installer-dependencies) separate when updating the lockfile and inventories.
+
+- **Embedded helper.** On Windows AMD64 MSVC the MSI `Binary` table carries `tallyline-msi-path.exe`. Include its dependencies in the Windows legal catalogue even though the executable stays outside the installed files. [The Windows inventory](owned-process-windows.json) binds the full `winreg` 0.56.0 declaration including `Win32_Security` and the resolved features of `windows-sys` 0.61.2. Check both target graphs against the [SDK contract](../docs/owned-process-contract.md#guard-and-legal-profile-boundary).
+- **Packaging tool.** On both AMD64 targets `xtask` uses `msi` 0.11.1. [The build-code inventory](build-code.json) binds the `encoding_rs` 0.8.44 build script and the `multiversion_no_op` 1.0.0 procedural macro. [The assembly inventory](native-assembly.json) covers the comment-only compiler barrier in `encoding_rs`. Keep that dependency out of the application and the embedded helper.
 
 ## Owned-process Windows packet (2026-11-07)
 

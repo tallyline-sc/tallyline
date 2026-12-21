@@ -197,6 +197,7 @@ fn check_edges(
 ) -> Result<(), String> {
     let roots = feature_set(native_assembly::array(document, "workspace_members")?)?;
     let mut introduction = 0;
+    let tool_only = msi_cpu_detection(document, reached, packages, true)?;
     for ((owner, version), node) in reached {
         for dependency in native_assembly::array(node, "deps")? {
             let package = packages
@@ -204,6 +205,9 @@ fn check_edges(
                 .ok_or("unknown property edge")?;
             let name = native_assembly::text(package, "name")?;
             if !restricted(name, native_assembly::text(package, "version")?) {
+                continue;
+            }
+            if tool_only && *owner == "encoding_rs" && name == "core_detect" {
                 continue;
             }
             let kinds = native_assembly::array(dependency, "dep_kinds")?;
@@ -291,6 +295,69 @@ fn check_source_tree(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
+// The conservative graph also contains the independently reviewed proptest edge.
+fn msi_cpu_detection(
+    document: &Value,
+    reached: &BTreeMap<(&str, &str), &Value>,
+    packages: &BTreeMap<&str, &Value>,
+    include_tests: bool,
+) -> Result<bool, String> {
+    const CHAIN: [(&str, &str); 4] = [
+        ("xtask", "0.0.0"),
+        ("msi", "0.11.1"),
+        ("encoding_rs", "0.8.44"),
+        ("core_detect", "1.0.0"),
+    ];
+    const CPU_TARGET: &str = r#"cfg(any(target_arch = "x86_64", target_arch = "x86"))"#;
+    let Some(tool) = reached.get(&CHAIN[0]) else {
+        return Ok(false);
+    };
+    let tool_id = native_assembly::text(tool, "id")?;
+    if !native_assembly::array(document, "workspace_members")?
+        .iter()
+        .any(|id| id == tool_id)
+        || !packages
+            .get(tool_id)
+            .is_some_and(|package| package["source"].is_null())
+    {
+        return Ok(false);
+    }
+    let mut edges = BTreeSet::new();
+    for (&owner, node) in reached {
+        for dep in native_assembly::array(node, "deps")? {
+            let child = packages
+                .get(native_assembly::text(dep, "pkg")?)
+                .ok_or("missing MSI dependency")?;
+            let key = (
+                native_assembly::text(child, "name")?,
+                native_assembly::text(child, "version")?,
+            );
+            let Some(index) = CHAIN.iter().position(|item| *item == key) else {
+                continue;
+            };
+            if include_tests && key.0 == "core_detect" && owner == ("proptest", "1.12.0") {
+                continue;
+            }
+            let target = if key.0 == "core_detect" {
+                Value::from(CPU_TARGET)
+            } else {
+                Value::Null
+            };
+            let kinds = native_assembly::array(dep, "dep_kinds")?;
+            if index.checked_sub(1).and_then(|parent| CHAIN.get(parent)) != Some(&owner)
+                || child["source"] != crate::lockfile::CRATES_IO
+                || native_assembly::text(dep, "name")? != key.0
+                || !matches!(kinds, [kind] if kind.get("kind") == Some(&Value::Null)
+                    && kind.get("target") == Some(&target))
+                || !edges.insert(index)
+            {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(edges.len() == CHAIN.len() - 1)
+}
+
 /// Rejects property packages in an independently collected normal/build tree.
 ///
 /// # Errors
@@ -302,7 +369,17 @@ pub fn release_violations(metadata: &str, tree: &str, target: &str) -> Result<Ve
     let resolved = crate::target_graph::resolved_metadata(metadata, tree)?;
     let document: Value = serde_json::from_str(&resolved).map_err(|error| error.to_string())?;
     let mut findings = Vec::new();
-    for ((name, version), node) in native_assembly::reachable(&document)? {
+    let reached = native_assembly::reachable(&document)?;
+    let packages = native_assembly::index(native_assembly::array(&document, "packages")?)?;
+    let tool_only = msi_cpu_detection(&document, &reached, &packages, false)?;
+    for ((name, version), node) in reached {
+        if tool_only
+            && (name, version) == ("core_detect", "1.0.0")
+            && feature_set(native_assembly::array(node, "features")?)?
+                == BTreeSet::from(["default"])
+        {
+            continue;
+        }
         if restricted(name, version) {
             findings.push(format!(
                 "{target}: {name} {version} must be absent from the normal/build release graph"

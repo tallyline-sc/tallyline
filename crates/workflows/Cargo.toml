@@ -10,9 +10,11 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+tallyline-capture = { path = "../capture" }
 tallyline-game = { path = "../game" }
 tallyline-shared-kernel.workspace = true
 tallyline-reference-data.workspace = true
+tallyline-recognition.workspace = true
 tallyline-reporting.workspace = true
 tallyline-submission.workspace = true
 

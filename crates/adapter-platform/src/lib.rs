@@ -8,6 +8,8 @@
 pub mod api;
 #[cfg(test)]
 mod contract_tests;
+mod disk_space;
+mod file_links;
 mod instance;
 mod protocol;
 mod socket;
@@ -36,6 +38,9 @@ mod linux_credential_bus;
 
 #[cfg(target_os = "linux")]
 mod linux_credentials;
+
+#[cfg(target_os = "linux")]
+mod linux_directory;
 
 #[cfg(target_os = "linux")]
 mod linux_fallback;

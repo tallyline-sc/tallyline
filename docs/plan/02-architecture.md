@@ -108,7 +108,8 @@ tallyline/
 │   ── Presentation & startup ──
 ├── ui/                     egui/eframe: views as state + update, Tallyline widgets, resources/messages – talks only to application APIs and workflows
 ├── app/                    main(), composition root (wiring), bootstrap (data directory, portable marker), packaging entry
-└── tools/ocr-eval/         CLI: golden corpus evaluation, crop dumps, digest
+├── tools/ocr-eval/         CLI: golden corpus evaluation, crop dumps, digest
+└── crates/msi-path/        Private Windows MSI helper for the user PATH
 ```
 
 Corrected 2026-10-14: the crate directories of the tree (the core, the adapters, `ui` and `app`) live under `crates/`, as the crate-name paragraph below says; `supply-chain/`, `xtask/` and `tools/` stay at the root. The first crate there is `crates/adapter-uex` (issue #24).
@@ -116,7 +117,7 @@ Corrected 2026-10-14: the crate directories of the tree (the core, the adapters,
 **Context map / dependencies** (only in arrow direction, **cycle-free**, enforced by Cargo's dependency graph, the `xtask` rule over `cargo metadata`, Clippy `disallowed_*` and `cargo-deny` `bans`; ADR-0005 D13):
 
 ```
-shared-kernel  ← every module
+shared-kernel  ← application modules
 game           → shared-kernel
 reference-data → shared-kernel
 capture        → game
@@ -126,7 +127,8 @@ submission     → reference-data, game                 (does NOT know reporting
 workflows      → capture, recognition, reporting, submission, reference-data, game
 ui             → workflows + public application API of the context modules
 adapter-*      → the context modules whose ports they implement   (adapters are leaves)
-app            → all                                  (wires; contains no logic)
+app            → application modules                  (wiring only)
+msi-path       → msi-path-guard on Windows x64 MSVC    (no workspace dependencies)
 tools/ocr-eval → shared-kernel, recognition, reference-data, adapter-ocr, adapter-vlm, adapter-files, adapter-uex   (a second composition root – the only other module allowed to depend on adapters; adapter-uex only replays the corpus' recorded reference data, never HTTP, 07 §4)
 ```
 
@@ -881,7 +883,7 @@ Current implementation, 2026-12-12. The desktop uses [bundled Fluent messages](.
 | Portable mode (R-NF-2) | all of the above under `<executable dir>\data\{config,data,logs,cache}`; if it is not writable, the startup self-test fails visibly (R-NF-5) | same under `<executable dir>/data/` |
 | Single instance (R-NF-10) | lock file in the data directory plus a per-user lock `%LOCALAPPDATA%\<App>\instance.lock`, taken in portable mode too; Unix-domain socket in `%LOCALAPPDATA%\<App>\run` | lock file in the data directory plus the fixed `$XDG_STATE_HOME/<app>/instance.lock` (normal home fallback), and additionally `$XDG_RUNTIME_DIR/<app>.lock` when the runtime directory is valid; Unix-domain socket in `$XDG_RUNTIME_DIR` (otherwise in an owner-only `run` directory next to the per-user lock file, i.e. `$XDG_STATE_HOME/<app>/run`; never in the cache directory, which moves in portable mode) |
 | SC detection | RSI Launcher log, process, drive default paths | Wine/Proton prefixes (configurable; default candidates see assumption A3); process via `/proc` |
-| Package | MSI from direct xtask invocation of source-compiled WiX 7.0.1 ([ADR-0011](../adr/0011-source-compiled-wix-packaging.md)), no NSIS or added licence terms. Plain xtask ZIP alongside MSI. All packages include `LICENSE`, `NOTICE` and notices (R-DOC-3). | Debian only via cargo-packager 0.11.8 with DEP-5 copyright. Plain `tar.gz` via xtask. Installed acceptance tracked separately (O-116). |
+| Package | MSI from direct xtask invocation of source-compiled WiX 7.0.1 ([ADR-0011](../adr/0011-source-compiled-wix-packaging.md)), no NSIS or added licence terms. Per-user MSI with Start menu shortcut and user `PATH` management ([ADR-0018](../adr/0018-windows-installer.md)). Plain xtask ZIP alongside MSI. All packages include `LICENSE`, `NOTICE` and notices (R-DOC-3). | Debian only via cargo-packager 0.11.8 with DEP-5 copyright. Plain `tar.gz` via xtask. Installed acceptance tracked separately (O-116). |
 
 Implementation 2026-11-01 (R-NF-10): `adapter-platform` retains both standard-library exclusive file locks. The app resolves storage and elects before writable self-tests, settings access and the main window. Its separate writer lease keeps locks held even if the app-owned activation worker exits. Only a lock holder removes the fixed stale endpoint. Graceful shutdown stops and joins workers before releasing ownership; ordinary lock files remain in place.
 
@@ -890,9 +892,13 @@ The stream request is the eight ASCII bytes `activate` followed by write-half-cl
 Windows uses safe socket2 0.6.7 operations on an AF_UNIX handle created by the three approved Windows helpers in 09 §3a. Its normal constructors would attempt a UDP bind. The socket closes before its shared Winsock startup guard and accepted sockets retain that guard. No constructor or protocol path opens a TCP/UDP port. The platform adapter uses windows-sys 0.101.0 directly. The socket2 dependency uses 0.61.2 internally. The [Windows register](../../supply-chain/owned-process-windows.json) binds their separate feature sets.
 
 Corrected 2026-11-01: Linux always retains the existing owner-only state-fallback lock before any optional runtime lock and the data lock. Runtime ownership and 0700 permissions are validated before XDG_RUNTIME_DIR is used; invalid/missing runtime roots use the state endpoint fallback. This prevents different valid runtime directories, or set/unset runtime environments, from electing two writers with the same per-user state root. Differing endpoint discovery may show the already-running notice. The expected common OS-user state root is not a security boundary against hostile independent HOME/XDG_STATE_HOME overrides or lock-file tampering. R-NF-9 wipe ordering must stop writers before replacing/removing live lock files.
-The storage rows (config file to single instance) are the single source of truth for storage locations; R-NF-2, R-NF-5, R-NF-9 and R-NF-10 refer to them.
+The storage rows (config file to single instance) are the single source of truth for application storage locations; R-NF-2, R-NF-5, R-NF-9 and R-NF-10 refer to them.
 
-The installed app writes nothing into its installation directory – no config, logs, database, caches or extracted native libraries – so that uninstalling leaves nothing behind and a read-only installation works. All state goes to the storage locations above. The only exception is portable mode (R-NF-2: the archive distributions with `portable.marker`). If the data directories fail the startup self-test (R-NF-5), the app reports it and never falls back to the installation directory.
+**Windows MSI (R-NF-2, 2026-12-20).** The [package layout](../../xtask/src/package/msi_layout.rs) places the application under `%LOCALAPPDATA%\Programs\Tallyline` and the shortcut in the current user’s Start menu. Windows Installer runs the prebuilt `tallyline-msi-path` helper from the MSI `Binary` table under the installing user’s identity. The helper stays outside the application directory and all archives. The [custom actions](../../supply-chain/wix/path-guard.xml) require rollback and bind each operation to the product code, stamped package code, sequence and a fresh random nonce. A major upgrade transfers ownership to the successor without asking the outgoing package to change `PATH`.
+
+The helper updates `HKCU\Environment\Path` and its recovery state transactionally (§9 L12). It prepends a missing folder, borrows a unique existing entry and refuses ambiguous duplicates. Matching compares raw UTF-16, including case and trailing separators, without expanding variables. Removal preserves borrowed entries. For an owned entry it restores the original value’s presence, type and bytes if unchanged. After intervening edits it removes only its unique entry and one delimiter. Commit and rollback trigger a bounded `WM_SETTINGCHANGE` notification containing only `Environment`. Failure to notify is diagnostic. The system `PATH` stays unchanged.
+
+**Application storage.** The installed app writes no config, logs, database, caches or extracted native libraries to the installation directory, so a read-only installation works. Uninstall leaves application data in the storage locations above. Portable mode uses the archive’s `data` subdirectory when `portable.marker` is present (R-NF-2). If the data directories fail the startup self-test (R-NF-5), the app reports it and never falls back to the installation directory.
 
 ## 9. Security and privacy
 
@@ -953,6 +959,7 @@ The privacy gate ([CLAUDE.md](../../CLAUDE.md), R-NF-12) allows user data to lea
 | L8 | cache directory | regenerable files only (for example render or shader caches, if the graphics backend writes any) | can be deleted at any time | §8 |
 | L9 | Planned private recognition home/profile and model store under resolved app data; owned cache/temp and log roots per §8 | admitted runtime configuration/keys, approved model manifests/assets; no screenshot/prompt/answer logs | explicit profile removal or delete-all-local-data, preserving referenced layers/rollback until safely removed; not implemented | ADR-0013; R-VLM-7; S-27 |
 | L10 | Planned user language packs under the active installed or portable data root (§8) | validated manifest, localised messages, optional credits, licence files and optional font. Keep pack contents and source paths out of logs, diagnostics and network requests. | until replacement, removal or deletion of all local data. Clean up staging after success, failure or interrupted installation. Preserve the previous working pack on failure. | R-L10N-1, R-NF-9, [ADR-0016](../adr/0016-language-and-accessibility.md) |
+| L12 | Windows MSI only, 64-bit Registry view under `HKCU\Software\Tallyline-Installer` | `Components` records installed components. `PathOwnership` stores the local ownership and rollback journal, sequence and invocation binding. The journal can include the full user `PATH` and private directory names. | Component markers follow their components. The journal may persist after uninstall for matching rollback. Preserve interrupted reservations for recovery. The application data wipe leaves installer state alone. | R-NF-2, R-NF-9, [ADR-0018](../adr/0018-windows-installer.md) |
 
 **Template export.** `tallyline --export-language-template <directory>` runs after the compiled identity check and before desktop bootstrap. The user selects an existing absolute parent. The file adapter checks ancestors for links and Windows reparse points, refuses parent traversal, Windows device and UNC prefixes and creates a fresh `en-GB` child. The app writes only the UI catalogue’s embedded British English areas with translator comments, `LICENSE` and finally `language.toml`, using exclusive file creation. No override, setting, credential or Report data is read. Errors omit paths. Interrupted writes can leave an incomplete folder. The caller must choose a trusted local parent that stays in place. These path checks cannot detect a mapped network drive or prevent a concurrent directory swap. Removing an installed pack or wiping local app data leaves user-owned source and export folders outside the app’s storage untouched.
 

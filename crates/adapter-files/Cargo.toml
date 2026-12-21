@@ -19,6 +19,9 @@ workspace = true
 [dev-dependencies]
 image = { workspace = true, features = ["png"] }
 
+[dependencies.tallyline-capture]
+path = "../capture"
+
 [dependencies.tallyline-game]
 path = "../game"
 
