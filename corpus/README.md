@@ -42,13 +42,7 @@ The images in `corpus/public/` are screenshots of Star Citizen. The game content
 
 ## Entries
 
-## `expected.json` schema
-
-The schema test in `tools/ocr-eval`, tagged `R-QA-1`, validates every `corpus/public/*/expected.json` with `cargo xtask check`. The hand-authored entries use schema version 1 or 2; recognition output must never regenerate them, and `verified` remains `false` until a human independently checks the transcription.
-
-Both versions require an integer `schemaVersion` (1 or 2), string `id`, `transcription` and `theme`, boolean `verified`, object `source` and `location`, and a non-empty `captures` object. Each capture requires `side` (`BUY` or `SELL`) and a `cards` array. Each card has a numeric `screenOrder`. A complete card has `name`, `status`, `scu`, `pricePerScu` and `containerSizes`; `scu`, `pricePerScu` and `containerSizes` may be `null` when unknown. A partial card may omit those complete-card fields and carries `partial: true`.
-
-Version 1 stores the capture's `section`. Version 2 stores `capturedAt`, `conditions` and `sectionHeaders` per capture, `measured` per entry, and `section` per card. `expectedTerminalId` is an optional integer or null entry field. Additional fields documented in [07 §4](../docs/plan/07-ocr-concept.md#4-measurement-and-test-concept) retain their documented types; unknown measured and condition values are represented as `null`, never guessed.
+The eight public entries contain 207 captures (50 Buy and 157 Sell). The seven owner-verified entries cover 174 captures. The 33 in [levski-02](public/levski-02/expected.json) count only towards smoke tests.
 
 | Entry | Content | Status |
 |---|---|---|
@@ -59,6 +53,7 @@ Version 1 stores the capture's `section`. Version 2 stores `capturedAt`, `condit
 | `levski-01` | Levski (Nyx), grey theme, 3840×2160 originals from three positions: front (`v1-*`), closer front (`v2-*`) and oblique (`v3-*`), each 5× Buy and 22 to 26× Sell | owner-verified 2026-11-04 (schema version 2) |
 | `mic-l2-long-forest-station-01` | MIC-L2 Long Forest Station, blue theme, 3840×2160 JPEG originals decoded once to balance-redacted PNG: 2× Buy and 2× Local Market Value (`SELL`), with clipped top/bottom cards | owner-verified 2026-11-04 (schema version 2; unknown conditions and IDs remain null) |
 | `orbituary-01` | Orbituary, orange theme, 3840×2160 JPEG originals decoded once to balance-redacted PNG: 5× Buy and 10× Local Market Value (`SELL`), including long names, warning markers and clipped cards | owner-verified 2026-11-04 (schema version 2; conservative re-encoded fidelity) |
+| `levski-02` | Levski (Nyx), LIVE 5.0.0, 3840×2160 JPEG originals decoded once to balance-redacted PNG. Six Buy and 27 Local Market Value (`SELL`) views with overlapping scroll positions. | Pending independent human verification (schema version 2) |
 
 The originals of `patch-city-01`, `ruin-station-01`, `seraphim-station-01` and `levski-01` and the game's language file `global.ini` in use when they were taken belong in the private corpus; each `expected.json` records their SHA-256.
 
@@ -80,6 +75,14 @@ Corrected 2026-11-01: the project owner confirmed that the container boxes and c
 
 This 2026-11-01 confirmation covered these nine completeness corrections only. The separate owner verification decision below covers the existing transcription without changing these partial-card boundaries.
 
+## `expected.json` schema
+
+The schema test in `tools/ocr-eval`, tagged `R-QA-1`, validates every `corpus/public/*/expected.json` with `cargo xtask check`. The hand-authored entries use schema version 1 or 2; recognition output must never regenerate them, and `verified` remains `false` until a human independently checks the transcription.
+
+Both versions require an integer `schemaVersion` (1 or 2), string `id`, `transcription` and `theme`, boolean `verified`, object `source` and `location`, and a non-empty `captures` object. Each capture requires `side` (`BUY` or `SELL`) and a `cards` array. Each card has a numeric `screenOrder`. A complete card has `name`, `status`, `scu`, `pricePerScu` and `containerSizes`; `scu`, `pricePerScu` and `containerSizes` may be `null` when unknown. A partial card may omit those complete-card fields and carries `partial: true`.
+
+Version 1 stores the capture's `section`. Version 2 stores `capturedAt`, `conditions` and `sectionHeaders` per capture, `measured` per entry, and `section` per card. `expectedTerminalId` is an optional integer or null entry field. Additional fields documented in [07 §4](../docs/plan/07-ocr-concept.md#4-measurement-and-test-concept) retain their documented types; unknown measured and condition values are represented as `null`, never guessed.
+
 ## Offline inspection
 
 Corrected 2026-11-01: O-50 and UEX API notes §Terms of use permit small anonymised public reference fixtures for the entry's own terminals and commodities; full price dumps remain forbidden. Earlier statements above that every reference recording must stay private describe the previous default. Larger snapshots, originals and localisation files remain private. The structural scope checks do not replace human anonymisation and fixture-size review.
@@ -89,5 +92,7 @@ Use `cargo run -p ocr-eval --locked -- inspect` for schema-v2 metadata, conditio
 The MIC-L2 entry records the JPEG-to-PNG route as `sourceFidelity: reencoded-unknown`. Its redaction receipts preserve source hashes and exterior RGB hashes; owner verification does not establish a capture-method, renderer, HDR or validated game-version class. In this entry an empty card `section` means its header is outside the capture, not a section inferred across captures. The displayed `LOCAL MARKET VALUE` tab maps to the existing `SELL` corpus side without asserting sellable-cargo eligibility.
 
 The `orbituary-01` intake uses the same conservative `reencoded-unknown` fidelity class and explicit per-capture source/redaction proof. Its privacy rectangle is specific to Orbituary's lower balance position. The literal `[!]` marker stays in displayed commodity names; no warning marker supplies a hidden identity or eligibility decision. All top/bottom fragments remain partial, including cards whose container digits are visible but whose lower border is clipped.
+
+The [Levski 5.0.0 series](public/levski-02/expected.json) contains 113 complete card appearances and 58 partials, including anonymous border fragments. The lower borders of Fluorine, Riccite and Stileron meet the sloping viewport edge in `sell-10.png`, `sell-19.png` and `sell-21.png`. Both appearances of each remain partial. Only the right-hand shop panel supplies cards. A blank section means its heading is outside the capture. A missing size list is unknown, while an empty array records a fully visible area without any size boxes. The two exposures at the same scroll position remain separate captures. The [capture notes](../docs/user/corpus-capture.md#levski-500-sample-limits) describe the source and review limits.
 
 Corrected 2026-11-02: the project owner confirmed that all four MIC-L2 and fifteen Orbituary original filenames are unchanged game-generated local names in MEZ (UTC+01:00), with no clock change. Their `capturedAt` values therefore convert the filename date/time to UTC at second precision; the opaque hexadecimal suffix supplies no millisecond precision. That confirmation concerned capture times only and did not change transcription verification, fidelity or capture classes. The separate 2026-11-04 owner verification decision does not infer a game version or Game.log correlation.

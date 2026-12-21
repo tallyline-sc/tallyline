@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Add 33 balance-redacted Levski captures from patch 5.0.0 for OCR smoke tests. Recognise a minus sign on expanded shop sections and withhold a section when two labels share a toggle (R-QA-1, R-OCR-4).
+
 - Compare supplied card names with the whole commodity catalogue for the selected environment. Keep ambiguous sizes, incomplete names and close alternatives open for selection (R-OCR-7, R-OCR-14).
 - Match supplied inventory labels against individual location names and terminal display names. Compare the goods on the captured side and keep uncertain matches open for selection (R-OCR-8).
 - Compare supplied readings across complete cards for a single commodity. Retain the alternatives and require selection when timing or confidence cannot establish a later proposal (R-OCR-11).

@@ -1,6 +1,6 @@
 # OCR concept
 
-> **Doc type:** Living spec — binding. Last reviewed: 2026-12-14.
+> **Doc type:** Living spec — binding. Last reviewed: 2026-12-20.
 
 Corrected 2026-12-12: the pipeline below separates evidence for card completeness, unit, reader identity, confidence and release. It applies the monitored clipboard privacy decision, O-104 and O-132 throughout. The dated implementation checkpoints retain their original scope. Automatic location, end-to-end resolution, fusion and native acceptance remain open.
 
@@ -12,7 +12,7 @@ The five screenshots supplied by the project owner (2000×1125, Buy and Local Ma
 
 | Element | Observation | Consequence |
 |---|---|---|
-| Header | "COMMODITIES" at the top left; "CURRENT BALANCE: ¤9,484,456 aUEC" at the top right | "COMMODITIES" serves only as a locate anchor. **The balance is never stored or transmitted:** every crop excludes the header band (R-SUB-7, R-CAP-7). |
+| Header | The top left reads "COMMODITIES" and the top right shows "CURRENT BALANCE". | Use "COMMODITIES" only as a locate anchor. Exclude the header band from every crop. Never store or transmit the balance (R-SUB-7, R-CAP-7). |
 | Left panel "YOUR INVENTORIES" | Dropdown with the current location ("PATCH CITY"), below it IN DEMAND / NO DEMAND / CANNOT SELL | **Location field = best source for the terminal assignment** (text in capital letters, letter-spaced). Corrected 2026-10-14: the field shows the selected inventory and can show the placeholder "SELECT LOCATION" instead of any location (§1c); it stays the first source when it names a location, never the only one |
 | Right panel "SHOP INVENTORY" | Tabs "Buy" and "Local Market Value"; the active tab is filled with a strong orange-red, the inactive one is dark | Determine the side (BUY/SELL) by comparing the two tab fills (relative luminance and saturation, §2.1 item 7), with the section and label text as witness |
 | Sections | Buy: "IN STOCK" (expanded), below "OUT OF STOCK" (collapsed, "+"). Sell: "SELLABLE CARGO", "IN DEMAND" | Section per card from headers inside the shop panel, inherited across captures only when they are contiguous (§2.3, §2.5b); consistency rules |
@@ -63,6 +63,10 @@ The project owner supplied 150 original screenshots (3840×2160 JPEG, game 4.10.
 | HDR | All 150 captures were taken with Windows HDR and the game's HDR on, yet the files are 8-bit baseline JPEGs without an ICC profile | The game's screenshot key tone-maps the HDR frame to SDR when it saves. These captures are the "both on" step of the HDR ladder for `sc-key` (R-QA-2); their tone class is measured in M2 (A16), and `transfer` stays `null` until then |
 | Card order | The IN DEMAND order is not alphabetical by displayed name | Order between captures comes from the scrollbar and the stitching, never from sorting |
 | Dimmed card | Silicon on the Buy side at Ruin Station: 2 SCU, smallest container 8. Corundum at Levski: 1 SCU, smallest container 1, also dimmed | Silicon supports A14, Corundum contradicts it: a dimmed card is not explained by stock against container size alone, so the A14 rules stay off |
+
+## 1d. Levski 5.0.0 observations on 20 December 2026
+
+The [new series](../../corpus/public/levski-02/expected.json) shows a minus sign on expanded sections and a plus on the collapsed NO DEMAND section. The shop in `sell-1.png` lists both Ranta Dung and Recycled Material Composite under SELLABLE CARGO. The same names appear again further down the list. Neither observation changes the exclusion under A21. On `buy-6.png`, the expanded OUT OF STOCK section shows two complete cards with empty size areas. The 1 SCU tooltip in `sell-6.png` spans two borders and supplies no card field. These annotations await independent human review.
 
 ## 2. Pipeline in detail
 

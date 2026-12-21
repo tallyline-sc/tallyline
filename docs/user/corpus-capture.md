@@ -1,6 +1,6 @@
 # Corpus capture and annotation
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-12.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-20.
 
 The offline `ocr-eval` tool supports R-QA-1, R-QA-3 and R-DOC-1. It inspects metadata and sample readiness before recognition is implemented. No current class is claimed to meet recognition accuracy, confidence or runtime requirements.
 
@@ -43,3 +43,9 @@ The public `mic-l2-long-forest-station-01` entry supplies four source-resolution
 ## Orbituary sample limits
 
 The public `orbituary-01` entry adds five Buy and ten Local Market Value captures from the orange terminal theme. Each source JPEG was decoded once to a balance-redacted PNG with unchanged exterior decoded pixels. Corrected 2026-11-04: this existing entry is owner-verified; capture conditions, game version and UEX IDs remain unknown. Verification changes neither the recorded fidelity nor missing reference-snapshot and class-coverage evidence. Corrected 2026-11-02: capture times follow the same owner-confirmed filename conversion and precision limits as MIC-L2. Compare each capture independently: anonymous edge fragments have no inferred identity, warning markers remain literal text, and visible cargo digits never promote a card whose border is clipped. Only shop-panel section headers actually visible in that capture are recorded.
+
+## Levski 5.0.0 sample limits
+
+The [33 Levski captures](../../corpus/public/levski-02/expected.json) preserve the six Buy and 27 Local Market Value views from 20 December 2026. The owner identified patch 5.0. The installed LIVE manifest and game log both identify the 5.0.0 branch. File creation times corroborate the local filename times at UTC+01:00. The hexadecimal suffix contributes no time precision. Each PNG carries a receipt in the annotation with the original JPEG hash, the mask rectangle, the exterior RGB hash and the PNG hash. The conservative `reencoded-unknown` class excludes capture-method and resolution claims. HDR, renderer, UEX IDs and frozen references remain unknown.
+
+Compare the printed status and quantity independently. Several Local Market Value cards show positive SCU alongside OUT OF STOCK. Keep the two brightness levels in `sell-3.png` and `sell-4.png`, the size tooltip in `sell-6.png` and the overlapping quantity digits on the recalled cryptokeys. Check clipped borders even when all size digits are visible. Independent human verification is pending.

@@ -130,7 +130,7 @@ Tallyline prepares local OCR telemetry mitigation before startup work. If requir
 
 Recognition integration now includes fixed Small model/dictionary/native data, verified private loading and an explicit headless Windows tensor diagnostic. Synthetic model outputs match the fixed dictionary classes. A developer-only portable raw-image/textline reader adds DB boxes, original-raster crops and lazy reusable sessions with explicit inactivity cleanup; desktop capture/recognition, Linux and complete installation-profile acceptance remain in progress (R-OCR-1, R-SEC-7).
 
-Corrected 2026-11-04: all seven existing public corpus transcriptions are owner-verified, with unchanged values, partial-card boundaries and images. Missing metadata, frozen references and recognition accuracy remain separate; see [corpus status](corpus/README.md#offline-inspection).
+The [public OCR corpus](corpus/README.md#entries) has 207 captures. Seven owner-verified sets cover 174 captures. The 33 Levski captures from patch 5.0.0 are available for smoke tests pending human review.
 
 Developer-only typed Tiny/Small/Medium OCR research pairs now retain exact model/dictionary identities and private raw experiment receipts. They reuse the existing verified native runtime; production model selection, hardware evidence and complete delivery remain open (R-OCR-1, R-SEC-7; ADR-0012).
 
