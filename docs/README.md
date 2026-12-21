@@ -1,6 +1,6 @@
 # Documentation
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-12.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-20.
 
 `docs/` is the project's single source of truth ([`CLAUDE.md`](../CLAUDE.md), "The documentation is the project"). This file says what belongs where. A new directory or top-level file under `docs/` gets its row here in the same commit.
 
@@ -28,6 +28,8 @@
 | [`local-ocr-tesseract-experiment.md`](local-ocr-tesseract-experiment.md) | Completed approved Linux Tesseract best/fast PSM 11 pilot: twenty fixed conditions, literal complementary/error examples and bounded worker resource observations; no product backend selection |
 | [`local-ocr-joint-reader-comparison.md`](local-ocr-joint-reader-comparison.md) | Reconciled eleven-profile PP-OCR/Tesseract literal inventory over 63 development fields and all 55 pairs, with frozen references, shared-error examples and explicit accuracy/independence limits |
 | [`local-reader-evaluation-next.md`](local-reader-evaluation-next.md) | Provisional next local-reader comparison and delivery-proof plan; no runtime or production profile selection and no new measurements |
+| [PaddleOCR 3.8 and shop cards](research/paddleocr-3.8.md) | PP-OCRv6 asset comparison, VL-1.8 runtime options and proposed tests for prices and numbered goods |
+| [Shop OCR on the development corpus](research/paddleocr-vl18-corpus.md) | Local Small, Tiny and VL-1.8 results, leading price digits and limits on use |
 | [`local-reader-verified-reassessment.md`](local-reader-verified-reassessment.md) | Post-hoc replay of retained OCR/VLM outputs against owner-verified values: all 55 OCR pairs, 165 triples, omissions, shared wrong answers and explicit coverage/acceptance limits |
 | [`local-vision-runtime-research.md`](local-vision-runtime-research.md) | Source-backed comparison of bundled local VLM runtimes, complementary OCR readers, hardware tiers and evaluation plans; original research scope and later experimental evidence are distinguished |
 | [`research/ollama-v0.40.13/`](research/ollama-v0.40.13/ollama-v0.40.13-cgo-sqlite-notice-delta-v01.md) | Historical partial-archive, source, module and notice evidence for the conditional Ollama candidate; authenticity, native scope, complete notices and execution/delivery admission remain unproved |

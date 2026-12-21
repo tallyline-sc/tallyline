@@ -16,13 +16,17 @@ pub(super) fn fixture(mode: &str) -> Result<String, String> {
             std::thread::sleep(Duration::from_secs(5));
             Err("fixture deadline was not enforced".to_owned())
         }
-        "admission" => {
+        "admission" | "delayed-admission" => {
             use std::io::Read;
             let mut bytes = Vec::new();
             std::io::stdin()
                 .take(1024)
                 .read_to_end(&mut bytes)
                 .map_err(|_| "recorded stdin unreadable")?;
+            if mode == "delayed-admission" {
+                const RECEIPT_DELAY: Duration = Duration::from_millis(450);
+                std::thread::sleep(RECEIPT_DELAY);
+            }
             Ok(format!(
                 "received={};text={}",
                 bytes.len(),
@@ -96,6 +100,7 @@ pub(super) fn run(mode: &str) -> Result<(), String> {
             | "stderr"
             | "runtime-stderr"
             | "admission-reject"
+            | "admission-stalled"
             | "admission-accept"
             | "admission-limit-mismatch"
     ) {
@@ -103,19 +108,14 @@ pub(super) fn run(mode: &str) -> Result<(), String> {
     }
     let executable = std::env::current_exe().map_err(|_| "fixture executable unavailable")?;
     let mut command = Command::new(executable);
-    command.env_clear().args([
-        "fixture",
-        if matches!(
-            mode,
-            "admission-reject" | "admission-accept" | "admission-limit-mismatch"
-        ) {
-            "admission"
-        } else if matches!(mode, "stderr" | "runtime-stderr") {
-            "error"
-        } else {
-            mode
-        },
-    ]);
+    let fixture_mode = match mode {
+        "admission-reject" => "delayed-admission",
+        "admission-accept" | "admission-limit-mismatch" => "admission",
+        "admission-stalled" => "deadline",
+        "stderr" | "runtime-stderr" => "error",
+        other => other,
+    };
+    command.env_clear().args(["fixture", fixture_mode]);
     let cancelled = PathBuf::from(format!("research-contract-cancel-{}", std::process::id()));
     if cancelled.exists() {
         return Err("fixture cancellation path must be fresh".to_owned());
@@ -130,7 +130,7 @@ pub(super) fn run(mode: &str) -> Result<(), String> {
     };
     let input = if matches!(
         mode,
-        "admission-reject" | "admission-accept" | "admission-limit-mismatch"
+        "admission-reject" | "admission-accept" | "admission-limit-mismatch" | "admission-stalled"
     ) {
         let (sender, receiver) = std::sync::mpsc::sync_channel(1);
         sender
@@ -139,6 +139,11 @@ pub(super) fn run(mode: &str) -> Result<(), String> {
         docker::Input::AfterLocalProof {
             bytes: b"RECORDED_PRIVATE_BYTES".to_vec(),
             decision: receiver,
+            refusal: if mode == "admission-stalled" {
+                docker::Refusal::StopAttachedProcess
+            } else {
+                docker::Refusal::AwaitFixtureReceipt
+            },
         }
     } else {
         docker::Input::Immediate(input)
@@ -175,8 +180,15 @@ pub(super) fn run(mode: &str) -> Result<(), String> {
                 && output.failure.is_none()
                 && String::from_utf8_lossy(&output.stderr).contains("recorded process refusal")
         }
+        "admission-stalled" => {
+            output.failure.as_deref() == Some("private stdin admission refused")
+                && output.input_bytes == Some(0)
+                && output.code.is_none()
+                && output.bytes.is_empty()
+        }
         "admission-reject" | "admission-limit-mismatch" => {
             output.failure.as_deref() == Some("private stdin admission refused")
+                && output.code == Some(0)
                 && output.input_bytes == Some(0)
                 && output.bytes == b"received=0;text=\n"
         }

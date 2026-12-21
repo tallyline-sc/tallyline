@@ -21,6 +21,7 @@ const WSL: &str = "C:/Windows/System32/wsl.exe";
 const ENDPOINT: &str = "npipe:////./pipe/dockerDesktopLinuxEngine";
 const KERNEL: &str = "6.18.33.2-microsoft-standard-WSL2";
 const CONTROL_TIMEOUT: Duration = Duration::from_secs(15);
+const REFUSAL_GRACE: Duration = Duration::from_millis(250);
 const PIPE_SHUTDOWN: Duration = Duration::from_secs(1);
 
 pub(super) struct Output {
@@ -89,11 +90,17 @@ pub(super) enum Admission {
     Permit,
     Refuse,
 }
+pub(super) enum Refusal {
+    StopAttachedProcess,
+    AwaitFixtureReceipt,
+}
+
 pub(super) enum Input {
     Immediate(Vec<u8>),
     AfterLocalProof {
         bytes: Vec<u8>,
         decision: mpsc::Receiver<Admission>,
+        refusal: Refusal,
     },
 }
 enum InputWritten {
@@ -114,7 +121,9 @@ fn send_input(
 ) -> Result<InputWritten, String> {
     let bytes = match input {
         Input::Immediate(bytes) => bytes,
-        Input::AfterLocalProof { bytes, decision } => loop {
+        Input::AfterLocalProof {
+            bytes, decision, ..
+        } => loop {
             if stop.load(std::sync::atomic::Ordering::Acquire) || Instant::now() >= deadline {
                 return Ok(InputWritten::Refused);
             }
@@ -199,6 +208,13 @@ pub(super) fn bounded(
         let input_stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let stop_guard = StopInput(input_stop.clone());
         let writer_stop = input_stop.clone();
+        let await_receipt = matches!(
+            &input,
+            Input::AfterLocalProof {
+                refusal: Refusal::AwaitFixtureReceipt,
+                ..
+            }
+        );
         let awaiting_proof = matches!(&input, Input::AfterLocalProof { .. });
         let writer = thread::spawn(move || {
             write_sender.send(send_input(stdin, input, deadline, writer_stop))
@@ -244,8 +260,11 @@ pub(super) fn bounded(
                             Ok(InputWritten::Complete(count)) => input_bytes = Some(count),
                             Ok(InputWritten::Refused) => {
                                 input_bytes = Some(0);
-                                refusal_deadline =
-                                    Some(Instant::now() + Duration::from_millis(250));
+                                refusal_deadline = Some(if await_receipt {
+                                    deadline
+                                } else {
+                                    Instant::now() + REFUSAL_GRACE
+                                });
                             }
                             Err(error) => failure = Some(error),
                         }
@@ -568,6 +587,7 @@ impl Docker {
             Input::AfterLocalProof {
                 bytes: input,
                 decision: admission_rx,
+                refusal: Refusal::StopAttachedProcess,
             }
         } else {
             Input::Immediate(input)

@@ -154,6 +154,7 @@ fn bounded_recorded_process_contracts_reap_deadline_output_and_blocked_stdin() {
         "stderr",
         "runtime-stderr",
         "admission-reject",
+        "admission-stalled",
         "admission-accept",
         "admission-limit-mismatch",
     ] {
