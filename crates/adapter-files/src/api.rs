@@ -11,6 +11,7 @@ pub use crate::diagnostics::DiagnosticFileExport;
 pub use crate::game_log::GameLogFiles;
 pub use crate::layout::StorageLayout;
 pub use crate::logo::decode_logo;
+pub use crate::screenshot_folder::screenshot_folder_channel;
 pub use crate::screenshot_name::screenshot_local_time;
 
 pub use crate::backup::BackupSetStore;

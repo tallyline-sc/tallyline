@@ -7,6 +7,11 @@ pub use crate::capture_time::{
     CaptureTime, CaptureTimeSettings, CaptureTimeSource, FileArrival, InvalidCaptureTimeSettings,
 };
 
+pub use crate::folder_environment::{
+    CaptureOrigin, EnvironmentChoice, EnvironmentSource, FolderAssignment, FolderEvidence,
+    ImportedCapture, PendingEnvironment, PendingReason, ReadyCapture,
+};
+
 use tallyline_shared_kernel::api::model::Timestamp;
 
 /// The result of applying system time zone rules to a local second.

@@ -15,6 +15,7 @@ mod game_log_parser;
 mod layout;
 mod log_time;
 mod logo;
+mod screenshot_folder;
 mod screenshot_name;
 mod witness_output;
 

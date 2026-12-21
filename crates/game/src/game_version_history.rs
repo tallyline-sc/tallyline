@@ -101,6 +101,12 @@ pub struct GameVersionHistory {
 }
 
 impl GameVersionHistory {
+    /// Returns whether a successful fetch recorded both environments, including missing labels.
+    #[must_use]
+    pub fn has_observations(&self) -> bool {
+        !self.live.is_empty()
+    }
+
     /// Records both values from one successful fetch, preserving nonblank labels verbatim.
     ///
     /// # Errors

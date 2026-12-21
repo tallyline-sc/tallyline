@@ -7,3 +7,4 @@
 
 pub mod api;
 mod capture_time;
+mod folder_environment;
