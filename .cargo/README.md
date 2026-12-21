@@ -1,3 +1,3 @@
 # .cargo
 
-Cargo configuration of the workspace. `config.toml` defines the `cargo xtask` alias, which runs the `xtask` package with `--locked`, and sets `AWS_LC_SYS_USE_SYSTEM=0` for every build, so the build script of `aws-lc-sys` compiles the vendored AWS-LC and never links a system-installed one (ADR-0006). Because Cargo passes `[env]` to build scripts, this holds for local builds, CI and packaging alike. Nothing else belongs here: toolchain pinning is `rust-toolchain.toml`, lints are in the root `Cargo.toml` and `clippy.toml`.
+`config.toml` defines `cargo xtask` with `--locked`. Cargo forces `AWS_LC_SYS_USE_SYSTEM=0` both globally and under the two supported AMD64 target suffixes. The AWS-LC builder checks the target setting first. Both use the vendored library (ADR-0006). `rust-toolchain.toml` pins the toolchain. The root `Cargo.toml` and `clippy.toml` define lints.

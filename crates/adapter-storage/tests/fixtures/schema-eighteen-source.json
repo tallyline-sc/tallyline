@@ -1,0 +1,45 @@
+{
+  "parent": "00ddc1a52afc59f166d1ff26d2ccdee6eae3daf0",
+  "tree": "87d6df121c04d92c85fd9047448b32acff5701db",
+  "emitter": "submission_withdrawal::delayed_decision::schema_eighteen::export_whole_copy_with_withdrawal",
+  "emitter_sha256": "701f92afc40a6de0c4e9f1da5dd8744ed23cb9b76ad7860085544ace438b6ce9",
+  "raw_database_sha256": "19a308315b57b317f0aef42e7907784a2e4a1b3cd25ee5ea3236deb6cb685c99",
+  "fixture_sha256": "a3c22128eed2c1f75bf90077e9b48ee3a3aa55d03253cf6b994358cb5a928e14",
+  "exporter_sha256": "94c46ad08a6cd058ce31a608263d1d8cb9b8ce1afc042806f02b7f45609eacf5",
+  "qualification": "The synthetic three-row workflow used the signed schema-eighteen checkout. Only the test registration changed. Inputs matched before and after the run. The first row had a verified receipt, the second a non-receipt decision and the third a rejection. The whole-set copy retained rows 2 and 3. The first row was then withdrawn. The original reader reopened the database before export. The export preserved schema, data and counters. The historical reader test covers its read-only admission guard.",
+  "reader_source": "crates/adapter-storage/src/reference_cache.rs",
+  "source_hashes": [
+    {
+      "path": "Cargo.lock",
+      "sha256": "e281db62fb23ad93e602b2e1c797c86da77a1588d91aedfd676bd5fe3751e65a"
+    },
+    {
+      "path": "crates/adapter-storage/src/migration.rs",
+      "sha256": "b2585a32778ade87527b18b44bf15fd37245714de3cedf16cbf785bcb1cc68e8"
+    },
+    {
+      "path": "crates/adapter-storage/src/reference_cache.rs",
+      "sha256": "841a660eb452e035116ba5511767cfd819381d6dc526f133bea9f405dfc26c61"
+    },
+    {
+      "path": "crates/adapter-storage/src/resolution_draft.rs",
+      "sha256": "8b9c9b49704ace25dc6c4fc8f8224f352853518c8c5d68a06ff1fa2363c0fb3f"
+    },
+    {
+      "path": "crates/adapter-storage/src/submission_withdrawal.rs",
+      "sha256": "7c6b8e91306eda0e11f10b8835abe1b1abda4ece89bcbef38f47b1d62139128a"
+    },
+    {
+      "path": "crates/workflows/tests/manual_release/three_rows.rs",
+      "sha256": "2a7a4b96dc766ea5fd10ed130e7b9fcc1993625da417151b448d1500e62d7b5f"
+    },
+    {
+      "path": "crates/workflows/tests/submission_withdrawal.rs",
+      "sha256": "627c2350680d241d58660fcee4ff175f934f5d63ad041f848d21fb449a31b1fb"
+    },
+    {
+      "path": "crates/workflows/tests/support/mod.rs",
+      "sha256": "8f55461ceeda5823dac98ea2d6bce924636f968d931cea1e66098a78081e4ff3"
+    }
+  ]
+}

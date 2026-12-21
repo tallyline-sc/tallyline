@@ -1,0 +1,4647 @@
+{
+  "schemaVersion": 2,
+  "id": "levski-02",
+  "verified": false,
+  "transcription": "Manually transcribed by Codex from the right-hand shop panel on 2026-12-20. Independent human verification is pending.",
+  "source": {
+    "uploadedBy": "project owner",
+    "provided": "33 original JPEGs from the game's LIVE screenshot directory. The owner identified Levski and patch 5.0. The installed manifest and the game log both identify the sc-alpha-5.0.0 branch.",
+    "redaction": "A JPEG block wipe was unavailable. Windows Imaging Component decoded each original once to 8-bit RGB. The CURRENT BALANCE field was filled with black before lossless PNG encoding. Readback matched the masked raster byte for byte. Each exterior digest covers the unmasked RGB samples in row order, from left to right.",
+    "captureTimeNote": "The local filename timestamps use UTC+01:00 on the capture date. Each agrees with the original file creation time to within 1.04 seconds. Times are recorded in UTC to the second. The hexadecimal suffix supplies no fractional time."
+  },
+  "location": {
+    "displayedText": "Levski",
+    "expectedTerminal": "Levski (Nyx)",
+    "note": "The inventory selector displays Levski throughout. The left-hand inventory and its quality-dependent prices are excluded."
+  },
+  "expectedTerminalId": null,
+  "theme": "grey and teal (Nyx)",
+  "gameVersion": "5.0.0",
+  "measured": {
+    "priceCapHeightPx": null,
+    "displayHeightFraction": null,
+    "textHeightBand": null
+  },
+  "captures": {
+    "buy-1.png": {
+      "side": "BUY",
+      "displayedTab": "BUY",
+      "capturedAt": "2026-12-20T19:49:05Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-49-05-9F3.jpg",
+        "originalSha256": "a476b99de0608230ef65c13cf9e3330237eaec849c5f5467d821b8419730cfa3",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "8b7145dae7fecd854077f6f6e3030bd7711585981ed5bbdd228be5bee6565219",
+        "pngSha256": "acbe9ade8c3edd5eae32c2974483a8d58c939c908347140de6cf9926d9521408"
+      },
+      "sectionHeaders": [
+        {
+          "name": "IN STOCK",
+          "expanded": true,
+          "beforeCard": 1
+        }
+      ],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "IN STOCK",
+          "name": "AGRICIUM",
+          "status": "VERY LOW INVENTORY",
+          "scu": 36,
+          "pricePerScu": 8379,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "IN STOCK",
+          "name": "BERYL",
+          "status": "VERY LOW INVENTORY",
+          "scu": 47,
+          "pricePerScu": 15390,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "IN STOCK",
+          "name": "CORUNDUM",
+          "status": "VERY LOW INVENTORY",
+          "scu": 1,
+          "pricePerScu": 2822,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "note": "The name and numbers are dimmed.",
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "IN STOCK",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "SHIP AMMUNITION - SIZE 1",
+          "status": "MAX INVENTORY",
+          "scu": 12000,
+          "pricePerScu": 6868,
+          "containerSizes": null,
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "buy-2.png": {
+      "side": "BUY",
+      "displayedTab": "BUY",
+      "capturedAt": "2026-12-20T19:49:09Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-49-09-733.jpg",
+        "originalSha256": "65b7bbb6d7c19f82f95ce2a2ead683e6fbfba2db97aa7bfb42ec7e18510fc715",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "e2445f7c0b450ab7e7b53f5ee228a574e4a6b71f1d895f6993ae9f14fa0bc65e",
+        "pngSha256": "6dd18ba729a57ed3ca8c50c27723dd9705dd863b6d1a16ff42ca98d40780c5c7"
+      },
+      "sectionHeaders": [],
+      "note": "The size 2 ammunition card has a highlighted outline.",
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "SHIP AMMUNITION - SIZE 1",
+          "status": "MAX INVENTORY",
+          "scu": 12000,
+          "pricePerScu": 6868,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "SHIP AMMUNITION - SIZE 2",
+          "status": "MAX INVENTORY",
+          "scu": 12000,
+          "pricePerScu": 7126,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "SHIP AMMUNITION - SIZE 3",
+          "status": "MAX INVENTORY",
+          "scu": 12000,
+          "pricePerScu": 7384,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "containerSizes": null,
+          "note": "Only the start of the next card is visible. No fields are readable.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "buy-3.png": {
+      "side": "BUY",
+      "displayedTab": "BUY",
+      "capturedAt": "2026-12-20T19:49:12Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-49-12-670.jpg",
+        "originalSha256": "e0389f98ba909e25b6fca74890805bd6d1bb03070d9e1deea6f69efdf2405c1b",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "d318de5f74a6471d93841f077737a999eeac677a0eeb6fcbbdd54929d5a5ae83",
+        "pngSha256": "a6ae4d4fd1b4f7da75279d3877320fc41f389e332d8e33585cab2fb19b907be1"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": null,
+          "note": "Only the bottom of the previous card is visible. No complete size digits are readable.",
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "SHIP AMMUNITION - SIZE 3",
+          "status": "MAX INVENTORY",
+          "scu": 12000,
+          "pricePerScu": 7384,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "SHIP AMMUNITION - SIZE 4",
+          "status": "MAX INVENTORY",
+          "scu": 11968,
+          "pricePerScu": 7641,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "SHIP AMMUNITION - SIZE 5",
+          "status": "MAX INVENTORY",
+          "scu": 11968,
+          "pricePerScu": 7985,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "SHIP AMMUNITION -",
+          "scu": 12000,
+          "pricePerScu": null,
+          "containerSizes": null,
+          "note": "The size suffix and price are clipped.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "buy-4.png": {
+      "side": "BUY",
+      "displayedTab": "BUY",
+      "capturedAt": "2026-12-20T19:49:18Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-49-18-CBF.jpg",
+        "originalSha256": "ad128a10459b776ee548472543addd5a04f1cba2b0c933586323b4e08bfa8388",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "5aa00eea566c7c79f84773ef6470c6887cdc35239df3e066cca59e2069903c00",
+        "pngSha256": "ae8440ea07acfde8e566aeca8914a84a73bcd8a8a25e8d6e41875badd3556ad2"
+      },
+      "sectionHeaders": [],
+      "note": "The size 6 ammunition card has a highlighted outline.",
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "SHIP AMMUNITION - SIZE 5",
+          "status": "MAX INVENTORY",
+          "scu": 11968,
+          "pricePerScu": 7985,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "SHIP AMMUNITION - SIZE 6",
+          "status": "MAX INVENTORY",
+          "scu": 12000,
+          "pricePerScu": 8328,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "SHIP AMMUNITION - SIZE 7",
+          "status": "MAX INVENTORY",
+          "scu": 12000,
+          "pricePerScu": 8671,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "SHIP DECOY",
+          "scu": null,
+          "pricePerScu": null,
+          "containerSizes": null,
+          "note": "Only the first name line and quantity heading are fully visible.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "buy-5.png": {
+      "side": "BUY",
+      "displayedTab": "BUY",
+      "capturedAt": "2026-12-20T19:49:22Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-49-22-B30.jpg",
+        "originalSha256": "e33df4064f7dc63bfc4bf8fc13f9d24c76bc37d44ea0fa6cdbadb591a937808d",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "b1404a10283ba789dd7f8112514197325c438674784fa3e3facd2b856a48680f",
+        "pngSha256": "2fa7a286d6e19b808473fdcd2b894241f22ace014bb17f10dc6d76a7cc5c5005"
+      },
+      "sectionHeaders": [],
+      "note": "The noise countermeasures card has a highlighted outline.",
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "name": "SHIP DECOY COUNTERMEASURES",
+          "status": "MAX INVENTORY",
+          "scu": 12000,
+          "pricePerScu": 4293,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "SHIP NOISE COUNTERMEASURES",
+          "status": "MAX INVENTORY",
+          "scu": 12000,
+          "pricePerScu": 8585,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "HYDROGEN FUEL",
+          "status": "MAX INVENTORY",
+          "scu": 11968,
+          "pricePerScu": 782,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "QUANTUM FUEL",
+          "status": "MAX INVENTORY",
+          "scu": 12000,
+          "pricePerScu": 1760,
+          "containerSizes": null,
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "buy-6.png": {
+      "side": "BUY",
+      "displayedTab": "BUY",
+      "capturedAt": "2026-12-20T19:49:26Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-49-26-B7A.jpg",
+        "originalSha256": "3d48e83faf08e197fe8e614052a74552b69589b4d15e1bef874bafbba7873090",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "d6846d7c65a61f957db62f36bc9d14700ba37267fcc0596876b60bf78d757c4d",
+        "pngSha256": "da8783223b964aab848be7242790e4dfb50817f38b47e877089d50ff4e954107"
+      },
+      "sectionHeaders": [
+        {
+          "name": "OUT OF STOCK",
+          "expanded": true,
+          "beforeCard": 3
+        }
+      ],
+      "note": "Construction Materials and Iron show the cargo size heading above an empty area.",
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "note": "The first price digit is clipped.",
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "QUANTUM FUEL",
+          "status": "MAX INVENTORY",
+          "scu": 12000,
+          "pricePerScu": 1760,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "OUT OF STOCK",
+          "name": "CONSTRUCTION MATERIALS",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 8640,
+          "containerSizes": [],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "OUT OF STOCK",
+          "name": "IRON",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 2349,
+          "containerSizes": [],
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-1.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:49:34Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-49-34-97B.jpg",
+        "originalSha256": "4601d1d7fafeee9499665857f8165efe7472c7c0059abc26830743f49959d533",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "ee18606f02cc3b748f387330264036a1dcef8f71e28f3893e1ee1381dcd91bcc",
+        "pngSha256": "0f3b8488091adbb7dff7b7f5a660aae4b5144747c6778ffcfac5e72a9b80c298"
+      },
+      "sectionHeaders": [
+        {
+          "name": "SELLABLE CARGO",
+          "expanded": true,
+          "beforeCard": 1
+        },
+        {
+          "name": "IN DEMAND",
+          "expanded": true,
+          "beforeCard": 3
+        }
+      ],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "SELLABLE CARGO",
+          "name": "RANTA DUNG",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 39000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "SELLABLE CARGO",
+          "name": "RECYCLED MATERIAL COMPOSITE",
+          "status": "VERY HIGH INVENTORY",
+          "scu": 1512,
+          "pricePerScu": 6000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "IN DEMAND",
+          "name": "WASTE",
+          "status": "LOW INVENTORY",
+          "scu": 2983,
+          "pricePerScu": 240,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "IN DEMAND",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "AGRICULTURAL SUPPLIES",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1600,
+          "containerSizes": null,
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-2.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:49:37Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-49-37-668.jpg",
+        "originalSha256": "8e85b99f03177a9152c838fb88306271f96e195a9c0577f640f54f731374c9f6",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "741db88dacaf4ae18e177638002d519a67ecb2b8b129169b7e72ea0dad6f503f",
+        "pngSha256": "d633aacf0abdcdb623f5db470850779f37c38237e01e8baf4790d0ee2a492652"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "AGRICULTURAL SUPPLIES",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1600,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "[!] REVENANT TREE POLLEN",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1400,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "ALUMINUM",
+          "status": "OUT OF STOCK",
+          "scu": 2,
+          "pricePerScu": 3300,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "name": "AMMONIA",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 6,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "containerSizes": null,
+          "note": "Only the start of the next card is visible. No fields are readable.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-3.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:49:45Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-49-45-546.jpg",
+        "originalSha256": "a54469b8b3f72cfdb5efecd035e0f66fb3bcbe1817af93803c2a51499e101e0e",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "f0dd9012424c8e3fc9d66a8fd1cbdd97f2ed0920912143d14d60e1e8b641c7b7",
+        "pngSha256": "f1a310c568f7d62b492c2b0fe963ef3e813ab053f841b8da0847b5c9061114fb"
+      },
+      "sectionHeaders": [],
+      "note": "This exposure is brighter than sell-4.png at the same scroll position.",
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": null,
+          "note": "Only the bottom of the previous card is visible. No complete size digits are readable.",
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "APHORITE",
+          "status": "OUT OF STOCK",
+          "scu": 1,
+          "pricePerScu": 85000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "ARGON",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 490,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "ASTATINE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 3500,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "name": "ATLASIUM",
+          "status": "LOW INVENTORY",
+          "scu": 15,
+          "pricePerScu": 93000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 6,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "BERADOM",
+          "scu": 1,
+          "pricePerScu": null,
+          "containerSizes": null,
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-4.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:49:47Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-49-47-E63.jpg",
+        "originalSha256": "458769da36c3be557befe87e4ef3dfa70a4d1b9a9dba55ba027086b4113b571b",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "7fca48dde3f560d7331b95cd842318b66c2b7f7e03ad881ba6a2b7d2e8cd362e",
+        "pngSha256": "1bf0cf8883df0429843595b39fa0536ea2b484d9dc734ecafaed0978e8b8d3ef"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": null,
+          "note": "Only the bottom of the previous card is visible. No complete size digits are readable.",
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "APHORITE",
+          "status": "OUT OF STOCK",
+          "scu": 1,
+          "pricePerScu": 85000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "ARGON",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 490,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "ASTATINE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 3500,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "name": "ATLASIUM",
+          "status": "LOW INVENTORY",
+          "scu": 15,
+          "pricePerScu": 93000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 6,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "BERADOM",
+          "scu": 1,
+          "pricePerScu": null,
+          "containerSizes": null,
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-5.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:49:53Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-49-53-396.jpg",
+        "originalSha256": "012e2978daaa844209d01845a31a53c2e668ed9ecf8398188d33106d499ee013",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "f1c2c152d0c78390c4a4b6b81e1a8d45449674fa18ecb5a2e92624ba1e1cda0b",
+        "pngSha256": "35e4e4608d55bdaf09f810e6cbdb3169009628082e24a7ad1f068097c6d64d41"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "BERADOM",
+          "status": "OUT OF STOCK",
+          "scu": 1,
+          "pricePerScu": 120000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "BEXALITE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 27000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "BIOPLASTIC",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 8300,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "BORASE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 24000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "note": "The size digits are visible but the boxes and bottom border are clipped.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-6.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:49:58Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-49-58-880.jpg",
+        "originalSha256": "ca554ff5fd4bece9880c8827574b64451611c165a4b109e437bc3be3cf483107",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "9697e49d8d8e01e4d81549a8bacb063f89763766f1ff55afc94d4c1be4706d80",
+        "pngSha256": "f3f8858ac60e9f3cce8bdb91b5338d49e33e6257b0a80c5019db0ba2d2666408"
+      },
+      "sectionHeaders": [],
+      "note": "A tooltip overlaps the outlines between Borase and Carbon. Its 1 SCU hint is separate from the card values.",
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "BORASE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 24000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "CARBON",
+          "status": "OUT OF STOCK",
+          "scu": 40,
+          "pricePerScu": 370,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "CARBON-SILK",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 20000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "CHLORINE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1500,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "note": "The size digits are visible but the boxes and bottom border are clipped.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-7.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:13Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-13-13D.jpg",
+        "originalSha256": "e166eb69756fae0c680fbc7e3d2efbc0472d696c47ad6af28e73b8ab9d03232f",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "73edce143a63274f3a95f9a5d66a1574ef2b75b9dd356377707f8ae54c534628",
+        "pngSha256": "42f47ae8b8fdeb766a444fd52aa218bfb41439fc38a9c9f78ce01e69d23c35f1"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "CHLORINE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1500,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "COBALT",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 23000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "COMPBOARD",
+          "status": "LOW INVENTORY",
+          "scu": 35,
+          "pricePerScu": 34000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "COPPER",
+          "status": "OUT OF STOCK",
+          "scu": 13,
+          "pricePerScu": 3400,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "note": "The size digits are visible but the boxes and bottom border are clipped.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-8.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:16Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-16-E43.jpg",
+        "originalSha256": "346a37adcfb2b871d8db38c7ea9cf4381549bad18ae259653a7de1d97421733b",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "e207e69abcbee10c977870304b4edc11f8eb0b3bc0b8eadb17ab82b9035bb997",
+        "pngSha256": "81a25ea696f4dedf95d585ef16cdfeabd969631a572f486deaff77f8e324ad48"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": null,
+          "note": "Only the bottom of the previous card is visible. No complete size digits are readable.",
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "COPPER",
+          "status": "OUT OF STOCK",
+          "scu": 13,
+          "pricePerScu": 3400,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "DEGNOUS ROOT",
+          "status": "OUT OF STOCK",
+          "scu": 1,
+          "pricePerScu": 53000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "DIAMOND",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 7700,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "name": "DIAMOND LAMINATE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 99000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 6,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "DISTILLED SPIRITS",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1900,
+          "containerSizes": null,
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-9.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:18Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-18-86E.jpg",
+        "originalSha256": "8565ccaad9b6ffee1235941d4934d0eb3c95e2f2474d5c5786b16cf218f39580",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "a838f642d09bcd6df440055f0c948247126afc5b0da4c6b6d0a09759102cc98c",
+        "pngSha256": "0442fafbad7daa8455234be0b474451396ad8bd9d7ce441bd62639c4a3e3366d"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "DISTILLED SPIRITS",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1900,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "DOLIVINE",
+          "status": "OUT OF STOCK",
+          "scu": 1,
+          "pricePerScu": 110000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "DYMANTIUM",
+          "status": "MEDIUM INVENTORY",
+          "scu": 77,
+          "pricePerScu": 25000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "name": "DYNAFLEX",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1900,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-10.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:21Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-21-364.jpg",
+        "originalSha256": "3b4934165c0a0d0a0bce54ab8f5cc12f9c823210db490efb6ac00434a3ad15db",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "345b89deba8f97c895f59811a099d29c1f4fe83f50e3a56a583cab2aad56b954",
+        "pngSha256": "c4cb15c94f9ff73643bd103f12f4a6e204a21ad950822803fd564eea17eebadb"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "DYNAFLEX",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1900,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "AUDIO-VISUAL EQUIPMENT",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 39000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "FEYNMALINE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 270000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "FLUORINE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1200,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null,
+          "note": "The lower border meets the sloping viewport edge. Its full thickness cannot be confirmed, even though all size digits are readable."
+        }
+      ]
+    },
+    "sell-11.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:25Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-25-2DC.jpg",
+        "originalSha256": "71b5f5f7c091070bf9c18fb7d316432bd88a64b1ef4d705b4df66e70fadf0690",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "dddbe606630e5c3555137ad17ed4f85475d8155aecae7f99e6aab7b2454c80a3",
+        "pngSha256": "0fbfb8779884422c3153cff57a12f7c11f8d9c20ff89ea07f4105f2830ac378b"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "name": "FLUORINE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1200,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "FRESH FOOD",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 26000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "GLACOSITE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 80000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "GOLD",
+          "status": "LOW INVENTORY",
+          "scu": 225,
+          "pricePerScu": 26000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "GOLDEN MEDMON",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 54000,
+          "containerSizes": null,
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-12.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:28Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-28-ECD.jpg",
+        "originalSha256": "e7e16ea3c0125f7a3c449cb73cc4f4300d51333185496b07684aa038cee51a41",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "c8ce5c887443806c759f22deb0932a5c29bdff81e0a8cb0a7fbf20e1b89e69fe",
+        "pngSha256": "26580411647a5ac7ab99ec49eb66465ce32205d362f4b3bce2d7f097a7a4488c"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "GOLDEN MEDMON",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 54000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "HADANITE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 410000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "HEART OF THE WOODS",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 35000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "name": "HELIUM",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1100,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 6,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "containerSizes": null,
+          "note": "Only the start of the next card is visible. No fields are readable.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-13.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:31Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-31-7FA.jpg",
+        "originalSha256": "ae4d9bc4e183fef076a3ae33122243ce545dbb2e8c54450d18cb6a3709abec3b",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "ebfb37edf1e8074b3a1d5f4db188a6464df8756de893e7a129ba3231a9baf43d",
+        "pngSha256": "e2a3e7d74f2b431b41c1e6773da250240b770c493080e3918f0ee74d0ea929e8"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "HELIUM",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1100,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "HEPHAESTANITE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 4100,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "HYDROGEN",
+          "status": "OUT OF STOCK",
+          "scu": 64,
+          "pricePerScu": 1000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "name": "IODINE",
+          "status": "MEDIUM INVENTORY",
+          "scu": 522,
+          "pricePerScu": 13000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 6,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "containerSizes": null,
+          "note": "Only the start of the next card is visible. No fields are readable.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-14.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:33Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-33-FFE.jpg",
+        "originalSha256": "c7058c910982de08b03db45ea0a8b4a878e957d6b71a71762e47f54815598215",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "c00b9aa7c20e2ba991c3e44f27c4927ed9584d45572f6e65b25e42b5def05a8c",
+        "pngSha256": "91201819b526fcd965053392c537c0dda0ebd3edb36ed8878c6b01c87e75b38f"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "IODINE",
+          "status": "MEDIUM INVENTORY",
+          "scu": 522,
+          "pricePerScu": 13000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "JANALITE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1300000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "KOPION HORN",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 32000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "name": "LARANITE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 7800,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 6,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "containerSizes": null,
+          "note": "Only the start of the next card is visible. No fields are readable.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-15.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:35Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-35-744.jpg",
+        "originalSha256": "72ddd44c3bd2f9d1d5065b7a03614e9e897e4dbe2067f0a768b7574095d86290",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "3792aeb509d63e05605645a6ae0f702951fc51820c19b38c02f2c3e9be4d868f",
+        "pngSha256": "773f9ced3a30c55227212e39b9b49a4a57d7c008e5ea6a0a6f0d6cf1cffc3a3f"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "LARANITE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 7800,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "MAROK GEM",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 40000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "MEDICAL SUPPLIES",
+          "status": "OUT OF STOCK",
+          "scu": 1,
+          "pricePerScu": 5000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "name": "MERCURY",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 6,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "containerSizes": null,
+          "note": "Only the start of the next card is visible. No fields are readable.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-16.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:37Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-37-06E.jpg",
+        "originalSha256": "aa35de3d65fff1ef9cee4952f21bd73fb64a2f9df1eb7fe44623398898e11972",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "3c63507399d9ed2140275cdeecca4036ffbe41398d246a2d30b7c145b0891c63",
+        "pngSha256": "dc9e05402f6f90e0630915599d6f77f41c28a60097e0b4bdc881f461c36c2f82"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "MERCURY",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 1000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "METHANE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 3500,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "NITROGEN",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 3000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "name": "OMNAPOXY",
+          "status": "OUT OF STOCK",
+          "scu": 109,
+          "pricePerScu": 4600,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 6,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "containerSizes": null,
+          "note": "Only the start of the next card is visible. No fields are readable.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-17.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:39Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-39-76C.jpg",
+        "originalSha256": "dd0ac4a5cc73676efdf4b06fcc82d0046f9c44464d12529d9bd827b62effbc17",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "7980ef53ff41821fdf331e8a13303ac1f73ddeb9a980467616fd0fdc58aa65f9",
+        "pngSha256": "3b293364f4b95612d5104409d0e62e906ad9402c08c32194c2419f791cf0116a"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "OMNAPOXY",
+          "status": "OUT OF STOCK",
+          "scu": 109,
+          "pricePerScu": 4600,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "PARTY FAVORS",
+          "status": "VERY LOW INVENTORY",
+          "scu": 17,
+          "pricePerScu": 4600,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "POTASSIUM",
+          "status": "OUT OF STOCK",
+          "scu": 7,
+          "pricePerScu": 620,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "name": "PRESSURIZED ICE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 4600,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-18.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:42Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-42-4A4.jpg",
+        "originalSha256": "c8eae4cb961c3f62dc8e4e09ad08aefd6d3bfab84c432630cb699410fdbf030d",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "1dfb592febb8067a25dfa2f4ed3b59a6d0fea64d166fc812121d1e8e56eefecb",
+        "pngSha256": "7a3dea8e9572d71a92ee41813703e127006c0f834ff16e8f0dc252566a13df40"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "PRESSURIZED ICE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 4600,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "PROCESSED FOOD",
+          "status": "OUT OF STOCK",
+          "scu": 18,
+          "pricePerScu": 1500,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "PROTA",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 76000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "name": "QUANTAINIUM",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 140000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-19.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:45Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-45-0CB.jpg",
+        "originalSha256": "c21ab5e8205c7711c6e7d49f94183da4f3c11f886228e63a63cfed5e0118b863",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "607326b363d44f9e78043fa97ec5c117eeb1d97913c493c92a7fe931ad0ccb57",
+        "pngSha256": "ea3898cb5d0118b6c0922dcdb3f969fa5848cdbe49b70bc3d5956a5089a30bef"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "QUANTAINIUM",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 140000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "QUARTZ",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 3700,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "RANTA DUNG",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 39000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "RICCITE",
+          "status": "HIGH INVENTORY",
+          "scu": 86,
+          "pricePerScu": 71000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null,
+          "note": "The lower border meets the sloping viewport edge. Its full thickness cannot be confirmed, even though all size digits are readable."
+        }
+      ]
+    },
+    "sell-20.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:48Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-48-BB9.jpg",
+        "originalSha256": "ae32fa8e95a55961269ebe78084af08df67fb91f24bba14eb977b030230c1164",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "e2384d9c64a00a76628fff1907c41297d827558da1f6e74072e281c69f9e75c3",
+        "pngSha256": "b9e0f21fb1e5bb26eba2345224ab8dab873ade8201731c50698917309df82b0d"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "name": "RICCITE",
+          "status": "HIGH INVENTORY",
+          "scu": 86,
+          "pricePerScu": 71000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "RECYCLED MATERIAL COMPOSITE",
+          "status": "VERY HIGH INVENTORY",
+          "scu": 1512,
+          "pricePerScu": 6000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "SCRAP",
+          "status": "LOW INVENTORY",
+          "scu": 1572,
+          "pricePerScu": 3400,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "SHIP AMMUNITION",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 12,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "SILICON",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 2400,
+          "containerSizes": null,
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-21.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:51Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-51-84B.jpg",
+        "originalSha256": "52ef6525a2f7fe35ac0a46fcea36bb20f2aebe3aaf74fe859313c3e51acc45f4",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "220aa8d6c8bda45799e43ebc1d2d824f61750e560cad9abe81629071e5d67760",
+        "pngSha256": "a0988d546c887c8a58a3d78df9514a7150f19e0be82cdad18a5aaa51de6e313a"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "SILICON",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 2400,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "SOUVENIRS",
+          "status": "OUT OF STOCK",
+          "scu": 2,
+          "pricePerScu": 16000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "STEEL",
+          "status": "OUT OF STOCK",
+          "scu": 54,
+          "pricePerScu": 2200,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "STILERON",
+          "status": "OUT OF STOCK",
+          "scu": 10,
+          "pricePerScu": 140000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "note": "The viewport cuts through the lower border. All seven size digits are readable.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-22.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:54Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-54-2D5.jpg",
+        "originalSha256": "c03b4dd5dbe7db3586f8da3b22ebe69f7dfd76b6fe12edeecb6f3501305a2e39",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "2fdf432f61ed387e2d02fb3857ec85bcdf0b1a90b3720029e593b5f84b5b646d",
+        "pngSha256": "cbfdef06d14475b13da44733ee791b137665234813e4d0e79e98359988e0c2e3"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "name": "STILERON",
+          "status": "OUT OF STOCK",
+          "scu": 10,
+          "pricePerScu": 140000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "STIMS",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 5300,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "SUNSET BERRIES",
+          "status": "VERY LOW INVENTORY",
+          "scu": 7,
+          "pricePerScu": 79000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "TARANITE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 28000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "THERMALFOAM",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 6400,
+          "containerSizes": null,
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-23.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:50:57Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-50-57-DDA.jpg",
+        "originalSha256": "f934043430b1e9a8581cae931a292e8ffeb6ac9fa80c5a3c97df108eb2808f21",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "b8f439f4a16623d9cff75bdb623f0b0f7a3231c82890df74db13144dd1fd5a5c",
+        "pngSha256": "507b707300664ba2278e6abde627f4900c54f440f551dadc84a88bb0baf55b67"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "THERMALFOAM",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 6400,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "TIN",
+          "status": "OUT OF STOCK",
+          "scu": 2,
+          "pricePerScu": 4000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "TITANIUM",
+          "status": "OUT OF STOCK",
+          "scu": 2,
+          "pricePerScu": 7400,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "name": "TUNGSTEN",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 9200,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 6,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "containerSizes": null,
+          "note": "Only the start of the next card is visible. No fields are readable.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-24.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:51:00Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-51-00-8C4.jpg",
+        "originalSha256": "5593c682b9059caec64b9ebb3840b289821846e68c65f02a80d7751c1fdacd5c",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "d5a56299b9b49c1364a5bdd8fa4de4aa20e55f727a025f3a645b200dda3396de",
+        "pngSha256": "7ea3fd5facd30c5dcf648047c198c72d5cd30c2830ddd51ddca0d0844e662200"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "status": "OUT OF STOCK",
+          "pricePerScu": 9200,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "note": "Only the bottom strokes of the name and quantity remain.",
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "XA'PYEN",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 4800,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "SAVRILIUM",
+          "status": "LOW INVENTORY",
+          "scu": 40,
+          "pricePerScu": 110000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "LINDINIUM",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 43000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "TORITE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 6600,
+          "containerSizes": null,
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-25.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:51:02Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-51-02-072.jpg",
+        "originalSha256": "18a1adc0cfa81ae3b603818089f8f97189ddfacf49995f6ab081cf39c825ba1c",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "d765a93ed072730e096f1408ae925c56c085c72c70b41f38a28ef49ff2f96ff8",
+        "pngSha256": "e82a9f013b2ca2c47ea5c86c52aaa0eb5b7e6339da4dee43e16cdfc5d3d5cb1a"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": null,
+          "note": "Only the bottom of the previous card is visible. No complete size digits are readable.",
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "TORITE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 6600,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "ASLARITE",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 5100,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "OURATITE",
+          "status": "OUT OF STOCK",
+          "scu": 4,
+          "pricePerScu": 46000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "name": "RE-AUTHORIZER CRYPTOKEY (RECALLED)",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 190000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "note": "The zero in the quantity overlaps the name.",
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 6,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "containerSizes": null,
+          "note": "Only the start of the next card is visible. No fields are readable.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-26.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:51:05Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-51-05-CC1.jpg",
+        "originalSha256": "0c6aa15ff99a39ab68d542a2e41b2b541f5c557569d6f84c552a2b6817ff33fc",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "78ceb82ece1068c82b61438c8daff7f584054e88559dba931d7f3eacf37d7820",
+        "pngSha256": "f897096a6c13fbd8baadcc74f62a3870c6cf79746e4b663a865425ba5baacb85"
+      },
+      "sectionHeaders": [],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "containerSizes": null,
+          "note": "Only the bottom of the previous card is visible. No complete size digits are readable.",
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "RE-AUTHORIZER CRYPTOKEY (RECALLED)",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 190000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "note": "The zero in the quantity overlaps the name.",
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "WALESKO CRYPTOKEY (RECALLED)",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 200000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "FUNT CRYPTOKEY (RECALLED)",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 240000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "note": "The zero in the quantity overlaps the name.",
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 5,
+          "section": "",
+          "partial": true,
+          "partialEdge": "bottom",
+          "name": "ICEPICK CRYPTOKEY (RECALLED)",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 260000,
+          "containerSizes": null,
+          "note": "The size digits are clipped at the bottom of the list.",
+          "expectedCommodityId": null
+        }
+      ]
+    },
+    "sell-27.png": {
+      "side": "SELL",
+      "displayedTab": "LOCAL MARKET VALUE",
+      "capturedAt": "2026-12-20T19:51:08Z",
+      "locationDisplayedText": "Levski",
+      "conditions": {
+        "originalFile": "ScreenShot-2026-12-20_20-51-08-85A.jpg",
+        "originalSha256": "d3576b4970bce9213974a2b84b3d5195b3daf7c797fbb1ed1c321200321e04d4",
+        "fileResolution": "3840x2160",
+        "gameResolution": null,
+        "displayResolution": null,
+        "windowMode": null,
+        "fovSetting": null,
+        "renderer": null,
+        "upscaler": null,
+        "gammaBrightnessContrast": null,
+        "windowsHdr": null,
+        "gameHdr": null,
+        "refWhiteNits": null,
+        "peakNits": null,
+        "windowsSdrContentBrightness": null,
+        "captureMethod": null,
+        "captureToolVersion": null,
+        "captureToolOptions": null,
+        "os": "Windows",
+        "channel": "LIVE",
+        "gameVersion": "5.0.0",
+        "container": "png8",
+        "transfer": null,
+        "sourceFidelity": "reencoded-unknown",
+        "ladder": null
+      },
+      "redaction": {
+        "rectangle": {
+          "x": 2600,
+          "y": 258,
+          "width": 745,
+          "height": 82
+        },
+        "fillRgb": [
+          0,
+          0,
+          0
+        ],
+        "maskedPixels": 61090,
+        "outsidePixelsUnchanged": true,
+        "outsideRgbSha256": "0159b367cd6ac4bc8ac2bad6fe3c6c50dd33b76d9684046cb06a6272ff76fec2",
+        "pngSha256": "a79c7deea139bf148c93a8b535fb55c8fba16dcf9e7fa883f31914b154dd2fbd"
+      },
+      "sectionHeaders": [
+        {
+          "name": "NO DEMAND",
+          "expanded": false,
+          "beforeCard": null
+        }
+      ],
+      "cards": [
+        {
+          "screenOrder": 1,
+          "section": "",
+          "partial": true,
+          "partialEdge": "top",
+          "status": "OUT OF STOCK",
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 2,
+          "section": "",
+          "name": "WALESKO CRYPTOKEY (RECALLED)",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 200000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 3,
+          "section": "",
+          "name": "FUNT CRYPTOKEY (RECALLED)",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 240000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "note": "The zero in the quantity overlaps the name.",
+          "expectedCommodityId": null
+        },
+        {
+          "screenOrder": 4,
+          "section": "",
+          "name": "ICEPICK CRYPTOKEY (RECALLED)",
+          "status": "OUT OF STOCK",
+          "scu": 0,
+          "pricePerScu": 260000,
+          "containerSizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "expectedCommodityId": null
+        }
+      ]
+    }
+  }
+}

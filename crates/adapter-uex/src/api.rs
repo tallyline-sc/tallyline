@@ -5,7 +5,10 @@
 
 pub mod model;
 
+pub use crate::report_type::{parse_report_type, report_type_name};
+
 use std::fmt;
+use tallyline_reference_data::api::model::{Terminal, UEX_STATUS_RESOURCE};
 
 use crate::transport::Transport;
 use crate::wire;
@@ -14,107 +17,10 @@ use model::{
     UexAccount,
 };
 
-const DEFAULT_MAX_BODY_BYTES: usize = 16 * 1024 * 1024;
-#[cfg(test)]
-const LOOPBACK_HOSTS: [&str; 3] = ["127.0.0.1", "localhost", "[::1]"];
-
-/// The client name and build version sent as `User-Agent` and `X-Client-Version` (R-API-7).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ClientIdentity {
-    name: String,
-    version: String,
-}
-
-impl ClientIdentity {
-    /// Creates the identity from the client's name and its build version.
-    #[must_use]
-    pub fn new(name: &str, version: &str) -> Self {
-        Self {
-            name: name.to_owned(),
-            version: version.to_owned(),
-        }
-    }
-
-    pub(crate) fn user_agent(&self) -> String {
-        format!("{}/{}", self.name, self.version)
-    }
-
-    pub(crate) fn version(&self) -> &str {
-        &self.version
-    }
-}
-
-/// The settings of a [`UexReader`]: base URL, identity and response size cap.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ReaderSettings {
-    pub(crate) base_url: reqwest::Url,
-    pub(crate) identity: ClientIdentity,
-    pub(crate) max_body_bytes: usize,
-}
-
-impl ReaderSettings {
-    /// Creates settings for `base_url` with a 16 MiB response cap; requests time out after 30 s.
-    ///
-    /// The base URL ends with a slash and uses `https` (R-API-3).
-    ///
-    /// # Errors
-    ///
-    /// [`SettingsError::InvalidBaseUrl`] when the URL cannot be parsed or does not end with a
-    /// slash, [`SettingsError::InsecureScheme`] for any other scheme.
-    pub fn new(base_url: &str, identity: ClientIdentity) -> Result<Self, SettingsError> {
-        let parsed = reqwest::Url::parse(base_url).map_err(|_| SettingsError::InvalidBaseUrl)?;
-        if !parsed.path().ends_with('/') || parsed.query().is_some() {
-            return Err(SettingsError::InvalidBaseUrl);
-        }
-        if parsed.scheme() != "https" && !test_loopback(&parsed) {
-            return Err(SettingsError::InsecureScheme);
-        }
-        Ok(Self {
-            base_url: parsed,
-            identity,
-            max_body_bytes: DEFAULT_MAX_BODY_BYTES,
-        })
-    }
-
-    /// Returns these settings with another response body cap in bytes (R-API-5).
-    ///
-    /// # Errors
-    ///
-    /// [`SettingsError::ZeroBodyLimit`] when `limit` is zero.
-    pub fn with_max_body_bytes(self, limit: usize) -> Result<Self, SettingsError> {
-        if limit == 0 {
-            return Err(SettingsError::ZeroBodyLimit);
-        }
-        Ok(Self {
-            max_body_bytes: limit,
-            ..self
-        })
-    }
-}
-
-#[cfg(test)]
-fn test_loopback(url: &reqwest::Url) -> bool {
-    url.scheme() == "http"
-        && url
-            .host_str()
-            .is_some_and(|host| LOOPBACK_HOSTS.contains(&host))
-}
-
-#[cfg(not(test))]
-fn test_loopback(_: &reqwest::Url) -> bool {
-    false
-}
-
-/// Why [`ReaderSettings`] refused a value.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SettingsError {
-    /// The base URL cannot be parsed, has a query or does not end with a slash.
-    InvalidBaseUrl,
-    /// The base URL does not use `https`.
-    InsecureScheme,
-    /// The response body cap is zero.
-    ZeroBodyLimit,
-}
+pub use crate::reader_settings::{
+    ClientIdentity, EXPERT_HOST_WARNING, ReaderSettings, SettingsError,
+};
+pub use crate::transport_error::{BuildError, ReadError, RejectedData};
 
 /// The user's UEX secret key, sent as the `secret-key` header; masked in debug output.
 #[derive(Clone, PartialEq, Eq)]
@@ -160,73 +66,13 @@ impl fmt::Debug for AppToken {
     }
 }
 
-/// Why building a [`UexReader`] failed.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum BuildError {
-    /// The TLS configuration with the `aws-lc-rs` provider and the platform verifier failed.
-    Tls(String),
-    /// The HTTP client could not be built.
-    Client(String),
-}
-
-/// Why a read call failed.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ReadError {
-    /// UEX answered with an error envelope; `code` is its `status` string.
-    Rejected {
-        /// The HTTP status of the answer.
-        http_status: u16,
-        /// The UEX code from the envelope's `status`, such as `invalid_secret_key`.
-        code: String,
-        /// The envelope's `message`, empty when UEX sent none.
-        message: String,
-        /// Structured error details such as `data.row` or `data.report`.
-        data: Option<RejectedData>,
-    },
-    /// The answer was not JSON, for example the HTML page of an unknown resource.
-    NotJson {
-        /// The HTTP status of the answer.
-        http_status: u16,
-    },
-    /// UEX answered with a redirect, which is never followed (R-API-3).
-    Redirect {
-        /// The HTTP status of the answer.
-        http_status: u16,
-    },
-    /// The answer was JSON but not of the documented shape or out of the documented range.
-    Malformed {
-        /// What did not match, without any response content.
-        detail: String,
-    },
-    /// The response body exceeded the configured cap (R-API-5).
-    BodyTooLarge {
-        /// The cap in bytes.
-        limit: usize,
-    },
-    /// The request failed before an answer was read: connection, TLS or timeout.
-    Transport(String),
-}
-
-/// Sanitised structured fields returned with a rejected UEX request.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum RejectedData {
-    /// Zero-based index of the `prices[]` row that failed validation.
-    Row(usize),
-    /// Report identity attached to `duplicated_report`.
-    Report {
-        /// UEX terminal ID.
-        id_terminal: u64,
-        /// UEX commodity ID.
-        id_commodity: u64,
-    },
-    /// UEX returned structured data outside the shapes currently modelled here.
-    Other,
-}
-
-/// The UEX API 2.0 reader: GET requests only, no redirects, a capped body size.
+/// The UEX API 2.0 reader permits GET requests with capped bodies and refuses redirects.
 #[derive(Debug)]
 pub struct UexReader {
-    transport: Transport,
+    pub(crate) transport: Transport,
+    pub(crate) quota_observations:
+        std::sync::Mutex<tallyline_submission::api::model::TokenQuotaObservations>,
+    pub(crate) read_gate: Option<AuthenticatedReadGate>,
 }
 
 /// The UEX submission client. Its only write operation is a `data_submit` dry run.
@@ -274,6 +120,40 @@ impl UexSubmitter {
 }
 
 impl UexReader {
+    /// Builds a shared client whose response parsing uses the application's bounded CPU worker.
+    ///
+    /// # Errors
+    /// Returns the same TLS or client initialisation failure as the standalone constructor.
+    pub fn new_with_processor(
+        settings: &ReaderSettings,
+        processor: ResponseProcessor,
+    ) -> Result<Self, BuildError> {
+        Ok(Self {
+            transport: Transport::new(settings)?.with_processor(processor),
+            quota_observations: Default::default(),
+            read_gate: None,
+        })
+    }
+    /// Adds shared response-date tracking without replacing the injected processing boundary.
+    #[must_use]
+    pub fn with_server_time(mut self, tracker: model::ServerTimeTracker) -> Self {
+        self.transport = self.transport.with_server_time(tracker);
+        self
+    }
+    /// Builds the shared client with an owned injected-clock response-date tracker.
+    ///
+    /// # Errors
+    /// Returns the same TLS or client initialisation failure as the ordinary constructor.
+    pub fn new_with_server_time(
+        settings: &ReaderSettings,
+        tracker: model::ServerTimeTracker,
+    ) -> Result<Self, BuildError> {
+        Ok(Self {
+            transport: Transport::new(settings)?.with_server_time(tracker),
+            quota_observations: Default::default(),
+            read_gate: None,
+        })
+    }
     /// Builds the client with the `aws-lc-rs` crypto provider and the platform verifier.
     ///
     /// # Errors
@@ -281,9 +161,26 @@ impl UexReader {
     /// [`BuildError::Tls`] or [`BuildError::Client`] when the TLS stack or the client fails.
     pub fn new(settings: &ReaderSettings) -> Result<Self, BuildError> {
         let transport = Transport::new(settings)?;
-        Ok(Self { transport })
+        Ok(Self {
+            transport,
+            quota_observations: Default::default(),
+            read_gate: None,
+        })
     }
 
+    /// Reads selectable commodity terminals without credentials or LIVE filtering.
+    ///
+    /// # Errors
+    /// Returns a transport, envelope or malformed-reference failure.
+    pub async fn terminals(&self) -> Result<Vec<Terminal>, ReadError> {
+        let data = self
+            .transport
+            .get("terminals/", &[("type", "commodity")], &[])
+            .await?;
+        self.transport
+            .process(move || crate::reference_wire::terminals(data))
+            .await
+    }
     /// Reads `GET /game_versions`: the current LIVE and PTU version.
     ///
     /// # Errors
@@ -291,7 +188,9 @@ impl UexReader {
     /// A [`ReadError`] for every answer other than a well-formed `ok` envelope.
     pub async fn game_versions(&self) -> Result<GameVersions, ReadError> {
         let data = self.transport.get("game_versions/", &[], &[]).await?;
-        wire::game_versions(data)
+        self.transport
+            .process(move || wire::game_versions(data))
+            .await
     }
 
     /// Reads `GET /commodities_status`: the status levels of each side.
@@ -300,8 +199,10 @@ impl UexReader {
     ///
     /// A [`ReadError`] for every answer other than a well-formed `ok` envelope.
     pub async fn commodity_status_levels(&self) -> Result<StatusLevels, ReadError> {
-        let data = self.transport.get("commodities_status/", &[], &[]).await?;
-        wire::status_levels(data)
+        let data = self.transport.get(UEX_STATUS_RESOURCE, &[], &[]).await?;
+        self.transport
+            .process(move || wire::status_levels(data))
+            .await
     }
 
     /// Reads `GET /commodities_prices?id_terminal=…`: the price rows of one terminal.
@@ -315,7 +216,7 @@ impl UexReader {
             .transport
             .get("commodities_prices/", &[("id_terminal", &terminal)], &[])
             .await?;
-        wire::price_rows(data)
+        self.transport.process(move || wire::price_rows(data)).await
     }
 
     /// Reads `GET /user` with the secret key alone and keeps only the account state.
@@ -330,7 +231,7 @@ impl UexReader {
             .transport
             .get("user/", &[], &[("secret-key", key.expose())])
             .await?;
-        wire::account(data)
+        self.transport.process(move || wire::account(data)).await
     }
 
     /// Reads `GET /data_info` for `username` with `limit=1` to check the app token and the key.
@@ -353,6 +254,14 @@ impl UexReader {
                 &[("authorization", &bearer), ("secret-key", key.expose())],
             )
             .await?;
-        wire::report_access(&data)
+        self.transport
+            .process(move || wire::report_access(&data))
+            .await
     }
 }
+
+pub use crate::response_processing::{
+    ProcessingUnavailable, ResponseExecutor, ResponseProcessor, ResponseTask,
+};
+
+pub use crate::authenticated_read_gate::AuthenticatedReadGate;

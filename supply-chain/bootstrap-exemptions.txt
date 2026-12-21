@@ -1,9 +1,0 @@
-bootstrap-exemptions 1
-block-buffer
-cfg-if
-crypto-common
-digest
-hashbrown
-hybrid-array
-indexmap
-typenum

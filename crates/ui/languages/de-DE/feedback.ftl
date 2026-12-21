@@ -1,0 +1,13 @@
+feedback-draft_changed = Der Entwurf wurde geändert. Öffne ihn erneut, bevor du ihn bearbeitest.
+feedback-draft_invalid = Ein Wert, der Kontext oder die gespeicherten Daten des Entwurfs sind ungültig.
+feedback-comparison_unavailable = Ein genauer Preisvergleich ist nicht möglich. Prüfe den eingegebenen Preis und den Referenzwert.
+feedback-draft_unavailable = Der Speicher für Entwürfe ist nicht verfügbar.
+feedback-storage_permissions = Andere Benutzer haben möglicherweise Zugriff auf einen Tallyline-Ordner. Prüfe die Zugriffsrechte des Ordners.
+feedback-storage_unavailable = Tallyline kann nicht auf den lokalen Speicher zugreifen. Prüfe die Zugriffsrechte der Ordner und den freien Speicherplatz. Starte Tallyline dann neu.
+feedback-settings_save = Die Einstellungen konnten nicht gespeichert werden. Prüfe die Zugriffsrechte der Ordner und den freien Speicherplatz. Versuche es dann erneut.
+feedback-rollback_required = Ein Schreibvorgang wurde unterbrochen. Lass Datenbank und Journal im selben Ordner. Wende dich zur Wiederherstellung an den Support. Import und Versand sind gesperrt.
+feedback-storage_invalid = Tallyline kann die lokalen Einstellungen oder Daten nicht lesen. Prüfe das Dateiformat und die App-Version, bevor du es erneut versuchst.
+feedback-restore_required = Sicherung vom { $time }. Spätere Änderungen können fehlen. Die lokale Kopie bleibt unverändert. Import und Versand sind bis zur Prüfung gesperrt.
+feedback-newer_database = Diese Datenbank benötigt eine neuere Version von Tallyline. Öffne sie mit der ursprünglichen oder einer neueren Version. Die lokalen Daten bleiben unverändert.
+feedback-newer_database_with_backup = Öffne diese Datenbank mit einer neueren Version von Tallyline. Letzte geprüfte Sicherung vom { $time }. Bei einer Wiederherstellung können spätere Änderungen an Verlauf, Rücknahme-IDs, Wartezeiten, Warteschlange und Dateiregister verloren gehen.
+feedback-invalid_backup = Tallyline konnte die Sicherung nicht prüfen. Prüfe die ursprüngliche Sicherung. Die lokalen Daten bleiben unverändert. Import und Versand sind gesperrt.

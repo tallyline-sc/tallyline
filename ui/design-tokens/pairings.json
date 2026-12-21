@@ -3470,6 +3470,114 @@
       "ground": "surface-sunken",
       "theme": "high-contrast",
       "required": 3
+    },
+    {
+      "foreground": "row-hover-mark",
+      "ground": "row-hover-bg",
+      "theme": "dark",
+      "required": 3
+    },
+    {
+      "foreground": "deviation-minor-border",
+      "ground": "deviation-minor-bg",
+      "theme": "dark",
+      "required": 3
+    },
+    {
+      "foreground": "deviation-major-border",
+      "ground": "deviation-major-bg",
+      "theme": "dark",
+      "required": 3
+    },
+    {
+      "foreground": "no-reference-border",
+      "ground": "no-reference-bg",
+      "theme": "dark",
+      "required": 3
+    },
+    {
+      "foreground": "text-primary",
+      "ground": "selection-text-bg",
+      "theme": "dark",
+      "required": 4.5
+    },
+    {
+      "foreground": "focus-ring-on-fill",
+      "ground": "accent-pressed",
+      "theme": "dark",
+      "required": 3
+    },
+    {
+      "foreground": "row-hover-mark",
+      "ground": "row-hover-bg",
+      "theme": "light",
+      "required": 3
+    },
+    {
+      "foreground": "deviation-minor-border",
+      "ground": "deviation-minor-bg",
+      "theme": "light",
+      "required": 3
+    },
+    {
+      "foreground": "deviation-major-border",
+      "ground": "deviation-major-bg",
+      "theme": "light",
+      "required": 3
+    },
+    {
+      "foreground": "no-reference-border",
+      "ground": "no-reference-bg",
+      "theme": "light",
+      "required": 3
+    },
+    {
+      "foreground": "text-primary",
+      "ground": "selection-text-bg",
+      "theme": "light",
+      "required": 4.5
+    },
+    {
+      "foreground": "focus-ring-on-fill",
+      "ground": "accent-pressed",
+      "theme": "light",
+      "required": 3
+    },
+    {
+      "foreground": "row-hover-mark",
+      "ground": "row-hover-bg",
+      "theme": "high-contrast",
+      "required": 3
+    },
+    {
+      "foreground": "deviation-minor-border",
+      "ground": "deviation-minor-bg",
+      "theme": "high-contrast",
+      "required": 3
+    },
+    {
+      "foreground": "deviation-major-border",
+      "ground": "deviation-major-bg",
+      "theme": "high-contrast",
+      "required": 3
+    },
+    {
+      "foreground": "no-reference-border",
+      "ground": "no-reference-bg",
+      "theme": "high-contrast",
+      "required": 3
+    },
+    {
+      "foreground": "text-primary",
+      "ground": "selection-text-bg",
+      "theme": "high-contrast",
+      "required": 7
+    },
+    {
+      "foreground": "focus-ring-on-fill",
+      "ground": "accent-pressed",
+      "theme": "high-contrast",
+      "required": 3
     }
   ]
 }
