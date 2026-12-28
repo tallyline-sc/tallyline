@@ -109,7 +109,8 @@ fn render() -> Result<String> {
 <label><input type="radio" name="theme" id="system" checked>System</label>
 <label><input type="radio" name="theme" id="dark">Dark</label>
 <label><input type="radio" name="theme" id="light">Light</label>
-<label><input type="radio" name="theme" id="high-contrast">High contrast</label>
+<label><input type="radio" name="theme" id="high-contrast">Dark high contrast</label>
+<label><input type="radio" name="theme" id="light-high-contrast">Light high contrast</label>
 </fieldset></header>
 <main>{html}</main>
 </div></div></body></html>"##,

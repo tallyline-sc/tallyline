@@ -17,7 +17,8 @@
 <fieldset><legend>Colour theme</legend>
 <label><input name="theme" type="radio" id="dark" checked>Dark</label>
 <label><input name="theme" type="radio" id="light">Light</label>
-<label><input name="theme" type="radio" id="high-contrast">High contrast</label>
+<label><input name="theme" type="radio" id="high-contrast">Dark high contrast</label>
+<label><input name="theme" type="radio" id="light-high-contrast">Light high contrast</label>
 </fieldset></div>
 <nav class="wrap" aria-label="Icon review">
 <a href="#compare">In context</a><a href="#symbols">Symbols <small>156</small></a><a href="#states">States <small>195</small></a><a href="#navigation">Navigation <small>15</small></a><a href="#notes">Review notes</a>
@@ -63,7 +64,7 @@
 <li>Show “No reference” with a dashed neutral border. Keep “Reference outdated” distinct and leave a matching cell unmarked.</li>
 <li>Use a left arrow for returning to setup. Reserve the curved arrow for Undo.</li></ul>
 <h3>What to inspect first</h3>
-<p>Try Compact in <a href="#compare">the example</a>, then switch between all three themes. In the state list, inspect the hourglass levels, small link badges and the HDR letters at 16 px. At this size, their fine details can be hard to distinguish. Always show the status text. Give icon-only actions a name and a tooltip with the shortcut, where one exists.</p>
+<p>Try Compact in <a href="#compare">the example</a>, then switch between all four modes. In the state list, inspect the hourglass levels, small link badges and the HDR letters at 16 px. At this size, their fine details can be hard to distinguish. Always show the status text. Give icon-only actions a name and a tooltip with the shortcut, where one exists.</p>
 <p>The comparison uses a 24-unit grid, a source stroke of 2 units, round ends and joins, and a rendered stroke of 1.5 logical pixels at all three sizes. Use 16 px in rows, 20 px in controls and 24 px for larger cues. Keep interactive targets at least 24 × 24. A browser comparison cannot establish native rendering quality in egui.</p>
 <h3>Keep the typefaces</h3>
 <p>IBM Plex Sans stays on labels and JetBrains Mono NL on values. In an egui layout check of 481 English messages at size 14, Noto Sans Regular needed 4.73% more total width than Plex. At a width of 304 logical pixels it added 14 lines. Noto Sans Mono and JetBrains Mono NL produced the same measured text widths to two decimal places. The comparison loads only the existing typefaces.</p>

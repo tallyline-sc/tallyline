@@ -5,16 +5,18 @@
 
 use serde_json::Value;
 use std::fmt::Write as _;
-use tallyline_egui::{Theme, TypeStyle};
+use tallyline_egui::TypeStyle;
+use tallyline_egui::tokens::{self, ThemeColors};
 
-const THEMES: [(&str, Theme); 3] = [
-    ("dark", Theme::Dark),
-    ("light", Theme::Light),
-    ("high-contrast", Theme::HighContrast),
+const THEMES: [(&str, &ThemeColors); 4] = [
+    ("dark", &tokens::DARK),
+    ("light", &tokens::LIGHT),
+    ("high-contrast", &tokens::HIGH_CONTRAST),
+    ("light-high-contrast", &tokens::LIGHT_HIGH_CONTRAST),
 ];
 
 pub(super) fn colours(css: &mut String) -> super::Result<String> {
-    let sources: [Value; 3] = [
+    let sources: [Value; THEMES.len()] = [
         serde_json::from_str(include_str!(
             "../../../../ui/design-tokens/theme-dark.tokens.json"
         ))?,
@@ -23,6 +25,9 @@ pub(super) fn colours(css: &mut String) -> super::Result<String> {
         ))?,
         serde_json::from_str(include_str!(
             "../../../../ui/design-tokens/theme-high-contrast.tokens.json"
+        ))?,
+        serde_json::from_str(include_str!(
+            "../../../../ui/design-tokens/theme-light-high-contrast.tokens.json"
         ))?,
     ];
     let colours = sources
@@ -38,12 +43,18 @@ pub(super) fn colours(css: &mut String) -> super::Result<String> {
         String::new(),
         String::new(),
     ];
-    let mut palettes = [String::new(), String::new(), String::new()];
+    let mut palettes = THEMES.map(|_| String::new());
+    for ((selected, _), palette) in THEMES.into_iter().zip(&mut palettes) {
+        for (key, _) in THEMES {
+            let display = if selected == key { "block" } else { "none" };
+            write!(palette, "--hex-{key}:{display};")?;
+        }
+        write!(css, ".hex.{selected}{{display:var(--hex-{selected})}}")?;
+    }
     for (name, token) in colours.iter().filter(|(name, _)| !name.starts_with('$')) {
         let mut values = String::new();
         for ((key, theme), palette) in THEMES.into_iter().zip(&mut palettes) {
             let colour = theme
-                .palette()
                 .color(name)
                 .ok_or_else(|| format!("Unknown colour {name}"))?;
             let [r, g, b, a] = colour.to_srgba_unmultiplied();
@@ -77,13 +88,16 @@ pub(super) fn colours(css: &mut String) -> super::Result<String> {
     for (source, palette) in sources.iter().zip(&mut palettes) {
         shadows(source, palette)?;
     }
-    let [dark, light, contrast] = palettes;
+    let [dark, light, contrast, light_contrast] = palettes;
     write!(
         css,
         r#":root{{{dark}color-scheme:dark}}
     @media(prefers-color-scheme:light){{:root:has(#system:checked){{{light}color-scheme:light}}}}
+    @media(prefers-contrast:more){{:root:has(#system:checked){{{contrast}color-scheme:dark}}}}
+    @media(prefers-contrast:more) and (prefers-color-scheme:light){{:root:has(#system:checked){{{light_contrast}color-scheme:light}}}}
     :root:has(#light:checked){{{light}color-scheme:light}}
-    :root:has(#high-contrast:checked){{{contrast}color-scheme:dark}}"#
+    :root:has(#high-contrast:checked){{{contrast}color-scheme:dark}}
+    :root:has(#light-high-contrast:checked){{{light_contrast}color-scheme:light}}"#
     )?;
     let mut html = String::new();
     for (title, items) in [

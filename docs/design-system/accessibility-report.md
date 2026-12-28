@@ -1,8 +1,14 @@
 # Accessibility report
 
-> **Doc type:** Living reference — acceptance protocol, current checks and historical measurements. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — acceptance protocol, current checks and historical measurements. Last reviewed: 2026-12-28.
 
 **Status on 2026-12-12.** Both R-UI-17 and R-UI-17a are mandatory under [ADR-0016](../adr/0016-language-and-accessibility.md). No Windows or Linux release result or manual tester availability is recorded here. [ADR-0005](../adr/0005-rust-and-egui.md) replaced JavaFX with egui. Keep historical token calculations and headless checks separate from installed application and screen-reader evidence.
+
+## Four-mode palette checks
+
+On 28 December 2026 the [contrast tests](../../crates/ui/tests/design_system/contrast.rs) passed on Windows for four Sky palettes. The 196 dark and 196 light pairs and the same 201 high-contrast pairs in each brightness give 794 declared evaluations. Each high-contrast palette includes 100 text pairs at 7:1. The [source checks](../../crates/ui/tests/design_system/palette.rs) compared all 99 colour roles in each mode with the Rust channels and alpha. The [offline example tests](../../crates/ui/examples/design_system/tests.rs) checked the four choices, automatic contrast selectors and 396 colour values in generated markup.
+
+This evidence covers token calculations and generated markup. Rendered contrast, native Light high contrast, the shared profiles and screen-reader acceptance remain open under [ADR-0019](../adr/0019-shared-egui.md). The historical report below covers a different set of checks.
 
 ## Current desktop checks
 
@@ -45,10 +51,10 @@ Corrected 2026-12-12. The Tallyline floors are 4.5:1 for text, 7:1 for High cont
 
 Run `cargo test --locked -p tallyline-ui --test design_system`. The [Rust checks](../../crates/ui/tests/design_system.rs) use [resolved egui colours](../../crates/egui/src/tokens.rs) and the [declared matrix](../../ui/design-tokens/pairings.json). They compare the DTCG source against 99 colours in each theme and evaluate sRGB relative luminance, with the specified backdrop for translucent scrims.
 
-| Declared pairings | Dark | Light | High contrast | Total |
-|---|---:|---:|---:|---:|
-| Tested | 196 | 196 | 201 | 593 |
-| Below floor | 0 | 0 | 0 | 0 |
+| Palette checks on 2026-12-28 | Dark | Light | Dark high contrast | Light high contrast | Total |
+|---|---:|---:|---:|---:|---:|
+| Tested | 196 | 196 | 201 | 201 | 794 |
+| Below floor | 0 | 0 | 0 | 0 | 0 |
 
 The 18 additional pairs cover the hover mark on the hovered row, minor, major and missing-reference outlines on their fills, selected text and focus on a pressed accent. [Derived checks](../../crates/ui/tests/design_system/contrast.rs) also exercise intersecting states, focus, semantic tones, body text and links. These overlap the declared matrix and are counted separately.
 
@@ -129,7 +135,7 @@ The [desktop configuration](../../Cargo.toml) omits `eframe/accesskit` for both 
 1. **Identify the build.** Record the release, commit, artefact digest, format, architecture, OS and desktop versions, display backend, theme, density, UI language, game language, font and scale settings. Use synthetic Reports, isolated fixtures and dummy credentials. Keep screenshots, logs and transcripts free of personal data.
 2. **Check the catalogues.** Verify that every typed message ID exists, is used and has a translator comment in `en-GB`. Parse both complete bundled packs and compare variables, plural behaviour and protected notices. Check **Follow system**, both explicit choices and English fallback. Record the separate user pack cases as open until available. These include regional overrides, long translations, invalid files, missing fonts, reload and removal while editing. Verify keyboard focus and the exact unsaved value survive. Check the visible label, accessible name, errors and announcements after switching. Reject a raw ID or a change to stored values, approval, game anchors or outbound payload.
 3. **Inspect the accessibility tree.** For every gallery state and workflow, check the actual name, role, language, value, units, state, actions, relations and reading order. Test keyboard and assistive actions, focus after reflow, dialog containment and return, disabled controls and live updates. Compare state before and after each command. A tree snapshot alone cannot establish what a reader announces.
-4. **Inspect the rendered app.** Use the [display matrix](tokens.md#rendered-checks) in both languages and densities across Dark, Light and High contrast. Measure composited text and indicators, target geometry, clipping, greyscale legibility and the O-107 thin features in the current outlines at 100, 125 and 150%. Verify the 80–200% UI scale, text and display scale independently and together. Measure the final hit areas after app scaling, including at 80%. Adjacent targets must remain separate and each must span at least 24 × 24 logical pixels. Switch contrast and reduced motion while busy.
+4. **Inspect the rendered app.** Use the [display matrix](tokens.md#rendered-checks) in both languages and densities across Dark, Light, Dark high contrast and Light high contrast. Measure composited text and indicators, target geometry, clipping, greyscale legibility and the O-107 thin features in the current outlines at 100, 125 and 150%. Verify the 80–200% UI scale, text and display scale independently and together. Measure the final hit areas after app scaling, including at 80%. Adjacent targets must remain separate and each must span at least 24 × 24 logical pixels. Switch contrast and reduced motion while busy.
 5. **Operate the installed app.** Complete each applicable workflow below with the keyboard alone. For every release record tester availability by platform and reader. When testers are available, repeat with Narrator and NVDA through Windows UI Automation and with Orca through AT-SPI on Linux, separately on X11 and native Wayland. Record reader and bridge versions, expected and observed speech, missing actions and recovery. Record unavailable combinations as untested with a reason. Keep the screen-reader requirement open for those combinations.
 6. **Check help and support.** Verify heading order, meaningful links, image alternatives and instructions that work without colour. Test context help with the app, HTML as web content and any PDF as a document. Verify the [Accessibility](../user/languages-and-accessibility.md#accessibility) and [Adding a language](../user/languages-and-accessibility.md#adding-a-language) chapters, support route and offline availability. Before 1.0, record usability sessions covering critical workflows with users, including assistive technology users. Track findings as issues and record retests.
 

@@ -1,10 +1,12 @@
 # Tallyline design system
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-13.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-28.
 
 Tallyline helps a player check a terminal observation before releasing it to UEX. Start with the task, keep the current channel and sending mode visible and let the user deal with one decision at a time. The [design review and acceptance walkthrough](review.md) explain the priorities and the limits of the current desktop implementation.
 
 For the egui implementation, see the [workflow checks](components.md#review-workflow-acceptance), [state and privacy rules](states.md#action-and-privacy-rules) and [rendered checks](tokens.md#rendered-checks). Each checkpoint covers the behaviours it measured. Native acceptance remains open.
+
+[ADR-0019](../adr/0019-shared-egui.md) requires four modes and [Flieder UI first](shared-components.md#implementation-order) for all new or changed UI components and behaviour, even for one consumer. Preserve Tallyline Sky and distinguish the browser previews from the desktop. See [development and verification](../development.md) for local and CI checks.
 
 ## Explore locally
 
@@ -22,7 +24,7 @@ Run `cargo run --offline --locked -p tallyline-ui --example widget_gallery` from
 
 From the repository root run `cargo run --locked -p tallyline-ui --example design_system`. Open **`design-previews/index.html`** in a modern browser. Keep it in the checkout for the local fonts and artwork. No server, credentials, scripts, live requests or service writes are involved.
 
-Select an example row and follow its explanation. Change theme or density, confirm the example price and compare a missing reference with an unreadable price. Then inspect colour roles, typography, spacing, controls, symbols and the state library. The preview uses fictitious observations. It illustrates the review pattern, including planned recognition states. Native egui behaviour is tested separately.
+Choose **Light high contrast** in either browser preview to inspect the opaque light palette. In the main preview, **System** follows browser reports of a light colour scheme and a request for more contrast. A manual selection wins. The native gallery and desktop currently offer Dark, Light and Dark high contrast, labelled **High contrast**. Select an example row and follow its explanation. Change theme or density, confirm the example price and compare a missing reference with an unreadable price. Then inspect colour roles, typography, spacing, controls, symbols and the state library. The preview uses fictitious observations. It illustrates the review pattern, including planned recognition states. Native egui behaviour is tested separately.
 
 The same command writes **`design-previews/tabler/index.html`**. Open it to compare the previous Material Symbols with the adopted outlines. Only this local comparison uses the archived icon font. The reference for the desktop is the main page at `design-previews/index.html`.
 
@@ -34,7 +36,7 @@ The [Rust example](../../crates/ui/examples/design_system/main.rs) reads the rep
 
 - Define the [component contract](components.md#component-contract) before implementing a new control. Use one set of production widgets for the app, gallery and test fixtures.
 - Write complete Fluent messages for `en-GB` and `de-DE` together. Use [the same words and state changes](states.md#language-and-announcements) on screen and through assistive technology. Keep the game language independent of the UI.
-- Check every state against the [display matrix](tokens.md#rendered-checks) and [acceptance protocol](accessibility-report.md#acceptance-protocol). Keep Dark, Light and High contrast, both densities and the stricter Tallyline thresholds.
+- Check every state against the [display matrix](tokens.md#rendered-checks) and [acceptance protocol](accessibility-report.md#acceptance-protocol). Cover all four modes, both densities and the stricter Tallyline thresholds. Record the missing native mode separately.
 - Record toolkit limitations with the affected versions, observable impact, accessible alternative, outstanding issue and retest condition. An upstream result cannot establish behaviour in Tallyline. Keep open requirements visible in the [release statement](accessibility-report.md#release-statement-template).
 
 **Text and controls** scales the interface from 80% to 200% in six steps, with 100% as the default. Platform text scaling, native accessibility, user-installed packs, live reload and the production widget gallery still need the [acceptance protocol](accessibility-report.md#acceptance-protocol).

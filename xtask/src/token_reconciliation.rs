@@ -20,6 +20,10 @@ fn tallyline_egui_tokens_match_the_design_system_sources() -> Result<(), Box<dyn
         ("dark", "theme-dark.tokens.json"),
         ("light", "theme-light.tokens.json"),
         ("high-contrast", "theme-high-contrast.tokens.json"),
+        (
+            "light-high-contrast",
+            "theme-light-high-contrast.tokens.json",
+        ),
     ] {
         let source: Value =
             serde_json::from_slice(&fs::read(root.join("ui/design-tokens").join(file))?)?;

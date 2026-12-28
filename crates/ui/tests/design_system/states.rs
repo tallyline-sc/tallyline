@@ -3,7 +3,7 @@
 
 //! State names, accessible copy, symbol assignments and complete colour families.
 
-use super::palette::{Result, THEMES};
+use super::palette::{PALETTES, Result};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use tallyline_egui::symbols;
@@ -28,10 +28,11 @@ struct State {
 }
 
 fn verify_colour(id: &str, name: &str) {
-    for (theme_id, theme) in THEMES {
+    for theme in PALETTES {
         assert!(
-            theme.palette().color(name).is_some(),
-            "Unknown {theme_id} colour {name} for {id}"
+            theme.colours.color(name).is_some(),
+            "Unknown {} colour {name} for {id}",
+            theme.id
         );
     }
 }

@@ -6,6 +6,7 @@
 /.github/workflows/                 @greluc
 /.github/dependabot.yml             @greluc
 
+/AGENTS.md                          @greluc
 /CLAUDE.md                          @greluc
 /CONTRIBUTING.md                    @greluc
 /CODE_OF_CONDUCT.md                 @greluc

@@ -4,6 +4,8 @@ All notable changes are recorded here.
 
 ## [Unreleased]
 
+- Compare Light high contrast with the three existing modes in both offline design previews. Desktop settings stay unchanged (R-UI-7, R-UI-17).
+
 - Choose the current game version for an uncertain OCR draft when the capture times support it. The choice survives a restart and is checked again after a patch (R-CAP-3b).
 - Add reviewed images directly to a matching OCR draft. Compare each differing value, confirm the destination and reopen the same draft with its original and incoming pages (R-OCR-13, I7).
 - Merge two saved OCR drafts locally. Choose a draft for each differing field, check the destination and confirm once. Both drafts stay intact if the image check or the transaction fails (R-OCR-13, I7).

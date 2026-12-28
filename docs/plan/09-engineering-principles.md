@@ -1,6 +1,6 @@
 # Engineering Principles: Modularisation, Maintainability, Clean Code
 
-> **Doc type:** Living spec — binding. Last reviewed: 2026-12-20.
+> **Doc type:** Living spec — binding. Last reviewed: 2026-12-28.
 
 This document makes "best practices" **verifiable**: every rule states *how* it is enforced. Where possible this happens automatically (compiler, the Cargo crate graph, Clippy, `cargo-deny`, `xtask`, CI), otherwise via the review checklist and the Definition of Done.
 
@@ -375,6 +375,7 @@ Corrected 2026-11-06: CI uses 32 fixed round-robin partitions with matching arti
 
 - [ ] The check suite is green on Windows and Linux (CI matrix): `cargo fmt --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, `cargo doc --workspace --no-deps --locked` with rustdoc warnings denied, `cargo deny check`, the `xtask` checks (architecture, comments, English, headers), and the `cargo-llvm-cov` gate
 - [ ] Developed via TDD in the core: test first (red), then implementation (green), then refactoring; bugfix with a reproducing test
+- [ ] UI changes follow [Flieder UI first](../adr/0019-shared-egui.md#flieder-ui-first). The [UI review](../../.github/PULL_REQUEST_TEMPLATE.md#ui-if-affected) identifies the library API, evidence and release eligibility. Product integration is tested separately or explicitly pending.
 - [ ] The [pull request record](../../.github/PULL_REQUEST_TEMPLATE.md) identifies the owning context, requirement part, negative test, reviewer and outstanding native checks. Changes to screenshot, OCR, model or UEX input handling include resource limits and an observed safe failure at a limit.
 - [ ] Domain terms match the Ubiquitous Language (11 §A1); aggregate invariants are covered by tests
 - [ ] No new `xtask` architecture, Clippy or `cargo-deny` finding; a suppression only with its row in the suppression register (§3a), its one-sentence `reason` attribute and the reasoning in the commit message and the pull request, never in a code comment

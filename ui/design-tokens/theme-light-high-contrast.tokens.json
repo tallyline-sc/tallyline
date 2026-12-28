@@ -1,0 +1,781 @@
+{
+  "$description": "Tallyline Sky on light surfaces with enhanced contrast and opaque layers.",
+  "color": {
+    "$type": "color",
+    "neutral-50": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.960784, 0.972549, 0.984314],
+        "alpha": 1,
+        "hex": "#f5f8fb"
+      },
+      "$description": "Primitive. Lightest neutral; used only through aliases."
+    },
+    "neutral-900": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.070588, 0.12549, 0.176471],
+        "alpha": 1,
+        "hex": "#12202d"
+      },
+      "$description": "Primitive. Deepest slate neutral; used only through aliases."
+    },
+    "sky-300": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.486275, 0.764706, 0.937255],
+        "alpha": 1,
+        "hex": "#7cc3ef"
+      },
+      "$description": "Primitive. Accent hue in its light form; used only through aliases."
+    },
+    "sky-700": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.231373, 0.388235],
+        "alpha": 1,
+        "hex": "#003b63"
+      },
+      "$description": "Primitive. Accent hue in its dark form; used only through aliases."
+    },
+    "teal-300": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.321569, 0.811765, 0.698039],
+        "alpha": 1,
+        "hex": "#52cfb2"
+      },
+      "$description": "Primitive. Success hue (bluish green), light form; used only through aliases."
+    },
+    "teal-700": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.262745, 0.215686],
+        "alpha": 1,
+        "hex": "#004337"
+      },
+      "$description": "Primitive. Success hue, dark form; used only through aliases."
+    },
+    "yellow-300": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.901961, 0.839216, 0.478431],
+        "alpha": 1,
+        "hex": "#e6d67a"
+      },
+      "$description": "Primitive. Minor-deviation hue, light form; used only through aliases."
+    },
+    "yellow-700": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.266667, 0.207843, 0.0],
+        "alpha": 1,
+        "hex": "#443500"
+      },
+      "$description": "Primitive. Minor-deviation hue, dark form; used only through aliases."
+    },
+    "amber-300": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.898039, 0.760784, 0.360784],
+        "alpha": 1,
+        "hex": "#e5c25c"
+      },
+      "$description": "Primitive. Caution hue, light form; used only through aliases."
+    },
+    "amber-700": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.290196, 0.203922, 0.0],
+        "alpha": 1,
+        "hex": "#4a3400"
+      },
+      "$description": "Primitive. Caution hue, dark form; used only through aliases."
+    },
+    "orange-300": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 0.580392, 0.25098],
+        "alpha": 1,
+        "hex": "#ff9440"
+      },
+      "$description": "Primitive. Major-deviation hue, light form; used only through aliases."
+    },
+    "orange-700": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.364706, 0.133333, 0.0],
+        "alpha": 1,
+        "hex": "#5d2200"
+      },
+      "$description": "Primitive. Major-deviation hue, dark form; used only through aliases."
+    },
+    "red-300": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 0.501961, 0.470588],
+        "alpha": 1,
+        "hex": "#ff8078"
+      },
+      "$description": "Primitive. Critical hue, light form; used only through aliases."
+    },
+    "red-700": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.462745, 0.058824, 0.082353],
+        "alpha": 1,
+        "hex": "#760f15"
+      },
+      "$description": "Primitive. Critical hue, dark form; used only through aliases."
+    },
+    "violet-300": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.764706, 0.658824, 1],
+        "alpha": 1,
+        "hex": "#c3a8ff"
+      },
+      "$description": "Primitive. Test-mode hue, light form; used only through aliases."
+    },
+    "violet-700": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.239216, 0.098039, 0.498039],
+        "alpha": 1,
+        "hex": "#3d197f"
+      },
+      "$description": "Primitive. Test-mode hue, dark form; used only through aliases."
+    },
+    "surface-0": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.94902, 0.964706, 0.980392],
+        "alpha": 1,
+        "hex": "#f2f6fa"
+      },
+      "$description": "Window ground behind each pane. Borders distinguish overlapping surfaces."
+    },
+    "surface-1": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$description": "Panes, top bar, status bar, sidebar, context header."
+    },
+    "surface-2": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.968627, 0.980392, 1.0],
+        "alpha": 1,
+        "hex": "#f7faff"
+      },
+      "$description": "Raised panels: summary header, cards, table column headers."
+    },
+    "surface-3": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$description": "Popovers, menus, dialogs, tooltips, combobox lists."
+    },
+    "surface-sunken": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$description": "Table body, inputs, log viewer, licence text."
+    },
+    "scrim": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$description": "Opaque backing for controls and labels over screenshot imagery."
+    },
+    "border-subtle": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.337255, 0.403922, 0.47451],
+        "alpha": 1,
+        "hex": "#566779"
+      },
+      "$description": "Decorative hairlines between rows and panes. Never the only boundary of a control."
+    },
+    "border-default": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.203922, 0.282353, 0.356863],
+        "alpha": 1,
+        "hex": "#34485b"
+      },
+      "$description": "Panel and card outlines, column header underline."
+    },
+    "border-strong": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.062745, 0.117647, 0.168627],
+        "alpha": 1,
+        "hex": "#101e2b"
+      },
+      "$description": "Control boundaries (inputs, buttons, chips, keycaps): at least 3:1 on the ground the control sits on."
+    },
+    "border-frame-accent": {
+      "$value": "{color.accent}",
+      "$description": "The single 2 px top edge of the one focal panel (the summary header). Nowhere else."
+    },
+    "text-primary": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "alpha": 1,
+        "hex": "#000000"
+      },
+      "$description": "Body text, values and names on every surface, the selection and hover tints, and every deviation background."
+    },
+    "text-secondary": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.062745, 0.117647, 0.168627],
+        "alpha": 1,
+        "hex": "#101e2b"
+      },
+      "$description": "Labels, meta and secondary values on every surface, selection and hover tints, and deviation backgrounds."
+    },
+    "text-muted": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.156863, 0.223529, 0.278431],
+        "alpha": 1,
+        "hex": "#283947"
+      },
+      "$description": "Unit suffixes (aUEC, SCU), ages, placeholders, column captions on surface-0 to surface-3, surface-sunken and the row tints. Still 4.5:1 (7:1 in high contrast)."
+    },
+    "text-disabled": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.235294, 0.286275, 0.329412],
+        "alpha": 1,
+        "hex": "#3c4954"
+      },
+      "$description": "Disabled labels only. Exempt from the contrast floor; the disabled reason next to it uses text-secondary."
+    },
+    "text-inverse": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$description": "Text on dark filled marks."
+    },
+    "text-on-accent": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$description": "Text and icons on accent fills (primary button)."
+    },
+    "text-link": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.184314, 0.345098],
+        "alpha": 1,
+        "hex": "#002f58"
+      },
+      "$description": "Links on surface-0 to surface-3 and surface-sunken. Underlined on hover and focus."
+    },
+    "accent": {
+      "$value": "{color.sky-700}",
+      "$description": "The one interactive accent: primary action fill, selected navigation, link family. Never a state colour."
+    },
+    "accent-hover": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.172549, 0.305882],
+        "alpha": 1,
+        "hex": "#002c4e"
+      },
+      "$description": "Primary action under the pointer."
+    },
+    "accent-pressed": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.117647, 0.219608],
+        "alpha": 1,
+        "hex": "#001e38"
+      },
+      "$description": "Primary action while pressed."
+    },
+    "accent-subtle-bg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.898039, 0.952941, 1.0],
+        "alpha": 1,
+        "hex": "#e5f3ff"
+      },
+      "$description": "Selected navigation item and toggled ghost button background."
+    },
+    "focus-ring": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "alpha": 1,
+        "hex": "#000000"
+      },
+      "$description": "Solid inset focus ring, width-focus-ring wide, inside the focused element; in tables inside the cell. At least 3:1 on every surface, deviation background, selection and hover tint."
+    },
+    "focus-ring-on-fill": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$description": "Inset focus ring on filled controls (primary button, Ready chip actions), where focus-ring would vanish. At least 3:1 on accent, accent-hover and success-bg-strong."
+    },
+    "focus-ring-on-critical": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$description": "Inset focus ring on the danger button (critical-bg-strong). At least 3:1 on it."
+    },
+    "selection-row-bg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.862745, 0.933333, 1.0],
+        "alpha": 1,
+        "hex": "#dceeff"
+      },
+      "$description": "Tint of the selected row on cells without a deviation background. Deviation backgrounds stay visible."
+    },
+    "selection-row-mark": {
+      "$value": "{color.accent}",
+      "$description": "4 px bar in the selected row's own leading slot."
+    },
+    "selection-text-bg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.698039, 0.862745, 1.0],
+        "alpha": 1,
+        "hex": "#b2dcff"
+      },
+      "$description": "Selected text inside inputs and the log viewer."
+    },
+    "row-hover-bg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.909804, 0.952941, 0.988235],
+        "alpha": 1,
+        "hex": "#e8f3fc"
+      },
+      "$description": "Tint of the row under the pointer on cells without a deviation background."
+    },
+    "row-hover-mark": {
+      "$value": "{color.border-strong}",
+      "$description": "Optional 2 px hover bar in the leading slot when the row is not selected."
+    },
+    "neutral-fg": {
+      "$value": "{color.text-secondary}",
+      "$description": "Neutral tone text and icons on neutral-bg and on surface-0 to surface-3."
+    },
+    "neutral-bg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.890196, 0.913725, 0.937255],
+        "alpha": 1,
+        "hex": "#e3e9ef"
+      },
+      "$description": "Neutral tone background for chips, banners and notices."
+    },
+    "neutral-border": {
+      "$value": "{color.neutral-fg}",
+      "$description": "Neutral tone border of chips and banners (3:1 on the ground)."
+    },
+    "info-fg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.062745, 0.184314, 0.298039],
+        "alpha": 1,
+        "hex": "#102f4c"
+      },
+      "$description": "Info tone text and icons on info-bg and on surface-0 to surface-3."
+    },
+    "info-bg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.890196, 0.921569, 0.952941],
+        "alpha": 1,
+        "hex": "#e3ebf3"
+      },
+      "$description": "Info tone background for chips, banners and notices."
+    },
+    "info-border": {
+      "$value": "{color.info-fg}",
+      "$description": "Info tone border of chips and banners (3:1 on the ground)."
+    },
+    "success-fg": {
+      "$value": "{color.teal-700}",
+      "$description": "Success tone text and icons on success-bg and on surface-0 to surface-3."
+    },
+    "success-bg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.866667, 0.952941, 0.929412],
+        "alpha": 1,
+        "hex": "#ddf3ed"
+      },
+      "$description": "Success tone background for chips, banners and notices."
+    },
+    "success-border": {
+      "$value": "{color.success-fg}",
+      "$description": "Success tone border of chips and banners (3:1 on the ground)."
+    },
+    "caution-fg": {
+      "$value": "{color.amber-700}",
+      "$description": "Caution tone text and icons on caution-bg and on surface-0 to surface-3."
+    },
+    "caution-bg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.984314, 0.945098, 0.815686],
+        "alpha": 1,
+        "hex": "#fbf1d0"
+      },
+      "$description": "Caution tone background for chips, banners and notices."
+    },
+    "caution-border": {
+      "$value": "{color.caution-fg}",
+      "$description": "Caution tone border of chips and banners (3:1 on the ground)."
+    },
+    "critical-fg": {
+      "$value": "{color.red-700}",
+      "$description": "Critical tone text and icons on critical-bg and on surface-0 to surface-3."
+    },
+    "critical-bg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.984314, 0.890196, 0.882353],
+        "alpha": 1,
+        "hex": "#fbe3e1"
+      },
+      "$description": "Critical tone background for chips, banners and notices."
+    },
+    "critical-border": {
+      "$value": "{color.critical-fg}",
+      "$description": "Critical tone border of chips and banners (3:1 on the ground)."
+    },
+    "critical-bg-strong": {
+      "$value": "{color.red-700}",
+      "$description": "Danger button and Blocked chip fill. Pair with text-on-critical."
+    },
+    "text-on-critical": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$description": "Text and icons on critical-bg-strong."
+    },
+    "success-bg-strong": {
+      "$value": "{color.teal-700}",
+      "$description": "\"Ready\" chip fill."
+    },
+    "text-on-success": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$description": "Text and icons on success-bg-strong."
+    },
+    "confidence-confirm-fg": {
+      "$value": "{color.caution-fg}",
+      "$description": "Icon colour of the confidence-confirm state at the cell's leading edge. Below the send threshold, one candidate."
+    },
+    "confidence-confirm-border": {
+      "$value": "{color.caution-fg}",
+      "$description": "2 px inset cell border of the confidence-confirm state. Never a background."
+    },
+    "confidence-select-fg": {
+      "$value": "{color.caution-fg}",
+      "$description": "Icon colour of the confidence-select state at the cell's leading edge. Ambiguous, several candidates."
+    },
+    "confidence-select-border": {
+      "$value": "{color.caution-fg}",
+      "$description": "2 px inset cell border of the confidence-select state. Never a background."
+    },
+    "confidence-correct-fg": {
+      "$value": "{color.critical-fg}",
+      "$description": "Icon colour of the confidence-correct state at the cell's leading edge. Unreadable or implausible."
+    },
+    "confidence-correct-border": {
+      "$value": "{color.critical-fg}",
+      "$description": "2 px inset cell border of the confidence-correct state. Never a background."
+    },
+    "user-entered-fg": {
+      "$value": "{color.text-secondary}",
+      "$description": "Icon colour of the user-entered state. Typed, corrected or a reference value taken over; no reading confidence."
+    },
+    "user-entered-border": {
+      "$value": "{color.user-entered-fg}",
+      "$description": "2 px inset cell border of the user-entered state."
+    },
+    "confirmed-fg": {
+      "$value": "{color.success-fg}",
+      "$description": "Icon colour of the confirmed state at the cell's leading edge. Confirmed by the user."
+    },
+    "confirmed-border": {
+      "$value": "{color.success-fg}",
+      "$description": "2 px inset cell border of the confirmed state. Never a background."
+    },
+    "double-confirmed-fg": {
+      "$value": "{color.success-fg}",
+      "$description": "Icon colour of the double-confirmed state at the cell's leading edge. OCR and AI agree; subtle marker."
+    },
+    "double-confirmed-border": {
+      "$value": "{color.success-fg}",
+      "$description": "2 px inset cell border of the double-confirmed state. Never a background."
+    },
+    "confidence-ok-fg": {
+      "$value": "{color.text-muted}",
+      "$description": "Optional check mark for ok fields in the detail strip only; ok cells show no mark."
+    },
+    "deviation-minor-bg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.972549, 0.937255, 0.752941],
+        "alpha": 1,
+        "hex": "#f8efc0"
+      },
+      "$description": "Cell background of a minor deviation (\"please cross-check\"). Text on it: text-primary, text-secondary."
+    },
+    "deviation-minor-fg": {
+      "$value": "{color.yellow-700}",
+      "$description": "Icon and outlined Δ badge of a minor deviation (\"please cross-check\"), on deviation-minor-bg and on surface-sunken."
+    },
+    "deviation-minor-border": {
+      "$value": "{color.deviation-minor-fg}",
+      "$description": "Badge and cell border of a minor deviation (\"please cross-check\")."
+    },
+    "deviation-major-bg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 0.882353, 0.788235],
+        "alpha": 1,
+        "hex": "#ffe1c9"
+      },
+      "$description": "Cell background of a major deviation (confirmation required). Text on it: text-primary, text-secondary."
+    },
+    "deviation-major-fg": {
+      "$value": "{color.orange-700}",
+      "$description": "Major deviation icon. Use the filled badge with its own foreground and background."
+    },
+    "deviation-major-border": {
+      "$value": "{color.deviation-major-fg}",
+      "$description": "Badge and cell border of a major deviation (confirmation required)."
+    },
+    "no-reference-bg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.890196, 0.913725, 0.937255],
+        "alpha": 1,
+        "hex": "#e3e9ef"
+      },
+      "$description": "Cell background without a terminal reference. Pair with text-primary or text-secondary."
+    },
+    "no-reference-fg": {
+      "$value": "{color.text-secondary}",
+      "$description": "No reference icon and label. Use a dashed border and omit the delta."
+    },
+    "no-reference-border": {
+      "$value": "{color.no-reference-fg}",
+      "$description": "Dashed border for a field without a reference at this terminal."
+    },
+    "deviation-major-badge-bg": {
+      "$value": "{color.deviation-major-fg}",
+      "$description": "Fill of the filled Δ badge of a major deviation (badge weight separates major from minor)."
+    },
+    "deviation-major-badge-fg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$description": "Numerals and icon inside the filled major Δ badge."
+    },
+    "reference-outdated-fg": {
+      "$value": "{color.text-muted}",
+      "$description": "Icon and label of the reference-outdated modifier. No background of its own."
+    },
+    "needs-confirmation-fg": {
+      "$value": "{color.critical-fg}",
+      "$description": "Row marker and F8 jump targets of fields that block release."
+    },
+    "overlay-stroke-dark": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "alpha": 1,
+        "hex": "#000000"
+      },
+      "$description": "Dark half of the double stroke around source highlights, crop handles and redaction boxes on screenshots. Same in every theme so it reads on any imagery."
+    },
+    "overlay-stroke-light": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$description": "Light half of the double stroke on screenshots; also the crop-handle fill."
+    },
+    "redaction-fill": {
+      "$value": "{color.overlay-stroke-dark}",
+      "$description": "Opaque fill of redaction boxes over screenshots. Label on it: overlay-stroke-light."
+    },
+    "env-test-fg": {
+      "$value": "{color.violet-700}",
+      "$description": "TEST indicator text and icon. Outside the critical family by rule."
+    },
+    "env-test-bg": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.92549, 0.901961, 1],
+        "alpha": 1,
+        "hex": "#ece6ff"
+      },
+      "$description": "TEST indicator fill."
+    },
+    "env-test-border": {
+      "$value": "{color.violet-700}",
+      "$description": "TEST indicator border."
+    },
+    "env-production-fg": {
+      "$value": "{color.text-primary}",
+      "$description": "PRODUCTION indicator text and icon."
+    },
+    "env-production-bg": {
+      "$value": "{color.surface-1}",
+      "$description": "PRODUCTION indicator fill."
+    },
+    "env-production-border": {
+      "$value": "{color.border-strong}",
+      "$description": "PRODUCTION indicator border."
+    }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "shadow-popover": {
+      "$value": {
+        "color": {
+          "colorSpace": "srgb",
+          "components": [0, 0, 0],
+          "alpha": 0,
+          "hex": "#000000"
+        },
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 0,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 0,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        }
+      },
+      "$extensions": {
+        "tallyline": {
+          "none": true
+        }
+      },
+      "$description": "Menus, combobox lists, tooltips. Single layer, zero spread."
+    },
+    "shadow-dialog": {
+      "$value": {
+        "color": {
+          "colorSpace": "srgb",
+          "components": [0, 0, 0],
+          "alpha": 0,
+          "hex": "#000000"
+        },
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 0,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 0,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        }
+      },
+      "$extensions": {
+        "tallyline": {
+          "none": true
+        }
+      },
+      "$description": "Dialog windows. Single layer, zero spread."
+    },
+    "shadow-glow-focal": {
+      "$value": {
+        "color": {
+          "colorSpace": "srgb",
+          "components": [0, 0, 0],
+          "alpha": 0,
+          "hex": "#000000"
+        },
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 0,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 0,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        }
+      },
+      "$extensions": {
+        "tallyline": {
+          "none": true
+        }
+      },
+      "$description": "Optional glow on the single focal panel only. Never counted towards contrast or focus visibility."
+    }
+  }
+}

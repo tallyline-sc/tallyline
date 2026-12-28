@@ -1,6 +1,6 @@
 # ADR-0017 — Tabler outline icons for the desktop and design system
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-13.
+> **Doc type:** Decision record — Accepted. Three-mode display matrix superseded by [ADR-0019](0019-shared-egui.md) (2026-12-28). Last reviewed: 2026-12-28.
 
 - **Status:** Accepted by @greluc on 2026-12-12 ([O-151](0000-open-points.md)). The owner selected the 3.58.0 artwork on 2026-12-13.
 - **Supersedes:** The interface icon choice in [ADR-0004](0004-design-system.md) §1 D6 and §5, O-83 D6 and the desktop icon-font exception in O-112. [ADR-0005](0005-rust-and-egui.md) D6 continues to govern the egui implementation.

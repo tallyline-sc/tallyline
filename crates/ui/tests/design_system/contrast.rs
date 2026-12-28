@@ -3,7 +3,7 @@
 
 //! WCAG relative luminance and contrast of the actual desktop palette.
 
-use super::palette::{self, Result};
+use super::palette::{PALETTES, Palette, Result};
 use egui::Color32;
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -36,7 +36,7 @@ fn luminance(rgb: [u8; 3]) -> f64 {
 }
 
 fn verify(
-    theme: Theme,
+    theme: Palette,
     foreground: &str,
     ground: &str,
     floor: f64,
@@ -44,7 +44,7 @@ fn verify(
 ) -> Result<()> {
     let colour = |name| {
         theme
-            .palette()
+            .colours
             .color(name)
             .ok_or_else(|| format!("Unknown colour {name}"))
     };
@@ -61,13 +61,14 @@ fn verify(
     let ratio = (a.max(b) + 0.05) / (a.min(b) + 0.05);
     assert!(
         ratio >= floor,
-        "{theme:?} {foreground} on {ground}: {ratio} < {floor}"
+        "{} {foreground} on {ground}: {ratio} < {floor}",
+        theme.id
     );
     Ok(())
 }
 
-fn text_floor(theme: Theme) -> f64 {
-    match theme {
+fn text_floor(theme: Palette) -> f64 {
+    match theme.pairings {
         Theme::Dark | Theme::Light => 4.5,
         Theme::HighContrast => 7.0,
     }
@@ -78,10 +79,15 @@ fn declared_pairs_meet_their_floors_without_rounding() -> Result<()> {
     let matrix: Matrix =
         serde_json::from_str(include_str!("../../../../ui/design-tokens/pairings.json"))?;
     let mut total = 0;
-    for (id, theme) in palette::THEMES {
+    for theme in PALETTES {
+        let id = theme.id;
+        let source = match theme.pairings {
+            Theme::HighContrast => "high-contrast",
+            Theme::Light | Theme::Dark => id,
+        };
         let mut keys = BTreeSet::new();
         let mut text_pairs = 0;
-        for pair in matrix.pairs.iter().filter(|pair| pair.theme == id) {
+        for pair in matrix.pairs.iter().filter(|pair| pair.theme == source) {
             let key = (&pair.foreground, &pair.ground, pair.over);
             assert!(keys.insert(key), "Duplicate pair in {id}: {key:?}");
             if pair.required != 3.0 {
@@ -96,14 +102,16 @@ fn declared_pairs_meet_their_floors_without_rounding() -> Result<()> {
                 pair.over,
             )?;
         }
-        let count = if theme == Theme::HighContrast {
+        let count = if theme.pairings == Theme::HighContrast {
             201
         } else {
             196
         };
         assert_eq!(keys.len(), count, "Pair inventory in {id}");
         assert_eq!(text_pairs, 100, "Text pair inventory in {id}");
-        total += keys.len();
+        if id == source {
+            total += keys.len();
+        }
     }
     assert_eq!(total, matrix.pairs.len(), "Unrecognised pairing theme");
     Ok(())
@@ -116,6 +124,25 @@ const SURFACES: [&str; 5] = [
     "surface-3",
     "surface-sunken",
 ];
+
+#[test]
+fn light_high_contrast_keeps_dark_text_on_light_surfaces() -> Result<()> {
+    use tallyline_egui::tokens;
+    let palette = &tokens::LIGHT_HIGH_CONTRAST;
+    let lightness = |name| -> Result<f64> {
+        let colour = palette
+            .color(name)
+            .ok_or("Missing light high-contrast role")?;
+        Ok(luminance([colour.r(), colour.g(), colour.b()]))
+    };
+    for surface in SURFACES {
+        assert!(
+            lightness(surface)? > lightness("text-primary")?,
+            "Reversed contrast on {surface}"
+        );
+    }
+    Ok(())
+}
 
 #[test]
 fn dark_surfaces_stay_in_the_luminance_band() -> Result<()> {
@@ -134,7 +161,7 @@ fn dark_surfaces_stay_in_the_luminance_band() -> Result<()> {
 fn review_marks_and_text_survive_their_actual_backgrounds() -> Result<()> {
     let row_grounds = ["surface-sunken", "selection-row-bg", "row-hover-bg"];
     let deviations = ["deviation-minor", "deviation-major", "no-reference"];
-    for (_, theme) in palette::THEMES {
+    for theme in PALETTES {
         for ground in SURFACES.into_iter().chain([
             "selection-row-bg",
             "row-hover-bg",
@@ -186,7 +213,7 @@ fn review_marks_and_text_survive_their_actual_backgrounds() -> Result<()> {
 
 #[test]
 fn selection_controls_and_status_labels_meet_their_floors() -> Result<()> {
-    for (_, theme) in palette::THEMES {
+    for theme in PALETTES {
         let floor = text_floor(theme);
         verify(theme, "text-primary", "selection-text-bg", floor, None)?;
         verify(theme, "focus-ring-on-fill", "accent-pressed", 3.0, None)?;

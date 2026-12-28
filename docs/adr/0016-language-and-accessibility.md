@@ -1,6 +1,6 @@
 # ADR-0016 — Language packs and accessible desktop workflows
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-12.
+> **Doc type:** Decision record — Accepted. Three-mode limit superseded by [ADR-0019](0019-shared-egui.md) (2026-12-28). Last reviewed: 2026-12-28.
 
 The owner requested Spurwerk’s internationalisation and accessibility rules on 12 December 2026. This decision replaces the optional screen-reader scope of [ADR-0005 D5](0005-rust-and-egui.md) and O-111 and the English-only UI baseline of R-L10N-1. It applies to Windows and Linux, including each ARM64 port when delivered. It leaves the three Tallyline themes, artwork and prescribed English legal notices intact.
 

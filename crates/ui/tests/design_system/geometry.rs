@@ -3,10 +3,10 @@
 
 //! Desktop control sizes, visible focus geometry and reduced motion.
 
-use super::palette::{Result, THEMES};
+use super::palette::Result;
 use egui::Context;
 use serde_json::Value;
-use tallyline_egui::{Density, Motion};
+use tallyline_egui::{Density, Motion, Theme};
 
 fn pixels(base: &Value, group: &str, name: &str) -> Result<u16> {
     let path = format!("/{group}/{group}-{name}/$value");
@@ -49,7 +49,7 @@ fn minimum_window_and_control_sizes_agree_with_the_desktop() -> Result<()> {
     assert_eq!(pixels(&base, "width", "selection-mark")?, 4);
 
     let context = Context::default();
-    for (_, theme) in THEMES {
+    for theme in [Theme::Dark, Theme::Light, Theme::HighContrast] {
         for density in [Density::Compact, Density::Comfortable] {
             tallyline_egui::apply_theme(&context, theme, density, Motion::Reduced);
             let style = context.global_style();

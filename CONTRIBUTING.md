@@ -1,6 +1,8 @@
 # Contributing to Tallyline
 
-Thank you for helping. The project is in its **planning phase**; [README.md](README.md) records the current implementation status and milestone, and the documents under [`docs/`](docs/) remain the specification.
+Corrected 2026-12-28. Implementation is in progress. Start with the [development checklist](docs/development.md) and [current milestone](docs/plan/04-roadmap.md). The [documentation](docs/README.md) contains the specification.
+
+For all UI work, follow [Flieder UI first](docs/adr/0019-shared-egui.md#flieder-ui-first) and the [design system](docs/design-system/README.md). Check available components before designing a new variant. Implement and test missing behaviour in Flieder UI even for one consumer. Include the API, tests, documentation and eligible release or pending integration in the [UI review](.github/PULL_REQUEST_TEMPLATE.md#ui-if-affected).
 
 ## The short version
 
@@ -218,7 +220,7 @@ Good to know:
 - AI tools may be used. The human who submits the change is responsible for it and must understand it.
 - Disclose AI involvement with a `Co-Authored-By:` trailer that names the tool and the model that actually wrote the change.
 - The DCO sign-off is always given by a human, under their own identity, never in the name of an AI tool. When @greluc works with an AI agent in this repository, the agent commits under his identity with `git commit -s` and names the model in a `Co-Authored-By:` trailer; he authorised this explicitly. The planning-phase commits were re-authored under his identity with a sign-off on 2026-10-08; their `Co-Authored-By:` trailers name the model.
-- AI agents working in this repository follow [`CLAUDE.md`](CLAUDE.md).
+- AI agents follow the [common workflow](AGENTS.md) and [Tallyline project rules](CLAUDE.md).
 
 ## Corpus contributions
 
