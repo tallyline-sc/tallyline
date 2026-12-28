@@ -11,6 +11,7 @@ fn scrim_preserves_each_source_themes_alpha() {
         (tokens::DARK, 204),
         (tokens::LIGHT, 230),
         (tokens::HIGH_CONTRAST, 255),
+        (tokens::LIGHT_HIGH_CONTRAST, 255),
     ] {
         assert_eq!(palette.color("scrim").unwrap().a(), alpha);
     }

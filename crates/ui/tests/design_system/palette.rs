@@ -8,13 +8,38 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeSet;
 use tallyline_egui::Theme;
+use tallyline_egui::tokens::{self, ThemeColors};
 
 pub(super) type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-pub(super) const THEMES: [(&str, Theme); 3] = [
-    ("dark", Theme::Dark),
-    ("light", Theme::Light),
-    ("high-contrast", Theme::HighContrast),
+#[derive(Clone, Copy)]
+pub(super) struct Palette {
+    pub id: &'static str,
+    pub colours: &'static ThemeColors,
+    pub pairings: Theme,
+}
+
+pub(super) const PALETTES: [Palette; 4] = [
+    Palette {
+        id: "dark",
+        colours: Theme::Dark.palette(),
+        pairings: Theme::Dark,
+    },
+    Palette {
+        id: "light",
+        colours: Theme::Light.palette(),
+        pairings: Theme::Light,
+    },
+    Palette {
+        id: "high-contrast",
+        colours: Theme::HighContrast.palette(),
+        pairings: Theme::HighContrast,
+    },
+    Palette {
+        id: "light-high-contrast",
+        colours: &tokens::LIGHT_HIGH_CONTRAST,
+        pairings: Theme::HighContrast,
+    },
 ];
 
 #[derive(Deserialize)]
@@ -49,7 +74,12 @@ fn resolve<'a>(colours: &'a Value, mut name: &'a str) -> Result<Srgb> {
 fn every_native_colour_matches_the_dtcg_channels_and_alpha() -> Result<()> {
     let snapshot: Value = serde_json::from_str(include_str!("../../../egui/design/tokens.json"))?;
     let mut names = None;
-    for (id, theme) in THEMES {
+    for Palette {
+        id,
+        colours: native,
+        pairings,
+    } in PALETTES
+    {
         let colours = snapshot
             .pointer(&format!("/themes/{id}/color"))
             .ok_or("Missing theme")?;
@@ -77,12 +107,12 @@ fn every_native_colour_matches_the_dtcg_channels_and_alpha() -> Result<()> {
                     .chain([&value.alpha])
                     .all(|n| (0.0..=1.0).contains(n))
             );
-            if theme == Theme::HighContrast || name.as_str() != "scrim" {
+            if pairings == Theme::HighContrast || name.as_str() != "scrim" {
                 assert_eq!(value.alpha, 1.0, "{id} {name}");
             }
             let expected =
                 Color32::from_rgba_unmultiplied(r, g, b, (value.alpha * 255.0).round() as u8);
-            assert_eq!(theme.palette().color(name), Some(expected), "{id} {name}");
+            assert_eq!(native.color(name), Some(expected), "{id} {name}");
         }
         names = Some(keys);
     }
@@ -104,8 +134,8 @@ fn resolver_selects_each_supported_theme_and_the_base_set() -> Result<()> {
         .pointer("/modifiers/theme/contexts")
         .and_then(Value::as_object)
         .ok_or("Missing theme contexts")?;
-    assert_eq!(contexts.len(), THEMES.len());
-    for (id, _) in THEMES {
+    assert_eq!(contexts.len(), PALETTES.len());
+    for Palette { id, .. } in PALETTES {
         let references = contexts.get(id).ok_or_else(|| format!("Missing {id}"))?;
         let expected = format!("theme-{id}.tokens.json");
         assert_eq!(

@@ -76,7 +76,7 @@ The [desktop guide](docs/user/desktop.md) covers settings, storage, portable mod
 
 ## Design and branding
 
-[Explore the design system](docs/design-system/README.md) with the offline preview. Run `cargo run --locked -p tallyline-ui --example design_system` from the workspace and open `design-previews/index.html`. The example uses the desktop palette, type styles and local fonts. To compare the adopted outlines with the earlier Material Symbols, open `design-previews/tabler/index.html` after the same command. No server or UEX account is needed.
+[Explore the design system](docs/design-system/README.md) with the offline preview. Run `cargo run --locked -p tallyline-ui --example design_system` from the workspace and open `design-previews/index.html`. The example uses the desktop palette, type styles and local fonts. Try Dark, Light, Dark high contrast and Light high contrast. Light high contrast is available in the offline previews. The desktop still offers three modes. See the [Flieder UI integration plan](docs/design-system/shared-components.md) and [development checklist](docs/development.md). To compare the adopted outlines with the earlier Material Symbols, open `design-previews/tabler/index.html` after the same command. No server or UEX account is needed.
 
 Choose **Continue** to work locally or expand account setup or test submission on the welcome screen. **Home** suggests a next step. **Settings → Text and controls** remembers one of six sizes from 80% to 200% (default 100%). Manual entry keeps environment, side and terminal visible before release. **Queue and history** distinguishes actions from automatic waits. See the [desktop guide](docs/user/desktop.md).
 

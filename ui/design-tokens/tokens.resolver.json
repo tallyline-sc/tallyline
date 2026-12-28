@@ -30,6 +30,11 @@
           {
             "$ref": "theme-high-contrast.tokens.json"
           }
+        ],
+        "light-high-contrast": [
+          {
+            "$ref": "theme-light-high-contrast.tokens.json"
+          }
         ]
       },
       "default": "dark"

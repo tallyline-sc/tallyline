@@ -1,6 +1,8 @@
 # Agent instructions – Tallyline
 
-This file is the shared source of truth for Claude Code and Codex. Codex also reads `AGENTS.md`, which points here. Apply the same repository, privacy, contribution and review rules regardless of which agent is working. Where a global agent instruction conflicts with this project file, the more specific project rule applies; ask @greluc when the conflict changes a requirement, accepted decision or external-write boundary.
+@AGENTS.md
+
+This file contains the Tallyline-specific rules for Claude Code and Codex. The common workflow lives in [AGENTS.md](AGENTS.md). Apply the same repository, privacy, contribution and review rules regardless of which agent is working. Where a global agent instruction conflicts with this project file, the more specific project rule applies; ask @greluc when the conflict changes a requirement, accepted decision or external-write boundary.
 
 **Tallyline** (the product name, decided 2026-10-12, O-8; the GitHub repository is `tallyline-sc/tallyline`) is a desktop client (Windows + Linux) for capturing Star Citizen commodity terminal data – **manually or via screenshot OCR** – and submitting it to the **UEX API 2.0** (`POST /data_submit`). Current UEX data (terminals, commodities, latest prices, status levels, tolerances) are **constraints and default values** for recognition and selection.
 
@@ -36,7 +38,7 @@ Only the startup worker under the writer lease may admit an interrupted write th
 | `CONTRIBUTING.md`, `CLA.md` | Contribution process: Conventional Commits, DCO sign-off, CLA and its roster, merge rules |
 | `NOTICE`, `REUSE.toml` | Every shipped third-party component and the licence of every file |
 | `docs/dependency-pins.md` | Tags of SHA-pinned actions, versions and checksums of CI tools |
-| `docs/design-system/` | The design system Tallyline: tokens (`ui/design-tokens/`), states, accessibility report; read before any UI or theme change. The JavaFX handoff parts are historical (ADR-0005 D6); the recreated `tallyline-egui` crate lives in `crates/egui/` (O-112). Read [ADR-0017](docs/adr/0017-tabler-outline-icons.md) for O-151 and the icon catalogue |
+| `docs/design-system/` | Before any UI or theme change read [Flieder UI first](docs/adr/0019-shared-egui.md#flieder-ui-first), the Tallyline tokens (`ui/design-tokens/`), states and accessibility report. The JavaFX handoff parts are historical (ADR-0005 D6). The recreated `tallyline-egui` crate lives in `crates/egui/` (O-112). Read [ADR-0017](docs/adr/0017-tabler-outline-icons.md) for O-151 and the icon catalogue. |
 
 ## The documentation is the project (HARD RULE)
 
@@ -311,14 +313,7 @@ This project rule is stricter than the global Claude comment rule: technical com
 
 ## Shared agent workflow
 
-- **Rust style:** Follow the [Google Rust Style Guide](https://google.github.io/styleguide/rustguide.html), excluding rules marked `[chrome]` and rules for other named platforms. Follow official Rust style rules where the guide defers to them. Project conventions, ADRs and enforced tooling take precedence where they are more specific; ask @greluc before adopting a conflicting deviation. Apply the guide to new and touched code, not as an unsolicited whole-codebase restyle.
-- **Code quality:** Avoid duplication, dead code, god functions or files, magic numbers, leaky abstractions, needless clones, casts or allocations, stringly typed data, swallowed errors and temporary workarounds. Prefer small modules with one responsibility and narrow interfaces. If a clean fix is outside the task, explain the remaining issue and propose a follow-up instead of adding a TODO.
-- **Windows shell:** Use modern PowerShell (`pwsh`) for terminal work on this machine. Avoid Git Bash unless a required tool has no PowerShell route. Quote paths, prefer structured tool arguments for multiline content, and verify shell-written files before relying on them.
-- **Worktrees and scratch files (corrected 2026-11-02):** Use the active host's worktree tooling. New Codex worktrees belong under `D:/Coding/Agents/Worktrees/codex/<repo>/<name>`; new temporary files, logs, Cargo homes and build output belong under `D:/Coding/Agents/Temp/codex/<task>`. Keep each checkout's build directory and each active task's Cargo home exclusive. Configure `CARGO_TARGET_DIR`, `TEMP` and `TMP` before Cargo work; [xtask output rules](xtask/README.md#external-workspace-outputs) cover automatic tool output and mutation-copy isolation. Retain earlier evidence in place and never copy compiler artefacts or caches between roots.
-- **Identity:** Use `lucas.greuloch@gmail.com` for project contact and Git. Verify the configured identity and sign each commit via `git commit -S -s -F <file>`. Let Git generate the DCO trailer.
-- **Agent attribution:** Conventional Commits, commit signing-off and authorship rules above apply to every agent. Add a `Co-Authored-By` trailer only when the active agent platform supplies an attribution identity and its contribution policy calls for one; never guess an address or copy a trailer from another commit. Follow the current session's repository and commit permissions.
-- **Review and verification:** Review the diff for requirement/ADR coverage, privacy and external-write boundaries, docs, tests and generated artefacts. Run checks only when requested or required by a project workflow; report exactly what was and was not run.
-- **Review evidence:** Record the owning context, requirement part, negative test, reviewer and outstanding native checks in the [pull request](.github/PULL_REQUEST_TEMPLATE.md). For new or changed screenshot, OCR, model or UEX input paths, give the resource limits and the observed failure behaviour at a limit. Leave missing review or platform results explicitly pending.
+Follow the [shared agent workflow](AGENTS.md#shared-agent-workflow) and [development checklist](docs/development.md). The project-specific rules in this file remain binding.
 
 ## When you change…
 

@@ -105,10 +105,6 @@ dd{font-size:1.125rem;font-weight:700;margin:4px 0}
 .samples svg{color:var(--text-link)}
 .palette{grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr))}
 .colour{font-size:.8125rem}.colour>div{height:64px;border:1px solid var(--border-strong);border-radius:var(--radius-md);margin-bottom:8px}
-.hex{display:none}
-body:has(#dark:checked) .hex.dark,body:has(#light:checked) .hex.light,body:has(#high-contrast:checked) .hex.high-contrast{display:block}
-@media(prefers-color-scheme:light){body:has(#system:checked) .hex.light{display:block}}
-@media(prefers-color-scheme:dark){body:has(#system:checked) .hex.dark{display:block}}
 .specimen,.entry,.measure{display:grid;grid-template-columns:1fr 2fr;align-items:center;gap:16px;border-top:1px solid var(--line);padding:16px 0}
 .measure{grid-template-columns:minmax(9rem,1fr) 4rem 2fr;padding:8px 0}
 .measure span:last-child{display:block;max-width:100%;height:14px;background:var(--accent)}

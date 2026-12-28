@@ -41,7 +41,7 @@ A change that contradicts a requirement or an accepted ADR needs @greluc's appro
 - [ ] `app` or packaging
 - [ ] `tools/ocr-eval`
 - [ ] `xtask`, Cargo files (`Cargo.toml`, `Cargo.lock`, vendor hashes, `deny.toml`, `rust-toolchain.toml`), `.github/`
-- [ ] Governance and licensing files (`LICENSE`, `LICENSES/`, `NOTICE`, `REUSE.toml`, `CLA.md`, `CONTRIBUTING.md`, `CLAUDE.md`)
+- [ ] Governance and licensing files (`LICENSE`, `LICENSES/`, `NOTICE`, `REUSE.toml`, `CLA.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`)
 
 ## How was this tested?
 
@@ -101,6 +101,8 @@ For changed screenshot, OCR, model or UEX inputs, give the enforced size, time o
 
 ### UI (if affected)
 
+- [ ] Identified the existing Flieder UI API used. For new or changed behaviour, linked the library implementation, tests and documentation, including changes with a single consumer.
+- [ ] Recorded the eligible release and Tallyline integration results, or the outstanding dependency and acceptance cases for a pending feature. No local widget copies or overrides bypass [ADR-0019](../docs/adr/0019-shared-egui.md#flieder-ui-first).
 - [ ] Updated typed Fluent messages, translator comments and both bundled locales together. Checked fallback and long strings. Colours come from theme tokens.
 - [ ] Verified keyboard paths, visible focus, AccessKit semantics, contrast and scaling. Recorded native reader results or untested combinations under [ADR-0016](../docs/adr/0016-language-and-accessibility.md).
 - [ ] Deviations from the UEX value are shown with colour, icon and text (R-UI-10 to R-UI-12).

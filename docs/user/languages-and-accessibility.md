@@ -1,6 +1,6 @@
 # Languages and accessibility
 
-> **Doc type:** User guide — current limits and planned workflows. Last reviewed: 2026-12-13.
+> **Doc type:** User guide — current limits and planned workflows. Last reviewed: 2026-12-28.
 
 ## Choose the interface language
 
@@ -63,7 +63,7 @@ An error such as `queue.ftl:437: variable mismatch` means that the message start
 
 ## Accessibility
 
-Open **Settings → Text and controls** to choose 80%, 100% (default), 125%, 150%, 175% or 200%. This resizes the whole interface. To increase contrast, choose **High contrast** under **Theme**. An explicit theme stays selected when the operating system changes appearance. **Follow OS** responds to light and dark theme changes.
+Open **Settings → Text and controls** to choose 80%, 100% (default), 125%, 150%, 175% or 200%. This resizes the whole interface. To increase contrast, choose **High contrast** under **Theme**. An explicit theme stays selected when the operating system changes appearance. **Follow OS** responds to light and dark theme changes. The desktop’s **High contrast** option uses dark surfaces. Try **Light high contrast** in the [offline design previews](../design-system/README.md#browser-previews). It is not yet a desktop setting.
 
 Independent text scaling, full support for system text and motion preferences and configurable shortcuts remain open. See the [desktop guide](desktop.md) for temporary zoom and saved preferences.
 

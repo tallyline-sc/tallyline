@@ -15,7 +15,12 @@ fn the_specimen_is_local_and_complete() -> super::Result<()> {
     assert_eq!(html.matches("<section ").count(), 8);
     assert_eq!(html.matches("<article class=\"entry\">").count(), 196);
     assert_eq!(html.matches("<div class=\"colour\">").count(), 99);
-    assert_eq!(html.matches("<code class=\"hex ").count(), 297);
+    assert_eq!(html.matches("<code class=\"hex ").count(), 396);
+    for mode in ["dark", "light", "high-contrast", "light-high-contrast"] {
+        assert!(html.contains(&format!("name=\"theme\" id=\"{mode}\"")));
+        assert_eq!(html.matches(&format!("class=\"hex {mode}\"")).count(), 99);
+    }
+    assert!(html.contains(":root:has(#light-high-contrast:checked)"));
     assert_eq!(html.matches("<div class=\"specimen\">").count(), 20);
     assert!(html.contains("Tabler Outline 3.58.0"));
     assert!(!html.contains("MaterialSymbolsRounded"));
@@ -28,6 +33,30 @@ fn the_specimen_is_local_and_complete() -> super::Result<()> {
     for value in html.split("href=\"#").skip(1) {
         let (id, _) = value.split_once('"').ok_or("Malformed link")?;
         assert!(html.contains(&format!("<section id=\"{id}\"")), "{id}");
+    }
+    Ok(())
+}
+
+#[test]
+fn both_previews_offer_four_modes_and_system_contrast_never_changes_explicit_choices()
+-> super::Result<()> {
+    let html = super::render()?;
+    let comparison = include_str!("comparison/page.html");
+    for id in ["dark", "light", "high-contrast", "light-high-contrast"] {
+        assert!(
+            comparison.contains(&format!("id=\"{id}\"")),
+            "Missing icon comparison mode {id}"
+        );
+    }
+    for condition in [
+        "(prefers-contrast:more)",
+        "(prefers-contrast:more) and (prefers-color-scheme:light)",
+    ] {
+        let rule = format!("@media{condition}{{:root:has(#system:checked)");
+        assert!(
+            html.contains(&rule),
+            "Missing automatic contrast case {condition}"
+        );
     }
     Ok(())
 }

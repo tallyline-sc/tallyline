@@ -1,6 +1,6 @@
 # Supplied design references and component adoption
 
-> **Doc type:** Living reference — partial egui adoption. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — partial egui adoption. Last reviewed: 2026-12-28.
 
 The owner-supplied archives guide the Tallyline rendition. Accepted requirements, ADRs and owner decisions remain normative. This checkpoint adopts typography, existing widget geometry and theme states, and exact manual-review number presentation. The shell composition is adopted; the review table, specialised screens and M1–M5 remain incomplete.
 
@@ -21,6 +21,8 @@ Corrected 2026-11-03: both archives are available as references; earlier absence
 - Corrected 2026-12-12 (O-151). The archive’s modified Material Symbols font and its 2026-11-03 restoration are historical. The desktop and local specimen use the [current outlines](tokens.md#interface-icons). Preserve the distinction between the mark, its label and its accessible meaning.
 
 ## Component contract
+
+Use the [Flieder UI implementation order](shared-components.md#implementation-order) for every component below. Implement and test changed widget behaviour, UX patterns, variants and helpers in Flieder UI even for a single Tallyline view. The inventory describes the product's needs and current adoption. It grants no permission to maintain a separate widget implementation.
 
 Apply [ADR-0016](../adr/0016-language-and-accessibility.md) to standard and custom widgets. For each component record its purpose, parts, variants, tokens, sizes and applicable states. Include disabled, read-only, invalid and busy cases. Specify keyboard order, activation, pointer cancellation, a single-pointer alternative to dragging, and the still form under reduced motion. Name the Fluent messages and how long text reflows. Show the states in the gallery and exercise the real control at the smallest supported sizes.
 
